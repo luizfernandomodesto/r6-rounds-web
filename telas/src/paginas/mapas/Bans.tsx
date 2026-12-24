@@ -1,5 +1,7 @@
+import { useId, useState } from 'react';
 import type { Banido, BansNoMapa } from '../../../../shared/painel/src/analises/index.ts';
 import { Trilho } from '../../componentes/Barras';
+import { Botao } from '../../componentes/Botao';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeCadeado } from '../../componentes/Icones';
 import { Operador } from '../../componentes/Operador';
@@ -10,8 +12,19 @@ import { mapas as T } from '../../textos/mapas';
 import { vods as V } from '../../textos/vods';
 import type { ContasDoMapa } from './contas';
 
-/** Todo operador banido pelo menos uma vez, do mais para o menos banido: a barra e a porcentagem dos scrims. */
-function Lista({ titulo, lista, total, lado, dos }: { titulo: string; lista: readonly Banido[]; total: number; lado: 'atk' | 'def'; dos: 'atk' | 'def' }) {
+const NO_TOPO = 5;
+
+interface PropsDaLista {
+  titulo: string;
+  lista: readonly Banido[];
+  total: number;
+  lado: 'atk' | 'def';
+  dos: 'atk' | 'def';
+  tudo: boolean;
+}
+
+/** Do mais para o menos banido: a barra e a porcentagem dos scrims. */
+function Lista({ titulo, lista, total, lado, dos, tudo }: PropsDaLista) {
   const t = useT();
   const { lingua } = useLingua();
   return (
@@ -21,7 +34,7 @@ function Lista({ titulo, lista, total, lado, dos }: { titulo: string; lista: rea
         <p className="nota">{t(V.semBan)}</p>
       ) : (
         <ul>
-          {lista.map((b) => (
+          {lista.slice(0, tudo ? undefined : NO_TOPO).map((b) => (
             <li key={b.operador} title={t(T.nVezes, { op: b.operador.toUpperCase(), n: b.vezes, total })}>
               <Operador operador={b.operador} lado={dos} />
               <Trilho valor={b.vezes / total} cor={lado} />
@@ -37,7 +50,7 @@ function Lista({ titulo, lista, total, lado, dos }: { titulo: string; lista: rea
   );
 }
 
-function Coluna({ lado, bans }: { lado: 'atk' | 'def'; bans: BansNoMapa }) {
+function Metade({ lado, bans, tudo }: { lado: 'atk' | 'def'; bans: BansNoMapa; tudo: boolean }) {
   const t = useT();
   // no ataque o time bane defensores e o adversário bane atacantes; na defesa é o contrário
   const contra = lado === 'atk' ? 'def' : 'atk';
@@ -47,25 +60,33 @@ function Coluna({ lado, bans }: { lado: 'atk' | 'def'; bans: BansNoMapa }) {
       {bans.mapas === 0 ? (
         <p className="nota">{t(T.semBans)}</p>
       ) : (
-        <>
-          <Lista titulo={t(V.bansDoTimeCurto)} lista={bans.nossos} total={bans.mapas} lado={lado} dos={contra} />
-          <Lista titulo={t(V.bansDoAdversarioCurto)} lista={bans.deles} total={bans.mapas} lado={lado} dos={lado} />
-        </>
+        <div className="ban-listas">
+          <Lista titulo={t(V.bansDoTimeCurto)} lista={bans.nossos} total={bans.mapas} lado={lado} dos={contra} tudo={tudo} />
+          <Lista titulo={t(V.bansDoAdversarioCurto)} lista={bans.deles} total={bans.mapas} lado={lado} dos={lado} tudo={tudo} />
+        </div>
       )}
     </section>
   );
 }
 
-/** Os bans dos scrims do mapa, em duas colunas: a metade no ataque e a metade na defesa. */
+/** Os bans dos scrims do mapa, quatro listas lado a lado: as nossas e as deles no ataque e na defesa. O top 5 de cada, e todos a um toque. */
 export function Bans({ contas }: { contas: ContasDoMapa }) {
   const t = useT();
   const { bans } = contas;
+  const id = useId();
+  const [tudo, setTudo] = useState(false);
+  const temMais = [bans.atk, bans.def].some((b) => Math.max(b.nossos.length, b.deles.length) > NO_TOPO);
   return (
     <Dobra classe="g-bans" titulo={t(T.bans)} resumo={`${t(I.ataque)} / ${t(I.defesa)}`} icone={<IconeCadeado />}>
-      <div className="ban-colunas">
-        <Coluna lado="atk" bans={bans.atk} />
-        <Coluna lado="def" bans={bans.def} />
+      <div className="ban-colunas" id={id}>
+        <Metade lado="atk" bans={bans.atk} tudo={tudo} />
+        <Metade lado="def" bans={bans.def} tudo={tudo} />
       </div>
+      {temMais && (
+        <Botao className="ban-todos" aria-expanded={tudo} aria-controls={id} onClick={() => setTudo((v) => !v)}>
+          {tudo ? t(T.soOsPrimeiros, { n: NO_TOPO }) : t(T.todosOsBans)}
+        </Botao>
+      )}
     </Dobra>
   );
 }

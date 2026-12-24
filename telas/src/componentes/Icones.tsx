@@ -23,6 +23,14 @@ export const IconeMapas = () => (
     <path d="M9 4.5v13M15 6.5v13" />
   </Ic>
 );
+/** Um quadro tático: a peça, o caminho e o alvo. */
+export const IconeStrats = () => (
+  <Ic>
+    <circle cx="6" cy="17.5" r="2.7" />
+    <path d="M6 11.5c0-4 2.6-6 6-6h4.5M13.8 2.8l2.9 2.7-2.9 2.7" />
+    <path d="m14.5 14.5 5.5 5.5M20 14.5 14.5 20" />
+  </Ic>
+);
 export const IconeJogadores = () => (
   <Ic>
     <circle cx="9" cy="8.5" r="3.6" />

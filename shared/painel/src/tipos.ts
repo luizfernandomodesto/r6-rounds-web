@@ -171,6 +171,8 @@ export interface FiltroBase extends Periodo {
   porAdversario?: boolean;
   /** Vazio com a caixinha ligada = todos os adversários, sem olhar o tier. */
   adversario?: string;
+  /** Mais de um ao mesmo tempo (a planilha só tem um): valem os rounds de qualquer um deles, somados ao de cima. */
+  adversarios?: readonly string[];
   /** Sem isto, os três tiers ligados. */
   tiers?: Tiers;
 }

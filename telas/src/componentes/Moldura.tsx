@@ -7,11 +7,11 @@ import { useEu, useSessao } from '../nucleo/sessao';
 import { comum } from '../textos/comum';
 import { Avatar } from './Avatar';
 import { classes } from './classes';
-import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair } from './Icones';
+import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, IconeStrats } from './Icones';
 import { Marca } from './Marca';
 import { Idioma } from './Idioma';
 
-const ICONES = { inicio: IconeInicio, mapas: IconeMapas, jogadores: IconeJogadores, rounds: IconeRounds } as const;
+const ICONES = { inicio: IconeInicio, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, rounds: IconeRounds } as const;
 
 /** O menu da conta: pessoas (só administrador), dados da conta e sair. Fecha ao tocar fora, com Esc e ao trocar de tela. */
 function Conta() {

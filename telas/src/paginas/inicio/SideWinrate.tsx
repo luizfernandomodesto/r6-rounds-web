@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Trilho } from '../../componentes/Barras';
 import { classes } from '../../componentes/classes';
 import { IconeAtaque, IconeDefesa } from '../../componentes/Icones';
+import { Par } from '../../componentes/Par';
 import { Tabela } from '../../componentes/Tabela';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
@@ -10,9 +11,6 @@ import { tabelas as T } from '../../textos/tabelas';
 import { chaveDaLinha, coluna, DE_A_A_Z, linhasDasTabelas, useColunaDoMapa } from './colunas';
 import type { ContasDoInicio, Taxa } from './contas';
 import { Grande } from './Grande';
-
-/** "68 / 52", como na planilha. */
-export const par = (a: number, b: number): string => `${a} / ${b}`;
 
 function Lado({ cor, titulo, icone, taxa }: { cor: 'atk' | 'def'; titulo: string; icone: ReactNode; taxa: Taxa }) {
   const t = useT();
@@ -59,9 +57,9 @@ export function SideWinrate({ contas }: { contas: ContasDoInicio }) {
         inicial={DE_A_A_Z}
         colunas={[
           mapa,
-          coluna('atk', t(T.ataque), (m) => m.atk.w, (m) => par(m.atk.w, m.atk.l), par(atk.w, atk.n - atk.w), 'c-atk'),
+          coluna('atk', t(T.ataque), (m) => m.atk.w, (m) => <Par ganhos={m.atk.w} perdidos={m.atk.l} />, <Par ganhos={atk.w} perdidos={atk.n - atk.w} />, 'c-atk'),
           coluna('atkp', '%', (m) => m.atk.winPct, (m) => comBarra(m.atk.winPct, 'atk'), pct(atk.valor), 'p c-atk'),
-          coluna('def', t(T.defesa), (m) => m.def.w, (m) => par(m.def.w, m.def.l), par(def.w, def.n - def.w), 'c-def'),
+          coluna('def', t(T.defesa), (m) => m.def.w, (m) => <Par ganhos={m.def.w} perdidos={m.def.l} />, <Par ganhos={def.w} perdidos={def.n - def.w} />, 'c-def'),
           coluna('defp', '%', (m) => m.def.winPct, (m) => comBarra(m.def.winPct, 'def'), pct(def.valor), 'p c-def'),
         ]}
       />

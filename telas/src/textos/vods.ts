@@ -5,7 +5,6 @@ export const vods = {
   titulo: { en: 'VOD lookup', pt: 'Busca de VODs' },
   buscar: { en: 'Opponent, map or date', pt: 'Adversário, mapa ou data' },
   limparBusca: { en: 'Clear search', pt: 'Limpar busca' },
-  todosOsMapas: { en: 'All', pt: 'Todos' },
   nenhum: { en: 'No scrims found', pt: 'Nenhum scrim encontrado' },
   mapa: { en: 'Map', pt: 'Mapa' },
   adversario: { en: 'Opponent', pt: 'Adversário' },

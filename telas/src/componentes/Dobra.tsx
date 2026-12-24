@@ -13,7 +13,7 @@ interface Props {
   /** No celular, começa aberto? No computador fica sempre aberto. */
   aberto?: boolean;
   /** Uma linha que aparece no celular com o cartão fechado. */
-  resumo?: string;
+  resumo?: ReactNode;
   icone?: ReactNode;
   /** Quando muda para um valor não vazio, o cartão abre (outra parte da tela mandou ver este). */
   abrirCom?: unknown;

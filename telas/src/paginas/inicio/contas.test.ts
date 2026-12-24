@@ -17,7 +17,8 @@ describe('os números da primeira tela', () => {
   const filtros = [
     ['sem filtro', paraAsContas(SEM_FILTRO)],
     ['só o tier 1', paraAsContas({ ...SEM_FILTRO, tiers: [true, false, false] })],
-    ['um adversário', paraAsContas({ ...SEM_FILTRO, porAdversario: true, adversario: dados.mapas[0]!.adversario })],
+    ['um adversário', paraAsContas({ ...SEM_FILTRO, porAdversario: true, adversarios: [dados.mapas[0]!.adversario] })],
+    ['dois adversários', paraAsContas({ ...SEM_FILTRO, porAdversario: true, adversarios: [...new Set(dados.mapas.map((m) => m.adversario))].slice(0, 2) })],
     ['um período', paraAsContas({ ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-16' })],
   ] as const;
 

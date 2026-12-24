@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Trilho } from '../../componentes/Barras';
 import { IconeChevron } from '../../componentes/Icones';
+import { Par } from '../../componentes/Par';
 import { Quadrados } from '../../componentes/Quadrados';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { porCento } from '../../nucleo/formatos';
@@ -39,7 +40,7 @@ function Barra({ bomb }: { bomb: BombDoLado }) {
       <Trilho valor={linha.winPct} cor={lado} />
       <b>{linha.rounds ? porCento(linha.winPct, 0, lingua) : ''}</b>
       <small>
-        {linha.w}/{linha.rounds}
+        <Par ganhos={linha.w} perdidos={linha.l} />
       </small>
     </span>
   );

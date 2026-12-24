@@ -4,15 +4,15 @@ import type { FiltroBase } from '../../../shared/painel/src/index.ts';
  * Os três filtros que todas as abas têm (adversário, tiers e datas). Ficam no endereço da página, então cada pessoa tem
  * os seus, o "voltar" funciona e um link mandado para outra pessoa abre com o mesmo recorte. Sem nada no endereço = tudo.
  *
- *   ?adv=1&nome=Capivaras&tiers=13&p=30          (p = os últimos 7 ou 30 dias, contados de hoje)
+ *   ?adv=1&nome=Capivaras&nome=Lobos&p=30        (p = os últimos 7 ou 30 dias, contados de hoje)
  *   ?de=2031-01-05&ate=2031-02-01                 (datas escolhidas à mão)
  *   ?fora=1                                       (os mapas de fora do pool competitivo também: ver pool.ts)
  */
 export interface FiltrosComuns {
   /** A caixinha "Specify opponent". Ligada, o tier não conta, como na planilha. */
   porAdversario: boolean;
-  /** "" = All. */
-  adversario: string;
+  /** Um ou mais; vazio = todos. */
+  adversarios: readonly string[];
   tiers: readonly [boolean, boolean, boolean];
   /** "2031-01-05" ou "" (sem limite). */
   inicio: string;
@@ -25,10 +25,23 @@ export interface FiltrosComuns {
 
 export type Periodo = '' | '7' | '30';
 
-export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversario: '', tiers: [true, true, true], inicio: '', fim: '', periodo: '', foraDoPool: false };
+export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversarios: [], tiers: [true, true, true], inicio: '', fim: '', periodo: '', foraDoPool: false };
 
 /** Os nomes no endereço. Os filtros próprios de uma página usam outros nomes e não passam de uma aba para a outra. */
 export const NOMES_COMUNS = ['adv', 'nome', 'tiers', 'de', 'ate', 'p', 'fora'] as const;
+
+/** Até quantos adversários um endereço aceita. */
+const MAXIMO_DE_ADVERSARIOS = 60;
+
+/** Sem repetir (maiúscula não conta), sem vazios. */
+function nomesDoEndereco(nomes: readonly string[]): string[] {
+  const vistos = new Map<string, string>();
+  for (const n of nomes) {
+    const nome = n.trim().slice(0, 100);
+    if (nome && !vistos.has(nome.toLowerCase())) vistos.set(nome.toLowerCase(), nome);
+  }
+  return [...vistos.values()].slice(0, MAXIMO_DE_ADVERSARIOS);
+}
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,7 +58,7 @@ export function lerFiltros(busca: string): FiltrosComuns {
   const periodo: Periodo = dias === '7' || dias === '30' ? dias : '';
   return {
     porAdversario: p.get('adv') === '1',
-    adversario: (p.get('nome') ?? '').trim().slice(0, 100),
+    adversarios: nomesDoEndereco(p.getAll('nome')),
     tiers: tiers === null ? SEM_FILTRO.tiers : [tiers.includes('1'), tiers.includes('2'), tiers.includes('3')],
     inicio: periodo ? '' : diaValido(p.get('de')),
     fim: periodo ? '' : diaValido(p.get('ate')),
@@ -59,7 +72,7 @@ export function escreverFiltros(f: FiltrosComuns, busca = ''): string {
   const p = new URLSearchParams(busca);
   for (const nome of NOMES_COMUNS) p.delete(nome);
   if (f.porAdversario) p.set('adv', '1');
-  if (f.adversario) p.set('nome', f.adversario);
+  for (const nome of f.adversarios) p.append('nome', nome);
   if (!f.tiers.every(Boolean)) p.set('tiers', f.tiers.map((ligado, i) => (ligado ? String(i + 1) : '')).join('') || '0');
   if (f.periodo) p.set('p', f.periodo);
   else {
@@ -98,7 +111,7 @@ export function paraAsContas(f: FiltrosComuns, hoje: Date = new Date()): FiltroB
     inicio: f.periodo ? comecoDosUltimos(Number(f.periodo), hoje) : f.inicio,
     fim: f.periodo ? '' : f.fim,
     porAdversario: f.porAdversario,
-    adversario: f.adversario,
+    adversarios: f.adversarios,
     tiers: { 1: f.tiers[0], 2: f.tiers[1], 3: f.tiers[2] },
   };
 }

@@ -60,7 +60,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
           <NumerosDoMapa contas={contas} />
           <Bombs key={`b-${mapa}`} contas={contas} />
           <Quem contas={contas} />
-          <Strats key={`s-${mapa}`} contas={contas} />
+          <Strats key={`s-${mapa}`} mapa={mapa} contas={contas} />
           <Perdidos contas={contas} dados={dados} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} />
           <Bans contas={contas} />
           <Dobra classe="g-ops" titulo={t(T.operadores)} resumo={`${t(I.ataque)} / ${t(I.defesa)}`} icone={<IconeDefesa />}>

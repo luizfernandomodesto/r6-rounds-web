@@ -1,29 +1,31 @@
 import { Fragment, useState } from 'react';
 import { bombCurto } from '../../../../shared/painel/src/index.ts';
 import { Trilho } from '../../componentes/Barras';
-import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { Dobra } from '../../componentes/Dobra';
-import { IconeAlvo } from '../../componentes/Icones';
+import { IconeSeta, IconeStrats } from '../../componentes/Icones';
 import { MINIMO_PARA_A_COR } from '../../componentes/Operadores';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
+import { CAMINHOS } from '../../nucleo/destinos';
+import { enderecoCom } from '../../nucleo/filtros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { Link, useEndereco } from '../../nucleo/rota';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import type { ContasDoMapa } from './contas';
 
 const ANTES = 7;
 
-/** As strats do mapa, da mais feita para a menos; tocar numa mostra os números dos jogadores nela. */
-export function Strats({ contas }: { contas: ContasDoMapa }) {
+/** As strats mais feitas do mapa; tocar numa mostra os números dos jogadores nela. A lista toda fica na aba Strats. */
+export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string }) {
   const t = useT();
   const { lingua } = useLingua();
-  const [tudo, setTudo] = useState(false);
+  const { busca } = useEndereco();
   const [aberta, setAberta] = useState('');
   const { strats, semStrat } = contas;
   return (
-    <Dobra classe="g-strats" titulo={t(T.strats)} resumo={t(T.nStrats, { n: strats.length })} icone={<IconeAlvo />}>
+    <Dobra classe="g-strats" titulo={t(T.strats)} resumo={t(T.nStrats, { n: strats.length })} icone={<IconeStrats />}>
       {strats.length === 0 ? (
         <p className="sem-grafico">{t(T.semStrats)}</p>
       ) : (
@@ -41,7 +43,7 @@ export function Strats({ contas }: { contas: ContasDoMapa }) {
             </tr>
           </thead>
           <tbody>
-            {strats.slice(0, tudo ? undefined : ANTES).map(({ lado, linha }) => {
+            {strats.slice(0, ANTES).map(({ lado, linha }) => {
               const chave = `${lado}|${linha.bomb}|${linha.strat}`;
               const cor = linha.vezes >= MINIMO_PARA_A_COR ? (linha.winPct >= 0.5 ? 'bom' : 'ruim') : undefined;
               const ligada = aberta === chave;
@@ -78,10 +80,11 @@ export function Strats({ contas }: { contas: ContasDoMapa }) {
           </tbody>
         </table>
       )}
-      {strats.length > ANTES && (
-        <Botao className="abre-tudo" aria-expanded={tudo} onClick={() => setTudo((a) => !a)}>
-          {tudo ? t(T.menosStrats) : t(T.todasAsStrats, { n: strats.length })}
-        </Botao>
+      {strats.length > 0 && (
+        <Link className="link abre-strats" para={enderecoCom(CAMINHOS.strats, busca, { mapa })}>
+          {t(T.todasAsStrats, { n: strats.length })}
+          <IconeSeta />
+        </Link>
       )}
       {semStrat > 0 && <p className="nota">{t(T.semNomeDeStrat, { n: semStrat })}</p>}
     </Dobra>

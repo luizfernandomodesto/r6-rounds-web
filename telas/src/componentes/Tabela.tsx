@@ -1,7 +1,7 @@
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { classes } from './classes';
 import { IconeChevron } from './Icones';
-import { ordenarLinhas, proximoSentido, type Sentido } from './ordem';
+import { type Ordem, ordenarLinhas, proximoSentido } from './ordem';
 
 export interface Coluna<L> {
   id: string;
@@ -11,6 +11,8 @@ export interface Coluna<L> {
   /** A célula da linha de total. */
   pe?: ReactNode;
   classe?: string;
+  /** Coluna de texto: o primeiro toque ordena de A a Z (a primeira coluna já é assim). */
+  texto?: boolean;
 }
 
 interface Props<L> {
@@ -20,15 +22,28 @@ interface Props<L> {
   chave: (l: L) => string | number;
   /** Nome da tabela para leitor de tela (e da área que rola). */
   rotulo: string;
-  inicial: { id: string; sentido: Sentido };
+  inicial: Ordem;
+  /** Quando a página guarda a ordem (no endereço), ela vem daqui; sem isto, a tabela guarda a dela. */
+  ordem?: Ordem;
+  aoOrdenar?: (o: Ordem) => void;
   classe?: string;
+  /** Só as primeiras linhas, já na ordem escolhida. */
+  ate?: number;
+  /** A chave de uma linha que aparece sempre: fora das primeiras, ela vem antes de todas. */
+  fixa?: string | number;
+  /** O que aparece embaixo de uma linha aberta (null = fechada). */
+  detalhe?: (l: L) => ReactNode;
 }
 
 /** Tabela com a primeira coluna fixa; tocar no título ordena. */
-export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: Props<L>) {
-  const [ordem, setOrdem] = useState(inicial);
+export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPagina, aoOrdenar, classe, ate, fixa, detalhe }: Props<L>) {
+  const [propria, setPropria] = useState(inicial);
+  const ordem = daPagina ?? propria;
+  const setOrdem = aoOrdenar ?? setPropria;
   const coluna = colunas.find((c) => c.id === ordem.id) ?? colunas[0]!;
   const ordenadas = ordenarLinhas(linhas, coluna.valor, ordem.sentido);
+  const primeiras = ordenadas.slice(0, ate);
+  const deFora = ate === undefined || fixa === undefined ? undefined : ordenadas.slice(ate).find((l) => chave(l) === fixa);
   const temPe = colunas.some((c) => c.pe !== undefined);
   return (
     <div className="rolagem" tabIndex={0} role="region" aria-label={rotulo}>
@@ -37,7 +52,7 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: P
           <tr>
             {colunas.map((c, i) => (
               <th key={c.id} scope="col" className={i === 0 ? 'c-mapa' : c.classe} aria-sort={ordem.id === c.id ? ordem.sentido : undefined}>
-                <button type="button" onClick={() => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, i === 0) })}>
+                <button type="button" onClick={() => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, c.texto ?? i === 0) })}>
                   {c.titulo}
                   <IconeChevron />
                 </button>
@@ -46,21 +61,31 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: P
           </tr>
         </thead>
         <tbody>
-          {ordenadas.map((l) => (
-            <tr key={chave(l)}>
-              {colunas.map((c, i) =>
-                i === 0 ? (
-                  <th key={c.id} scope="row">
-                    {c.celula(l)}
-                  </th>
-                ) : (
-                  <td key={c.id} className={c.classe}>
-                    {c.celula(l)}
-                  </td>
-                ),
-              )}
-            </tr>
-          ))}
+          {(deFora ? [deFora, ...primeiras] : primeiras).map((l) => {
+            const aberto = detalhe?.(l);
+            return (
+              <Fragment key={chave(l)}>
+                <tr className={aberto ? 'aberta' : undefined}>
+                  {colunas.map((c, i) =>
+                    i === 0 ? (
+                      <th key={c.id} scope="row">
+                        {c.celula(l)}
+                      </th>
+                    ) : (
+                      <td key={c.id} className={c.classe}>
+                        {c.celula(l)}
+                      </td>
+                    ),
+                  )}
+                </tr>
+                {aberto && (
+                  <tr className="detalhe">
+                    <td colSpan={colunas.length}>{aberto}</td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
         {temPe && (
           <tfoot>

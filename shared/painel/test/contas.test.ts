@@ -66,6 +66,16 @@ describe('Homepage', () => {
     expect(painelHomepage(d, semTiers).semanas.reduce((n, s) => n + s.mapas, 0)).toBe(3);
     expect(painelHomepage(d, { ...semTiers, adversario: 'Farol' }).semanas).toEqual([{ dia: 46027, winPct: 0, mapas: 1 }]);
   });
+  it('vários adversários: valem os mapas de qualquer um deles, sem olhar o tier nem maiúscula', () => {
+    const f = { porAdversario: true, tiers: { 1: false, 2: false, 3: false } };
+    const um = (adversario: string) => bank(painelHomepage(d, { ...f, adversario }))!.scrims;
+    const dois = { ...f, adversarios: ['LOBOS', ' Farol ', 'farol'] };
+    expect(bank(painelHomepage(d, dois))!.scrims).toBe(um('Lobos') + um('Farol'));
+    expect(painelHomepage(d, { ...f, adversarios: ['Farol'] })).toEqual(painelHomepage(d, { ...f, adversario: 'Farol' }));
+    // lista vazia ou só com vazios = todos; desligada, a lista não conta
+    expect(painelHomepage(d, { ...f, adversarios: ['', ' '] })).toEqual(painelHomepage(d, f));
+    expect(painelHomepage(d, { adversarios: ['Farol'] })).toEqual(painelHomepage(d));
+  });
   it('datas: os dois dias do filtro contam', () => {
     expect(bank(painelHomepage(d, { inicio: '01/11/26', fim: '2026-01-12' }))?.scrims).toBe(2);
     expect(bank(painelHomepage(d, { fim: '01/05/26' }))?.scrims).toBe(1);
@@ -219,6 +229,9 @@ describe('Round Tracker', () => {
     expect(numeros({ porAdversario: true, adversario: 'All' })).toHaveLength(4);
     expect(numeros({ porAdversario: true, adversario: 'farol' })).toEqual(['Farol 1']);
     expect(numeros({ porAdversario: false, adversario: 'farol' })).toHaveLength(4);
+    expect(numeros({ porAdversario: true, adversarios: ['farol'] })).toEqual(['Farol 1']);
+    expect(numeros({ porAdversario: true, adversarios: ['farol', 'Lobos'] })).toHaveLength(4);
+    expect(numeros({ porAdversario: false, adversarios: ['farol'] })).toHaveLength(4);
     expect(numeros({ inicio: '01/06/26' })).toEqual(['Farol 1']);
   });
   it('a lista de jogadas segue os outros filtros', () => {

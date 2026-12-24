@@ -1,25 +1,41 @@
 import { useState } from 'react';
 import { useT } from '../nucleo/lingua';
 import { filtros as F } from '../textos/filtros';
+import { Caixinha } from './Caixinha';
 import { classes } from './classes';
 import { IconeBusca } from './Icones';
 
 /** Quantos adversários mais recentes aparecem no alto da lista. */
 export const RECENTES = 5;
 
-/** Busca, "Recentes" (os últimos com quem o time jogou) e "A a Z". `todos` vem do mais novo para o mais antigo. */
-export function Adversarios({ todos, atual, aoEscolher }: { todos: readonly string[]; atual: string; aoEscolher: (nome: string) => void }) {
+const mesmo = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+interface Props {
+  /** Do mais novo para o mais antigo. */
+  todos: readonly string[];
+  /** Os marcados; vazio = todos os adversários. */
+  escolhidos: readonly string[];
+  aoMudar: (nomes: readonly string[]) => void;
+  /** Depois de "All opponents". */
+  aoFechar: () => void;
+}
+
+/** Busca, "Recentes" (os últimos com quem o time jogou) e "A a Z", com caixinhas: dá para marcar quantos quiser. */
+export function Adversarios({ todos, escolhidos, aoMudar, aoFechar }: Props) {
   const t = useT();
   const [busca, setBusca] = useState('');
   const procurado = busca.trim().toLowerCase();
-  const emOrdem = [...todos].sort((a, b) => a.localeCompare(b));
-  const item = (nome: string, rotulo = nome) => (
-    <li key={rotulo}>
-      <button type="button" className={classes('adv-item', nome === atual && 'ligado')} aria-pressed={nome === atual} onClick={() => aoEscolher(nome)}>
-        {rotulo}
-      </button>
-    </li>
-  );
+  // um marcado que saiu da lista (por causa da data ou do mapa) continua nela, para poder ser desmarcado
+  const foraDaLista = escolhidos.filter((e) => !todos.some((n) => mesmo(n, e)));
+  const emOrdem = [...todos, ...foraDaLista].sort((a, b) => a.localeCompare(b));
+  const item = (nome: string) => {
+    const marcado = escolhidos.some((e) => mesmo(e, nome));
+    return (
+      <li key={nome}>
+        <Caixinha marcada={marcado} texto={nome} aoMudar={() => aoMudar(marcado ? escolhidos.filter((e) => !mesmo(e, nome)) : [...escolhidos, nome])} />
+      </li>
+    );
+  };
   const achados = procurado ? emOrdem.filter((n) => n.toLowerCase().includes(procurado)) : [];
   return (
     <div className="adv">
@@ -30,21 +46,31 @@ export function Adversarios({ todos, atual, aoEscolher }: { todos: readonly stri
       <div className="adv-listas">
         {procurado ? (
           achados.length ? (
-            <ul>{achados.map((n) => item(n))}</ul>
+            <ul>{achados.map(item)}</ul>
           ) : (
             <p className="nota">{t(F.nenhumAchado)}</p>
           )
         ) : (
           <>
-            <ul>{item('', t(F.todos))}</ul>
+            <button
+              type="button"
+              className={classes('adv-item', !escolhidos.length && 'ligado')}
+              aria-pressed={!escolhidos.length}
+              onClick={() => {
+                aoMudar([]);
+                aoFechar();
+              }}
+            >
+              {t(F.todos)}
+            </button>
             {todos.length > RECENTES && (
               <>
                 <h3>{t(F.recentes)}</h3>
-                <ul>{todos.slice(0, RECENTES).map((n) => item(n))}</ul>
+                <ul>{todos.slice(0, RECENTES).map(item)}</ul>
               </>
             )}
             <h3>{t(F.aZ)}</h3>
-            <ul>{emOrdem.map((n) => item(n))}</ul>
+            <ul>{emOrdem.map(item)}</ul>
           </>
         )}
       </div>

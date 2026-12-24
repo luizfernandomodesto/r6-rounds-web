@@ -329,12 +329,3 @@ export function escreverEscolha(e: EscolhaDeVods, busca = ''): string {
   const texto = p.toString();
   return texto ? `?${texto}` : '';
 }
-
-/** Os mapas da lista, de A a Z (os botões com foto). Os escolhidos ficam, mesmo que o filtro os tenha tirado da lista. */
-export function mapasDaLista(lista: readonly MapaJogado[], escolhidos: readonly string[], nomes: NomesDasChaves): string[] {
-  const daLista = new Set([...lista.map((j) => j.mapa.toLowerCase()), ...escolhidos]);
-  return [...daLista]
-    .filter((m) => m && m !== VAZIA)
-    .map((m) => nomeDaChave(nomes, 'mapa', m))
-    .sort((a, b) => a.localeCompare(b));
-}

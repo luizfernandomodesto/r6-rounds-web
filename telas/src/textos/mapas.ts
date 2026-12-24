@@ -41,12 +41,13 @@ export const mapas = {
   vezes: { en: 'Played', pt: 'Vezes' },
   winrate: { en: 'Winrate', pt: 'Winrate' },
   todasAsStrats: { en: 'All {n} strats', pt: 'As {n} strats' },
-  menosStrats: { en: 'Fewer strats', pt: 'Menos strats' },
   semStrats: { en: 'No strat names in the sheet', pt: 'Sem nomes de strat na planilha' },
   semNomeDeStrat: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
 
   bans: { en: 'Bans', pt: 'Bans' },
   nVezes: { en: '{op}, {n} of {total}', pt: '{op}, {n} de {total}' },
+  todosOsBans: { en: 'Show all', pt: 'Ver todos' },
+  soOsPrimeiros: { en: 'Show top {n}', pt: 'Ver só o top {n}' },
   semBans: { en: 'No bans in the sheet', pt: 'Sem bans na planilha' },
 
   operadores: { en: 'Operators', pt: 'Operadores' },

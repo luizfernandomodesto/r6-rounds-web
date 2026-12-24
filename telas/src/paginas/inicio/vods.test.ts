@@ -14,7 +14,6 @@ import {
   type EscolhaDeVods,
   grupoInteiro,
   lerEscolha,
-  mapasDaLista,
   marcar,
   nomesDasChaves,
   opcoesDaColuna,
@@ -127,8 +126,6 @@ describe('o filtro de cada coluna', () => {
     expect(opcoesDaColuna(lista, escolha, 'mapa', nomes)).toEqual([{ chave: 'bank', nome: 'Bank', n: 0, filhos: [] }]);
     expect(opcoesDaColuna(lista, escolha, 'data', nomes)).toMatchObject([{ chave: '2030-12', n: 0, filhos: [{ chave: '2030-12-25', n: 0 }] }]);
     expect(opcoesDaColuna(lista, escolha, 'res', nomes)).toMatchObject([{ chave: 'W', n: 0, filhos: [{ chave: 'W 6-1', n: 0 }] }]);
-    expect(mapasDaLista([], ['bank'], nomes)).toEqual(['Bank']);
-    expect(mapasDaLista(lista, [], nomes)).toEqual([...new Set(lista.map((j) => j.mapa).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   });
 });
 

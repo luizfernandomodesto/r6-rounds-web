@@ -12,4 +12,3 @@ export const porCento = (x: number, casas: number, lingua: Lingua): string => `$
 
 /** O sinal entre os dois números de um placar (7–5). É parte do placar, não texto. */
 export const ENTRE_PLACARES = '\u2013';
-export const placar = (a: number, b: number): string => `${a}${ENTRE_PLACARES}${b}`;

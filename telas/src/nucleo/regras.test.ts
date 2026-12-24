@@ -35,9 +35,9 @@ describe('textos', () => {
 });
 
 describe('destinos do menu', () => {
-  it('são quatro, na ordem do desenho', () => {
-    expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'mapas', 'jogadores', 'rounds']);
-    expect(DESTINOS.map((d) => d.caminho)).toEqual(['/', '/maps', '/players', '/rounds']);
+  it('são cinco, na ordem do desenho', () => {
+    expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'mapas', 'strats', 'jogadores', 'rounds']);
+    expect(DESTINOS.map((d) => d.caminho)).toEqual(['/', '/maps', '/strats', '/players', '/rounds']);
   });
 
   it('com ou sem barra no fim é a mesma página', () => {

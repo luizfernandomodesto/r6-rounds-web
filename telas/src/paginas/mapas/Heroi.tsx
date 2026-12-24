@@ -1,7 +1,7 @@
 import { formatarDia } from '../../../../shared/painel/src/index.ts';
 import { Miniatura } from '../../componentes/Miniatura';
+import { Par } from '../../componentes/Par';
 import { Tira } from '../../componentes/Tira';
-import { ENTRE_PLACARES } from '../../nucleo/formatos';
 import { useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
 import { Grande } from '../inicio/Grande';
@@ -69,9 +69,7 @@ export function HeroiDoMapa({ contas }: { contas: ContasDoMapa }) {
                   <span className="m-adv">{j.adversario ? `vs ${j.adversario}` : t(I.semAdversario)}</span>
                   <span className="m-dia">{formatarDia(j.dia)}</span>
                   <b>
-                    {(j.atk?.nos ?? 0) + (j.def?.nos ?? 0)}
-                    {ENTRE_PLACARES}
-                    {(j.atk?.eles ?? 0) + (j.def?.eles ?? 0)}
+                    <Par ganhos={(j.atk?.nos ?? 0) + (j.def?.nos ?? 0)} perdidos={(j.atk?.eles ?? 0) + (j.def?.eles ?? 0)} placar />
                   </b>
                 </li>
               ))}

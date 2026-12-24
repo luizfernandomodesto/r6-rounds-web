@@ -20,7 +20,10 @@ export function mudancaDeTier(valor: string): Partial<FiltrosComuns> | null {
   if (valor === '1' || valor === '2' || valor === '3') return { tiers: [valor === '1', valor === '2', valor === '3'] };
   return null;
 }
-export const mudancaDeAdversario = (nome: string): Partial<FiltrosComuns> => ({ porAdversario: nome !== '', adversario: nome });
+export const mudancaDeAdversario = (nomes: readonly string[]): Partial<FiltrosComuns> => ({ porAdversario: nomes.length > 0, adversarios: nomes });
+
+/** Até quantos nomes cabem no botão antes de "3 opponents". */
+const NO_BOTAO = 2;
 
 /** "" = todos; "1", "2", "3" = um só; "x13" = mais de um (só chega por um link). */
 export function valorDoTier(tiers: FiltrosComuns['tiers']): string {
@@ -44,7 +47,7 @@ const dataCurta = (iso: string): string => (iso ? `${iso.slice(5, 7)}/${iso.slic
 
 /** Quantos dos três filtros estão diferentes do padrão. */
 export const quantosFiltros = (f: FiltrosComuns): number =>
-  Number(f.porAdversario && f.adversario !== '') + Number(!f.porAdversario && !f.tiers.every(Boolean)) + Number(Boolean(f.periodo || f.inicio || f.fim));
+  Number(f.porAdversario && f.adversarios.length > 0) + Number(!f.porAdversario && !f.tiers.every(Boolean)) + Number(Boolean(f.periodo || f.inicio || f.fim));
 
 function useControles(adversarios: readonly string[], extras: readonly FiltroExtra[]) {
   const t = useT();
@@ -74,7 +77,8 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     if (v === 'datas') mudar({ periodo: '' });
     else mudar({ periodo: v === '7' || v === '30' ? v : '', inicio: '', fim: '' });
   };
-  const atual = f.porAdversario ? f.adversario : '';
+  const marcados = f.porAdversario ? f.adversarios : [];
+  const atual = marcados.length > NO_BOTAO ? t(F.nAdversarios, { n: marcados.length }) : marcados.join(', ');
   // os três de sempre e os da tela somem de uma vez só
   const limparTudo = () => {
     setQuerDatas(false);
@@ -85,7 +89,9 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
   };
   return {
     f,
+    /** Os adversários marcados, em palavras; "" = todos. */
     atual,
+    marcados,
     adversarios,
     extras,
     mapas,
@@ -119,14 +125,7 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
       </button>
       {aberto && (
         <div className="balao">
-          <Adversarios
-            todos={c.adversarios}
-            atual={c.atual}
-            aoEscolher={(nome) => {
-              c.mudar(mudancaDeAdversario(nome));
-              fechar();
-            }}
-          />
+          <Adversarios todos={c.adversarios} escolhidos={c.marcados} aoMudar={(nomes) => c.mudar(mudancaDeAdversario(nomes))} aoFechar={fechar} />
         </div>
       )}
     </span>
@@ -213,14 +212,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
               </button>
             </span>
             {lista && (
-              <Adversarios
-                todos={c.adversarios}
-                atual={c.atual}
-                aoEscolher={(nome) => {
-                  c.mudar(mudancaDeAdversario(nome));
-                  setLista(false);
-                }}
-              />
+              <Adversarios todos={c.adversarios} escolhidos={c.marcados} aoMudar={(nomes) => c.mudar(mudancaDeAdversario(nomes))} aoFechar={() => setLista(false)} />
             )}
           </div>
           <div className="campo">

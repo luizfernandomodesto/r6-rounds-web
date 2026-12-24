@@ -13,10 +13,10 @@ export function LogoDoOperador({ operador, lado }: { operador: string; lado: 'at
   );
 }
 
-/** A logo com a sigla do lado. */
+/** A logo com a sigla do lado; "-" (sem ban) e "?" não são personagem e ficam sem logo. */
 export const Operador = ({ operador, lado }: { operador: string; lado: 'atk' | 'def' }) => (
   <span className="operador">
-    <LogoDoOperador operador={operador} lado={lado} />
+    {/\p{L}/u.test(operador) && <LogoDoOperador operador={operador} lado={lado} />}
     {operador.toUpperCase()}
   </span>
 );

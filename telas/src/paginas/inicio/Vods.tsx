@@ -6,8 +6,8 @@ import { classes } from '../../componentes/classes';
 import { IconeBusca, IconeChevron, IconeFechar, IconePlay, IconeSeta } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
 import { LogoDoOperador, Operador } from '../../componentes/Operador';
+import { Par } from '../../componentes/Par';
 import { type FiltrosComuns, temFiltro } from '../../nucleo/filtros';
-import { ENTRE_PLACARES, placar } from '../../nucleo/formatos';
 import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { usePool } from '../../nucleo/usePool';
@@ -18,11 +18,10 @@ import { vods as V } from '../../textos/vods';
 import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
 import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
 import { useEscolhaDeVods } from './useEscolhaDeVods';
-import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, mapasDaLista, nomesDasChaves, scrimsDaLista, SEM_ESCOLHA } from './vods';
+import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, nomesDasChaves, scrimsDaLista, SEM_ESCOLHA } from './vods';
 
 export const NO_COMECO = 8;
 export const POR_VEZ = 20;
-const SEM_MAPA: readonly string[] = [];
 
 const LETRA = { W: I.letraW, L: I.letraL, T: I.letraT } as const;
 const NOME = { W: I.vitoria, L: I.derrota, T: I.empate } as const;
@@ -41,7 +40,7 @@ function Bans({ titulo, lado, bans, metade }: { titulo: string; lado: 'atk' | 'd
     <div className="bans-metade">
       <h3 className={lado}>
         {titulo}
-        {metade && <b>{placar(metade.nos, metade.eles)}</b>}
+        {metade && <b><Par ganhos={metade.nos} perdidos={metade.eles} placar /></b>}
       </h3>
       {temBans(bans) ? (
         linhas.map(({ quem, lista, ladoDeles }) => (
@@ -101,18 +100,16 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
           <IconeChevron />
         </button>
         <span className="vod-tier">{jogo.tier ?? '-'}</span>
-        <span className="vod-atk">{atk ? placar(atk.nos, atk.eles) : '-'}</span>
+        <span className="vod-atk">{atk ? <Par ganhos={atk.nos} perdidos={atk.eles} placar /> : '-'}</span>
         <BansDaLinha jogo={jogo} coluna="atkNossos" />
         <BansDaLinha jogo={jogo} coluna="atkDeles" />
-        <span className="vod-def">{def ? placar(def.nos, def.eles) : '-'}</span>
+        <span className="vod-def">{def ? <Par ganhos={def.nos} perdidos={def.eles} placar /> : '-'}</span>
         <BansDaLinha jogo={jogo} coluna="defNossos" />
         <BansDaLinha jogo={jogo} coluna="defDeles" />
         <span className="vod-res">
           {atk && def && (
             <span className="u-placar">
-              {atk.nos + def.nos}
-              <i>{ENTRE_PLACARES}</i>
-              {atk.eles + def.eles}
+              <Par ganhos={atk.nos + def.nos} perdidos={atk.eles + def.eles} placar />
             </span>
           )}
           {resultado && (
@@ -202,8 +199,6 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
   const nomes = useMemo(() => nomesDasChaves(dados.mapas, todosOsMapas), [dados, todosOsMapas]);
   const lista = useMemo(() => scrimsDaLista(dados, filtros), [dados, filtros]);
   const achados = useMemo(() => buscarVods(lista, escolha), [lista, escolha]);
-  const marcados = escolha.filtros.mapa ?? SEM_MAPA;
-  const mapas = useMemo(() => mapasDaLista(lista, marcados, nomes), [lista, marcados, nomes]);
   const controle: ControleDeVods = { lista, todos: dados.mapas, nomes, escolha, mudar };
   const temEscolha = COLUNAS.some((c) => escolha.filtros[c]?.length);
   // escolha nova: volta para o começo da lista
@@ -214,7 +209,6 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
     setQuantos(NO_COMECO);
   }
 
-  const mudarMapas = (novos: readonly string[]) => mudar({ filtros: { ...escolha.filtros, mapa: novos } });
   const { texto } = escolha;
 
   return (
@@ -238,21 +232,6 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
           )}
         </div>
         <FolhaDeVods controle={controle} quantos={achados.length} />
-      </div>
-      <div className="seletor vod-mapas" role="group" aria-label={t(V.mapa)}>
-        <button type="button" aria-pressed={marcados.length === 0} onClick={() => mudarMapas([])}>
-          <span>{t(V.todosOsMapas)}</span>
-        </button>
-        {mapas.map((m) => {
-          const chaveDoMapa = m.toLowerCase();
-          const marcado = marcados.includes(chaveDoMapa);
-          return (
-            <button key={m} type="button" aria-pressed={marcado} onClick={() => mudarMapas(marcado ? marcados.filter((x) => x !== chaveDoMapa) : [...marcados, chaveDoMapa])}>
-              <Miniatura mapa={m} tamanho="mini" />
-              <span>{m}</span>
-            </button>
-          );
-        })}
       </div>
       {lista.length > 0 && (
         <div className="vod-linha vod-topo" role="group" aria-label={t(V.filtrarEOrdenar)}>

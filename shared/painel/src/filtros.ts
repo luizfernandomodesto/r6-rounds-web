@@ -25,13 +25,18 @@ export function noPeriodo(f: Periodo): (dia: Dia | null) => boolean {
   return (dia) => (dia ?? 0) >= ini && (dia ?? 0) <= fim;
 }
 
+/** Os adversários escolhidos, em minúsculas. Vazio = todos os que têm nome. */
+function nomesEscolhidos(f: FiltroBase): Set<string> {
+  return new Set([f.adversario ?? '', ...(f.adversarios ?? [])].map((n) => limpo(n).toLowerCase()).filter(Boolean));
+}
+
 function valor(p: Peso): number {
   return typeof p === 'number' ? p : p ? 1 : 0;
 }
 
 /**
  * O peso de cada linha: 0 = fora.
- * - Com a caixinha do adversário ligada, vale 1 para o adversário escolhido, e o tier é ignorado.
+ * - Com a caixinha do adversário ligada, vale 1 para os adversários escolhidos, e o tier é ignorado.
  *   Sem nome escolhido, valem todos os que têm nome.
  * - Desligada, vale o peso do tier. Linha sem tier fica de fora.
  * `nomeExato` compara com o nome como está na célula (com tab ou espaço sobrando não casa).
@@ -39,11 +44,11 @@ function valor(p: Peso): number {
 export function pesoDaLinha(f: FiltroBase, nomeExato = false): (l: Filtravel) => number {
   const dentro = noPeriodo(f);
   if (f.porAdversario) {
-    const nome = limpo(f.adversario ?? '').toLowerCase();
-    if (nome === '') return (l) => (dentro(l.dia) && l.adversario !== '' ? 1 : 0);
+    const nomes = nomesEscolhidos(f);
+    if (!nomes.size) return (l) => (dentro(l.dia) && l.adversario !== '' ? 1 : 0);
     return (l) => {
       const dele = nomeExato ? (l.adversarioNaCelula ?? l.adversario) : l.adversario;
-      return dentro(l.dia) && dele.toLowerCase() === nome ? 1 : 0;
+      return dentro(l.dia) && nomes.has(dele.toLowerCase()) ? 1 : 0;
     };
   }
   const t = f.tiers ?? TODOS;

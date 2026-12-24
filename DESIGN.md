@@ -33,6 +33,7 @@ vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/s
 | Bom / texto | `#0F9B6C` / `#07704C` |
 | Ruim / texto | `#E0444E` / `#B82734` |
 | Empate | `#99A2B7` |
+| Ganhos / perdidos ("142 / 134", "7–5") | sempre verde e vermelho (Bom e Ruim), até numa coluna de ataque ou de defesa: `Par` |
 | Cantos | cartão 20 px, miolo 14 px, botão 12 px |
 | Corpo | 13, 14,5 e 17 px; nada menor que 13 px |
 
@@ -48,8 +49,9 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`), menu (Home, Maps, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
-| `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversário com busca, "Recent" e A a Z |
+| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
+| `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
+| `Par` | Ganhos e perdidos lado a lado; todo par de números assim passa por ele |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
 | `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
@@ -69,8 +71,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
   Depois a busca de VODs, a winrate por semana e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
   botões do alto pulam para cada parte. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
-  palavras têm que casar), tem um botão com foto por mapa (dá para marcar vários) e um botão grande que abre o vídeo no
-  começo do mapa; tocar na linha mostra as duas metades com os bans e o atalho para os rounds. **Cada coluna tem o filtro
+  palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
+  coluna Map já filtra, com vários ao mesmo tempo); tocar na linha mostra as duas metades com os bans e o atalho para os rounds. **Cada coluna tem o filtro
   da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
   caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
@@ -79,6 +81,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   e pior bomb com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
   endereço, abre o mais jogado.
+- **Strats** (`/strats`): todas as strats num lugar só. No alto a de melhor winrate, a de pior (as duas com 5 vezes ou mais) e
+  a mais feita; embaixo a lista com busca, que ordena por qualquer coluna. Tocar numa strat abre os números de cada jogador
+  nela e os rounds em que foi feita, com o vídeo. Filtros próprios: lado, bomb e vezes feita. O cartão Strats de Maps mostra
+  as 7 mais feitas e leva para cá, já no mapa.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds por semana, mapas por winrate e jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
@@ -160,7 +166,8 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - People e Account não estavam desenhadas: cartões, linhas, botões e janelas do mesmo jeito das outras.
 - Quem é removido ou bloqueado perde o acesso no servidor na mesma hora; a tela aberta cai no primeiro toque que troca
   de página, ao voltar para a aba ou, parada, em até 2 minutos.
-- Os bans do mapa vêm em duas colunas, ataque e defesa, com todo operador banido pelo menos uma vez: a barra e a
+- Os bans do mapa são quatro listas lado a lado (as nossas e as deles no ataque e na defesa; no celular, ataque em cima
+  e defesa embaixo). Cada uma mostra o top 5, e "Show all" abre todo operador banido pelo menos uma vez: a barra e a
   porcentagem são dos scrims com ban marcado naquela metade.
 - Maps ganhou o botão de filtros (o desenho não tinha), os blocos de bans e operadores e, nos rounds perdidos, o link
   "All rounds" (a lista já filtrada no mapa).

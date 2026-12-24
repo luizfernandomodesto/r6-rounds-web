@@ -19,25 +19,43 @@ import { rounds as T } from '../../textos/rounds';
 import { Selo } from '../comuns/Atualizado';
 import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela } from './contas';
 
+/** O filtro de bomb (no endereço). Os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele. */
+export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; extra: FiltroExtra } {
+  const t = useT();
+  const [, mudarMapa] = useFiltroDaPagina('mapa');
+  const [bomb, mudarBomb] = useFiltroDaPagina('bomb');
+  const mapas = useMemo(() => mapasEBombsDosDados(dados), [dados]);
+  const { escolhidos } = usePool();
+  const mapa = escolhidos.length === 1 ? escolhidos[0]! : '';
+  const opcoes = mapa
+    ? (mapas.get(mapa) ?? []).map((b) => ({ valor: b, nome: bombCurto(b) }))
+    : [...mapas].flatMap(([m, bombs]) => bombs.map((b) => ({ valor: `${m}|${b}`, nome: `${m} / ${bombCurto(b)}` })));
+  const extra: FiltroExtra = {
+    id: 'bomb',
+    rotulo: t(T.bomb),
+    valor: bomb,
+    opcoes: [{ valor: '', nome: t(T.todosOsBombs) }, ...opcoes],
+    aoMudar: (v) => {
+      // sem mapa escolhido, a opção é "Mapa / Bomb": escolhe os dois
+      const [m, b] = v.includes('|') ? v.split('|') : [null, v];
+      if (m) mudarMapa(m);
+      mudarBomb(b ?? '');
+    },
+  };
+  return { bomb, mapa, extra };
+}
+
 /** Os filtros de lado, resultado e bomb (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
 export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
-  const [, mudarMapa] = useFiltroDaPagina('mapa');
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
-  const [bomb, mudarBomb] = useFiltroDaPagina('bomb');
+  const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
   const [, mudarScrim] = useFiltroDaPagina('sd');
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
-  const mapas = useMemo(() => mapasEBombsDosDados(dados), [dados]);
-  const { escolhidos } = usePool();
-  // os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele
-  const mapa = escolhidos.length === 1 ? escolhidos[0]! : '';
   const lado = ladoDaTela(ladoPedido);
   const res = resultadoDaTela(resPedido);
-  const opcoesDeBomb = mapa
-    ? (mapas.get(mapa) ?? []).map((b) => ({ valor: b, nome: bombCurto(b) }))
-    : [...mapas].flatMap(([m, bombs]) => bombs.map((b) => ({ valor: `${m}|${b}`, nome: `${m} / ${bombCurto(b)}` })));
   const extras: FiltroExtra[] = [
     {
       id: 'lado',
@@ -61,18 +79,7 @@ export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTel
       ],
       aoMudar: mudarRes,
     },
-    {
-      id: 'bomb',
-      rotulo: t(T.bomb),
-      valor: bomb,
-      opcoes: [{ valor: '', nome: t(T.todosOsBombs) }, ...opcoesDeBomb],
-      aoMudar: (v) => {
-        // sem mapa escolhido, a opção é "Mapa / Bomb": escolhe os dois
-        const [m, b] = v.includes('|') ? v.split('|') : [null, v];
-        if (m) mudarMapa(m);
-        mudarBomb(b ?? '');
-      },
-    },
+    extraDoBomb,
   ];
   // o scrim escolhido aparece como mais um filtro, para dar para tirar
   if (scrim) {

@@ -6,6 +6,7 @@ export const comum = {
   menu: { en: 'Main menu', pt: 'Menu principal' },
   inicio: { en: 'Home', pt: 'Início' },
   mapas: { en: 'Maps', pt: 'Mapas' },
+  strats: { en: 'Strats', pt: 'Strats' },
   jogadores: { en: 'Players', pt: 'Jogadores' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   idioma: { en: 'Language', pt: 'Idioma' },

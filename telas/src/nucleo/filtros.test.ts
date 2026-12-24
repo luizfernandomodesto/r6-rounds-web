@@ -9,9 +9,9 @@ describe('os filtros comuns no endereço', () => {
   });
 
   it('vai e volta sem perder nada', () => {
-    const f = { porAdversario: true, adversario: 'Time Azul & Cia', tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01', periodo: '' as const, foraDoPool: true };
+    const f = { porAdversario: true, adversarios: ['Time Azul & Cia', 'Lobos, FC'], tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01', periodo: '' as const, foraDoPool: true };
     const busca = escreverFiltros(f);
-    expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&tiers=13&de=2031-01-05&ate=2031-02-01&fora=1');
+    expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&nome=Lobos%2C+FC&tiers=13&de=2031-01-05&ate=2031-02-01&fora=1');
     expect(lerFiltros(busca)).toEqual(f);
     expect(temFiltro(f)).toBe(true);
   });
@@ -34,12 +34,18 @@ describe('os filtros comuns no endereço', () => {
     expect(soComuns('?mapa=Bank')).toBe('');
   });
 
+  it('aceita um adversário (os links antigos) ou vários, sem repetir nem vazio', () => {
+    expect(lerFiltros('?adv=1&nome=Lobos')).toMatchObject({ porAdversario: true, adversarios: ['Lobos'] });
+    expect(lerFiltros('?adv=1&nome=Lobos&nome=&nome=+lobos+&nome=Farol').adversarios).toEqual(['Lobos', 'Farol']);
+    expect(soComuns('?mapa=Bank&adv=1&nome=Lobos&nome=Farol')).toBe('?adv=1&nome=Lobos&nome=Farol');
+  });
+
   it('entrega para as contas no formato delas', () => {
-    expect(paraAsContas({ ...SEM_FILTRO, tiers: [true, false, true], adversario: 'X', porAdversario: true })).toEqual({
+    expect(paraAsContas({ ...SEM_FILTRO, tiers: [true, false, true], adversarios: ['X', 'Y'], porAdversario: true })).toEqual({
       inicio: '',
       fim: '',
       porAdversario: true,
-      adversario: 'X',
+      adversarios: ['X', 'Y'],
       tiers: { 1: true, 2: false, 3: true },
     });
   });

@@ -119,7 +119,8 @@ export function bansDoMapa(jogos: readonly MapaJogado[]): Record<Lado, BansNoMap
       let tem = false;
       for (const [lista, onde] of [[b.nossos, nossos], [b.deles, deles]] as const) {
         for (const op of new Set(lista.map((s) => s.toLowerCase()))) {
-          if (op === '' || op === '?') continue;
+          // "-" é vaga sem ban e "?" é ban que ninguém viu: nenhum dos dois é personagem
+          if (op === '' || op === '?' || op === '-') continue;
           onde.set(op, (onde.get(op) ?? 0) + 1);
           tem = true;
         }

@@ -112,6 +112,7 @@ ${bloco('ts', `interface FiltroBase {
   fim?: number | string;        // o dia do fim entra na conta
   porAdversario?: boolean;      // a caixinha "Specify Opponent": ligada, o tier é ignorado
   adversario?: string;          // vazio com a caixinha ligada = todos
+  adversarios?: string[];       // mais de um ao mesmo tempo (a planilha só tem um); soma com o de cima
   tiers?: { 1: boolean | number; 2: boolean | number; 3: boolean | number }; // sem isto, os três ligados
 }`)}
 

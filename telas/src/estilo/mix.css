@@ -244,7 +244,13 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
 .perdidos li + li { border-top: 1px solid var(--linha-2); }
 .u-placar { font-family: var(--num); font-size: 22px; font-weight: 750; text-align: right; white-space: nowrap; letter-spacing: -.02em; }
-.u-placar i { font-style: normal; color: var(--tinta-3); margin: 0 2px; }
+/* ganhos e perdidos lado a lado: verde e vermelho em qualquer lugar (Par.tsx) */
+.par { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.par .ganhos { color: var(--bom-t); }
+.par .perdidos { color: var(--ruim-t); }
+.par i { font-style: normal; color: var(--tinta-3); white-space: pre; }
+.u-placar .par { font-variant-numeric: normal; }
+.u-placar i { margin: 0 2px; }
 
 .mini-jog li > :is(a, .linha-item) { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "a n k" "a t t"; column-gap: 12px; row-gap: 5px; align-items: center; padding: 11px 0; }
 .mini-jog li + li > :is(a, .linha-item) { border-top: 1px solid var(--linha-2); }
@@ -293,6 +299,10 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .m-adv { font-weight: 700; }
 .m-dia { font-size: var(--t-p); color: rgba(255, 255, 255, .92); }
 .m-ult b { font-family: var(--num); font-size: 20px; text-align: right; white-space: nowrap; }
+/* no fundo escuro, os mesmos verde e vermelho claros da legenda */
+.m-ult .par .ganhos { color: #4FE9A6; }
+.m-ult .par .perdidos { color: #FF97A0; }
+.m-ult .par i { color: rgba(255, 255, 255, .8); }
 
 .destaques { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
 .dq { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; align-content: center; padding: 14px 16px; border-radius: var(--r-in); }
@@ -764,7 +774,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .logo { margin-right: auto; font-size: 19px; }
   .menu, .conta-nome { display: none; }
   .direita { gap: 10px; }
-  .barra { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px -22px rgba(16, 24, 40, .35); }
+  .barra { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px -22px rgba(16, 24, 40, .35); }
   .barra a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); min-height: 52px; }
   .barra .ic-caixa { display: grid; place-items: center; width: 58px; height: 32px; border-radius: 99px; }
   .barra .ic { width: 21px; height: 21px; }

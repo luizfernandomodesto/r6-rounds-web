@@ -34,8 +34,7 @@ export interface PainelRoundTracker {
 }
 
 function filtrar(dados: Dados, f: FiltroDeRounds): Round[] {
-  // O tier não conta aqui: "por adversário, sem nome" é o filtro que deixa passar todos.
-  const ok = passa({ ...f, porAdversario: true, adversario: f.porAdversario ? nomeOuTodos(f.adversario) : '' });
+  const ok = passa(soPorAdversario(f));
   const mapa = escolhido(f.mapa);
   const bomb = escolhido(f.bomb);
   const strat = escolhido(limpo(f.strat ?? ''));
@@ -51,8 +50,10 @@ function filtrar(dados: Dados, f: FiltroDeRounds): Round[] {
   );
 }
 
-function nomeOuTodos(nome: string | undefined): string {
-  return escolhido(nome) ?? '';
+/** O tier não conta no Round Tracker: "por adversário, sem nome" é o filtro que deixa passar todos. "All" = todos. */
+function soPorAdversario(f: FiltroDeRounds): FiltroDeRounds {
+  const nomes = f.porAdversario ? [f.adversario, ...(f.adversarios ?? [])].flatMap((n) => escolhido(n) ?? []) : [];
+  return { ...f, porAdversario: true, adversario: '', adversarios: nomes };
 }
 
 /** Do dia mais novo para o mais antigo; dentro do dia, na ordem da planilha. */
@@ -80,7 +81,7 @@ export function stratsDisponiveis(dados: Dados, filtro: FiltroDeRounds = {}): st
   const vistas = new Map<string, string>();
   const f = { ...filtro, strat: '' };
   // Aqui a planilha não pede o bomb preenchido.
-  const ok = passa({ ...f, porAdversario: true, adversario: f.porAdversario ? nomeOuTodos(f.adversario) : '' });
+  const ok = passa(soPorAdversario(f));
   const mapa = escolhido(f.mapa);
   const bomb = escolhido(f.bomb);
   for (const r of dados.rounds) {

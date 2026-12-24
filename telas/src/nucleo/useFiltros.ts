@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { escreverFiltros, type FiltrosComuns, lerFiltros, temFiltro } from './filtros';
 import { semFiltros } from './pool';
 import { navegar, useEndereco } from './rota';
@@ -41,4 +41,27 @@ export function useFiltroDaPagina(nome: string): [string, (valor: string) => voi
     [caminho, nome],
   );
   return [valor, mudar];
+}
+
+/** Quanto esperar a pessoa parar de digitar (ms). */
+const ESPERA = 250;
+
+/** Um texto digitado (a busca de uma tela): aparece na hora e vai para o endereço quando a pessoa para de digitar. */
+export function useTextoDaPagina(nome: string): [string, (texto: string) => void] {
+  const [noEndereco, gravar] = useFiltroDaPagina(nome);
+  const [rascunho, setRascunho] = useState<{ base: string; texto: string } | null>(null);
+  // o rascunho vale enquanto o endereço é o de quando ele começou, ou já é o dele; se mudar por fora (voltar), vale o endereço
+  const vale = rascunho !== null && (rascunho.base === noEndereco || rascunho.texto.trim() === noEndereco);
+  const texto = vale ? rascunho.texto : noEndereco;
+  const pendente = texto.trim() !== noEndereco;
+  useEffect(() => {
+    if (!pendente) return;
+    const relogio = window.setTimeout(() => {
+      gravar(texto.trim());
+      setRascunho({ base: texto.trim(), texto });
+    }, ESPERA);
+    return () => window.clearTimeout(relogio);
+  }, [pendente, texto, gravar]);
+  const mudar = useCallback((novo: string) => setRascunho({ base: noEndereco, texto: novo }), [noEndereco]);
+  return [texto, mudar];
 }
