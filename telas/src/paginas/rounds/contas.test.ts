@@ -79,6 +79,9 @@ describe('o endereço de um round', () => {
     expect(enderecoDaLista(busca)).toBe('/rounds?mapa=Bank&tiers=1');
     const deDuelos = enderecoDoRound('', dados.rounds[i]!, 'duels');
     expect(enderecoDaLista(deDuelos.slice(deDuelos.indexOf('?')))).toBe('/rounds/duels');
+    // de uma strat, volta para a mesma strat aberta, com a busca e a ordem da lista
+    const deStrats = enderecoDoRound('?side=ATK&ver=Pipoca+Rush&ord=winrate.desc', dados.rounds[i]!, 'strats');
+    expect(enderecoDaLista(deStrats.slice(deStrats.indexOf('?')))).toBe('/strats?side=ATK&ver=Pipoca+Rush&ord=winrate.desc');
   });
 
   it('acha o mesmo round quando a linha dele mudou de lugar na planilha', () => {

@@ -497,8 +497,11 @@ test('a aba Strats: achar uma strat, ver os jogadores e os rounds dela, e voltar
   await page.locator('.strat-rounds a:not(.ver)').first().click();
   await expect(page.locator('.um-destaque')).toBeVisible();
   await expect(page.locator('main')).toContainText(nome);
-  await page.goBack();
+  // o "voltar" do round leva para Strats, com a mesma strat aberta e no mesmo lugar da tela
+  await page.locator('.voltar', { hasText: 'Strats' }).click();
+  await expect(page).toHaveURL(/\/strats\?/);
   await expect(page.locator('.strat-bt[aria-expanded="true"] b')).toHaveText(nome);
+  await expect(page.locator('.strat-rounds a:not(.ver)').first()).toBeInViewport();
   // a ordem escolhida continua
   await expect(page.locator('.tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
 

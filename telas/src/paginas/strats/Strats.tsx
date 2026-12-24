@@ -1,5 +1,5 @@
 /** As strats de todos os mapas num lugar só: a melhor, a pior e a mais feita, e a lista para achar qualquer uma. */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { adversariosDoPeriodo, bombCurto, formatarDia } from '../../../../shared/painel/src/index.ts';
 import { Trilho } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
@@ -22,13 +22,13 @@ import { strats as T } from '../../textos/strats';
 import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { SemNada, useFiltroDeBomb } from '../rounds/Comum';
+import { useLinhasDaLista } from '../rounds/memoria';
 import { ladoDaTela } from '../rounds/contas';
 import { LadoTag } from '../rounds/Linhas';
 import { buscarStrats, contasDasStrats, diasDasStrats, type Strat } from './contas';
 import { Destaques } from './Destaques';
 import { DetalheDaStrat } from './Detalhe';
 
-const POR_VEZ = 25;
 const MINIMOS = ['3', '5', '10'];
 const MAIS_FEITAS = { id: 'vezes', sentido: 'descending' } as const;
 
@@ -43,7 +43,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const { bomb, extra: extraDoBomb } = useFiltroDeBomb(dados);
   const [texto, setTexto] = useTextoDaPagina('q');
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
-  const [linhas, setLinhas] = useState(POR_VEZ);
+  const { linhas, mais, abrir: abrirRound } = useLinhasDaLista('ver');
 
   const lado = ladoDaTela(ladoPedido);
   const minimo = MINIMOS.includes(minimoPedido) ? minimoPedido : '';
@@ -161,10 +161,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                   value={texto}
                   placeholder={t(T.buscar)}
                   aria-label={t(T.buscar)}
-                  onChange={(e) => {
-                    setTexto(e.target.value);
-                    setLinhas(POR_VEZ);
-                  }}
+                  onChange={(e) => setTexto(e.target.value)}
                 />
                 {texto !== '' && (
                   <button type="button" aria-label={t(T.limparBusca)} onClick={() => setTexto('')}>
@@ -191,13 +188,13 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                 ate={linhas}
                 // a strat aberta aparece sempre: se está mais para baixo na lista, vem para o alto
                 fixa={aberta}
-                detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} /> : null)}
+                detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
               />
             )}
             {achadas.length > linhas && (
               <div className="pe-lista">
                 <span>{t(T.mostrando, { a: linhas, b: achadas.length })}</span>
-                <Botao onClick={() => setLinhas((n) => n + POR_VEZ)}>{t(T.mostrarMais)}</Botao>
+                <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>
               </div>
             )}
           </section>

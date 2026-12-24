@@ -747,6 +747,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 
 /* ================================================================ STRATS */
 .g-destaques { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+/* poucas strats no filtro: o que sobrou ocupa o lugar dos que faltam */
+.g-destaques > .d-lado:nth-child(2):last-child { grid-column: 2 / -1; }
+.g-destaques > .d-lado:only-child { grid-column: 1 / -1; }
 .g-destaques > button { border: 0; font: inherit; text-align: left; cursor: pointer; }
 .g-destaques > button.cartao { border: 1px solid var(--linha); }
 .d-rot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: var(--t-m); font-weight: 700; }
@@ -825,6 +828,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
   .tab-strats th:first-child { min-width: 190px; }
   .g-destaques { grid-template-columns: 1fr 1fr; }
   .d-melhor { grid-column: 1 / -1; }
+  .g-destaques > .d-lado:nth-child(2):last-child { grid-column: 1 / -1; }
   .strat-dentro { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 899px) {

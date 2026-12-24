@@ -1,4 +1,5 @@
 import { bombCurto } from '../../../../shared/painel/src/index.ts';
+import { classes } from '../../componentes/classes';
 import { Miniatura } from '../../componentes/Miniatura';
 import { useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
@@ -44,7 +45,7 @@ export function Destaques({ strats, aoAbrir }: { strats: readonly Strat[]; aoAbr
         </button>
       )}
       {pior && (
-        <button type="button" className="cartao d-lado d-pior" onClick={() => aoAbrir(pior)}>
+        <button type="button" className={classes('cartao d-lado', pior.winPct < 0.5 && 'd-pior')} onClick={() => aoAbrir(pior)}>
           <span className="d-rot">
             {t(T.pior)} <small>{minimo}</small>
           </span>

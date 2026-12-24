@@ -16,9 +16,10 @@ import { useT } from '../../nucleo/lingua';
 import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
+import { strats as S } from '../../textos/strats';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
-import { acharRound, enderecoDaLista, enderecoDoRound, vizinhos } from './contas';
+import { acharRound, deOndeVeio, enderecoDaLista, enderecoDoRound, vizinhos } from './contas';
 import { SEM, useQuando, Ver } from './Linhas';
 import { irParaOutroRound, voltarParaALista } from './memoria';
 
@@ -27,7 +28,7 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
   const { busca } = useEndereco();
   const i = useMemo(() => acharRound(dados, new URLSearchParams(busca)), [dados, busca]);
   const volta = enderecoDaLista(busca);
-  const deDuelos = new URLSearchParams(busca).get('volta') === 'duels';
+  const de = deOndeVeio(busca);
   const voltar = (
     <a
       className="link voltar"
@@ -39,13 +40,13 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
       }}
     >
       <IconeVolta />
-      {t(deDuelos ? T.duelos : T.titulo)}
+      {t(de === 'duels' ? T.duelos : de === 'strats' ? S.titulo : T.titulo)}
     </a>
   );
   if (i === null) return <Vazio titulo={t(T.naoAchado)} acao={voltar} />;
   const r = dados.rounds[i]!;
   const { anterior, proximo } = vizinhos(dados, i);
-  const ir = (j: number) => irParaOutroRound(enderecoDoRound(busca, dados.rounds[j]!, deDuelos ? 'duels' : ''));
+  const ir = (j: number) => irParaOutroRound(enderecoDoRound(busca, dados.rounds[j]!, de));
 
   return (
     <>

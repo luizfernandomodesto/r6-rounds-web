@@ -159,8 +159,17 @@ export const temOperadores = (dados: Dados): boolean => dados.rounds.some((r) =>
 
 // ---------------------------------------------------------------- o endereço de um round
 
+/** De onde um round foi aberto, quando não foi da lista de rounds. */
+export type DeOnde = 'duels' | 'strats';
+const LISTAS: Readonly<Record<DeOnde, string>> = { duels: CAMINHOS.duelos, strats: CAMINHOS.strats };
+
+export function deOndeVeio(busca: string): DeOnde | '' {
+  const volta = new URLSearchParams(busca).get('volta');
+  return volta === 'duels' || volta === 'strats' ? volta : '';
+}
+
 /** O endereço de um round aberto: os filtros da lista vão junto, para o "voltar" mostrar a mesma lista. */
-export function enderecoDoRound(busca: string, r: Round, volta: 'duels' | '' = ''): string {
+export function enderecoDoRound(busca: string, r: Round, volta: DeOnde | '' = ''): string {
   const p = new URLSearchParams(busca);
   for (const nome of DO_ROUND) p.delete(nome);
   for (const [nome, valor] of Object.entries(parametrosDoRound(r))) if (valor) p.set(nome, valor);
@@ -171,7 +180,8 @@ export function enderecoDoRound(busca: string, r: Round, volta: 'duels' | '' = '
 /** A lista de onde o round foi aberto, com os mesmos filtros. */
 export function enderecoDaLista(busca: string): string {
   const p = new URLSearchParams(busca);
-  const caminho = p.get('volta') === 'duels' ? CAMINHOS.duelos : CAMINHOS.rounds;
+  const de = deOndeVeio(busca);
+  const caminho = de ? LISTAS[de] : CAMINHOS.rounds;
   for (const nome of DO_ROUND) p.delete(nome);
   const texto = p.toString();
   return texto ? `${caminho}?${texto}` : caminho;

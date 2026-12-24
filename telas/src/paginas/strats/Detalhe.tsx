@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import type { Dados, FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { formatarDia } from '../../../../shared/painel/src/index.ts';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
-import { soComuns } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
-import { Link, useEndereco } from '../../nucleo/rota';
+import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { rounds as R } from '../../textos/rounds';
 import { strats as T } from '../../textos/strats';
 import { enderecoDoRound } from '../rounds/contas';
@@ -13,8 +12,8 @@ import { roundsDaStrat, type Strat } from './contas';
 
 const ANTES = 6;
 
-/** Dentro de uma strat: os números de cada jogador nela e os rounds em que foi feita, com o vídeo. */
-export function DetalheDaStrat({ dados, filtro, strat }: { dados: Dados; filtro: FiltroBase; strat: Strat }) {
+/** Dentro de uma strat: os números de cada jogador nela e os rounds em que foi feita, com o vídeo. `abrir` guarda o lugar da lista. */
+export function DetalheDaStrat({ dados, filtro, strat, abrir }: { dados: Dados; filtro: FiltroBase; strat: Strat; abrir: (para: string) => void }) {
   const t = useT();
   const { busca } = useEndereco();
   const [tudo, setTudo] = useState(false);
@@ -32,12 +31,21 @@ export function DetalheDaStrat({ dados, filtro, strat }: { dados: Dados; filtro:
             const r = dados.rounds[i]!;
             const n = r.numero ?? '?';
             const dia = formatarDia(r.dia);
+            const para = enderecoDoRound(busca, r, 'strats');
             return (
               <li key={i}>
                 <Res resultado={r.resultado} />
-                <Link para={enderecoDoRound(soComuns(busca), r)} aria-label={t(R.abrirRound, { mapa: r.mapa, n, dia })}>
+                <a
+                  href={para}
+                  aria-label={t(R.abrirRound, { mapa: r.mapa, n, dia })}
+                  onClick={(e) => {
+                    if (!cliqueDeDentro(e)) return;
+                    e.preventDefault();
+                    abrir(para);
+                  }}
+                >
                   {t(R.roundCurto, { n })}
-                </Link>
+                </a>
                 <span className="s-dia">{dia}</span>
                 <span className="s-adv">{r.adversario && t(R.contra, { nome: r.adversario })}</span>
                 <Ver url={r.url} rotulo={t(R.assistirDeNovo, { mapa: r.mapa, n, dia })} />

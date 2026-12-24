@@ -19,10 +19,15 @@ interface Guardado {
 
 const guardado = (): Guardado => (window.history.state as Guardado | null) ?? {};
 
-/** Quantas linhas a lista mostra, e o "mostrar mais". Filtro novo volta para o começo. */
-export function useLinhasDaLista(): { linhas: number; mais: () => void; abrir: (para: string) => void } {
+/**
+ * Quantas linhas a lista mostra, e o "mostrar mais". Filtro novo volta para o começo; `semMexer` são os nomes do endereço
+ * que não são filtro (a linha aberta).
+ */
+export function useLinhasDaLista(...semMexer: readonly string[]): { linhas: number; mais: () => void; abrir: (para: string) => void } {
   const { caminho, busca } = useEndereco();
-  const chave = caminho + busca;
+  const p = new URLSearchParams(busca);
+  for (const nome of semMexer) p.delete(nome);
+  const chave = `${caminho}?${p.toString()}`;
   const [estado, setEstado] = useState(() => ({ chave, linhas: guardado().lista?.linhas ?? POR_VEZ }));
   if (estado.chave !== chave) setEstado({ chave, linhas: POR_VEZ });
   const linhas = estado.chave === chave ? estado.linhas : POR_VEZ;
