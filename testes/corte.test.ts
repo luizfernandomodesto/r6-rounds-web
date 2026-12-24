@@ -1,11 +1,12 @@
 /** O que cada quadrado usa da planilha e o corte da remessa: nada do que está escondido fica nela, e nada do que está à vista falta. */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../ferramentas/inventar.ts';
-import type { NomeDaTabela } from '../shared/contrato';
+import type { NomeDaTabela, Remessa } from '../shared/contrato';
 import { cortarRemessa, nomeDoCorte, partesDasColunas } from '../shared/corte';
+import { eventosPorRound } from '../shared/painel/src/analises/index.ts';
 import { lerPlanilha } from '../shared/painel/src/index.ts';
 import { TITULOS_EVENTOS, TITULOS_MAPAS, TITULOS_ROUNDS } from '../shared/painel/src/leitura.ts';
-import { comMudanca, DENTRO_DE, ehItem, estaAVista, type Item, type Parte, PARTES, partesAVista, type Quadrado, QUADRADOS, TELAS, telaDo } from '../shared/visao';
+import { comMudanca, DENTRO_DE, ehItem, estaAVista, type Item, type Parte, PARTES, partesAVista, type Quadrado, QUADRADOS, TELAS, telaDo, temDadosDeJogador } from '../shared/visao';
 
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];
 const inteira = inventar({ mapas: 40 });
@@ -72,6 +73,78 @@ describe('o corte', () => {
   it('cortes diferentes têm nomes diferentes', () => {
     const nomes = PARTES.map((p) => nomeDoCorte(new Set(PARTES.filter((x) => x !== p))));
     expect(new Set(nomes).size).toBe(PARTES.length);
+  });
+});
+
+describe('o que vai trocado, porque serve para a conta e não aparece', () => {
+  /** A planilha inventada com links do YouTube e o primeiro mapa jogado duas vezes no mesmo dia, contra o mesmo time. */
+  function comVideos(): Remessa {
+    const remessa = structuredClone(inteira);
+    const { rounds, eventos } = remessa.tabelas;
+    const coluna = (linhas: string[][], titulo: string) => linhas[0]!.indexOf(titulo);
+    const doYoutube = (link: string) => link.replace(/^https:\/\/video\.exemplo\/(\d+)\?t=(\d+)$/, 'https://www.youtube.com/watch?v=segredo_$1&t=$2s');
+    const deOnde = ['Date', 'Team Name', 'Map'].map((x) => coluna(rounds.linhas, x));
+    const [primeira, segunda] = [rounds.linhas[1]!, rounds.linhas[13]!];
+    const igualar = (linhas: string[][], onde: number[]) => {
+      const era = deOnde.map((i) => segunda[i]);
+      for (const l of linhas) if (onde.every((i, k) => l[i] === era[k])) onde.forEach((i, k) => (l[i] = primeira[deOnde[k]!]!));
+    };
+    igualar(eventos.linhas, ['Date', 'Team', 'Map'].map((x) => coluna(eventos.linhas, x)));
+    igualar(rounds.linhas.filter((l) => l !== segunda), deOnde);
+    for (const i of deOnde) segunda[i] = primeira[i]!;
+    for (const [tabela, titulo] of [[rounds, 'Round URL'], [eventos, 'Link']] as const) {
+      const i = coluna(tabela.linhas, titulo);
+      for (const l of tabela.linhas.slice(1)) l[i] = doYoutube(l[i]!);
+    }
+    return remessa;
+  }
+  const comQuadrado = (parte: Parte) => TODOS.filter((q) => (QUADRADOS[q] as readonly Parte[]).includes(parte));
+
+  it('sem nenhum quadrado de vídeo à vista, nenhum vídeo sai, e cada kill continua no round dela', () => {
+    const remessa = comVideos();
+    const cortada = cortarRemessa(remessa, partesAVista(new Set<Item>([...comQuadrado('rounds.video'), ...comQuadrado('scrims.video')])));
+    expect(JSON.stringify(remessa.tabelas)).toContain('segredo_');
+    expect(JSON.stringify(cortada.tabelas)).not.toContain('segredo_');
+    const [certa, lida] = [lerPlanilha(remessa.tabelas), lerPlanilha(cortada.tabelas)];
+    // o caso só vale se o link fizer falta: sem ele, sobram kills sem round
+    const semLink = structuredClone(remessa);
+    for (const l of semLink.tabelas.eventos.linhas.slice(1)) l[semLink.tabelas.eventos.linhas[0]!.indexOf('Link')] = '';
+    expect(eventosPorRound(lerPlanilha(semLink.tabelas))).not.toEqual(eventosPorRound(certa));
+    expect(eventosPorRound(lida)).toEqual(eventosPorRound(certa));
+  });
+
+  it('com um quadrado que mostra vídeo, os links vão como são nas duas abas', () => {
+    const remessa = comVideos();
+    const { rounds, eventos } = cortarRemessa(remessa, partesAVista(so('rounds.lista', 'jogadores.relogio'))).tabelas;
+    for (const [tabela, titulo, de] of [[rounds, 'Round URL', remessa.tabelas.rounds], [eventos, 'Link', remessa.tabelas.eventos]] as const) {
+      const i = tabela.linhas[0]!.indexOf(titulo);
+      expect(tabela.linhas.map((l) => l[i])).toEqual(de.linhas.map((l) => l[i]));
+    }
+    // a tabela inteira mostra os links: quem a vê tem que receber os de verdade nas duas
+    for (const q of [...comQuadrado('rounds.tudo'), ...comQuadrado('eventos.tudo')]) expect(QUADRADOS[q]).toContain('rounds.video');
+  });
+
+  it('sem nenhum quadrado com dados de jogador, ninguém sabe de quem é o primeiro duelo, e a soma do time não muda', () => {
+    const remessa = structuredClone(inteira);
+    const { linhas } = remessa.tabelas.rounds;
+    const nome = linhas[0]!.indexOf('Player');
+    linhas[1]![nome] = 'Not in the VOD';
+    linhas[2]![nome] = 'Apelido Estranho';
+    const cortada = cortarRemessa(remessa, partesAVista(new Set<Item>(TODOS.filter(temDadosDeJogador))));
+    expect(cortada.tabelas.rounds.linhas[1]![nome]).toBe('Not in the VOD');
+    const nomes = new Set(cortada.tabelas.rounds.linhas.slice(2).map((l) => l[nome]));
+    expect([...nomes].sort()).toEqual(['', '?', lerPlanilha(inteira.tabelas).jogadores[0]!.nome]);
+    const duelos = (r: Remessa) => lerPlanilha(r.tabelas).rounds.map((x) => [x.duelo, x.duelista !== null]);
+    expect(duelos(cortada)).toEqual(duelos(remessa));
+    expect(temDadosDeJogador('strats.lista')).toBe(false);
+  });
+
+  it('o nome do adversário da kill só vai para quem o vê', () => {
+    const remessa = structuredClone(inteira);
+    remessa.tabelas.eventos.linhas.forEach((l, i) => l.push(i ? 'Rival' : 'Opponent'));
+    const sai = (...q: Quadrado[]) => JSON.stringify(cortarRemessa(remessa, partesAVista(so(...q)))).includes('Rival');
+    expect(sai('jogadores.relogio', 'jogadores.resumo', 'jogadores.situacao', 'jogadores.ultimoVivo', 'duelos.numeros')).toBe(false);
+    for (const q of ['jogadores.mapaDeDuelos', 'duelos.lista', 'round.linhaDoTempo', 'tabela.eventos'] as const) expect(sai(q), q).toBe(true);
   });
 });
 

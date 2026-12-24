@@ -116,9 +116,11 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
           <Link className="logo" para={(menu[0]?.caminho ?? CAMINHOS.conta) + filtros}>
             <Marca />
           </Link>
-          <nav className="menu" aria-label={t(comum.menu)}>
-            {links}
-          </nav>
+          {links.length > 0 && (
+            <nav className="menu" aria-label={t(comum.menu)}>
+              {links}
+            </nav>
+          )}
           <div className="direita">
             <Idioma />
             <Conta />
@@ -128,9 +130,11 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
       <main id="conteudo" className={classes(classe)} tabIndex={-1}>
         {children}
       </main>
-      <nav className="barra" aria-label={t(comum.menu)}>
-        {links}
-      </nav>
+      {links.length > 0 && (
+        <nav className="barra" aria-label={t(comum.menu)}>
+          {links}
+        </nav>
+      )}
     </>
   );
 }

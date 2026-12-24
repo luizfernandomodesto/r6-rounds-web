@@ -30,7 +30,10 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const [situacaoPedida, mudarSituacao] = useFiltroDaPagina('sit');
   const [primeiros, mudarPrimeiros] = useFiltroDaPagina('pri');
   const [operador, mudarOperador] = useFiltroDaPagina('op');
-  const tipo = tipoDaTela(tipoPedido);
+  const { ve } = useVisao();
+  // o tipo só escolhe o que a lista mostra: sem ela, o filtro não teria o que fazer
+  const veLista = ve('duelos.lista');
+  const tipo = veLista ? tipoDaTela(tipoPedido) : '';
   const situacao = situacaoDaTela(situacaoPedida);
   const comOperador = useMemo(() => temOperadores(dados), [dados]);
   const operadores = useMemo(
@@ -45,7 +48,6 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const lista = useMemo(() => (tipo ? semTipo.filter((d) => d.tipo === tipo) : semTipo), [semTipo, tipo]);
   const indices = useMemo(() => [...new Set(lista.map((d) => d.round))], [lista]);
   const { linhas, mais, abrir } = useLinhasDaLista();
-  const { ve } = useVisao();
 
   // a ordem do desenho: jogador e tipo antes de mapa, lado...
   const escolha = (id: string, rotulo: string, valor: string, todos: string, opcoes: [string, string][], aoMudar: (v: string) => void): FiltroExtra => ({
@@ -57,7 +59,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   });
   const extrasDosDuelos: FiltroExtra[] = [
     escolha('j', t(T.jogador), jogador, t(T.todosOsJogadores), dados.jogadores.map((j) => [j.nome, j.nome]), mudarJogador),
-    escolha('tipo', t(T.tipo), tipo, t(T.killsEMortes), [['kill', t(T.soKills)], ['morte', t(T.soMortes)]], mudarTipo),
+    ...(veLista ? [escolha('tipo', t(T.tipo), tipo, t(T.killsEMortes), [['kill', t(T.soKills)], ['morte', t(T.soMortes)]], mudarTipo)] : []),
     ...extras,
     escolha('sit', t(T.situacao), situacao, t(T.qualquerSituacao), [['vantagem', t(T.vantagem)], ['igual', t(T.igual)], ['desvantagem', t(T.desvantagem)]], mudarSituacao),
     escolha('pri', t(T.primeiroDuelo), primeiros === '1' ? '1' : '', t(T.qualquerDuelo), [['1', t(T.soPrimeiros)]], mudarPrimeiros),
@@ -74,7 +76,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
       ) : (
         <>
           {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.find((j) => j.nome.toLowerCase() === jogador.toLowerCase())?.nome ?? t(T.time)} />}
-          {ve('duelos.lista') && (
+          {veLista && (
             <section className="cartao lista duelos">
               <CabecalhoDosDuelos />
               <ol>

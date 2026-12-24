@@ -25,8 +25,11 @@ export const PARTES = [
   'rounds.bans',
   'rounds.video',
   'rounds.tudo', // a aba inteira, com o que o site não conhece
-  'eventos',
+  'eventos', // o link de cada linha vai com um vídeo inventado, a não ser que 'rounds.video' vá junto
   'eventos.tudo',
+  // parte nova entra sempre no fim: a versão de um corte sai da posição de cada uma
+  'rounds.temDuelista', // no lugar do nome, um só para todos: dá para somar os duelos do time sem dizer de quem são
+  'eventos.oponente',
 ] as const;
 export type Parte = (typeof PARTES)[number];
 
@@ -57,7 +60,7 @@ export const QUADRADOS = {
   'geral.jogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
   'strats.destaques': ['rounds', 'rounds.strat'],
-  'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista'],
+  'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
 
@@ -65,7 +68,7 @@ export const QUADRADOS = {
   'jogadores.comparado': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
   'jogadores.tempo': ['rounds', 'rounds.kills'],
   'jogadores.aberturas': ['rounds', 'rounds.duelo', 'rounds.duelista'],
-  'jogadores.mapaDeDuelos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos'],
+  'jogadores.mapaDeDuelos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos', 'eventos.oponente'],
   'jogadores.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
   'jogadores.porMapa': ['rounds', 'rounds.kills'],
   'jogadores.relogio': ['rounds', 'eventos'],
@@ -78,15 +81,15 @@ export const QUADRADOS = {
   'rounds.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
 
   'duelos.numeros': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
-  'duelos.lista': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'rounds.video', 'eventos'],
+  'duelos.lista': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'rounds.video', 'eventos', 'eventos.oponente'],
 
   'round.destaque': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
-  'round.linhaDoTempo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos'],
+  'round.linhaDoTempo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos', 'eventos.oponente'],
   'round.dados': ['rounds', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.operadores', 'rounds.bans'],
 
   'tabela.tracker': ['rounds', 'rounds.strat', 'rounds.video'],
-  'tabela.rounds': ['rounds', 'rounds.tudo'],
-  'tabela.eventos': ['rounds', 'eventos', 'eventos.tudo'],
+  'tabela.rounds': ['rounds', 'rounds.video', 'rounds.tudo'],
+  'tabela.eventos': ['rounds', 'rounds.video', 'eventos', 'eventos.tudo'],
 } as const satisfies Record<string, readonly Parte[]>;
 export type Quadrado = keyof typeof QUADRADOS;
 type TelaDe<Q extends string> = Q extends `${infer T}.${string}` ? T : never;
@@ -143,5 +146,5 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
 }
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
-/** Mostra algo de cada jogador (kills, mortes, primeiro duelo ou objetivo). A lista de strats usa os nomes só para somar os duelos do time. */
-export const temDadosDeJogador = (q: Quadrado): boolean => q !== 'strats.lista' && (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+/** Mostra algo de cada jogador (kills, mortes, primeiro duelo ou objetivo). */
+export const temDadosDeJogador = (q: Quadrado): boolean => (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

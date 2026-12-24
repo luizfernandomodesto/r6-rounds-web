@@ -90,7 +90,7 @@ const ROTAS: Record<string, Rota> = {
 
 function Site() {
   const t = useT();
-  const { caminho } = useEndereco();
+  const { caminho, busca } = useEndereco();
   const limpo = semBarraNoFim(caminho);
   const { pessoa } = useEu();
 
@@ -99,9 +99,10 @@ function Site() {
   const primeira = menu[0]?.caminho;
   const deEntrada = limpo === CAMINHOS.entrar || limpo === CAMINHOS.criarConta;
   const paraOutra = deEntrada || (limpo === CAMINHOS.inicio && !abre(limpo) && primeira !== undefined);
+  const destino = (primeira ?? CAMINHOS.inicio) + (deEntrada ? '' : soComuns(busca));
   useEffect(() => {
-    if (paraOutra) navegar(primeira ?? CAMINHOS.inicio, { trocar: true });
-  }, [paraOutra, primeira]);
+    if (paraOutra) navegar(destino, { trocar: true });
+  }, [paraOutra, destino]);
 
   const achada = Object.hasOwn(ROTAS, limpo) ? ROTAS[limpo] : undefined;
   const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;

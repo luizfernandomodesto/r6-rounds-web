@@ -267,6 +267,12 @@ function procurarJogador(jogadores: Jogador[]): (nome: string) => number | null 
   return (nome) => m.get(chaveDeNome(nome)) ?? null;
 }
 
+/** Os jogadores pelos títulos da aba dos rounds: o nome do primeiro e quem é cada nome escrito numa célula. */
+export function jogadoresDosTitulos(titulos: Linha): { primeiro: string; quem: (nome: string) => number | null } {
+  const { jogadores } = acharJogadores(titulos, new Coletor());
+  return { primeiro: jogadores[0]?.nome ?? '', quem: procurarJogador(jogadores) };
+}
+
 function lerRounds(tabela: Tabela, primeira: number, catalogo: Catalogo, col: Coletor): { jogadores: Jogador[]; rounds: Round[] } {
   const cab = acharCabecalho(tabela, TITULOS_ROUNDS, 5);
   if (!cab) {

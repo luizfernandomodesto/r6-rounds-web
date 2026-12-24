@@ -51,7 +51,11 @@ export function Visao() {
   return (
     <>
       <Cabeca titulo={t(T.titulo)} sub={t(T.sub)} />
-      {falha && <Erro erro={falha} />}
+      {falha && (
+        <div className="vi-falha">
+          <Erro erro={falha} />
+        </div>
+      )}
       {!escondidos ? (
         erro ? (
           <Erro erro={erro} aoTentar={recarregar} />
@@ -118,7 +122,7 @@ function Linha({ item, nome, rotulo, escondidos, aoMudar }: { item: Item; nome: 
       {PAPEIS_DO_PEDIDO.map((papel) => {
         const aVista = estaAVista(escondidos[papel], item);
         // com a tela (ou o quadrado de fora) escondida, este some junto; a escolha dele fica guardada para quando ela voltar
-        const presa = !tela && !estaAVista(escondidos[papel], deFora ?? telaDo(item)) && !escondidos[papel].has(item);
+        const presa = !tela && (escondidos[papel].has(telaDo(item)) || (deFora !== undefined && escondidos[papel].has(deFora)));
         return (
           <button
             key={papel}

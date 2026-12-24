@@ -1,9 +1,14 @@
 /**
  * Tira da planilha o que uma pessoa não pode ver, antes de mandar. As linhas continuam no lugar (o número delas é o da planilha)
  * e os títulos também; só as células das colunas de fora ficam em branco. Coluna que o site não conhece só vai com a aba inteira.
+ *
+ * Duas colunas servem para fazer conta mesmo sem aparecer, então vão trocadas em vez de em branco: o link (liga a kill ao round)
+ * com um vídeo inventado, o mesmo nas duas abas, e o nome de quem fez o primeiro duelo com um nome só para todos.
  */
 import { chaveDoTitulo } from './colunas';
 import type { NomeDaTabela, Remessa, TabelaCrua } from './contrato';
+import { videoDoLink } from './painel/src/analises/selecao.ts';
+import { jogadoresDosTitulos } from './painel/src/leitura.ts';
 import { type Parte, PARTES } from './visao';
 
 /** Pelo título (sem acento, espaço nem maiúscula), a parte a que a coluna pertence. */
@@ -24,9 +29,10 @@ const DOS_ROUNDS: readonly Regra[] = [
 
 const DOS_EVENTOS: readonly Regra[] = [
   [
-    /^(date|data|day|team|teamname|adversario|map|mapa|round|roundnumber|side|lado|worl|wl|resultado|bomb|bombsite|player|jogador|nome|event|evento|clock|relogio|postplant|posplant|link|roundurl|url|opponent|oponente)$/,
+    /^(date|data|day|team|teamname|adversario|map|mapa|round|roundnumber|side|lado|worl|wl|resultado|bomb|bombsite|player|jogador|nome|event|evento|clock|relogio|postplant|posplant|link|roundurl|url)$/,
     'eventos',
   ],
+  [/^(opponent|oponente)$/, 'eventos.oponente'],
 ];
 
 const DOS_SCRIMS: readonly Regra[] = [
@@ -36,6 +42,7 @@ const DOS_SCRIMS: readonly Regra[] = [
 ];
 
 const REGRAS: Record<NomeDaTabela, readonly Regra[]> = { mapas: DOS_SCRIMS, rounds: DOS_ROUNDS, eventos: DOS_EVENTOS };
+const E_LINK = /^(link|roundurl|url|linkdoround)$/;
 const INTEIRA: Partial<Record<NomeDaTabela, Parte>> = { rounds: 'rounds.tudo', eventos: 'eventos.tudo' };
 
 /**
@@ -52,21 +59,52 @@ export function partesDasColunas(nome: NomeDaTabela, titulos: readonly string[])
   });
 }
 
-function cortarTabela(nome: NomeDaTabela, tabela: TabelaCrua, partes: ReadonlySet<Parte>): TabelaCrua {
+type Troca = (celula: string) => string;
+const igual: Troca = (celula) => celula;
+
+/** Troca cada vídeo por um número, sempre o mesmo para o mesmo vídeo. O segundo fica: é ele que diz de que round é a kill. */
+function trocarVideos(): Troca {
+  const numeros = new Map<string, string>();
+  return (celula) => {
+    const link = celula.trim();
+    if (link === '') return '';
+    const video = videoDoLink(link);
+    const de = video?.video ?? link;
+    const numero = numeros.get(de) ?? String(numeros.size + 1).padStart(5, '0');
+    numeros.set(de, numero);
+    return video ? `https://www.youtube.com/watch?v=video_${numero}&t=${video.t}s` : `https://link.invalid/${numero}`;
+  };
+}
+
+/** Todo jogador vira o primeiro da planilha. O que não é nome de jogador ("Not in the VOD") fica; nome que ninguém conhece vira "?". */
+function trocarNomes(titulos: readonly string[]): Troca {
+  const { primeiro, quem } = jogadoresDosTitulos([...titulos]);
+  return (celula) => {
+    const nome = celula.trim();
+    if (nome === '' || /^not (in the vod|played)$/i.test(nome)) return nome;
+    return quem(nome) === null ? '?' : primeiro;
+  };
+}
+
+function cortarTabela(nome: NomeDaTabela, tabela: TabelaCrua, partes: ReadonlySet<Parte>, trocarLink: Troca | null): TabelaCrua {
   const [titulos, ...resto] = tabela.linhas;
   const inteira = INTEIRA[nome];
   if (!titulos || (inteira && partes.has(inteira))) return tabela;
-  const vai = partesDasColunas(nome, titulos).map((p) => p !== null && partes.has(p));
-  if (!vai.includes(true)) return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos] };
-  return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos, ...resto.map((l) => l.map((celula, i) => (vai[i] ? celula : '')))] };
+  const como = partesDasColunas(nome, titulos).map((p, i): Troca | null => {
+    if (trocarLink && nome !== 'mapas' && E_LINK.test(chaveDoTitulo(titulos[i]!))) return partes.has('eventos') ? trocarLink : null;
+    if (p !== null && partes.has(p)) return igual;
+    return p === 'rounds.duelista' && partes.has('rounds.temDuelista') ? trocarNomes(titulos) : null;
+  });
+  if (!como.some(Boolean)) return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos] };
+  return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos, ...resto.map((l) => l.map((celula, i) => como[i]?.(celula) ?? ''))] };
 }
 
 export function cortarRemessa(remessa: Remessa, partes: ReadonlySet<Parte>): Remessa {
   const { mapas, rounds, eventos } = remessa.tabelas;
-  return {
-    ...remessa,
-    tabelas: { mapas: cortarTabela('mapas', mapas, partes), rounds: cortarTabela('rounds', rounds, partes), eventos: cortarTabela('eventos', eventos, partes) },
-  };
+  // ou os links de verdade vão nas duas abas, ou os trocados nas duas: com um de cada, a kill não acharia o round
+  const trocarLink = partes.has('rounds.video') ? null : trocarVideos();
+  const cortar = (nome: NomeDaTabela, tabela: TabelaCrua) => cortarTabela(nome, tabela, partes, trocarLink);
+  return { ...remessa, tabelas: { mapas: cortar('mapas', mapas), rounds: cortar('rounds', rounds), eventos: cortar('eventos', eventos) } };
 }
 
 /** O nome curto de um corte, para juntar à versão dos dados: cortes iguais têm o mesmo. '' = a remessa vai inteira. */

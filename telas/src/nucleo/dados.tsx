@@ -66,11 +66,11 @@ export function ComDados({ children }: { children: ReactNode }) {
   const perguntarJa = useRef<() => void>(() => undefined);
   const { caminho, busca } = useEndereco();
   const telaAnterior = useRef(caminho + busca);
-  const { atualizar } = useSessao();
+  const { atualizar, esconder } = useSessao();
   const { escondidos } = useEu();
-  const visao = useRef(escondidos.join());
+  const naTela = useRef(escondidos);
   useEffect(() => {
-    visao.current = escondidos.join();
+    naTela.current = escondidos;
   }, [escondidos]);
 
   useEffect(() => {
@@ -95,16 +95,19 @@ export function ComDados({ children }: { children: ReactNode }) {
       ultima = Date.now();
       try {
         const situacao = await pedir<RespostaSituacaoDosDados>('/api/dados/situacao');
-        // o administrador mudou o que esta conta vê: primeiro as telas, depois os dados, para nenhum quadrado aparecer vazio
-        if (situacao.escondidos.join() !== visao.current) await atualizar();
-        if (!vale) return;
+        // O administrador mudou o que esta conta vê. Para nenhum quadrado aparecer vazio: o que sumiu sai da tela já, antes de
+        // os dados dele saírem; o que apareceu só entra depois que os dados dele chegarem.
+        const mudou = situacao.escondidos.join() !== naTela.current.join();
+        if (mudou) esconder([...new Set([...situacao.escondidos, ...naTela.current])]);
         if (situacao.versao !== null && situacao.versao !== versaoNaTela.current) {
           const novo = await carregar();
           // se a busca nova falhar, os números que já estão na tela continuam
           if (!vale || novo?.fase !== 'pronto') return;
           versaoNaTela.current = novo.versao;
           setEstado(novo);
+          if (mudou) await atualizar();
         } else {
+          if (mudou) await atualizar();
           setEstado((atual): EstadoDosDados => (atual.fase === 'pronto' && atual.conferidaEm !== situacao.conferidaEm ? ({ ...atual, conferidaEm: situacao.conferidaEm } satisfies Pronto) : atual));
         }
       } catch {
@@ -122,7 +125,7 @@ export function ComDados({ children }: { children: ReactNode }) {
       window.clearInterval(relogio);
       document.removeEventListener('visibilitychange', aoVoltar);
     };
-  }, [atualizar]);
+  }, [atualizar, esconder]);
 
   // Cada troca de tela ou de filtro também pergunta: quem foi removido ou bloqueado cai no próximo toque, sem esperar.
   useEffect(() => {

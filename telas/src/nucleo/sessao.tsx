@@ -20,6 +20,8 @@ interface Valor {
   saiu: () => void;
   /** Pede de novo quem está dentro, sem piscar a tela (o número de quem espera, o jogador da conta). */
   atualizar: () => Promise<void>;
+  /** Esconde já, sem esperar o servidor, o que o administrador acabou de esconder desta conta. */
+  esconder: (escondidos: RespostaEu['escondidos']) => void;
   /** Olha de novo no servidor (depois de erro, ou ao instalar). */
   olhar: () => void;
 }
@@ -77,12 +79,16 @@ export function ComSessao({ children }: { children: ReactNode }) {
       // sem sessão já cai pela outra porta; sem rede, fica o que está na tela
     }
   }, []);
+  const esconder = useCallback(
+    (escondidos: RespostaEu['escondidos']) => setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'dentro', eu: { ...atual.eu, escondidos } } : atual)),
+    [],
+  );
   const olhar = useCallback(() => {
     setSessao({ fase: 'olhando' });
     setVez((n) => n + 1);
   }, []);
 
-  const valor = useMemo(() => ({ sessao, entrou, sair, saiu, atualizar, olhar }), [sessao, entrou, sair, saiu, atualizar, olhar]);
+  const valor = useMemo(() => ({ sessao, entrou, sair, saiu, atualizar, esconder, olhar }), [sessao, entrou, sair, saiu, atualizar, esconder, olhar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

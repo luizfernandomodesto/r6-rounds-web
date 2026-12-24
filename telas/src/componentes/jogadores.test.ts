@@ -32,6 +32,12 @@ describe('as fotos', () => {
     ['Virtus.pro', 'vp'],
     ['FaZe', 'faze'],
     ['G2 Esports', 'g2'],
+    ['Aelix', 'aelix'],
+    ['Arial Arise', 'arial'],
+    ['JJ', 'jj'],
+    ['JJ & Co', 'jj'],
+    ['HKM', 'hkm'],
+    ['SESH', 'sesh'],
   ])('%s usa a logo %s', (nome, arquivo) => expect(logoDoTime(nome)).toBe(`/times/${arquivo}.webp`));
 
   it.each(['', ' ', '-', 'Academy', 'Polvo Gaming', 'constructor', 'toString'])('"%s" não tem logo: fica o escudo do jogo', (nome) => expect(logoDoTime(nome)).toBeNull());

@@ -24,21 +24,23 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
   const { valores, extras, scrim } = useFiltrosDeRounds(dados);
   const { mapa, lado, res, bomb } = valores;
   const indices = useMemo(() => roundsDosFiltros(dados, filtros, { mapa, lado, bomb }, scrim?.rounds ?? null), [dados, filtros, mapa, lado, bomb, scrim]);
-  const lista = useMemo(() => comResultado(dados, indices, res), [dados, indices, res]);
-  const { linhas, mais, abrir } = useLinhasDaLista();
   const { ve } = useVisao();
+  // o resultado só escolhe o que a lista mostra: sem ela, o filtro não teria o que fazer
+  const veLista = ve('rounds.lista');
+  const lista = useMemo(() => comResultado(dados, indices, veLista ? res : ''), [dados, indices, res, veLista]);
+  const { linhas, mais, abrir } = useLinhasDaLista();
 
   return (
     <>
       <TopoDeRounds dados={dados} ativo="rounds" indices={lista} conferidaEm={conferidaEm} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros dados={dados} extras={extras} />
+      <BarraDeFiltros dados={dados} extras={veLista ? extras : extras.filter((e) => e.id !== 'res')} />
       {lista.length === 0 ? (
         <SemNada titulo={t(T.semRounds)} />
       ) : (
         <>
           {ve('rounds.numeros') && <Faixa dados={dados} indices={indices} />}
-          {ve('rounds.lista') && (
+          {veLista && (
             <section className="cartao lista rounds">
               <CabecalhoDosRounds />
               <ol>

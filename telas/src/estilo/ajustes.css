@@ -307,6 +307,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .um-chips dd { font-weight: 750; }
 .botao.um-ver { background: #fff; color: var(--acao-forte); }
 .um-grade { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.um-grade > :only-child, .strat-dentro > :only-child { grid-column: 1 / -1; }
 .um-aviso { margin-bottom: 10px; font-weight: 600; }
 .um-tempo ol + .nota { margin-top: 10px; }
 /* a lista é uma grade só, para o título de cada coluna ficar em cima dela */
@@ -457,8 +458,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 
 /* o pior mapa, logo abaixo dos primeiros da lista */
 .rk-pior { margin-top: 4px; }
-.rk-pior a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: var(--r-in); background: var(--ruim-s); }
-.rk-pior span { font-size: var(--t-p); font-weight: 700; color: var(--ruim-t); }
+.rk-pior > :is(a, .linha-item) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: var(--r-in); background: var(--ruim-s); }
+.rk-pior > * > span { font-size: var(--t-p); font-weight: 700; color: var(--ruim-t); }
 .rk-pior strong { flex: 1; min-width: 0; }
 .rk-pior b { font-family: var(--num); font-size: 20px; font-weight: 750; }
 .rk-pior.so-cel { display: none; }
@@ -947,6 +948,8 @@ a.vod-nome:hover { text-decoration: underline; }
 }
 
 /* ================================================================ VISIBILIDADE (só administrador): o que cada função vê */
+/* o aviso de que a mudança não foi salva acompanha a tela: quem tocou pode estar lá embaixo */
+.vi-falha { position: sticky; top: 76px; z-index: 5; }
 .vi-legenda { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
 .vi-legenda .ic, .vi-jog .ic { width: 15px; height: 15px; color: var(--tinta-3); }
 .vi-grade { columns: 3; column-gap: 16px; }
@@ -972,5 +975,6 @@ a.vod-nome:hover { text-decoration: underline; }
 @media (max-width: 1199px) { .vi-grade { columns: 2; } }
 @media (max-width: 899px) {
   .vi-grade { columns: 1; }
+  .vi-falha { top: 10px; }
   .vi-tela { margin-bottom: 12px; padding: 16px 16px 6px; }
 }

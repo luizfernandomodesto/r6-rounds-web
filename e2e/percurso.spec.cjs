@@ -1114,6 +1114,101 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await chefe.contexto.close();
 });
 
+test('quadrado que volta só aparece com os números; e o que sobra na tela funciona', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const { pedir } = await comoChefe();
+  const mudar = (acao, ...itens) => Promise.all(itens.map((item) => pedir(`/api/admin/visao/${acao}`, { papel: 'player', item })));
+  try {
+    await mudar('esconder', 'inicio', 'mapas', 'strats', 'rounds.lista', 'duelos.lista', 'round', 'tabela');
+    const { escondidos } = await pedir('/api/admin/visao');
+    // da tela Players sobra só a tabela do time
+    const deUm = ['resumo', 'comparado', 'tempo', 'aberturas', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'ultimoVivo'].map((q) => `jogadores.${q}`);
+    await mudar('esconder', ...deUm);
+    expect(escondidos.player).toHaveLength(7);
+
+    await page.clock.install();
+    await page.goto('/');
+    await entrar(page, 'ana');
+    // a Home não abre: o site leva para a primeira tela que a conta vê, com os filtros que valem em todas
+    await page.goto('/?p=30&nome=M80&adv=1');
+    await expect(page).toHaveURL(/\/maps\/all\?|\/players\?/);
+    expect(new URL(page.url()).searchParams.get('nome')).toBe('M80');
+
+    // o pior mapa continua sendo uma faixa, mesmo sem a tela dele para abrir
+    await page.goto('/maps/all');
+    const pior = page.locator('.rk-pior .linha-item');
+    if (await pior.count()) expect((await pior.boundingBox()).height).toBeGreaterThanOrEqual(44);
+
+    // o nome do jogador não é link quando a tela dele não tem o que mostrar
+    await page.goto('/players');
+    const tabela = page.locator('.todos-caixa');
+    if (celular()) await tabela.locator('.dobra-cx').first().evaluate((e) => e.checked || e.click());
+    await expect(tabela.getByText('Pipoca').first()).toBeVisible();
+    await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
+
+    // sem a lista, o filtro que só escolhe o que ela mostra sai, e o endereço dele não muda os números
+    await page.goto('/rounds');
+    const faixa = page.locator('.banda .bd-num');
+    const numeros = await faixa.innerText();
+    await page.goto('/rounds?res=W');
+    await expect(faixa).toHaveText(numeros.replace(/\s+/g, ' ').trim(), { useInnerText: true });
+    await expect(page.getByText('Any Result')).toHaveCount(0);
+    await page.goto('/rounds/duels?tipo=kill');
+    await expect(page.getByText('Kills And Deaths')).toHaveCount(0);
+
+    // o quadrado volta: enquanto os números não chegam (ou se não chegarem), ele não aparece zerado
+    await mudar('esconder', 'duelos');
+    await page.goto('/players');
+    await expect(tabela).toBeVisible();
+    let soltar;
+    const espera = new Promise((r) => (soltar = r));
+    let pedidos = 0;
+    await page.route('**/api/dados', async (rota) => {
+      pedidos++;
+      if (pedidos === 1) return rota.fulfill({ status: 503, contentType: 'application/json', body: '{"erro":"indisponivel"}' });
+      await espera;
+      return rota.continue();
+    });
+    await mudar('mostrar', 'jogadores.relogio');
+    for (const vez of [1, 2]) {
+      await page.clock.fastForward('03:00');
+      await expect.poll(() => pedidos).toBe(vez);
+      await page.waitForTimeout(300);
+      await expect(page.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
+    }
+    soltar();
+    await page.getByRole('navigation', { name: 'Player' }).getByRole('link', { name: 'Pipoca' }).click();
+    await expect(page.locator('.g-relogio .colunas li').first()).toBeAttached();
+    await expect(page.locator('.g-relogio .sem-grafico')).toHaveCount(0);
+    await page.unroute('**/api/dados');
+    await semSobraNaLargura(page);
+
+    // conta sem nenhuma tela: nenhuma barra vazia
+    await mudar('esconder', 'geral', 'jogadores', 'rounds');
+    await page.goto('/maps/all');
+    await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
+
+    // na página do administrador: quadrado de tela escondida não muda às cegas, e o erro ao salvar aparece onde a pessoa está
+    const chefe = await abrirDeAdministrador(browser);
+    await chefe.pagina.goto('/visibility');
+    const chave = (item) => chefe.pagina.getByRole('switch', { name: `${item}: Player`, exact: true });
+    await expect(chave('Rounds, Round List')).toBeDisabled();
+    await expect(chave('Players, Duel Map')).toBeDisabled();
+    await expect(chave('Rounds')).toBeEnabled();
+    await chefe.pagina.route('**/api/admin/visao/**', (rota) => rota.fulfill({ status: 429, contentType: 'application/json', body: '{"erro":"muitas_tentativas"}' }));
+    const ultima = chefe.pagina.getByRole('switch').last();
+    await ultima.scrollIntoViewIfNeeded();
+    await ultima.click();
+    await expect(chefe.pagina.getByRole('alert')).toBeInViewport();
+    await chefe.contexto.close();
+  } finally {
+    const { escondidos } = await pedir('/api/admin/visao');
+    await mudar('mostrar', ...escondidos.player);
+  }
+  expect(erros.filter((e) => !/status of 503/.test(e))).toEqual([]);
+});
+
 test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a senha nova', async ({ page }) => {
   const erros = vigiar(page);
   const login = usuario('conta');

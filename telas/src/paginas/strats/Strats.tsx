@@ -40,7 +40,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [minimoPedido, mudarMinimo] = useFiltroDaPagina('min');
   // a strat aberta, a busca e a ordem ficam no endereço: dá para mandar o link, e o "voltar" de um round cai no mesmo lugar
-  const [aberta, abrir] = useFiltroDaPagina('ver');
+  const [pedida, abrir] = useFiltroDaPagina('ver');
   const { bomb, extra: extraDoBomb } = useFiltroDeBomb(dados);
   const [texto, setTexto] = useTextoDaPagina('q');
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
@@ -49,6 +49,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const { ve } = useVisao();
   // uma strat só abre se há o que ver dentro dela
   const abre = ve('strats.jogadores') || ve('strats.rounds');
+  const aberta = abre ? pedida : '';
 
   const lado = ladoDaTela(ladoPedido);
   const minimo = MINIMOS.includes(minimoPedido) ? minimoPedido : '';
@@ -176,7 +177,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(T.nada)} />
       ) : (
         <>
-          {ve('strats.destaques') && <Destaques strats={strats} aoAbrir={ve('strats.lista') ? mostrar : undefined} />}
+          {ve('strats.destaques') && <Destaques strats={strats} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
           {ve('strats.lista') && (
             <section className="cartao lista-de-strats">
               <div className="strats-topo">
@@ -216,7 +217,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                   ate={linhas}
                   // a strat aberta aparece sempre: se está mais para baixo na lista, vem para o alto
                   fixa={aberta}
-                  detalhe={(s) => (abre && s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
+                  detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
                 />
               )}
               {achadas.length > linhas && (

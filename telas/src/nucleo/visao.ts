@@ -1,16 +1,19 @@
 import { useMemo } from 'react';
-import { estaAVista, type Item } from '../../../shared/visao';
+import { estaAVista, type Item, TELAS } from '../../../shared/visao';
 import { CAMINHO_DA_TELA, DESTINOS, telaDoCaminho } from './destinos';
 import { useSessao } from './sessao';
 
 export interface Visao {
   /** Esta conta vê esta tela ou este quadrado? */
   ve: (item: Item) => boolean;
-  /** Dá para abrir este endereço do site? Tela escondida não abre nem por link. */
+  /** Dá para abrir este endereço do site? Tela escondida não abre nem por link, nem o endereço de um jogador sem quadrado de um jogador só. */
   abre: (para: string) => boolean;
   /** O menu desta conta: cada destino com a primeira tela dele que ela vê. */
   menu: readonly { id: (typeof DESTINOS)[number]['id']; caminho: string }[];
 }
+
+/** Os quadrados da tela dos jogadores que são de um jogador por vez: todos, menos a tabela do time inteiro. */
+export const DE_UM_JOGADOR: readonly Item[] = TELAS.get('jogadores')!.filter((q) => q !== 'jogadores.todos');
 
 /**
  * O que esta conta vê, pelo que o servidor disse. A tela só esconde: quem garante é o servidor, que não manda os dados do que
@@ -25,6 +28,7 @@ export function useVisao(): Visao {
     const ve = (item: Item): boolean => estaAVista(escondidos, item);
     const abre = (para: string): boolean => {
       const tela = telaDoCaminho(para);
+      if (tela === 'jogadores' && /[?&]jogador=[^&#]/.test(para)) return DE_UM_JOGADOR.some(ve);
       return tela === null || ve(tela);
     };
     const menu = DESTINOS.flatMap(({ id, telas }) => {

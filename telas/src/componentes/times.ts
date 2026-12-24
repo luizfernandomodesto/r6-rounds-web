@@ -36,6 +36,11 @@ const NOMES: Readonly<Record<string, readonly string[]>> = {
   vp: ['virtuspro', 'vp'],
   scarz: ['scarz'],
   secret: ['secret', 'teamsecret'],
+  aelix: ['aelix'],
+  arial: ['arialarise', 'arial', 'aa'],
+  jj: ['jj', 'jjandco', 'jjnco', 'jjco'],
+  hkm: ['hakikimori', 'hkm'],
+  sesh: ['sesh', 'teamsesh'],
 };
 const LOGOS: ReadonlyMap<string, string> = new Map(Object.entries(NOMES).flatMap(([arquivo, nomes]) => nomes.map((n) => [n, `/times/${arquivo}.webp`] as const)));
 

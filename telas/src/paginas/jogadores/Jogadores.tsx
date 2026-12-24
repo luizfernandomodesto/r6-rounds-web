@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
-import { TELAS } from '../../../../shared/visao';
 import { adversariosDoPeriodo, formatarDia, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
@@ -19,7 +18,7 @@ import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
-import { useVisao } from '../../nucleo/visao';
+import { DE_UM_JOGADOR, useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
@@ -45,8 +44,6 @@ const MOLDE: Molde = {
   larga: 'hhhhhhhrrrrr/tttttttfffff/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
   media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
 };
-/** Todos os quadrados da tela, menos a tabela do time inteiro, são de um jogador por vez. */
-const DE_UM = TELAS.get('jogadores')!.filter((q) => q !== 'jogadores.todos');
 
 /** Um jogador por vez: como ele está, contra a média do time. */
 export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
@@ -67,7 +64,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const dias = useMemo(() => roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []), [dados, filtro]);
   const seletor = useRef<HTMLElement>(null);
   const { ve } = useVisao();
-  const deUm = DE_UM.some(ve);
+  const deUm = DE_UM_JOGADOR.some(ve);
   // a partida tocada no gráfico filtra o mapa de duelos; mudou o jogador ou um filtro, ela sai
   const [tocada, setTocada] = useState<{ busca: string; jogo: JogoEscolhido } | null>(null);
   const jogo = tocada?.busca === busca ? tocada.jogo : null;
