@@ -297,7 +297,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .mj-nome { grid-area: n; }
 .mj-nome strong { display: block; line-height: 1.3; }
 .mj-nome span { display: block; font-size: var(--t-p); color: var(--tinta-3); line-height: 1.3; }
-.mj-kd { grid-area: k; text-align: right; line-height: 1.05; }
+.mj-kd { grid-area: k; text-align: center; line-height: 1.05; }
 .mj-kd b { display: block; font-family: var(--num); font-size: 21px; font-weight: 750; letter-spacing: -.02em; }
 .mj-kd small { font-size: var(--t-p); color: var(--tinta-3); }
 .mini-jog .trilho { grid-area: t; height: 4px; }
@@ -358,11 +358,12 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .dq.ruim b { color: var(--ruim-t); }
 .bombs li { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linha-2); }
 .bombs li.cabecalho { border-top: 0; padding: 0 0 6px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
+.bombs li.cabecalho > :not(:first-child) { text-align: center; }
 .b-nome strong { display: block; line-height: 1.3; }
 .b-nome span { font-size: var(--t-p); color: var(--tinta-3); }
 .bb { display: grid; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
 .bb-rot { display: none; }
-.bb b { text-align: right; }
+.bb b { text-align: center; }
 
 .strats { width: 100%; border-collapse: collapse; }
 .strats th, .strats td { text-align: left; padding: 9px 6px 9px 0; border-top: 1px solid var(--linha-2); }
@@ -370,9 +371,10 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .strats tbody th { font-weight: 600; }
 .strats .n { text-align: center; }
 .strats .p { width: 38%; padding-right: 0; }
+.strats thead .p { text-align: center; }
 .celula-barra { display: flex; align-items: center; gap: 10px; }
 .celula-barra .trilho { flex: 1; min-width: 26px; }
-.celula-barra b { min-width: 44px; text-align: right; }
+.celula-barra b { min-width: 44px; text-align: center; }
 
 .perdidos li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 12px; padding: 11px 0; }
 .p-num { display: grid; place-items: center; height: 40px; border-radius: 11px; background: var(--ruim-s); color: var(--ruim-t); font-weight: 800; font-size: var(--t-p); }
@@ -573,6 +575,12 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .evento { display: inline-block; min-width: 56px; text-align: center; padding: 4px 8px; border-radius: 8px; font-size: var(--t-p); font-weight: 800; }
 .c-jog { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 0; }
 .c-sit { font-weight: 800; }
+/* números e marcas curtas no meio da coluna; nome, data e texto, à esquerda */
+@media (min-width: 900px) {
+  .lr > :is(.c-res, .c-round), .ld > :is(.c-tipo, .c-hora, .c-sit, .c-res) { text-align: center; }
+  .ld > .c-res { justify-content: center; }
+}
+.lt > :is(.c-hora, .c-sit) { text-align: center; }
 .c-sit.bom { color: var(--bom-t); }
 .c-sit.ruim { color: var(--ruim-t); }
 .c-ver { justify-self: end; }
@@ -584,12 +592,13 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
 .rolagem { overflow-x: auto; }
 .mapas { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; }
-.mapas th, .mapas td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--linha-2); }
+.mapas th, .mapas td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--linha-2); }
 .mapas th:first-child, .mapas td:first-child { text-align: left; padding-left: 20px; position: sticky; left: 0; background: #fff; z-index: 1; }
 .mapas th:last-child, .mapas td:last-child { padding-right: 20px; }
 .mapas thead th { font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); border-bottom-color: var(--linha); }
-.mapas thead button { display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 4px 0; font-weight: 700; color: inherit; font-size: inherit; }
-.mapas thead button .chev { width: 13px; height: 13px; opacity: 0; transition: transform .16s; }
+/* a seta de ordenar não entra na conta: o texto do título é que fica no meio da coluna */
+.mapas thead button { position: relative; display: inline-flex; align-items: center; border: 0; background: none; padding: 4px 0; font-weight: 700; color: inherit; font-size: inherit; }
+.mapas thead button .chev { position: absolute; left: calc(100% + 1px); width: 13px; height: 13px; opacity: 0; transition: transform .16s; }
 .mapas thead button:hover { color: var(--tinta); }
 .mapas th[aria-sort] button { color: var(--acao-forte); }
 .mapas th[aria-sort] .chev { opacity: 1; }
@@ -598,7 +607,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .mapas tbody th .thumb { width: 40px; height: 30px; border-radius: 8px; }
 .mapas tbody tr:hover > * { background: #F8FAFE; }
 .mapas tbody th { font-size: var(--t-m); }
-.mapas .p .celula-barra { justify-content: flex-end; gap: 8px; }
+.mapas .p .celula-barra { justify-content: center; gap: 8px; }
 .mapas .p .trilho { flex: none; width: 46px; }
 .mapas .p b { min-width: 48px; }
 .mapas tfoot th, .mapas tfoot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--linha); }
@@ -703,7 +712,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .ops thead th { white-space: nowrap; }
 .ops tbody th { white-space: nowrap; }
 .ops .p { width: 34%; }
-.ops .n { text-align: right; padding-right: 14px; }
+.ops .n { text-align: center; }
 .ops .c-fd { padding-right: 0; }
 .op-ic { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 10px; border-radius: 9px; font-size: var(--t-p); font-weight: 800; vertical-align: middle; }
 .op-ic.atk { background: var(--atk-s); color: var(--atk-t); }
@@ -914,7 +923,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .bb-rot { display: block; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
   .g-quem { order: 0; }
   .strats .p .trilho { display: none; }
-  .strats .p .celula-barra { justify-content: flex-end; }
+  .strats .p .celula-barra { justify-content: center; }
   .strats .p { width: auto; }
 
   /* jogador */
@@ -1119,11 +1128,9 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
   .ops-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .ops .c-fd { display: none; }
-  .ops .n { padding-right: 8px; }
   .ops .p .trilho { display: none; }
   .ops .p { width: auto; }
-  .ops .p .celula-barra { justify-content: flex-end; }
-  .ops thead .p { text-align: right; }
+  .ops .p .celula-barra { justify-content: center; }
   .ops td:last-of-type, .ops th:last-child { padding-right: 0; }
 
   .gp li { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "n n n n" "vw bw bl vl"; column-gap: 6px; row-gap: 4px; padding: 9px 0; }

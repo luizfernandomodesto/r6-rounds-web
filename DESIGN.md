@@ -18,6 +18,9 @@ instrução.
 3. **Nada de fachada.** Botão, filtro ou link que aparece funciona. O que os dados não têm vira uma frase curta no lugar
    do gráfico, nunca um número inventado.
 
+**Alinhamento.** Número, porcentagem, placar e marca curta ficam no meio da coluna, bem embaixo do título (a seta de ordenar não
+entra na conta); nome, data e texto, à esquerda. Na tabela completa, tudo no meio. O percurso do navegador mede isso.
+
 Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras), à
 vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/src/textos/`, um arquivo por área.
 

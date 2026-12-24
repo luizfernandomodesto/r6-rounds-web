@@ -594,6 +594,50 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
   expect(erros).toEqual([]);
 });
 
+test('números no meio da coluna, bem embaixo do título, em todas as tabelas', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'ana');
+  let vistas = 0;
+  for (const caminho of ['/', '/maps?mapa=Bank', '/maps/all', '/strats', '/players', '/rounds/table']) {
+    await page.goto(caminho);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page.locator('main section').first()).toBeVisible();
+    // no celular os cartões de baixo começam fechados
+    if (celular()) {
+      await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
+      await expect(page.locator('.dobra-cx:not(:checked)')).toHaveCount(0);
+    }
+    const { medidas, tortas } = await page.evaluate(() => {
+      const meio = (el) => {
+        const g = document.createRange();
+        g.selectNodeContents(el);
+        const q = g.getBoundingClientRect();
+        return q.left + q.width / 2;
+      };
+      const tortas = [];
+      let medidas = 0;
+      for (const tabela of document.querySelectorAll('table')) {
+        const titulos = [...(tabela.tHead?.rows[0]?.cells ?? [])];
+        for (const linha of tabela.querySelectorAll(':scope > tbody > tr, :scope > tfoot > tr')) {
+          if (linha.cells.length !== titulos.length || !linha.checkVisibility()) continue;
+          [...linha.cells].forEach((celula, i) => {
+            const texto = celula.textContent.trim();
+            if (i === 0 || celula.querySelector('.celula-barra') || !celula.checkVisibility() || !/^[\d.,:%/ -]+$/.test(texto)) return;
+            medidas += 1;
+            const titulo = titulos[i].querySelector('button')?.firstChild ?? titulos[i];
+            const fora = meio(celula) - meio(titulo);
+            if (Math.abs(fora) > 1.5) tortas.push(`${titulos[i].textContent}: "${texto}" a ${fora.toFixed(1)} px do meio`);
+          });
+        }
+      }
+      return { medidas, tortas: [...new Set(tortas)].slice(0, 5) };
+    });
+    expect(tortas, caminho).toEqual([]);
+    vistas += medidas;
+  }
+  expect(vistas).toBeGreaterThan(150);
+});
+
 test('placar com dois dígitos fica numa linha só', async ({ page }) => {
   await page.goto('/');
   await entrar(page, 'ana');
