@@ -20,7 +20,7 @@ import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
 import { TodosOsMapas } from './paginas/todos/Todos';
-import { MARCA } from './planilha/nomes';
+import { NOME_DO_SITE } from './planilha/nomes';
 import { comum } from './textos/comum';
 import { conta } from './textos/conta';
 import { jogadores } from './textos/jogadores';
@@ -96,7 +96,7 @@ function Site() {
   const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;
   const titulo = t(rota?.titulo ?? comum.naoAchei);
   useEffect(() => {
-    document.title = `${titulo} · ${MARCA}`;
+    document.title = `${titulo} · ${NOME_DO_SITE}`;
   }, [titulo]);
 
   if (deEntrada) return null;

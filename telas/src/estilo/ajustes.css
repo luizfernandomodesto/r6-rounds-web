@@ -462,6 +462,18 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 
 .graf.denso .ponto { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 2px; }
 
+/* o nome do site ao lado da logo: em duas linhas quando a linha inteira não cabe */
+@media (max-width: 1239px) {
+  .topo .marca-nome, .espera .marca-nome { display: grid; line-height: 1.12; font-size: 17px; }
+  .topo .marca-nome > span:last-child, .espera .marca-nome > span:last-child { font-size: 14px; font-weight: 650; color: var(--tinta-2); }
+}
+@media (max-width: 899px) {
+  .logo.claro { gap: 12px; }
+  .logo.claro .marca { width: 72px; height: 58px; padding: 7px 9px; border-radius: 14px; }
+  .logo.claro .marca-nome { display: grid; line-height: 1.15; font-size: 18px; }
+  .logo.claro .marca-nome > span:last-child { font-size: 15px; font-weight: 650; }
+}
+
 /* busca de VODs */
 .vod-quantos { margin-left: auto; }
 .vod-busca .ic { margin-left: 14px; color: var(--tinta-3); }

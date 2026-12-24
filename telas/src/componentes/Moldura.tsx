@@ -4,11 +4,11 @@ import { soComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
 import { Link, useEndereco } from '../nucleo/rota';
 import { useEu, useSessao } from '../nucleo/sessao';
-import { MARCA } from '../planilha/nomes';
 import { comum } from '../textos/comum';
 import { Avatar } from './Avatar';
 import { classes } from './classes';
-import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, Marca } from './Icones';
+import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair } from './Icones';
+import { Marca } from './Marca';
 import { Idioma } from './Idioma';
 
 const ICONES = { inicio: IconeInicio, mapas: IconeMapas, jogadores: IconeJogadores, rounds: IconeRounds } as const;
@@ -109,7 +109,6 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
         <div className="topo-dentro">
           <Link className="logo" para={CAMINHOS.inicio + filtros}>
             <Marca />
-            <span>{MARCA}</span>
           </Link>
           <nav className="menu" aria-label={t(comum.menu)}>
             {links}

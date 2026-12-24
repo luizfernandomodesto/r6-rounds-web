@@ -133,7 +133,6 @@ export const IconePlay = () => (
   </svg>
 );
 
-/** A marca: um anel de round com o ponto que fecha a volta, num quadrado azul. */
 export const IconeCalendario = () => (
   <Ic>
     <rect x="4" y="5.5" width="16" height="15" rx="3" />
@@ -178,11 +177,4 @@ export const IconeProximo = () => (
   <Ic>
     <path d="m9.5 6 6 6-6 6" />
   </Ic>
-);
-export const Marca = () => (
-  <svg className="marca" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-    <rect width="36" height="36" rx="11" className="marca-fundo" />
-    <circle cx="18" cy="18" r="8.5" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" strokeDasharray="40 13.4" />
-    <circle cx="24" cy="12" r="2.4" fill="#fff" />
-  </svg>
 );
