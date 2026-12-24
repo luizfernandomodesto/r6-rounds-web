@@ -566,13 +566,18 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .vod-filtrados button .ic { width: 14px; height: 14px; }
 .vod-filtrados .link { margin-left: 6px; font-size: var(--t-p); }
 /* dia, adversário, foto e mapa, tier, ataque e bans, defesa e bans, resultado, vídeo: as colunas da planilha */
-.vod-linha { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1.25fr) 50px minmax(80px, 1fr) 52px 70px 80px 80px 78px 80px 80px 104px 104px; align-items: center; gap: 10px; padding: 9px 0; }
+/* o que sobra de largura vai para os bans (a logo cresce com a tela) e um pouco para cada coluna: nada de vão no meio da linha */
+.g-vods { --ban: clamp(26px, calc(26px + (100vw - 1280px) * .0375), 48px); --bans: calc(var(--ban) * 3 + 8px); }
+.vod-linha {
+  position: relative; display: grid; align-items: center; gap: 10px; padding: 9px 0;
+  grid-template-columns: 76px minmax(138px, .5fr) 56px minmax(70px, .4fr) minmax(48px, .3fr) minmax(66px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(74px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(104px, .4fr) 104px;
+}
 .vod-topo { margin-top: 8px; padding: 8px 0 6px; border-bottom: 1px solid var(--linha); }
 .ct-mapa { grid-column: 3 / 5; }
 .vod-t-ver { text-align: center; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
 .vod + .vod { border-top: 1px solid var(--linha-2); }
 .vod-linha:not(.vod-topo):hover { background: #F8FAFE; }
-.vod .thumb { width: 50px; height: 36px; border-radius: 9px; }
+.vod .thumb { width: 56px; height: 40px; border-radius: 9px; }
 .vod-abre { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .vod-abre strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vod-abre .chev { width: 16px; height: 16px; flex: none; color: var(--tinta-3); transition: transform .16s; }
@@ -583,12 +588,14 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 a.vod-nome { display: flex; align-items: center; }
 a.vod-nome:hover { text-decoration: underline; }
 .vod-abre:focus-visible::after { outline: 3px solid rgba(69, 39, 218, .55); outline-offset: -2px; }
-.vod-adv { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vod-adv { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+.vod-adv > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.time-logo { flex: none; width: 40px; height: 32px; object-fit: contain; }
 .vod-dia, .vod-tier { color: var(--tinta-2); white-space: nowrap; }
 .vod-atk, .vod-def { font-weight: 700; white-space: nowrap; color: var(--tinta-3); }
-.vod-bans { display: flex; align-items: center; gap: 1px; min-width: 0; color: var(--tinta-3); }
-.vod-bans :is(.op-logo, .op-ic) { width: 26px; height: 26px; flex: none; margin: 0; }
-.vod-bans .op-ic { font-size: 10px; }
+.vod-bans { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--tinta-3); }
+.vod-bans :is(.op-logo, .op-ic) { width: var(--ban); height: var(--ban); flex: none; margin: 0; }
+.vod-bans .op-ic { font-size: 11px; }
 .vod-res { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .vod-ver { position: relative; z-index: 1; justify-self: end; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 14px 0 11px; border-radius: 11px; background: var(--acao); color: #fff; font-weight: 700; white-space: nowrap; transition: background-color .16s; }
 .vod-ver:hover { background: var(--acao-forte); }
@@ -667,7 +674,7 @@ a.vod-nome:hover { text-decoration: underline; }
 @media (max-width: 1279px) {
   .so-larga, a.vod-nome { display: none; }
   .vod-filtrar { display: inline-flex; }
-  .vod-linha { grid-template-columns: 78px minmax(0, 1.2fr) 50px minmax(0, 1fr) 44px 66px 70px 104px 108px; }
+  .vod-linha { grid-template-columns: 78px minmax(0, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .7fr) minmax(66px, .8fr) minmax(70px, .8fr) minmax(104px, .9fr) 108px; }
 }
 @media (max-width: 1199px) and (min-width: 900px) {
   .g-home { grid-template-areas: var(--media); }
@@ -721,7 +728,8 @@ a.vod-nome:hover { text-decoration: underline; }
   .vod .thumb { grid-area: f; width: 52px; height: 42px; }
   .vod-abre { grid-area: m; }
   .vod-abre strong { font-size: 15.5px; }
-  .vod-adv { grid-area: o; font-size: var(--t-p); font-weight: 500; color: var(--tinta-2); }
+  .vod-adv { grid-area: o; gap: 6px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-2); }
+  .vod-adv .time-logo { width: 22px; height: 18px; }
   .vod-dia { grid-area: d; justify-self: end; font-size: var(--t-p); color: var(--tinta-3); }
   .vod-tier, .vod-atk, .vod-def { display: none; }
   .vod-res { grid-area: r; gap: 8px; }
@@ -742,6 +750,11 @@ a.vod-nome:hover { text-decoration: underline; }
   .g-mapas:not(.todas) .mapas :is(th, td) { padding-left: 1px; padding-right: 1px; }
   .g-mapas:not(.todas) .mapas :is(th, td):first-child { padding-left: 14px; }
   .g-mapas:not(.todas) .mapas :is(th, td):last-child { padding-right: 12px; }
+  :is(.g-lados, .g-t-opens) .mapas :is(th, td) { padding-left: 0; padding-right: 0; }
+  :is(.g-lados, .g-t-opens) .mapas :is(th, td):first-child { padding-left: 14px; }
+  :is(.g-lados, .g-t-opens) .mapas :is(th, td):last-child { padding-right: 10px; }
+  :is(.g-lados, .g-t-opens) .mapas :is(th, td) { font-size: 12px; letter-spacing: -.03em; }
+  :is(.g-lados, .g-t-opens) .mapas tfoot td { font-size: 11px; }
 }
 /* no celular o botão mostra só o ícone (e quantas colunas estão filtradas) */
 @media (max-width: 599px) {

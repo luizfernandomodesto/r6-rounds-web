@@ -4,6 +4,7 @@ import { type BansDaMetade, type Dados, formatarDia, type MapaJogado, type Placa
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeBusca, IconeChevron, IconeFechar, IconePlay, IconeSeta } from '../../componentes/Icones';
+import { LogoDoTime } from '../../componentes/LogoDoTime';
 import { Miniatura } from '../../componentes/Miniatura';
 import { LogoDoOperador, Operador, useNomeDoBan } from '../../componentes/Operador';
 import { Placar } from '../../componentes/Par';
@@ -102,7 +103,10 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
     <li className={classes('vod', aberto && 'aberto')}>
       <div className="vod-linha">
         <span className="vod-dia">{dia}</span>
-        <span className="vod-adv">{jogo.adversario || semNome}</span>
+        <span className="vod-adv">
+          <LogoDoTime time={jogo.adversario} />
+          <span>{jogo.adversario || semNome}</span>
+        </span>
         <Miniatura mapa={jogo.mapa} />
         <button type="button" className="vod-abre" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
           <strong>{mapa}</strong>

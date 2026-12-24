@@ -530,6 +530,7 @@ test('as logos dos times da liga filtram os VODs como a caixinha do adversário'
   await expect(time('M80')).toHaveAttribute('aria-pressed', 'true');
   await expect(quantos).not.toHaveText('81 scrims');
   expect(await adversarios()).toEqual(['M80']);
+  await expect(page.locator('.vod-adv .time-logo').first()).toHaveAttribute('src', '/times/m80.webp');
   const soM80 = Number((await quantos.textContent()).split(' ')[0]);
   await time('Cloud9').click();
   await expect(quantos).not.toHaveText(`${soM80} scrims`);
@@ -548,6 +549,20 @@ test('as logos dos times da liga filtram os VODs como a caixinha do adversário'
   await expect(time('M80')).toHaveAttribute('aria-pressed', 'true');
   await time('M80').click();
   await expect(quantos).toHaveText('81 scrims');
+  // time que ninguém conhece fica com o escudo do jogo
+  const desconhecido = page.locator('.vod-adv', { hasText: 'Polvo Gaming' }).first().locator('.time-logo');
+  await expect(desconhecido).toHaveAttribute('src', '/times/generica.webp');
+  await desconhecido.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('.vod-adv .time-logo').evaluateAll((es) => es.every((e) => e.complete && e.naturalWidth > 0))).toBe(true);
+  if (!celular()) {
+    // o mapa fica perto do nome do adversário, e a logo do ban é maior que a letra
+    const { vao, ban } = await page.locator('.vod').first().evaluate((e) => ({
+      vao: e.querySelector('.thumb').getBoundingClientRect().left - e.querySelector('.vod-adv > span').getBoundingClientRect().right,
+      ban: e.querySelector('.vod-bans :is(.op-logo, .op-ic)').getBoundingClientRect().width,
+    }));
+    expect(vao).toBeLessThan(120);
+    expect(ban).toBeGreaterThanOrEqual(26);
+  }
   await semSobraNaLargura(page);
   expect(erros).toEqual([]);
 });
