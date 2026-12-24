@@ -8,12 +8,10 @@ import { LogoDoTime } from '../../componentes/LogoDoTime';
 import { Miniatura } from '../../componentes/Miniatura';
 import { LogoDoOperador, Operador, useNomeDoBan } from '../../componentes/Operador';
 import { Placar } from '../../componentes/Par';
-import { type FiltrosComuns, temFiltro } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
-import { usePool } from '../../nucleo/usePool';
+import { ehDeFora } from '../../nucleo/pool';
 import { enderecoDoScrim } from '../../nucleo/scrim';
-import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
 import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
@@ -224,29 +222,27 @@ function Filtrados({ controle, aoTirar }: { controle: ControleDeVods; aoTirar: (
 
 interface Props {
   dados: Dados;
-  /** Os scrims que passam nos filtros do alto da tela. */
+  /** Todos os scrims, do mais novo para o mais antigo. */
   lista: MapaJogado[];
-  filtros: FiltrosComuns;
-  limparFiltros: () => void;
 }
 
 /** Um mapa jogado por linha, com o vídeo dele. Cada coluna filtra e ordena, como na planilha. */
-export function ListaDeVods({ dados, lista, filtros, limparFiltros }: Props) {
+export function ListaDeVods({ dados, lista }: Props) {
   const t = useT();
   const { busca } = useEndereco();
   const [escolha, mudar] = useEscolhaDeVods();
   const [quantos, setQuantos] = useState(POR_VEZ);
-  const { mapas: todosOsMapas } = usePool();
 
   const contagem = useRef<HTMLSpanElement>(null);
   const focarNaContagem = () => contagem.current?.focus({ preventScroll: true });
 
-  const nomes = useMemo(() => nomesDasChaves(dados.mapas, todosOsMapas), [dados, todosOsMapas]);
+  const nomes = useMemo(() => nomesDasChaves(lista), [lista]);
+  const temDeFora = useMemo(() => lista.some((j) => ehDeFora(j.mapa)), [lista]);
   const achados = useMemo(() => buscarVods(lista, escolha), [lista, escolha]);
-  const controle: ControleDeVods = { lista, todos: dados.mapas, nomes, escolha, mudar };
+  const controle: ControleDeVods = { lista, temDeFora, nomes, escolha, mudar };
   const temEscolha = COLUNAS.some((c) => escolha.filtros[c]?.length);
   // escolha nova: volta para o começo da lista
-  const chave = JSON.stringify([filtros, escolha.texto.trim(), escolha.ordem, escolha.filtros]);
+  const chave = JSON.stringify([escolha.texto.trim(), escolha.ordem, escolha.filtros]);
   const [vista, setVista] = useState(chave);
   if (vista !== chave) {
     setVista(chave);
@@ -290,7 +286,7 @@ export function ListaDeVods({ dados, lista, filtros, limparFiltros }: Props) {
       {achados.length === 0 ? (
         <div className="sem-grafico vod-nada">
           <p>{t(V.nenhum)}</p>
-          {temEscolha ? (
+          {temEscolha && (
             <Botao
               onClick={() => {
                 mudar({ filtros: SEM_ESCOLHA.filtros, texto: '' });
@@ -299,8 +295,6 @@ export function ListaDeVods({ dados, lista, filtros, limparFiltros }: Props) {
             >
               {t(V.limparTudo)}
             </Botao>
-          ) : (
-            lista.length === 0 && temFiltro(filtros) && <Botao onClick={limparFiltros}>{t(F.limpar)}</Botao>
           )}
         </div>
       ) : (

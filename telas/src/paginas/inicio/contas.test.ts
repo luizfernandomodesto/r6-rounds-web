@@ -4,10 +4,9 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
-import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
+import { paraAsContas, SEM_FILTRO, semEscolhaDeTime } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
 import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
-import { scrimsDaLista } from '../vods/vods';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 // o que a tela recebe por padrão: só os mapas do pool
@@ -175,10 +174,13 @@ describe('o que o pé diz que ficou de fora', () => {
     ['sem filtro', SEM_FILTRO],
     ['só o tier 2', { ...SEM_FILTRO, tiers: [false, true, false] as const }],
     ['um período', { ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-16' }],
-  ] as const)('%s: a busca de VODs = os números + os de fora', (_nome, f) => {
-    const c = contasDoInicio(dados, paraAsContas(f));
+  ] as const)('%s: a tabela da Homepage = os números + os de fora', (_nome, f) => {
+    const filtro = paraAsContas(f);
+    const c = contasDoInicio(dados, filtro);
     const fora = c.naoContados.semTier + c.naoContados.semPlacar + c.naoContados.semMapa;
-    expect(scrimsDaLista(dados, f).length).toBe(c.totais.total + fora);
+    // sem escolha de tier, a tabela tem também o scrim ainda sem tier
+    const tabela = tabelaDeMapas(dados, semEscolhaDeTime(f) ? { inicio: filtro.inicio, fim: filtro.fim } : filtro);
+    expect(tabela.length).toBe(c.totais.total + fora);
   });
 });
 

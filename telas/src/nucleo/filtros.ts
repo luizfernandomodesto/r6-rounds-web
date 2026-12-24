@@ -45,7 +45,8 @@ function nomesDoEndereco(nomes: readonly string[]): string[] {
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
-function diaValido(texto: string | null): string {
+/** O próprio dia, se ele existe; senão "". */
+export function diaValido(texto: string | null): string {
   if (!texto || !DIA.test(texto)) return '';
   const data = new Date(`${texto}T00:00:00Z`);
   return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(texto) ? texto : '';

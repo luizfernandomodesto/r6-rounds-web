@@ -66,6 +66,9 @@ async function abrirColuna(page, coluna) {
 }
 const fecharColuna = (page) => (celular() ? page.getByRole('button', { name: /^Show \d+ Scrim/ }).click() : page.keyboard.press('Escape'));
 
+/** "01/05/31" -> "2031-01-05". */
+const emISO = (dia) => `20${dia.slice(6)}-${dia.slice(0, 2)}-${dia.slice(3, 5)}`;
+
 /** Escolhe um adversário pela busca e devolve o nome. */
 async function escolherAdversario(page) {
   const onde = page.locator(celular() ? '.folha' : '.f-pc');
@@ -140,11 +143,12 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page).toHaveURL(new RegExp(`[?&]adv=1(&|$)`));
   expect(new URL(page.url()).searchParams.get('nome')).toBe(nome);
 
-  // o filtro acompanha a pessoa para a outra tela
+  // o filtro acompanha a pessoa de tela em tela. A busca de VODs tem os das colunas: guarda o de lá sem usar
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
   await expect(page).toHaveURL(/\/vods\?.*adv=1/);
-  await expect(page.locator('.vod .vod-adv').first()).toHaveText(nome);
+  await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
+  expect(new Set(await page.locator('.vod .vod-adv').allTextContents()).size).toBeGreaterThan(1);
   await menu.getByRole('link', { name: 'Maps', exact: true }).click();
   await expect(page).toHaveURL(/\/maps\?.*adv=1/);
 
@@ -451,6 +455,145 @@ test('filtrar e ordenar os VODs por coluna, como na planilha', async ({ page }) 
   expect(erros).toEqual([]);
 });
 
+test('o período pela coluna Date: os prontos e as datas escolhidas à mão', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/vods');
+  await entrar(page, 'ana');
+  const lista = page.locator('.vod-lista > li');
+  await expect(lista).toHaveCount(30);
+  const quantos = page.locator('.vod-quantos');
+  const total = await quantos.textContent();
+  const etiquetas = page.locator('.vod-filtrados');
+  const periodo = (nome) => page.locator('.col-periodo').getByRole('button', { name: nome, exact: true });
+  const escolha = page.locator('.col-escolha');
+
+  // um pedaço do meio da lista (os treinos inventados vão até hoje)
+  const aVista = await lista.locator('.vod-dia').allTextContents();
+  const [de, ate] = [aVista[25], aVista[8]];
+  expect(emISO(de) < emISO(ate)).toBe(true);
+
+  // datas escolhidas à mão; a última ainda no campo quando o balão (ou a folha) fecha
+  await abrirColuna(page, 'Date');
+  await expect(periodo('All Time')).toHaveAttribute('aria-pressed', 'true');
+  await periodo('Custom Dates').click();
+  await page.getByLabel('Start Date').fill(de.replace(/\b0/g, ''));
+  await page.getByLabel('End Date').fill(ate);
+  await expect(escolha).toBeInViewport({ ratio: 1 });
+  await semSobraNaLargura(page);
+  if (celular()) await fecharColuna(page);
+  else await page.getByRole('heading', { level: 1 }).click();
+  await expect(escolha).toHaveCount(0);
+  await expect(etiquetas).toContainText(`Date: ${de} to ${ate}`);
+  await expect(page).toHaveURL(new RegExp(`[?&]vdia=${emISO(de)}\\.\\.${emISO(ate)}(&|$)`));
+  await expect(quantos).not.toHaveText(total);
+  const mais = page.getByRole('button', { name: 'Show More' });
+  while (await mais.count()) await mais.click();
+  const dias = await lista.locator('.vod-dia').allTextContents();
+  expect(`${dias.length} scrims`).toBe(await quantos.textContent());
+  expect([dias[0], dias.at(-1)]).toEqual([ate, de]);
+
+  // recarregar guarda, e a coluna reabre com as datas
+  const achados = await quantos.textContent();
+  await page.reload();
+  await expect(quantos).toHaveText(achados);
+  await abrirColuna(page, 'Date');
+  await expect(periodo('Custom Dates')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Start Date')).toHaveValue(de);
+  // data escrita errada avisa e não muda nada; com o Esc o foco volta para o título, como nos outros balões
+  await page.getByLabel('End Date').fill('13/40/31');
+  await page.getByLabel('Start Date').click();
+  await expect(page.locator('.col-periodo [role="alert"]')).toHaveText('Date format: mm/dd/yy');
+  await expect(quantos).toHaveText(achados);
+  await semSobraNaLargura(page);
+  await fecharColuna(page);
+  if (!celular()) await expect(page.locator('.ct-data > button')).toBeFocused();
+
+  // tirar pela etiqueta
+  await etiquetas.getByRole('button', { name: /^Remove filter: Date/ }).click();
+  await expect(quantos).toHaveText(total);
+  await expect(page).not.toHaveURL(/vdia=/);
+
+  // um período pronto; no computador ele fecha o balão. Marcar um mês tira o período
+  await abrirColuna(page, 'Date');
+  await periodo('Last 30 Days').click();
+  if (celular()) await fecharColuna(page);
+  await expect(escolha).toHaveCount(0);
+  await expect(etiquetas).toContainText('Date: Last 30 Days');
+  await expect(page).toHaveURL(/[?&]vdia=30d(&|$)/);
+  await expect(quantos).not.toHaveText(total);
+  await abrirColuna(page, 'Date');
+  await expect(periodo('Last 30 Days')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.col-lista').getByRole('checkbox').last().check();
+  await expect(page.locator('.col-periodo [aria-pressed="true"]')).toHaveCount(0);
+  await fecharColuna(page);
+  await expect(etiquetas).toContainText(/Date: [A-Z][a-z]+ 20\d\d/);
+  await etiquetas.getByRole('button', { name: 'Clear All' }).click();
+  await expect(quantos).toHaveText(total);
+  expect(erros).toEqual([]);
+});
+
+test('os filtros das outras telas não valem na busca de VODs e voltam intactos; o Consulate entra pela coluna Map', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/vods');
+  await entrar(page, 'ana');
+  const quantos = page.locator('.vod-quantos');
+  const total = await quantos.textContent();
+  const lista = page.locator('.vod-lista > li');
+  const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
+
+  const deFora = `?tiers=3&de=${emISO(await lista.nth(20).locator('.vod-dia').textContent())}&fora=1`;
+  await page.goto(`/${deFora}`);
+  await expect(page.locator('.g-home')).toBeVisible();
+  const naHome = await contagemDeScrims(page);
+  await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
+  await expect(quantos).toHaveText(total);
+  await expect(page.locator('.filtros')).toHaveCount(0);
+  await expect(page.locator('.vod-filtrados')).toHaveCount(0);
+
+  // o pool competitivo é o padrão; marcar o Consulate mostra só ele, e "All Maps" soma
+  await abrirColuna(page, 'Map');
+  const caixa = (nome) => page.locator('.col-lista').getByRole('checkbox', { name: nome });
+  await expect(caixa(/^Competitive Pool$/)).toBeChecked();
+  await caixa(/^Consulate\b/).check();
+  await expect(caixa(/^Competitive Pool$/)).not.toBeChecked();
+  await fecharColuna(page);
+  await expect(page).toHaveURL(/[?&]vmapa=consulate/);
+  await expect(quantos).not.toHaveText(total);
+  for (const nome of await lista.locator(nomeDoMapa()).allTextContents()) expect(nome).toBe('Consulate');
+  const doConsulate = await quantos.textContent();
+  await abrirColuna(page, 'Map');
+  await caixa(/^All Maps$/).check();
+  await fecharColuna(page);
+  await expect(quantos).toHaveText(`${parseInt(total, 10) + parseInt(doConsulate, 10)} scrims`);
+  await page.locator('.vod-filtrados').getByRole('button', { name: 'Clear All' }).click();
+  await expect(quantos).toHaveText(total);
+  await page.getByRole('searchbox', { name: 'Opponent, map or date' }).fill('consulate');
+  await expect(quantos).toHaveText(doConsulate);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+
+  // o scrim que os filtros de lá esconderiam abre os rounds dele
+  await abrirColuna(page, 'Tier');
+  await page.locator('.col-lista').getByRole('checkbox', { name: /^Tier 1\b/ }).check();
+  await fecharColuna(page);
+  await expect(page).toHaveURL(/[?&]vtier=1/);
+  if (celular()) {
+    await lista.first().locator('.vod-abre').click();
+    await lista.first().getByRole('link', { name: 'Rounds of this scrim' }).click();
+  } else {
+    await lista.first().locator('a.vod-nome').click();
+  }
+  await expect(page.locator('.lista.rounds li').first()).toBeVisible();
+
+  // de volta: as colunas continuam escolhidas, e a Home reabre com os filtros dela
+  await page.goBack();
+  await expect(page.locator('.vod-filtrados')).toContainText('Tier: 1');
+  await menu.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page.locator('.g-home')).toBeVisible();
+  expect([...new URL(page.url()).searchParams].sort()).toEqual([...new URLSearchParams(deFora)].sort());
+  expect(await contagemDeScrims(page)).toBe(naHome);
+  expect(erros).toEqual([]);
+});
+
 test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e dá para marcar vários', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
@@ -531,13 +674,13 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   await fechar();
   expect(new URL(page.url()).searchParams.getAll('nome').sort()).toEqual([...nomes].sort());
 
-  // recarregar guarda, e vale na lista de VODs e nas outras telas
+  // recarregar guarda, e vale nas outras telas; a busca de VODs, que tem os filtros das colunas, só leva adiante
   await page.reload();
   expect(parseInt(await contagemDeScrims(page), 10)).toBe(dois);
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
   await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
-  for (const nome of await page.locator('.vod .vod-adv').allTextContents()) expect(nomes).toContain(nome);
+  expect((await page.locator('.vod .vod-adv').allTextContents()).some((nome) => !nomes.includes(nome))).toBe(true);
   await menu.getByRole('link', { name: 'Rounds', exact: true }).click();
   await expect(page.locator('.lista.rounds li').first()).toBeVisible();
   expect(new URL(page.url()).searchParams.getAll('nome')).toHaveLength(2);

@@ -19,6 +19,8 @@ export const vods = {
   assistir: { en: 'Watch', pt: 'Assistir' },
   abrirVideo: { en: 'VOD of {mapa}, {dia}', pt: 'VOD de {mapa}, {dia}' },
   semVideo: { en: 'No link', pt: 'Sem link' },
+  desde: { en: 'From {dia}', pt: 'De {dia}' },
+  ate: { en: 'Until {dia}', pt: 'Até {dia}' },
   semData: { en: 'No date', pt: 'Sem data' },
   semMapa: { en: 'No map name', pt: 'Sem nome do mapa' },
   noAtaque: { en: 'Attack Half', pt: 'Metade No Ataque' },

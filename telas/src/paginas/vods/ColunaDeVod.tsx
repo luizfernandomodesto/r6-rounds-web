@@ -10,16 +10,20 @@ import { useBalao } from '../../componentes/useBalao';
 import { ENTRE_PLACARES } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import type { MapaJogado } from '../../../../shared/painel/src/index.ts';
+import { mostrarData } from '../../nucleo/datas';
+import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import type { Texto } from '../../textos/tipos';
 import { vods as V } from '../../textos/vods';
-import { type ColunaDeVod, type EscolhaDeVods, ehDeBans, grupoInteiro, marcar, type NomesDasChaves, type OpcaoDaColuna, opcoesDaColuna, VAZIA } from './vods';
+import { EscolhaDoPeriodo } from './EscolhaDoPeriodo';
+import { type ColunaDeVod, type EscolhaDeVods, ehDeBans, grupoInteiro, marcar, type NomesDasChaves, type OpcaoDaColuna, opcoesDaColuna, periodoDaChave, TODOS_OS_MAPAS, VAZIA } from './vods';
 
 /** Tudo que o balão e a folha precisam para filtrar e ordenar. */
 export interface ControleDeVods {
+  /** Todos os scrims. */
   lista: readonly MapaJogado[];
-  /** Todos os scrims, sem os filtros da página: para saber os dias de um mês que não estão à vista. */
-  todos: readonly MapaJogado[];
+  /** Há scrim em mapa de fora do pool competitivo? */
+  temDeFora: boolean;
   nomes: NomesDasChaves;
   escolha: EscolhaDeVods;
   mudar: (parte: Partial<EscolhaDeVods>) => void;
@@ -48,6 +52,12 @@ export function useTituloDaColuna(): (coluna: ColunaDeVod, completo?: boolean) =
   };
 }
 
+/** O que vale numa coluna sem nada marcado: "All Time", "Competitive Pool" ou "All". */
+export function useSemMarca({ temDeFora }: ControleDeVods): (coluna: ColunaDeVod) => string {
+  const t = useT();
+  return (coluna) => t(coluna === 'data' ? F.todoOPeriodo : coluna === 'mapa' && temDeFora ? F.poolCompetitivo : V.todas);
+}
+
 /** No ataque o time bane defensores e o adversário bane atacantes; na defesa é o contrário. */
 export const ladoDosBans = (coluna: ColunaDeVod): 'atk' | 'def' => (coluna === 'atkNossos' || coluna === 'defDeles' ? 'def' : 'atk');
 
@@ -62,7 +72,7 @@ export function sentidosDe(coluna: ColunaDeVod): readonly { sentido: Sentido; no
 const VAZIO: Partial<Record<ColunaDeVod, Texto>> = { data: V.semData, adv: I.semAdversario, mapa: V.semMapa, tier: V.semTier, atk: V.semPlacar, def: V.semPlacar, res: V.semPlacar };
 const DO_RESULTADO: Readonly<Record<string, Texto>> = { W: I.vitoria, L: I.derrota, T: I.empate };
 
-/** A chave em palavras: "2031-01-05" -> "01/05/31", "2031-01" -> "January 2031", "W 8-4" -> "8–4". */
+/** A chave em palavras: "2031-01-05" -> "01/05/31", "2031-01" -> "January 2031", "30d" -> "Last 30 Days", "W 8-4" -> "8–4". */
 export function useNomeDaChave(nomes: NomesDasChaves): (coluna: ColunaDeVod, chave: string, sozinha?: boolean) => string {
   const t = useT();
   const { lingua } = useLingua();
@@ -72,6 +82,12 @@ export function useNomeDaChave(nomes: NomesDasChaves): (coluna: ColunaDeVod, cha
     const doPlacar = (p: string): string => (p === VAZIA ? t(V.semPlacar) : p.replace('-', ENTRE_PLACARES));
     switch (coluna) {
       case 'data': {
+        const p = periodoDaChave(chave);
+        if (p?.periodo) return t(p.periodo === '7' ? F.ultimos7 : F.ultimos30);
+        if (p) {
+          const [inicio, fim] = [mostrarData(p.inicio), mostrarData(p.fim)];
+          return inicio && fim ? t(I.periodo, { inicio, fim }) : inicio ? t(V.desde, { dia: inicio }) : t(V.ate, { dia: fim });
+        }
         const [ano = '', mes = '', dia] = chave.split('-');
         if (dia) return `${mes}/${dia}/${ano.slice(2)}`;
         const quando = new Date(`${chave}-01T00:00:00Z`);
@@ -89,6 +105,7 @@ export function useNomeDaChave(nomes: NomesDasChaves): (coluna: ColunaDeVod, cha
       }
       case 'adv':
       case 'mapa':
+        if (chave === TODOS_OS_MAPAS) return t(F.todosOsMapas);
         return nomes[coluna].get(chave) ?? chave;
       default:
         return chave === '?' ? t(V.banDesconhecido) : chave;
@@ -100,12 +117,16 @@ const simples = (texto: string): string => texto.trim().toLowerCase();
 /** Com mais opções que isto, aparece a busca. */
 const SEM_BUSCA_ATE = 8;
 
-/** O conteúdo do filtro: a ordem (na folha ela fica no alto, uma só), a busca e as caixinhas. Nenhuma marcada = todas. */
-export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: ColunaDeVod; controle: ControleDeVods; aoOrdenar?: () => void }) {
+/**
+ * O conteúdo do filtro: a ordem (na folha ela fica no alto, uma só), a busca e as caixinhas. Nenhuma marcada = todas. Em Date, o
+ * período vem antes das caixinhas; em Map, nenhuma marcada é o pool competitivo, e "All Maps" soma os de fora.
+ */
+export function EscolhaDaColuna({ coluna, controle, aoFechar }: { coluna: ColunaDeVod; controle: ControleDeVods; aoFechar?: () => void }) {
   const t = useT();
-  const { lista, todos, nomes, escolha, mudar } = controle;
+  const { lista, temDeFora, nomes, escolha, mudar } = controle;
   const nomeDaChave = useNomeDaChave(nomes);
   const tituloDe = useTituloDaColuna();
+  const semMarca = useSemMarca(controle);
   const [busca, setBusca] = useState('');
   const [abertos, setAbertos] = useState<readonly string[]>([]);
   const opcoes = useMemo(() => opcoesDaColuna(lista, escolha, coluna, nomes), [lista, escolha, coluna, nomes]);
@@ -135,7 +156,7 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
 
   return (
     <div className="col-escolha">
-      {aoOrdenar && (
+      {aoFechar && (
         <div className="col-ordem" role="group" aria-label={t(V.ordem)}>
           {sentidosDe(coluna).map(({ sentido, nome }) => (
             <button
@@ -144,7 +165,7 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
               aria-pressed={escolha.ordem.coluna === coluna && escolha.ordem.sentido === sentido}
               onClick={() => {
                 mudar({ ordem: { coluna, sentido } });
-                aoOrdenar();
+                aoFechar();
               }}
             >
               {t(nome)}
@@ -152,6 +173,7 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
           ))}
         </div>
       )}
+      {coluna === 'data' && <EscolhaDoPeriodo marcadas={marcadas} aoMudar={guardar} {...(aoFechar && { aoFechar })} />}
       {quantas > SEM_BUSCA_ATE && (
         <span className="entrada adv-busca">
           <IconeBusca />
@@ -159,7 +181,8 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
         </span>
       )}
       <div className="col-lista" role="group" aria-label={tituloDe(coluna, true)}>
-        {!procurado && <Caixinha marcada={marcadas.length === 0} texto={t(V.todas)} aoMudar={() => guardar([])} />}
+        {!procurado && coluna !== 'data' && <Caixinha marcada={marcadas.length === 0} texto={semMarca(coluna)} aoMudar={() => guardar([])} />}
+        {!procurado && coluna === 'mapa' && temDeFora && <Caixinha marcada={marcadas.includes(TODOS_OS_MAPAS)} texto={t(F.todosOsMapas)} aoMudar={() => guardar([TODOS_OS_MAPAS])} />}
         {achadas.length === 0 && <p className="nota">{t(V.nadaAqui)}</p>}
         <ul>
           {achadas.map(({ o, filhos, aberto }) => {
@@ -167,7 +190,7 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
             const temFilhoMarcado = o.filhos.some((f) => marcadas.includes(f.chave));
             const mostra = filhos.length > 0 && (aberto || abertos.includes(o.chave));
             const nome = nomeDaChave(coluna, o.chave);
-            const marcarNoGrupo = (chave: string) => guardar(marcar(marcadas, chave, o.filhos.length ? grupoInteiro(todos, coluna, o.chave) : undefined));
+            const marcarNoGrupo = (chave: string) => guardar(marcar(marcadas, chave, o.filhos.length ? grupoInteiro(lista, coluna, o.chave) : undefined));
             return (
               <li key={o.chave}>
                 <div className="col-linha">
@@ -224,7 +247,7 @@ export function TituloDaColuna({ coluna, controle, classe, aDireita }: { coluna:
       </button>
       {aberto && (
         <div className="balao" role="group" aria-label={tituloDe(coluna, true)}>
-          <EscolhaDaColuna coluna={coluna} controle={controle} aoOrdenar={fechar} />
+          <EscolhaDaColuna coluna={coluna} controle={controle} aoFechar={fechar} />
         </div>
       )}
     </div>

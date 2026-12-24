@@ -1,12 +1,12 @@
 /** A busca de VODs: o texto, o filtro e a ordem de cada coluna, como na planilha. */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
-import { diaISO, lerPlanilha, type MapaJogado, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
-import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
+import { diaISO, lerPlanilha, type MapaJogado } from '../../../../shared/painel/src/index.ts';
 import {
   bansDaColuna,
   buscarVods,
   casaComABusca,
+  chaveDoPeriodo,
   chavesDe,
   COLUNAS,
   type ColunaDeVod,
@@ -18,14 +18,20 @@ import {
   nomesDasChaves,
   opcoesDaColuna,
   ORDEM_PADRAO,
+  periodoDaChave,
+  periodoMarcado,
   placarDoMapa,
   scrimsDaLista,
   SEM_ESCOLHA,
+  SEM_PERIODO,
+  TODOS_OS_MAPAS,
   VAZIA,
 } from './vods';
 
 const dados = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
-const lista = scrimsDaLista(dados, SEM_FILTRO);
+const lista = scrimsDaLista(dados);
+/** Sem nada marcado em Map, os mapas são os do pool competitivo. */
+const doPool = lista.filter((j) => j.mapa !== 'Consulate');
 const nomes = nomesDasChaves(dados.mapas);
 const com = (parte: Partial<EscolhaDeVods>): EscolhaDeVods => ({ ...SEM_ESCOLHA, ...parte });
 const saldo = (j: MapaJogado): number => {
@@ -34,16 +40,106 @@ const saldo = (j: MapaJogado): number => {
 };
 
 describe('a lista da busca de VODs', () => {
-  it('sem escolha de tier nem de adversário mostra também os mapas sem tier, do mais novo para o mais antigo', () => {
+  it('tem todos os scrims, até os sem tier, do mais novo para o mais antigo', () => {
     expect(lista).toHaveLength(dados.mapas.length);
     expect(lista.some((j) => j.tier === null)).toBe(true);
     expect(lista.map((j) => j.dia!)).toEqual([...lista.map((j) => j.dia!)].sort((a, b) => b - a));
   });
+});
 
-  it('com filtro, é a mesma seleção da tabela de mapas da Homepage', () => {
-    const f = { ...SEM_FILTRO, tiers: [false, true, false] as const };
-    expect(scrimsDaLista(dados, f).length).toBe(tabelaDeMapas(dados, paraAsContas(f)).length);
-    expect(scrimsDaLista(dados, f).length).toBeGreaterThan(0);
+describe('os mapas de fora do pool competitivo', () => {
+  const quais = (parte: Partial<EscolhaDeVods>) => buscarVods(lista, com(parte));
+  const consulate = lista.filter((j) => j.mapa === 'Consulate');
+
+  it('não aparecem sem nada marcado; marcados em Map ou em "All Maps", sim', () => {
+    expect(consulate.length).toBeGreaterThan(0);
+    expect(quais({})).toEqual(doPool);
+    expect(quais({ filtros: { tier: ['2'] } }).some((j) => j.mapa === 'Consulate')).toBe(false);
+    expect(quais({ filtros: { mapa: ['consulate'] } })).toEqual(consulate);
+    expect(quais({ filtros: { mapa: ['bank', 'consulate'] } })).toEqual(lista.filter((j) => j.mapa === 'Bank' || j.mapa === 'Consulate'));
+    expect(quais({ filtros: { mapa: [TODOS_OS_MAPAS] } })).toEqual(lista);
+  });
+
+  it('a coluna Map oferece todos os mapas, com quantos scrims cada um tem', () => {
+    for (const mapa of [[], [TODOS_OS_MAPAS], ['bank']]) {
+      const opcoes = opcoesDaColuna(lista, com({ filtros: { mapa } }), 'mapa', nomes);
+      expect(opcoes.find((o) => o.chave === 'consulate')).toEqual({ chave: 'consulate', nome: 'Consulate', n: consulate.length, filhos: [] });
+      expect(opcoes.some((o) => o.chave === TODOS_OS_MAPAS)).toBe(false);
+    }
+    // nas outras colunas, os números são os da lista à vista
+    const tiers = opcoesDaColuna(lista, SEM_ESCOLHA, 'tier', nomes);
+    expect(tiers.reduce((s, o) => s + o.n, 0)).toBe(doPool.length);
+  });
+
+  it('escrever o nome do mapa acha os scrims dele, a partir de três letras', () => {
+    for (const texto of ['Consulate', 'consulate', 'cons']) expect(quais({ texto }).filter((j) => j.mapa === 'Consulate'), texto).toEqual(consulate);
+    const um = consulate.find((j) => j.adversario && j.dia !== null)!;
+    expect(quais({ texto: `${um.adversario} consulate` })).toContain(um);
+    expect(quais({ texto: um.adversario }).some((j) => j.mapa === 'Consulate')).toBe(false);
+    expect(quais({ texto: 'co' }).some((j) => j.mapa === 'Consulate')).toBe(false);
+    // com outro mapa marcado, vale a coluna
+    expect(quais({ texto: 'consulate', filtros: { mapa: ['bank'] } })).toEqual([]);
+  });
+
+  it('marcar uma caixinha tira o "All Maps"', () => {
+    expect(marcar([TODOS_OS_MAPAS], 'consulate')).toEqual(['consulate']);
+  });
+});
+
+describe('o período da coluna Date', () => {
+  const isos = [...new Set(doPool.flatMap((j) => (j.dia === null ? [] : [diaISO(j.dia)])))].sort();
+  const noFiltro = (chave: string, hoje?: Date) => buscarVods(lista, com({ filtros: { data: [chave] } }), hoje);
+  const dias = (l: MapaJogado[]) => [...new Set(l.map((j) => diaISO(j.dia)))].sort();
+
+  it('datas escolhidas à mão, com as duas pontas dentro ou com uma só', () => {
+    const [de, fim] = [isos[2]!, isos[5]!];
+    expect(dias(noFiltro(`${de}..${fim}`))).toEqual(isos.filter((d) => d >= de && d <= fim));
+    expect(dias(noFiltro(`${de}..`))).toEqual(isos.filter((d) => d >= de));
+    expect(dias(noFiltro(`..${fim}`))).toEqual(isos.filter((d) => d <= fim));
+    expect(noFiltro(`${fim}..${de}`)).toEqual([]);
+    // sem data não está em período nenhum
+    const semDia = { ...lista[0]!, linha: 9999, dia: null };
+    expect(buscarVods([semDia], com({ filtros: { data: [`..${fim}`] } }))).toEqual([]);
+  });
+
+  it('os últimos 7 e 30 dias contam hoje', () => {
+    const ultimo = isos.at(-1)!;
+    const [ano, mes, dia] = ultimo.split('-').map(Number) as [number, number, number];
+    const hoje = new Date(ano, mes - 1, dia, 15);
+    for (const n of [7, 30]) {
+      const primeiro = diaISO(lista.find((j) => j.dia !== null && diaISO(j.dia) === ultimo)!.dia! - (n - 1));
+      expect(dias(noFiltro(`${n}d`, hoje))).toEqual(isos.filter((d) => d >= primeiro));
+    }
+    expect(noFiltro('7d', hoje).length).toBeLessThan(noFiltro('30d', hoje).length);
+    expect(noFiltro('30d', new Date(ano + 1, 0, 1))).toEqual([]);
+  });
+
+  it('a lista de meses continua inteira com um período ligado, e o período não vira caixinha', () => {
+    for (const chave of ['30d', `${isos[2]}..${isos[5]}`]) {
+      expect(opcoesDaColuna(lista, com({ filtros: { data: [chave] } }), 'data', nomes)).toEqual(opcoesDaColuna(lista, SEM_ESCOLHA, 'data', nomes));
+    }
+    // nas outras colunas ele conta
+    const chave = `${isos[2]}..${isos[5]}`;
+    expect(opcoesDaColuna(lista, com({ filtros: { data: [chave] } }), 'tier', nomes).reduce((s, o) => s + o.n, 0)).toBe(noFiltro(chave).length);
+  });
+
+  it('ou o período, ou os meses e dias: marcar um tira o outro', () => {
+    expect(marcar(['30d'], '2031-01')).toEqual(['2031-01']);
+    expect(marcar(['2031-01-05..2031-02-01'], '2031-01-06')).toEqual(['2031-01-06']);
+    expect(lerEscolha('?vdia=2031-01,30d').filtros.data).toEqual(['30d']);
+  });
+
+  it('vai e volta da chave, e data que não existe não conta', () => {
+    for (const p of [{ ...SEM_PERIODO, periodo: '7' as const }, { ...SEM_PERIODO, periodo: '30' as const }, { ...SEM_PERIODO, inicio: '2031-01-05' }, { ...SEM_PERIODO, fim: '2031-02-01' }, { ...SEM_PERIODO, inicio: '2031-01-05', fim: '2031-02-01' }]) {
+      expect(periodoDaChave(chaveDoPeriodo(p))).toEqual(p);
+      expect(lerEscolha(escreverEscolha(com({ filtros: { data: [chaveDoPeriodo(p)] } })))).toEqual(com({ filtros: { data: [chaveDoPeriodo(p)] } }));
+    }
+    expect(chaveDoPeriodo(SEM_PERIODO)).toBe('');
+    for (const chave of ['', '2031-01', '2031-01-05', '15d', '..', '2031-02-30..', VAZIA]) expect(periodoDaChave(chave), chave).toBeNull();
+    expect(periodoMarcado(['2031-01'])).toBeNull();
+    expect(periodoMarcado(undefined)).toBeNull();
+    expect(lerEscolha('?vdia=2031-02-30..').filtros).toEqual({});
+    expect(lerEscolha('?vdia=2031-02-30..2031-03-01').filtros.data).toEqual(['..2031-03-01']);
   });
 });
 
@@ -64,14 +160,14 @@ describe('o texto da busca', () => {
 });
 
 describe('o filtro de cada coluna', () => {
-  it('sem escolha é a lista inteira, e um mapa corta a lista na mesma ordem', () => {
-    expect(buscarVods(lista, SEM_ESCOLHA)).toEqual(lista);
+  it('sem escolha são todos os do pool, e um mapa corta a lista na mesma ordem', () => {
+    expect(buscarVods(lista, SEM_ESCOLHA)).toEqual(doPool);
     const bank = buscarVods(lista, com({ filtros: { mapa: ['bank'] } }));
     expect(bank.length).toBeGreaterThan(0);
     expect(bank).toEqual(lista.filter((j) => j.mapa === 'Bank'));
     expect(buscarVods(lista, com({ filtros: { mapa: ['bank', 'club'] } }))).toEqual(lista.filter((j) => j.mapa === 'Bank' || j.mapa === 'Club'));
     // coluna sem nada marcado = todas
-    expect(buscarVods(lista, com({ filtros: { mapa: [] } }))).toEqual(lista);
+    expect(buscarVods(lista, com({ filtros: { mapa: [], data: [] } }))).toEqual(doPool);
   });
 
   it('cada opção diz quantos scrims mostra, em todas as colunas e com outro filtro ligado', () => {
@@ -90,7 +186,7 @@ describe('o filtro de cada coluna', () => {
   it('as opções de uma coluna cobrem a lista inteira (menos nos bans, em que um scrim tem vários)', () => {
     for (const coluna of ['data', 'adv', 'mapa', 'tier', 'atk', 'def', 'res'] as const) {
       const opcoes = opcoesDaColuna(lista, SEM_ESCOLHA, coluna, nomes);
-      expect(opcoes.reduce((s, o) => s + o.n, 0), coluna).toBe(lista.length);
+      expect(opcoes.reduce((s, o) => s + o.n, 0), coluna).toBe((coluna === 'mapa' ? lista : doPool).length);
       for (const o of opcoes) if (o.filhos.length) expect(o.filhos.reduce((s, f) => s + f.n, 0)).toBe(o.n);
     }
   });
@@ -100,16 +196,16 @@ describe('o filtro de cada coluna', () => {
     expect(meses.map((m) => m.chave)).toEqual([...meses.map((m) => m.chave)].sort().reverse());
     for (const m of meses) for (const d of m.filhos) expect(d.chave.startsWith(m.chave)).toBe(true);
     const res = opcoesDaColuna(lista, SEM_ESCOLHA, 'res', nomes);
-    expect(res.map((r) => r.chave)).toEqual(['W', 'T', 'L'].filter((r) => lista.some((j) => j.resultado === r)));
+    expect(res.map((r) => r.chave)).toEqual(['W', 'T', 'L'].filter((r) => doPool.some((j) => j.resultado === r)));
     for (const r of res) for (const p of r.filhos) expect(p.chave.startsWith(`${r.chave} `)).toBe(true);
   });
 
   it('ban: o scrim aparece se o operador foi banido naquele bloco, só nele', () => {
-    const jogo = lista.find((j) => j.bansAtk.nossos.some(Boolean))!;
+    const jogo = doPool.find((j) => j.bansAtk.nossos.some(Boolean))!;
     const operador = bansDaColuna(jogo, 'atkNossos')[0]!;
     const achados = buscarVods(lista, com({ filtros: { atkNossos: [operador.toUpperCase()] } }));
     expect(achados).toContain(jogo);
-    expect(achados).toEqual(lista.filter((j) => j.bansAtk.nossos.some((b) => b.toUpperCase() === operador.toUpperCase())));
+    expect(achados).toEqual(doPool.filter((j) => j.bansAtk.nossos.some((b) => b.toUpperCase() === operador.toUpperCase())));
   });
 
   it('no filtro de bans, "?" (ninguém viu) e "-" (não teve) ficam depois dos operadores', () => {
@@ -137,7 +233,7 @@ describe('o filtro de cada coluna', () => {
 describe('marcar e desmarcar', () => {
   const [mes] = opcoesDaColuna(lista, SEM_ESCOLHA, 'data', nomes).filter((m) => m.filhos.length > 2);
   const dias = mes!.filhos;
-  const grupo = grupoInteiro(lista, 'data', mes!.chave);
+  const grupo = grupoInteiro(doPool, 'data', mes!.chave);
   it('uma opção liga e desliga', () => {
     const [a, b] = opcoesDaColuna(lista, SEM_ESCOLHA, 'mapa', nomes);
     expect(marcar([], a!.chave)).toEqual([a!.chave]);
@@ -159,11 +255,11 @@ describe('marcar e desmarcar', () => {
     const quantos = (data: string[]) => buscarVods(lista, com({ filtros: { data } })).length;
     // marcar um a um todos os dias à vista não vira o mês inteiro
     const umAUm = m.filhos.reduce<string[]>((x, f) => marcar(x, f.chave, inteiro), []);
-    expect(quantos(umAUm)).toBe(m.filhos.reduce((n, f) => n + lista.filter((j) => diaISO(j.dia) === f.chave).length, 0));
+    expect(quantos(umAUm)).toBe(m.filhos.reduce((n, f) => n + doPool.filter((j) => diaISO(j.dia) === f.chave).length, 0));
     expect(quantos(umAUm)).toBeLessThan(quantos([m.chave]));
     // tirar um dia do mês guarda os dias que o filtro esconde
     const [um] = m.filhos;
-    expect(quantos(marcar([m.chave], um!.chave, inteiro))).toBe(quantos([m.chave]) - lista.filter((j) => diaISO(j.dia) === um!.chave).length);
+    expect(quantos(marcar([m.chave], um!.chave, inteiro))).toBe(quantos([m.chave]) - doPool.filter((j) => diaISO(j.dia) === um!.chave).length);
   });
 });
 
@@ -171,8 +267,8 @@ describe('a ordem', () => {
   const em = (coluna: ColunaDeVod, sentido: 'ascending' | 'descending') => buscarVods(lista, com({ ordem: { coluna, sentido } }));
   it('dia crescente e decrescente', () => {
     const dia = (l: MapaJogado[]) => l.map((j) => j.dia!);
-    expect(dia(em('data', 'descending'))).toEqual(dia(lista));
-    expect(dia(em('data', 'ascending'))).toEqual([...dia(lista)].sort((a, b) => a - b));
+    expect(dia(em('data', 'descending'))).toEqual(dia(doPool));
+    expect(dia(em('data', 'ascending'))).toEqual([...dia(doPool)].sort((a, b) => a - b));
   });
   it('adversário e mapa de A a Z e de Z a A; no empate, o mais novo primeiro', () => {
     const l = em('adv', 'ascending');

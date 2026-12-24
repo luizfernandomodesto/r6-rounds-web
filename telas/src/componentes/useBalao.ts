@@ -10,6 +10,11 @@ interface Balao<C extends HTMLElement> {
   botao: RefObject<HTMLButtonElement | null>;
 }
 
+/** Sai do campo em que a pessoa está digitando, para valer o que ela escreveu (as datas valem ao sair do campo). */
+export function largarCampo(): void {
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+}
+
 /** Um balão preso a um botão: fecha com um toque fora, com Esc ou quando o foco sai dele. */
 export function useBalao<C extends HTMLElement>(): Balao<C> {
   const [aberto, setAberto] = useState(false);
@@ -23,7 +28,10 @@ export function useBalao<C extends HTMLElement>(): Balao<C> {
   useEffect(() => {
     if (!aberto) return;
     const aoSair = (e: PointerEvent | FocusEvent) => {
-      if (e.target instanceof Node && !caixa.current?.contains(e.target)) setAberto(false);
+      if (!(e.target instanceof Node) || caixa.current?.contains(e.target)) return;
+      // o balão some antes de o campo perder o foco sozinho
+      if (caixa.current?.contains(document.activeElement)) largarCampo();
+      setAberto(false);
     };
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key === 'Escape') fechar();

@@ -1,7 +1,7 @@
 /**
  * O pool competitivo: por padrão o site só mostra os mapas dele. Os outros (hoje, o Consulate) entram com "All maps", que
  * fica no endereço (?fora=1) e acompanha a pessoa de tela em tela, ou escolhendo o mapa pelo nome (?mapa=Labs,Lair mostra só
- * esses). O pool é o do catálogo (os mapas da Homepage).
+ * esses). O pool é o do catálogo (os mapas da Homepage). Na busca de VODs a coluna Map segue a mesma regra (paginas/vods/vods.ts).
  */
 import type { Remessa, TabelaCrua } from '../../../shared/contrato';
 import { CATALOGO, type Dados, type Round } from '../../../shared/painel/src/index.ts';
@@ -11,7 +11,7 @@ import { escreverFiltros, lerFiltros, SEM_FILTRO } from './filtros';
 const DO_POOL: ReadonlyMap<string, string> = new Map(CATALOGO.filter((m) => m.naHomepage).map((m) => [m.nome.toLowerCase(), m.nome]));
 
 /** Linha sem o nome do mapa não é de um mapa de fora: continua aparecendo. */
-const ehDeFora = (mapa: string): boolean => mapa !== '' && !DO_POOL.has(mapa.toLowerCase());
+export const ehDeFora = (mapa: string): boolean => mapa !== '' && !DO_POOL.has(mapa.toLowerCase());
 
 /** O round "NOT IN THE VOD" ou "Not Played" tem esse texto no lugar do mapa: conta como linha sem mapa. */
 const mapaDoRound = (r: Round): string => (r.situacao === 'normal' ? r.mapa : '');
@@ -97,10 +97,13 @@ export interface Corte {
   mapas: readonly string[];
 }
 
+/** As telas que recebem todos os mapas, seja qual for o endereço. */
+const SEM_CORTE: readonly string[] = [CAMINHOS.round, CAMINHOS.vods];
+
 /** O corte que o endereço pede. Mapa que não existe nos dados não conta. */
 export function corteDoEndereco(caminho: string, busca: string, existem: readonly string[]): Corte {
-  // o round aberto é um só, venha de onde vier
-  if (semBarraNoFim(caminho) === CAMINHOS.round) return { modo: 'todos', mapas: [] };
+  // o round aberto é um só, venha de onde vier; na busca de VODs quem escolhe os mapas é a coluna Map
+  if (SEM_CORTE.includes(semBarraNoFim(caminho))) return { modo: 'todos', mapas: [] };
   const nomes = new Set(existem.map((m) => m.toLowerCase()));
   const mapas = mapasPedidos(busca).filter((m) => nomes.has(m));
   if (mapas.length && !umMapaPorVez(caminho)) return { modo: 'pedidos', mapas };

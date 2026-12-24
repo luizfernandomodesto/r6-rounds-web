@@ -160,7 +160,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .anel { position: relative; width: 200px; aspect-ratio: 1; margin: 0 auto; }
 .anel svg { width: 100%; height: 100%; }
 .anel .arco.w { stroke: #4FE9A6; }
-.anel .arco.d { stroke: rgba(255, 255, 255, .5); }
+.anel .arco.d { stroke: #C6C8CC; }
 .anel .arco.l { stroke: #FF97A0; }
 .anel .arco.trilha { stroke: rgba(255, 255, 255, .13); }
 .anel-dentro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
@@ -172,13 +172,13 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .wdl span { font-size: var(--t-p); font-weight: 600; color: rgba(255, 255, 255, .92); white-space: nowrap; }
 .wdl span::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; }
 .wdl .w span::before { background: #4FE9A6; }
-.wdl .d span::before { background: rgba(255, 255, 255, .55); }
+.wdl .d span::before { background: #C6C8CC; }
 .wdl .l span::before { background: #FF97A0; }
 
 .tira { display: flex; gap: 5px; }
 .tira li { flex: 1; min-width: 0; height: 34px; display: grid; place-items: center; border-radius: 9px; font-weight: 800; font-size: var(--t-p); }
 .t-W { background: #4FE9A6; color: #053A26; }
-.t-T { background: rgba(255, 255, 255, .12); color: #fff; }
+.t-T { background: #C6C8CC; color: #1F2533; }
 .t-L { background: #FF97A0; color: #4A0710; }
 .eixo { display: flex; justify-content: space-between; margin-top: 5px; font-size: var(--t-p); color: rgba(255, 255, 255, .92); }
 

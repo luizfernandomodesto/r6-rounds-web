@@ -4,10 +4,11 @@ import { Botao } from '../../componentes/Botao';
 import { Escolha } from '../../componentes/Campo';
 import { classes } from '../../componentes/classes';
 import { IconeChevron, IconeFechar, IconeFiltro } from '../../componentes/Icones';
+import { largarCampo } from '../../componentes/useBalao';
 import { useT } from '../../nucleo/lingua';
 import { filtros as F } from '../../textos/filtros';
 import { vods as V } from '../../textos/vods';
-import { type ControleDeVods, EscolhaDaColuna, sentidosDe, useNomeDaChave, useTituloDaColuna } from './ColunaDeVod';
+import { type ControleDeVods, EscolhaDaColuna, sentidosDe, useNomeDaChave, useSemMarca, useTituloDaColuna } from './ColunaDeVod';
 import { COLUNAS, type ColunaDeVod, SEM_ESCOLHA } from './vods';
 
 /** Até quantos nomes uma etiqueta diz antes do "+2". */
@@ -32,8 +33,14 @@ export function FolhaDeVods({ controle, quantos }: { controle: ControleDeVods; q
   const id = useId();
   const tituloDe = useTituloDaColuna();
   const resumoDe = useResumoDaColuna(controle);
+  const semMarca = useSemMarca(controle);
   const ligados = COLUNAS.filter((c) => escolha.filtros[c]?.length).length;
   const fechar = () => folha.current?.close();
+  const abrir = (c: ColunaDeVod) => {
+    // no celular, tocar num botão não tira o foco do campo
+    largarCampo();
+    setAberta((a) => (a === c ? null : c));
+  };
   const ordens = COLUNAS.flatMap((coluna) => sentidosDe(coluna).map(({ sentido, nome }) => ({ valor: `${coluna}.${sentido}`, coluna, sentido, nome: t(V.ordemDaColuna, { coluna: tituloDe(coluna, true), ordem: t(nome) }) })));
   return (
     <>
@@ -73,9 +80,9 @@ export function FolhaDeVods({ controle, quantos }: { controle: ControleDeVods; q
           <ul className="folha-colunas">
             {COLUNAS.map((c) => (
               <li key={c}>
-                <button type="button" className={classes('folha-coluna', Boolean(escolha.filtros[c]?.length) && 'ligada')} aria-expanded={aberta === c} onClick={() => setAberta((a) => (a === c ? null : c))}>
+                <button type="button" className={classes('folha-coluna', Boolean(escolha.filtros[c]?.length) && 'ligada')} aria-expanded={aberta === c} onClick={() => abrir(c)}>
                   <span>{tituloDe(c, true)}</span>
-                  <b>{resumoDe(c) || t(V.todas)}</b>
+                  <b>{resumoDe(c) || semMarca(c)}</b>
                   <IconeChevron />
                 </button>
                 {aberta === c && <EscolhaDaColuna coluna={c} controle={controle} />}

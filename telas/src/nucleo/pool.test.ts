@@ -103,6 +103,10 @@ describe('os mapas que o endereço pede', () => {
     expect(soDosMapas(errada, passaNoCorte(corteDoEndereco('/rounds/table', '?fora=1', mapasDosDados(errada))))).toBe(errada);
   });
 
+  it('a busca de VODs recebe todos: quem escolhe os mapas é a coluna Map, e não os filtros das outras telas', () => {
+    for (const busca of ['', '?fora=1', '?mapa=Bank']) expect(mostra('/vods', busca), busca).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
+  });
+
   it('o round aberto abre em qualquer mapa', () => {
     expect(mostra('/rounds/round', '?rm=Consulate&mapa=Labs')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
   });

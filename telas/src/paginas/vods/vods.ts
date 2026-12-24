@@ -1,15 +1,16 @@
-/** A busca de VODs: quais scrims a lista mostra, o que casa com o texto digitado e o filtro e a ordem de cada coluna. */
+/**
+ * A busca de VODs: o que casa com o texto digitado e o filtro e a ordem de cada coluna. Os filtros das outras telas (mapas, tier,
+ * adversário e período) não valem aqui: quem filtra são as colunas.
+ */
 import { type Dados, diaISO, type MapaJogado, type Placar, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { outrosNomesDoMapa } from '../../componentes/mapas';
 import type { Sentido } from '../../componentes/ordem';
-import { type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
+import { comecoDosUltimos, diaValido, type FiltrosComuns } from '../../nucleo/filtros';
+import { ehDeFora } from '../../nucleo/pool';
 import { maisNovosPrimeiro } from '../inicio/contas';
 
-/** Sem escolha de tier nem de adversário, a lista mostra tudo, até o mapa ainda sem tier na planilha. */
-export function scrimsDaLista(dados: Dados, f: FiltrosComuns): MapaJogado[] {
-  const filtro = paraAsContas(f);
-  return maisNovosPrimeiro(tabelaDeMapas(dados, semEscolhaDeTime(f) ? { inicio: filtro.inicio, fim: filtro.fim } : filtro));
-}
+/** Todos os scrims, do mais novo para o mais antigo, até o que ainda está sem tier na planilha. */
+export const scrimsDaLista = (dados: Dados): MapaJogado[] => maisNovosPrimeiro(tabelaDeMapas(dados));
 
 const simples = (texto: string): string =>
   texto
@@ -37,6 +38,17 @@ export function casaComABusca(jogo: MapaJogado, texto: string): boolean {
   return palavras.every((p) => nomes.includes(p) || dias.some((d) => d.startsWith(p)));
 }
 
+/** Com menos letras que isto, a palavra digitada ainda não é o nome de um mapa. */
+const LETRAS_DO_MAPA = 3;
+
+/** Alguma palavra digitada é o nome deste mapa, ou o começo dele ("cons")? */
+function mapaEscrito(mapa: string, texto: string): boolean {
+  const partes = simples([mapa, ...outrosNomesDoMapa(mapa)].join(' ')).split(/\s+/);
+  return simples(texto)
+    .split(/\s+/)
+    .some((p) => p.length >= LETRAS_DO_MAPA && partes.some((parte) => parte.startsWith(p)));
+}
+
 /* ---------------------------------------------------------------- filtro e ordem por coluna, como na planilha */
 
 /** As colunas na ordem da Homepage da planilha. */
@@ -61,6 +73,40 @@ export const ORDEM_PADRAO: Ordem = { coluna: 'data', sentido: 'descending' };
 export const SEM_ESCOLHA: EscolhaDeVods = { texto: '', ordem: ORDEM_PADRAO, filtros: {} };
 /** A chave da célula vazia. */
 export const VAZIA = '-';
+/** A chave de "All Maps" na coluna Map: também os mapas de fora do pool competitivo. */
+export const TODOS_OS_MAPAS = '*';
+
+/* O período da coluna Date é uma chave como as outras: "30d" (os últimos 30 dias, contados de hoje) ou "2031-01-05..2031-02-01"
+ * (uma ponta pode faltar). Marcado, é a única da coluna: ou o período, ou os meses e dias das caixinhas. */
+export type PeriodoDaColuna = Pick<FiltrosComuns, 'periodo' | 'inicio' | 'fim'>;
+export const SEM_PERIODO: PeriodoDaColuna = { periodo: '', inicio: '', fim: '' };
+const ATE = '..';
+
+/** "" = todo o período. */
+export function chaveDoPeriodo({ periodo, inicio, fim }: PeriodoDaColuna): string {
+  if (periodo) return `${periodo}d`;
+  return inicio || fim ? `${inicio}${ATE}${fim}` : '';
+}
+
+export function periodoDaChave(chave: string): PeriodoDaColuna | null {
+  if (chave === '7d' || chave === '30d') return { ...SEM_PERIODO, periodo: chave === '7d' ? '7' : '30' };
+  if (!chave.includes(ATE)) return null;
+  const [inicio = '', fim = ''] = chave.split(ATE).map(diaValido);
+  return inicio || fim ? { ...SEM_PERIODO, inicio, fim } : null;
+}
+
+/** O período marcado na coluna Date; null = nenhum (nada marcado, ou meses e dias). */
+export const periodoMarcado = (marcadas: readonly string[] = []): PeriodoDaColuna | null => marcadas.map(periodoDaChave).find((p) => p !== null) ?? null;
+
+/** O scrim sem data não está em período nenhum. */
+function noPeriodo(p: PeriodoDaColuna, hoje: Date): (j: MapaJogado) => boolean {
+  const inicio = p.periodo ? comecoDosUltimos(Number(p.periodo), hoje) : p.inicio;
+  return (j) => {
+    if (j.dia === null) return false;
+    const dia = diaISO(j.dia);
+    return dia >= inicio && (!p.fim || dia <= p.fim);
+  };
+}
 
 const RESULTADOS = ['W', 'T', 'L'] as const;
 type Resultado = (typeof RESULTADOS)[number];
@@ -108,12 +154,20 @@ export function chavesDe(coluna: ColunaDeVod, j: MapaJogado): string[] {
   }
 }
 
-function passaNasColunas(j: MapaJogado, filtros: EscolhaDeVods['filtros'], menos?: ColunaDeVod): boolean {
-  return COLUNAS.every((coluna) => {
-    const marcadas = filtros[coluna];
-    if (!marcadas?.length || coluna === menos) return true;
-    return chavesDe(coluna, j).some((c) => marcadas.includes(c));
-  });
+/** O que uma coluna deixa passar; null = tudo. */
+function filtroDaColuna(coluna: ColunaDeVod, { filtros, texto }: EscolhaDeVods, hoje: Date): ((j: MapaJogado) => boolean) | null {
+  const marcadas = filtros[coluna] ?? [];
+  // sem nada marcado, os mapas são os do pool competitivo; o de fora aparece também para quem escreve o nome dele
+  if (coluna === 'mapa' && !marcadas.length) return (j) => !ehDeFora(j.mapa) || mapaEscrito(j.mapa, texto);
+  if (!marcadas.length || (coluna === 'mapa' && marcadas.includes(TODOS_OS_MAPAS))) return null;
+  const periodo = coluna === 'data' ? periodoMarcado(marcadas) : null;
+  return periodo ? noPeriodo(periodo, hoje) : (j) => chavesDe(coluna, j).some((c) => marcadas.includes(c));
+}
+
+/** O texto e as colunas juntos; `menos` = a coluna que não conta (a que está aberta mostra também o que ela mesma esconde). */
+function filtroDaEscolha(escolha: EscolhaDeVods, hoje: Date, menos?: ColunaDeVod): (j: MapaJogado) => boolean {
+  const passam = COLUNAS.flatMap((c) => (c === menos ? [] : (filtroDaColuna(c, escolha, hoje) ?? [])));
+  return (j) => passam.every((passa) => passa(j)) && casaComABusca(j, escolha.texto);
 }
 
 const comparar = (a: number | string, b: number | string): number => (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b);
@@ -157,20 +211,14 @@ export function ordenarVods(lista: readonly MapaJogado[], { coluna, sentido }: O
 }
 
 /** A lista que a tela mostra: o texto, o que está marcado em cada coluna e a ordem. */
-export function buscarVods(lista: readonly MapaJogado[], escolha: EscolhaDeVods): MapaJogado[] {
-  return ordenarVods(
-    lista.filter((j) => passaNasColunas(j, escolha.filtros) && casaComABusca(j, escolha.texto)),
-    escolha.ordem,
-  );
-}
+export const buscarVods = (lista: readonly MapaJogado[], escolha: EscolhaDeVods, hoje: Date = new Date()): MapaJogado[] => ordenarVods(lista.filter(filtroDaEscolha(escolha, hoje)), escolha.ordem);
 
 /** Os nomes de adversário e de mapa como estão na planilha (as chaves são em minúsculas). */
 export type NomesDasChaves = Readonly<Record<'adv' | 'mapa', ReadonlyMap<string, string>>>;
 
-/** `todosOsMapas`: os nomes de todos os mapas da planilha, para o que está marcado e não está nestes dados. */
-export function nomesDasChaves(mapas: readonly MapaJogado[], todosOsMapas: readonly string[] = []): NomesDasChaves {
+export function nomesDasChaves(mapas: readonly MapaJogado[]): NomesDasChaves {
   const adv = new Map<string, string>();
-  const mapa = new Map(todosOsMapas.map((m) => [m.toLowerCase(), m]));
+  const mapa = new Map<string, string>();
   for (const j of mapas) {
     if (!adv.has(j.adversario.toLowerCase())) adv.set(j.adversario.toLowerCase(), j.adversario);
     if (!mapa.has(j.mapa.toLowerCase())) mapa.set(j.mapa.toLowerCase(), j.mapa);
@@ -210,7 +258,7 @@ function ordemDasOpcoes(coluna: ColunaDeVod): (a: OpcaoDaColuna, b: OpcaoDaColun
  * O que dá para marcar numa coluna: só o que existe com os outros filtros ligados, como na planilha. O que já está
  * marcado fica na lista mesmo sem nenhum scrim, para poder ser desmarcado. A célula vazia vai para o fim.
  */
-export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeVods, coluna: ColunaDeVod, nomes: NomesDasChaves): OpcaoDaColuna[] {
+export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeVods, coluna: ColunaDeVod, nomes: NomesDasChaves, hoje: Date = new Date()): OpcaoDaColuna[] {
   const todas = new Map<string, OpcaoDaColuna>();
   const pegar = (chave: string): OpcaoDaColuna => {
     let o = todas.get(chave);
@@ -238,9 +286,11 @@ export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeV
     o.n += quanto;
     if (novo) pai.filhos.push(o);
   };
-  for (const j of lista) if (passaNasColunas(j, escolha.filtros, coluna) && casaComABusca(j, escolha.texto)) contar(chavesDe(coluna, j), 1);
+  for (const j of lista.filter(filtroDaEscolha(escolha, hoje, coluna))) contar(chavesDe(coluna, j), 1);
 
-  for (const c of (escolha.filtros[coluna] ?? []).filter((x) => !todas.has(x))) {
+  // o período e "All Maps" têm o lugar deles, fora da lista
+  const naLista = (c: string): boolean => !todas.has(c) && !(coluna === 'data' && periodoDaChave(c)) && !(coluna === 'mapa' && c === TODOS_OS_MAPAS);
+  for (const c of (escolha.filtros[coluna] ?? []).filter(naLista)) {
     const grupo = coluna === 'data' ? c.slice(0, 7) : coluna === 'res' ? c.slice(0, 1) : c;
     contar(comGrupo && grupo !== c ? [grupo, c] : [c], 0);
   }
@@ -270,8 +320,10 @@ export function grupoInteiro(mapas: readonly MapaJogado[], coluna: ColunaDeVod, 
 /**
  * Marca ou desmarca uma opção; `grupo` é o dela (ou ela mesma, no mês). Marcar o mês solta os dias dele, que já estão
  * dentro; tirar um dia do mês marcado deixa os outros, até os que não estão à vista. Desmarcar a última volta para "todas".
+ * O período e "All Maps" saem quando se marca uma caixinha.
  */
-export function marcar(marcadas: readonly string[], chave: string, grupo?: GrupoDeOpcoes): string[] {
+export function marcar(todas: readonly string[], chave: string, grupo?: GrupoDeOpcoes): string[] {
+  const marcadas = todas.filter((c) => c !== TODOS_OS_MAPAS && !periodoDaChave(c));
   const estava = marcadas.includes(chave);
   if (grupo?.chave === chave) {
     const fora = marcadas.filter((c) => c !== chave && !grupo.filhos.includes(c));
@@ -303,11 +355,18 @@ const TEXTO_NO_ENDERECO = 'q';
 const juntar = (valores: readonly string[]): string => valores.map((v) => v.replaceAll('%', '%25').replaceAll(',', '%2C')).join(',');
 const separar = (texto: string): string[] => [...new Set(texto.split(',').map((v) => v.replaceAll('%2C', ',').replaceAll('%25', '%').trim()).filter(Boolean))];
 
+/** Um período no endereço vale sozinho; o que está mal escrito não conta. */
+function soUmPeriodo(chaves: readonly string[]): string[] {
+  const periodo = periodoMarcado(chaves);
+  return periodo ? [chaveDoPeriodo(periodo)] : chaves.filter((c) => !c.includes(ATE));
+}
+
 export function lerEscolha(busca: string): EscolhaDeVods {
   const p = new URLSearchParams(busca);
   const filtros: Partial<Record<ColunaDeVod, string[]>> = {};
   for (const coluna of COLUNAS) {
-    const valores = separar(p.get(NO_ENDERECO[coluna]) ?? '').map((v) => (coluna === 'adv' || coluna === 'mapa' ? v.toLowerCase() : v));
+    const escritos = separar(p.get(NO_ENDERECO[coluna]) ?? '').map((v) => (coluna === 'adv' || coluna === 'mapa' ? v.toLowerCase() : v));
+    const valores = coluna === 'data' ? soUmPeriodo(escritos) : escritos;
     if (valores.length) filtros[coluna] = valores;
   }
   const [coluna, sentido] = (p.get(ORDEM_NO_ENDERECO) ?? '').split('.');

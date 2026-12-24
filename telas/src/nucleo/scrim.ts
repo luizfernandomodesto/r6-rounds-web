@@ -5,21 +5,31 @@
  *
  * Os rounds saem da mesma ligação que o motor faz entre a linha da Homepage e a aba dos rounds.
  */
-import { type Dados, diaISO, type MapaJogado, roundsDeCadaMapa } from '../../../shared/painel/src/index.ts';
+import { type Dados, diaISO, type MapaJogado, roundsDeCadaMapa, tabelaDeMapas } from '../../../shared/painel/src/index.ts';
 import { CAMINHOS } from './destinos';
-import { enderecoCom } from './filtros';
+import { enderecoCom, lerFiltros, paraAsContas, semEscolhaDeTime } from './filtros';
 
 export const DO_SCRIM = ['sd', 'sc', 'sv'] as const;
 
 const mesmo = (a: MapaJogado, dia: string, adversario: string, mapa: string): boolean =>
   diaISO(a.dia) === dia && a.adversario.toLowerCase() === adversario.toLowerCase() && a.mapa.toLowerCase() === mapa.toLowerCase();
 
-/** O endereço da lista de rounds deste scrim; null = a linha não tem dia ou mapa para ser achada depois. */
+/** Este scrim passa nos filtros comuns da busca? */
+function passaNosFiltros(dados: Dados, busca: string, jogo: MapaJogado): boolean {
+  const f = lerFiltros(busca);
+  const filtro = paraAsContas(f);
+  return tabelaDeMapas({ ...dados, mapas: [jogo] }, semEscolhaDeTime(f) ? { inicio: filtro.inicio, fim: filtro.fim } : filtro).length > 0;
+}
+
+/**
+ * O endereço da lista de rounds deste scrim; null = a linha não tem dia ou mapa para ser achada depois. Os filtros comuns vão
+ * junto, menos quando esconderiam os rounds dele (a busca de VODs não usa os filtros das outras telas).
+ */
 export function enderecoDoScrim(dados: Dados, busca: string, jogo: MapaJogado): string | null {
   if (jogo.dia === null || jogo.mapa === '') return null;
   const dia = diaISO(jogo.dia);
   const vez = dados.mapas.filter((m) => mesmo(m, dia, jogo.adversario, jogo.mapa)).findIndex((m) => m.linha === jogo.linha);
-  return enderecoCom(CAMINHOS.rounds, busca, { mapa: jogo.mapa, sd: dia, sc: jogo.adversario, sv: vez > 0 ? String(vez) : '' });
+  return enderecoCom(CAMINHOS.rounds, passaNosFiltros(dados, busca, jogo) ? busca : '', { mapa: jogo.mapa, sd: dia, sc: jogo.adversario, sv: vez > 0 ? String(vez) : '' });
 }
 
 export interface ScrimEscolhido {

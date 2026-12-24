@@ -638,7 +638,18 @@ a.vod-nome:hover { text-decoration: underline; }
 .col-ordem button { min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font-weight: 600; text-align: left; }
 .col-ordem button:hover { background: var(--suave); }
 .col-ordem button[aria-pressed="true"] { background: var(--acao-suave); color: var(--acao-forte); font-weight: 700; }
+/* a coluna Date: o período em dois pares de botões, com as datas embaixo */
+.col-titulo.ct-data .balao { width: 300px; }
+.col-periodo { display: grid; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--linha-2); }
+.col-periodo > [role="group"] { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.col-periodo button { min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font-weight: 600; text-align: left; }
+.col-periodo button:hover { background: var(--suave); }
+.col-periodo button[aria-pressed="true"] { background: var(--acao-suave); color: var(--acao-forte); font-weight: 700; }
+.col-periodo .datas { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
+.col-periodo .data { flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; }
+.col-periodo .data input { width: 100%; }
 .col-lista { max-height: 300px; overflow-y: auto; overscroll-behavior: contain; }
+.balao .col-periodo ~ .col-lista { max-height: 210px; }
 .col-lista .nota { padding: 10px; }
 .col-linha { display: flex; align-items: center; }
 .cx-item { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 3px 10px; border-radius: 10px; font-weight: 600; cursor: pointer; }
@@ -667,7 +678,7 @@ a.vod-nome:hover { text-decoration: underline; }
 .folha-coluna .chev { width: 16px; height: 16px; flex: none; color: var(--tinta-3); }
 .folha-coluna[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .folha-colunas .col-escolha { padding-bottom: 12px; }
-.folha-colunas .cx-item { min-height: 44px; }
+.folha-colunas :is(.cx-item, .col-periodo button) { min-height: 44px; }
 .folha-colunas .col-abre { width: 44px; height: 44px; }
 .folha-pe { position: sticky; bottom: 0; display: grid; gap: 10px; padding-top: 10px; background: #fff; }
 

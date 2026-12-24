@@ -12,6 +12,7 @@ import { classes } from './classes';
 import { Datas } from './Datas';
 import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
 import { IconeChevron, IconeFechar, IconeFiltro } from './Icones';
+import { PERIODOS } from './periodos';
 import { useBalao } from './useBalao';
 
 /** O que muda no endereço quando a pessoa escolhe cada coisa. */
@@ -66,12 +67,7 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
 
   const comDatas = !f.periodo && (querDatas || f.inicio !== '' || f.fim !== '');
   const periodo = f.periodo || (comDatas ? 'datas' : '');
-  const opcoesDePeriodo: Opcao[] = [
-    { valor: '', nome: t(F.todoOPeriodo) },
-    { valor: '30', nome: t(F.ultimos30) },
-    { valor: '7', nome: t(F.ultimos7) },
-    { valor: 'datas', nome: t(F.outrasDatas) },
-  ];
+  const opcoesDePeriodo: Opcao[] = PERIODOS.map(({ valor, nome }) => ({ valor, nome: t(nome) }));
   const mudarPeriodo = (v: string) => {
     setQuerDatas(v === 'datas');
     if (v === 'datas') mudar({ periodo: '' });

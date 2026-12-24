@@ -37,7 +37,7 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 | Defesa / texto | `#1F62E8` / `#1649B8` |
 | Bom / texto | `#0F9B6C` / `#07704C` |
 | Ruim / texto | `#E0444E` / `#B82734` |
-| Empate | `#99A2B7` |
+| Empate | `#99A2B7`; no bloco índigo, cinza cheio `#C6C8CC` no anel, na legenda e no "D" dos últimos 10 (pedido do analista) |
 | Ganhos / perdidos ("142 / 134", "7–5") | sempre verde e vermelho (Bom e Ruim), até numa coluna de ataque ou de defesa: `Par` |
 | Placares da busca de VODs | uma cor só (pedido do analista): verde ganho, vermelho perdido, cinza empate, também em cada metade: `Placar` |
 | Cantos | cartão 20 px, miolo 14 px, botão 12 px |
@@ -82,9 +82,12 @@ diante é computador (menu no topo, grade, tudo aberto).
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. **Cada coluna
   tem o filtro da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
-  caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
+  caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). **A coluna Date tem o período**
+  ("All Time", "Last 30 Days", "Last 7 Days" e "Custom Dates", com de e até): ou ele, ou os meses e dias das caixinhas. A tela **não
+  tem os quatro filtros de cima** (pedido do analista: repetiam as colunas), e os escolhidos nas outras telas não valem aqui;
+  continuam no endereço, intactos para quando a pessoa volta. Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 30 linhas por vez, e os títulos das colunas ficam
-  presos no alto da janela. O texto, a ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
+  presos no alto da janela. O texto, a ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...; o período é `vdia=30d` ou `vdia=2031-01-05..2031-02-01`).
 - **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
   e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; **winrate com OPK e com OPD** naquele mapa, por lado; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
@@ -131,7 +134,8 @@ diante é computador (menu no topo, grade, tudo aberto).
 A página ocupa a tela toda, com uma margem pequena dos lados (`--margem`), até 2200 px (`--pagina`); de 1600 px para cima
 a letra cresce um pouco. Números enchem a tela; formulários (entrada, conta) não esticam.
 
-Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela.
+Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela (a VOD Lookup só os
+leva adiante: ela usa os das colunas dela).
 
 ## Regras de dados
 
@@ -162,7 +166,8 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
   maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta
   a tela só para eles e vale só naquela aba; em Maps é um mapa por vez, pelos botões com foto. O corte é feito antes das
   contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da
-  aba Individual Stats com "All maps".
+  aba Individual Stats com "All maps". Na VOD Lookup quem manda é a coluna Map: nada marcado é o pool; o Consulate aparece
+  marcado, em "All Maps" ou escrito na busca.
 - O pé da Home e de Overview diz ao administrador, numa linha, o que está na busca de VODs e não entra nos números ("Not counted:
   no tier (2)"), e a soma fecha.
 
@@ -177,7 +182,7 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
   não repete o que já está em cima.
 - Cada scrim da busca de VODs leva à lista de rounds dele: pelo nome do mapa na tela larga, onde a linha já mostra tudo e não
-  abre (pedido do analista); no celular e em janela com menos de 1280 px, a linha abre os bans e o atalho dos rounds.
+  abre (pedido do analista), com os filtros das outras telas, menos quando eles esconderiam esse scrim; no celular e em janela com menos de 1280 px, a linha abre os bans e o atalho dos rounds.
 - Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
   Disadvantage; no celular, tocar no operador mostra OPK e OPD.
 - No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".
