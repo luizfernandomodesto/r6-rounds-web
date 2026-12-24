@@ -122,13 +122,25 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
         <span className="vod-tier">{jogo.tier ?? '-'}</span>
         <span className="vod-atk">
           <span className="so-leitor">{tituloDe('atk')}: </span>
-          {atk ? <Placar nos={atk.nos} eles={atk.eles} /> : '-'}
+          {atk ? (
+            <span className="u-placar">
+              <Placar nos={atk.nos} eles={atk.eles} />
+            </span>
+          ) : (
+            '-'
+          )}
         </span>
         <BansDaLinha jogo={jogo} coluna="atkNossos" />
         <BansDaLinha jogo={jogo} coluna="atkDeles" />
         <span className="vod-def">
           <span className="so-leitor">{tituloDe('def')}: </span>
-          {def ? <Placar nos={def.nos} eles={def.eles} /> : '-'}
+          {def ? (
+            <span className="u-placar">
+              <Placar nos={def.nos} eles={def.eles} />
+            </span>
+          ) : (
+            '-'
+          )}
         </span>
         <BansDaLinha jogo={jogo} coluna="defNossos" />
         <BansDaLinha jogo={jogo} coluna="defDeles" />

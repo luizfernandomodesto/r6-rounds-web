@@ -36,6 +36,18 @@ describe('o site montado', () => {
     }
   });
 
+  it('o navegador confere o programa a cada visita: o que ele guardar errado não fica', async () => {
+    const html = await (await buscar('/')).text();
+    const arquivos = [...html.matchAll(/(?:src|href)="(\/telas\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+    expect(arquivos.map((a) => a.split('.').pop()).sort()).toEqual(['css', 'js']);
+    // o segundo é o que acontece logo depois de publicar: o arquivo ainda não chegou e vem a página no lugar dele
+    for (const caminho of [...arquivos, '/telas/index-ainda-nao-chegou.js', '/assets/index-ainda-nao-chegou.js']) {
+      const r = await buscar(caminho);
+      await r.arrayBuffer(); // resposta deixada pela metade não deixa o servidor desligar
+      expect([caminho, r.headers.get('Cache-Control')]).toEqual([caminho, 'public, max-age=0, must-revalidate']);
+    }
+  });
+
   it('cria o administrador e entra, com a senha moída de verdade', async () => {
     const mandar = (caminho: string, corpo: object) =>
       buscar(caminho, { method: 'POST', headers: { Origin: SITE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });

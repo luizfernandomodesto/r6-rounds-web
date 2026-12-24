@@ -1,3 +1,5 @@
+import type { Lingua } from '../textos/tipos';
+
 /** Depois de quanto tempo sem notícia da planilha o site avisa (ela fala a cada 10 minutos). */
 export const PARADA_DEPOIS_DE = 60 * 60 * 1000;
 
@@ -10,7 +12,10 @@ export function planilhaParou(conferidaEm: number | null, agora: number): boolea
 
 const dois = (n: number): string => String(n).padStart(2, '0');
 
-/** Dia como na planilha (mm/dd/yy) e hora do relógio de quem está olhando, nas duas línguas. */
+/** "01/05/31" (mês/dia, como a planilha) -> "05/01/31" em português. Só o alto das telas usa; no resto a data é a da planilha. */
+export const diaNaLingua = (dia: string, lingua: Lingua): string => (lingua === 'pt' ? dia.replace(/^(\d+)\/(\d+)/, '$2/$1') : dia);
+
+/** Dia como na planilha (mm/dd/yy) e hora, pelo relógio e pelo fuso do aparelho de quem está olhando. */
 export function diaEHora(quando: number): { dia: string; hora: string } {
   const d = new Date(quando);
   return {

@@ -8,7 +8,8 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 - Tudo fica em `/api/`, no mesmo endereço das telas. Corpo e resposta em JSON; corpo de formulário até 4 KB.
 - A sessão é um cookie que o JavaScript não enxerga. O `fetch` normal já o manda; não há nada para guardar na tela.
 - `POST` só é aceito vindo do próprio site (o navegador cuida disso) e, se tiver corpo, com `Content-Type: application/json`.
-- Horas são milissegundos desde 1970. Mostrar datas como na planilha: `mm/dd/yy`, nas duas línguas.
+- Horas são milissegundos desde 1970. Mostrar datas como na planilha: `mm/dd/yy`, nas duas línguas (só o
+  alto das telas usa `dd/mm/aa` em português).
 - Erro é sempre `{ "erro": "<código>", ... }`. Mostre `ERROS[codigo][lingua]`; nunca o código cru.
 - **`401 sem_sessao` em qualquer rota = ir para a tela de entrada** e jogar fora os dados que estavam na memória (a pessoa
   saiu, foi bloqueada ou removida).

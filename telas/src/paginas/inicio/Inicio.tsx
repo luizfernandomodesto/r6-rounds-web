@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Remessa } from '../../../../shared/contrato';
 import type { Quadrado } from '../../../../shared/visao';
-import { adversariosDoPeriodo, type Dados, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
@@ -17,7 +17,7 @@ import { inicio as I } from '../../textos/inicio';
 import { tabelas as T } from '../../textos/tabelas';
 import type { Texto } from '../../textos/tipos';
 import { vods as V } from '../../textos/vods';
-import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
+import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import { contasDoInicio } from './contas';
 import { MapWinrate } from './MapWinrate';
 import { useLinhaDosNaoContados } from './naoContados';
@@ -84,11 +84,7 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <Cabeca
         titulo={t(C.inicio)}
-        sub={
-          <>
-            {periodo && t(I.periodo, { inicio: formatarDia(periodo.inicio), fim: formatarDia(periodo.fim) })} <Selo conferidaEm={conferidaEm} />
-          </>
-        }
+        sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />

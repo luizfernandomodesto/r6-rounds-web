@@ -1,6 +1,6 @@
 /** O que as telas de Rounds têm em comum: os filtros da lista, o topo com "Rounds | Duels" e as peças da faixa. */
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, bombCurto, type Dados, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, bombCurto, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
@@ -17,7 +17,7 @@ import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
-import { Selo } from '../comuns/Atualizado';
+import { PeriodoEAtualizado } from '../comuns/Atualizado';
 import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela } from './contas';
 
 /** O filtro de bomb (no endereço). Os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele. */
@@ -110,11 +110,7 @@ export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Da
   return (
     <Cabeca
       titulo={t(ativo === 'rounds' ? T.titulo : T.duelos)}
-      sub={
-        <>
-          {dias.length > 0 && t(I.periodo, { inicio: formatarDia(Math.min(...dias)), fim: formatarDia(Math.max(...dias)) })} <Selo conferidaEm={conferidaEm} />
-        </>
-      }
+      sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
       lado={
         ve('rounds') &&
         ve('duelos') && (

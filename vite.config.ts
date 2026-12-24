@@ -8,7 +8,9 @@ const aqui = (caminho: string) => fileURLToPath(new URL(caminho, import.meta.url
 export default defineConfig({
   root: aqui('telas'),
   cacheDir: aqui('node_modules/.vite'),
-  build: { outDir: aqui('dist'), emptyOutDir: true, assetsInlineLimit: 0 },
+  // Nada de guardar estes arquivos por um ano (telas/public/_headers): logo depois de publicar, um pedaço da Cloudflare ainda não tem o
+  // arquivo novo e responde a página no lugar dele, e o navegador ficaria com a página errada guardada e a tela em branco.
+  build: { outDir: aqui('dist'), assetsDir: 'telas', emptyOutDir: true, assetsInlineLimit: 0 },
   plugins: [react()],
   server: {
     port: 5173,

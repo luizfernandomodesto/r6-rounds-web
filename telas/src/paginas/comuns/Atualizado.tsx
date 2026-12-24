@@ -1,11 +1,13 @@
 /** Quando a planilha mandou pela última vez (todos veem) e os avisos sobre a planilha (só o administrador). */
 import { useEffect, useState } from 'react';
-import type { Aviso as AvisoDaLeitura } from '../../../../shared/painel/src/index.ts';
+import { type Aviso as AvisoDaLeitura, formatarDia } from '../../../../shared/painel/src/index.ts';
 import { Aviso } from '../../componentes/Estados';
-import { diaEHora, planilhaParou } from '../../nucleo/atualizado';
+import { diaEHora, diaNaLingua, planilhaParou } from '../../nucleo/atualizado';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
 import { comum } from '../../textos/comum';
+import { inicio as I } from '../../textos/inicio';
+import type { Lingua } from '../../textos/tipos';
 
 const ABA = { rounds: comum.abaRounds, mapas: comum.abaMapas, eventos: comum.abaEventos } as const;
 
@@ -18,18 +20,32 @@ function useAgora(): number {
   return agora;
 }
 
-/** "Updated 12/24/26 05:12": no dia de hoje mostra a hora. */
-export function textoDoAtualizado(t: ReturnType<typeof useT>, conferidaEm: number, agora: number): string {
-  const q = diaEHora(conferidaEm);
-  return q.dia === diaEHora(agora).dia ? t(comum.atualizadoAs, q) : t(comum.atualizado, { dia: q.dia });
+/** "Updated 12/24/26 05:12" ("Atualizado 24/12/26 05:12" em português): no dia de hoje mostra a hora. */
+export function textoDoAtualizado(t: ReturnType<typeof useT>, conferidaEm: number, agora: number, lingua: Lingua): string {
+  const { dia, hora } = diaEHora(conferidaEm);
+  const escrito = diaNaLingua(dia, lingua);
+  return dia === diaEHora(agora).dia ? t(comum.atualizadoAs, { dia: escrito, hora }) : t(comum.atualizado, { dia: escrito });
+}
+
+/** O alto das telas: do primeiro ao último dia contado e quando a planilha mandou. Em português, dia/mês. */
+export function PeriodoEAtualizado({ dias, conferidaEm }: { dias: readonly number[]; conferidaEm: number | null }) {
+  const t = useT();
+  const { lingua } = useLingua();
+  const escrever = (dia: number) => diaNaLingua(formatarDia(dia), lingua);
+  return (
+    <>
+      {dias.length > 0 && t(I.periodo, { inicio: escrever(Math.min(...dias)), fim: escrever(Math.max(...dias)) })} <Selo conferidaEm={conferidaEm} />
+    </>
+  );
 }
 
 export function Selo({ conferidaEm }: { conferidaEm: number | null }) {
   const t = useT();
+  const { lingua } = useLingua();
   const agora = useAgora();
   const veAvisos = useVeAvisos();
   if (conferidaEm === null) return null;
-  return <span className={veAvisos && planilhaParou(conferidaEm, agora) ? 'atual velho' : 'atual'}>{textoDoAtualizado(t, conferidaEm, agora)}</span>;
+  return <span className={veAvisos && planilhaParou(conferidaEm, agora) ? 'atual velho' : 'atual'}>{textoDoAtualizado(t, conferidaEm, agora, lingua)}</span>;
 }
 
 export function EnvioParado({ conferidaEm }: { conferidaEm: number | null }) {
@@ -58,7 +74,7 @@ export function Rodape({ conferidaEm, linhas = [], avisos = [], semSelo = false 
     <footer className="rodape-pagina">
       <p className="rodape">
         {veAvisos && <span>{t(comum.fonte)}</span>}
-        {conferidaEm !== null && <span className={semSelo ? undefined : 'rodape-atual'}>{textoDoAtualizado(t, conferidaEm, agora)}</span>}
+        {conferidaEm !== null && <span className={semSelo ? undefined : 'rodape-atual'}>{textoDoAtualizado(t, conferidaEm, agora, lingua)}</span>}
       </p>
       {veAvisos &&
         linhas.map((l) => (

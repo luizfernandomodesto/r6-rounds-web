@@ -1,6 +1,6 @@
 /** "Overview", dentro de Maps: a tendência do time juntando todos os mapas. */
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
@@ -12,7 +12,7 @@ import { useFiltrosComuns } from '../../nucleo/useFiltros';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as M } from '../../textos/mapas';
-import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
+import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import { contasDoInicio } from '../inicio/contas';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { useLinhaDosNaoContados } from '../inicio/naoContados';
@@ -41,11 +41,7 @@ export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <Cabeca
         titulo={t(M.titulo)}
-        sub={
-          <>
-            {periodo && t(I.periodo, { inicio: formatarDia(periodo.inicio), fim: formatarDia(periodo.fim) })} <Selo conferidaEm={conferidaEm} />
-          </>
-        }
+        sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />

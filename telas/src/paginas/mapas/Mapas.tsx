@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
@@ -16,7 +16,7 @@ import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
-import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
+import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { Bans } from './Bans';
 import { Bombs } from './Bombs';
@@ -49,11 +49,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <Cabeca
         titulo={t(T.titulo)}
-        sub={
-          <>
-            {dias.length > 0 && t(I.periodo, { inicio: formatarDia(Math.min(...dias)), fim: formatarDia(Math.max(...dias)) })} <Selo conferidaEm={conferidaEm} />
-          </>
-        }
+        sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />

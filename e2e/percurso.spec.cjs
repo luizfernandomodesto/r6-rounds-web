@@ -664,6 +664,11 @@ test('placar com dois dígitos fica numa linha só', async ({ page }) => {
     return new Set([...trecho.getClientRects()].map((r) => Math.round(r.top))).size;
   });
   expect(await linhas(page.locator('.vod-res .u-placar').first())).toBe(1);
+  // os placares de ataque e de defesa têm a letra do tamanho da do resultado (no celular eles ficam dentro da linha aberta)
+  if (!celular()) {
+    const letra = (onde) => page.locator(`${onde} .u-placar`).first().evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).fontWeight, getComputedStyle(e).fontFamily]);
+    for (const onde of ['.vod-atk', '.vod-def']) expect(await letra(onde), onde).toEqual(await letra('.vod-res'));
+  }
   await semSobraNaLargura(page);
   await page.goto('/maps');
   await expect(page.locator('.g-mhero')).toBeVisible();
@@ -903,6 +908,39 @@ async function abrirDeAdministrador(browser, login = 'chefe') {
 }
 
 const membro = (pagina, login) => pagina.locator('.pe-membro').filter({ has: pagina.locator('summary small', { hasText: login }) });
+
+test('"Updated" segue o relógio do aparelho; em português só o alto da tela muda para dia/mês', async ({ browser }) => {
+  const { viewport, deviceScaleFactor, isMobile, hasTouch } = test.info().project.use;
+  const vistos = [];
+  for (const timezoneId of ['America/Sao_Paulo', 'America/Los_Angeles']) {
+    const contexto = await browser.newContext({ baseURL: SITE, viewport, deviceScaleFactor, isMobile, hasTouch, timezoneId });
+    const pagina = await contexto.newPage();
+    const erros = vigiar(pagina);
+    await pagina.goto('/');
+    await entrar(pagina, 'ana');
+    await expect(pagina.locator('.g-home')).toBeVisible();
+    const { conferidaEm } = await pagina.evaluate(() => fetch('/api/dados/situacao').then((r) => r.json()));
+    const partes = new Intl.DateTimeFormat('en-US', { timeZone: timezoneId, hourCycle: 'h23', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(conferidaEm);
+    const { month, day, year, hour, minute } = Object.fromEntries(partes.map((x) => [x.type, x.value]));
+    vistos.push(hour);
+    // perto da meia-noite "hoje" pode virar no meio do teste, e aí a hora sai de propósito
+    const selo = (texto) => pagina.getByText(texto).filter({ visible: true });
+    await expect(selo(new RegExp(`^Updated ${month}/${day}/${year}( ${hour}:${minute})?$`))).toHaveCount(1);
+    const [, ini, fim] = /(\d\d\/\d\d\/\d\d) to (\d\d\/\d\d\/\d\d)/.exec(await pagina.locator('.cabeca-t p').textContent());
+    const daLista = await pagina.locator('.vod .vod-dia').first().textContent();
+
+    await pagina.getByRole('button', { name: 'BR', exact: true }).click();
+    await expect(selo(new RegExp(`^Atualizado em ${day}/${month}/${year}( às ${hour}:${minute})?$`))).toHaveCount(1);
+    const virar = (d) => d.replace(/^(\d\d)\/(\d\d)/, '$2/$1');
+    await expect(pagina.getByText(`${virar(ini)} a ${virar(fim)}`)).toBeVisible();
+    // no resto do site a data continua como na planilha
+    await expect(pagina.locator('.vod .vod-dia').first()).toHaveText(daLista);
+    await semSobraNaLargura(pagina);
+    expect(erros).toEqual([]);
+    await contexto.close();
+  }
+  expect(vistos[0]).not.toBe(vistos[1]);
+});
 
 test('avisos sobre a planilha só aparecem para o administrador; a data da última atualização, para todos', async ({ page, browser }) => {
   const erros = vigiar(page);

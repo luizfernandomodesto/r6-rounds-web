@@ -3,7 +3,7 @@
  * embaixo, a lista para achar qualquer uma; num mapa, a lista dele.
  */
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, bombCurto, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, bombCurto } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Escolha } from '../../componentes/Campo';
@@ -25,7 +25,7 @@ import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nuc
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { strats as T } from '../../textos/strats';
-import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
+import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { SemNada, useFiltroDeBomb } from '../rounds/Comum';
 import { useLinhasDaLista } from '../rounds/memoria';
@@ -157,11 +157,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <Cabeca
         titulo={t(T.titulo)}
-        sub={
-          <>
-            {dias && t(I.periodo, { inicio: formatarDia(dias.inicio), fim: formatarDia(dias.fim) })} <Selo conferidaEm={conferidaEm} />
-          </>
-        }
+        sub={<PeriodoEAtualizado dias={dias ? [dias.inicio, dias.fim] : []} conferidaEm={conferidaEm} />}
         lado={<Filtros adversarios={adversarios} extras={extras} extrasNaPagina />}
       />
       <EnvioParado conferidaEm={conferidaEm} />

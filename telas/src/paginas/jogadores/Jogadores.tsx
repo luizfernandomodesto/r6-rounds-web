@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
-import { adversariosDoPeriodo, formatarDia, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
@@ -22,7 +22,7 @@ import { DE_UM_JOGADOR, useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
-import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
+import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { Aberturas } from './Aberturas';
 import { Comparado } from './Comparado';
@@ -88,11 +88,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <Cabeca
         titulo={t(T.titulo)}
-        sub={
-          <>
-            {dias.length > 0 && t(I.periodo, { inicio: formatarDia(Math.min(...dias)), fim: formatarDia(Math.max(...dias)) })} <Selo conferidaEm={conferidaEm} />
-          </>
-        }
+        sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
         meio={
           <Seg<LadoDaTela>
             classe="lado-seg"

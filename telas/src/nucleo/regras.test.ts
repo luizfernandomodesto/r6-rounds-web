@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { preencher, lacunas } from '../textos/tipos';
 import { ErroDaApi, textoDoErro } from './api';
-import { diaEHora, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
+import { diaEHora, diaNaLingua, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
 import { arrumarLogin, problemaDoLogin, problemaDoNome } from './cadastro';
 import { lerDataDigitada, mostrarData } from './datas';
 import { TELAS } from '../../../shared/visao';
@@ -69,6 +69,13 @@ describe('quando os dados foram atualizados', () => {
     const { dia, hora } = diaEHora(new Date(2031, 0, 5, 9, 7).getTime());
     expect(dia).toBe('01/05/31');
     expect(hora).toBe('09:07');
+  });
+
+  it('em português o alto da tela mostra dia/mês', () => {
+    expect(diaNaLingua('01/05/31', 'pt')).toBe('05/01/31');
+    expect(diaNaLingua('12/24/31', 'pt')).toBe('24/12/31');
+    expect(diaNaLingua('12/24/31', 'en')).toBe('12/24/31');
+    expect(diaNaLingua('', 'pt')).toBe('');
   });
 });
 
