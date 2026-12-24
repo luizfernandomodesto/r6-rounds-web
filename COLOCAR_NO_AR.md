@@ -18,21 +18,22 @@ dados inventados. Os dados do time vão da planilha direto para o site, e só en
 
 ## 2. Publicar o site
 
-1. No painel da Cloudflare, abra **Workers & Pages** > **Create** > **Import a repository**.
-2. Escolha **GitHub**. Quando o GitHub perguntar o que a Cloudflare pode ver, marque **Only select repositories** e
-   escolha **só o `r6-rounds-web`**.
-3. Preencha:
-   - **Project name:** `site-dos-treinos` (tem que ser exatamente este)
+1. No painel da Cloudflare, abra **Workers & Pages** > **Create application** > **GitHub**.
+2. Quando o GitHub perguntar o que a Cloudflare pode ver, marque **Only select repositories** e escolha **só o
+   `r6-rounds-web`**.
+3. Escolha o `r6-rounds-web` na lista e confira os campos:
+   - **Nome do projeto** (Project name ou Worker name), se aparecer: `site-dos-treinos`. Tem que ser exatamente este,
+     senão a publicação falha.
    - **Build command:** `npm run build`
-   - **Deploy command:** `npx wrangler deploy`
-4. Clique em **Deploy** e espere terminar (alguns minutos).
-5. Anote o endereço do site (termina em `.workers.dev`).
+   - **Deploy command:** `npx wrangler deploy` (já vem assim)
+4. Clique em **Save and Deploy** e espere terminar (alguns minutos).
+5. Anote o endereço do site (termina em `.workers.dev`). Ele só funciona de verdade depois do passo 3.
 
 Os nomes dos botões da Cloudflare mudam de vez em quando. Se algum não bater, procure o mais parecido.
 
 ## 3. As duas senhas do servidor
 
-No projeto `site-dos-treinos`: **Settings > Variables and Secrets > Add**. Escolha o tipo **Secret** e crie, uma de cada
+Em **Workers & Pages**, abra o `site-dos-treinos`: **Settings > Variables and Secrets > Add**. Escolha o tipo **Secret** e crie, uma de cada
 vez:
 
 | Nome | O que colocar |
