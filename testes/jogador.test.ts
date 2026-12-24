@@ -56,7 +56,7 @@ describe('a conta ligada a um jogador', () => {
   });
 
   it('vale também para quem ainda espera; conta que não existe dá erro', async () => {
-    await s.aparelho().post('/api/cadastro', { nome: 'Na Fila', login: 'fila', senha: SENHA });
+    await s.aparelho().post('/api/cadastro', { papel: 'player', nome: 'Na Fila', login: 'fila', senha: SENHA });
     const id = await s.idDe(chefe, 'fila');
     expect((await ligar(chefe, id, 'Marmota')).status).toBe(200);
     expect((await naLista(id))!.jogador).toBe('Marmota');

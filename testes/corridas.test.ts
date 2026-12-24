@@ -71,7 +71,7 @@ describe('dois pedidos ao mesmo tempo', () => {
   });
 
   it('dois cadastros com o mesmo usuário ao mesmo tempo: as respostas são iguais e só um fica', async () => {
-    const dois = await Promise.all([1, 2].map((i) => s.aparelho(`192.0.2.12${i}`).post('/api/cadastro', { nome: `Gemeo ${i}`, login: 'gemeo', senha: SENHA })));
+    const dois = await Promise.all([1, 2].map((i) => s.aparelho(`192.0.2.12${i}`).post('/api/cadastro', { papel: 'player', nome: `Gemeo ${i}`, login: 'gemeo', senha: SENHA })));
     expect(dois.map((r) => [r.status, r.corpo])).toEqual([1, 2].map(() => [202, { ok: true, estado: 'esperando' }]));
     expect(await s.sql("SELECT COUNT(*) AS n FROM usuarios WHERE login = 'gemeo'")).toEqual([{ n: 1 }]);
   });

@@ -19,7 +19,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | --- | --- | --- | --- |
 | `GET /api/situacao` | | `{instalado, configurado}` | |
 | `POST /api/instalar` | `{codigo, nome, login, senha}` | `201` igual a `GET /api/eu`, já entra | `codigo_errado`, `ja_instalado`, os da senha |
-| `POST /api/cadastro` | `{nome, login, senha}` | `202 {ok, estado:"esperando"}` | `nao_instalado`, os da senha |
+| `POST /api/cadastro` | `{nome, login, senha, papel}` (`papel`: `player` ou `staff`) | `202 {ok, estado:"esperando"}` | `nao_instalado`, os da senha |
 | `POST /api/entrar` | `{login, senha}` | `200` igual a `GET /api/eu` | `login_ou_senha`, `esperando`, `bloqueado`, `recusado` |
 | `POST /api/senha-nova/conferir` | `{codigo}` | `{nome, login, expiraEm}` | `link_invalido` |
 | `POST /api/senha-nova` | `{codigo, senha}` | `200` (não entra sozinho) | `link_invalido`, os da senha |
@@ -50,6 +50,8 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `GET /api/dados` | | a remessa inteira (abaixo). Erro: `404 sem_dados` |
 | `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm}` |
 
+`pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
+administrador (abaixo) só ele abre. O tipo escolhido no pedido é só um pedido: o administrador vê e muda.
 `admin` só vem para administrador: é o número da bolinha ("3 pedidos esperando") e o aviso de remessa segurada.
 `pessoa.jogador` é o nome do jogador ligado a esta conta (o do título das colunas na planilha) ou `null` (comissão, ou o
 administrador ainda não ligou). A tela de jogador abre nele; se o nome não existir nos dados, vale como `null`.
@@ -97,21 +99,22 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 | `bloquear` | aceito | cai na hora e não entra mais |
 | `desbloquear` | bloqueado | volta a entrar, com a mesma senha |
 | `remover` | qualquer um | cai na hora e a conta é apagada (pode se cadastrar de novo) |
-| `promover` / `rebaixar` | aceito / administrador | vira administrador / deixa de ser |
+| `admin` | aceito | vira administrador |
+| `staff` / `player` | qualquer um | muda o tipo de conta; administrador deixa de ser, e quem vira staff deixa de estar ligado a um jogador |
 | `desconectar` | aceito | cai de todos os aparelhos, mas pode entrar de novo |
 | `sem-jogador` | qualquer um | tira o jogador ligado à conta |
 
 - `usuarios[].jogador` é o jogador ligado (ou `null`). A lista para escolher sai dos dados (`dados.jogadores[].nome`): o
   servidor não lê a planilha e aceita qualquer nome de 1 a 60 letras. Ligar e desligar entram no registro.
-- `bloquear`, `remover` e `rebaixar` também desligam o que a pessoa criou como administrador: os links de senha nova que
+- `bloquear`, `remover` e deixar de ser administrador também desligam o que a pessoa criou como administrador: os links de senha nova que
   gerou e a senha da planilha, se foi ela quem gerou (`usuarios[].fezAChave`: avise na confirmação).
 - `recusar` apaga o link de senha da pessoa.
 - Situação errada para a ação (outra pessoa já resolveu): `409 estado_errado` → recarregar a lista.
-- **Dono**: o primeiro administrador (`usuarios[].dono: true`, um só). `bloquear`, `remover`, `rebaixar` e `desconectar`
+- **Dono**: o primeiro administrador (`usuarios[].dono: true`, um só). `bloquear`, `remover`, `staff`, `player` e `desconectar`
   nele respondem `403 dono` para qualquer pessoa, inclusive outro administrador e ele mesmo; `link-de-senha` nele só ele
   mesmo gera. Como o dono é sempre um administrador aceito, o site nunca fica sem quem mande. Ligar a um jogador pode.
   A tela esconde esses botões na linha dele.
-- Peça confirmação em `bloquear`, `remover`, `promover`, `rebaixar`, `desconectar`, `chave`, `usar` e `voltar`.
+- Peça confirmação em `bloquear`, `remover`, `admin`, deixar de ser administrador, `desconectar`, `chave`, `usar` e `voltar`.
 - Link de senha: mostre `location.origin + caminho` com um botão de copiar. **Aparece uma vez só**, vale um dia e uma vez.
 - `chave` é a senha da planilha: **aparece uma vez só**. Gerar outra desliga a anterior; se `chave.existe`, avise antes.
 - `segurada`: chegou uma remessa muito menor que a que está no ar (mais de 20% a menos). O site segue com a boa. Mostre os

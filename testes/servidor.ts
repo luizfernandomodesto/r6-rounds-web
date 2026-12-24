@@ -60,7 +60,7 @@ export async function subir(variaveis: Record<string, string> = {}) {
     /** Uma pessoa cadastrada e aceita, já dentro. */
     async pessoa(chefe: Aparelho, login: string, nome = `Fulana ${login}`): Promise<Aparelho & { id: string }> {
       const a = s.aparelho(`203.0.113.${1 + (contador++ % 250)}`);
-      await a.post('/api/cadastro', { nome, login, senha: SENHA });
+      await a.post('/api/cadastro', { papel: 'player', nome, login, senha: SENHA });
       const id = await s.idDe(chefe, login);
       await chefe.post(`/api/admin/usuarios/${id}/aceitar`);
       const r = await a.post('/api/entrar', { login, senha: SENHA });

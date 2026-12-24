@@ -23,7 +23,7 @@ describe('o que o administrador pode', () => {
     const rotas: [string, string][] = [
       ['GET', '/api/admin/usuarios'], ['GET', '/api/admin/registro'], ['GET', '/api/admin/dados'], ['GET', '/api/admin/nada'],
       ['POST', '/api/admin/pedidos/apagar'], ['POST', '/api/admin/dados/chave'], ['POST', '/api/admin/dados/1/usar'], ['POST', '/api/admin/dados/1/descartar'], ['POST', '/api/admin/dados/1/voltar'],
-      ...['aceitar', 'recusar', 'bloquear', 'desbloquear', 'remover', 'promover', 'rebaixar', 'desconectar', 'link-de-senha', 'jogador', 'sem-jogador'].map(
+      ...['aceitar', 'recusar', 'bloquear', 'desbloquear', 'remover', 'admin', 'staff', 'player', 'desconectar', 'link-de-senha', 'jogador', 'sem-jogador'].map(
         (acao): [string, string] => ['POST', `/api/admin/usuarios/${idDoChefe}/${acao}`],
       ),
     ];
@@ -40,11 +40,11 @@ describe('o que o administrador pode', () => {
   it('o primeiro administrador não pode ser bloqueado, removido, rebaixado nem desconectado: por ninguém', async () => {
     // um segundo administrador, chamando a API direto (sem a tela)
     const vice = await s.pessoa(chefe, 'vice');
-    expect((await agir(chefe, vice.id, 'promover')).status).toBe(200);
-    expect((await agir(chefe, vice.id, 'promover')).corpo.erro).toBe('estado_errado');
+    expect((await agir(chefe, vice.id, 'admin')).status).toBe(200);
+    expect((await agir(chefe, vice.id, 'admin')).corpo.erro).toBe('estado_errado');
     expect((await vice.get('/api/admin/usuarios')).status).toBe(200); // vale na hora, sem entrar de novo
     for (const quem of [vice, chefe]) {
-      for (const acao of ['bloquear', 'remover', 'rebaixar', 'desconectar']) {
+      for (const acao of ['bloquear', 'remover', 'staff', 'player', 'desconectar']) {
         const r = await agir(quem, idDoChefe, acao);
         expect([acao, r.status, r.corpo.erro]).toEqual([acao, 403, 'dono']);
       }
@@ -64,18 +64,49 @@ describe('o que o administrador pode', () => {
 
     // os outros administradores continuam podendo ser rebaixados, bloqueados e removidos
     const outro = await s.pessoa(chefe, 'outro-adm');
-    await agir(chefe, outro.id, 'promover');
-    expect((await agir(outro, vice.id, 'rebaixar')).status).toBe(200);
+    await agir(chefe, outro.id, 'admin');
+    expect((await agir(outro, vice.id, 'player')).status).toBe(200);
     expect((await vice.get('/api/admin/usuarios')).corpo.erro).toBe('so_administrador');
     expect((await agir(chefe, outro.id, 'bloquear')).status).toBe(200);
     expect((await agir(chefe, outro.id, 'remover')).status).toBe(200);
     expect((await vice.post('/api/entrar', { login: 'vice', senha: SENHA })).status).toBe(200);
   });
 
+  it('player e staff: a pessoa pede, o administrador confere e muda; staff não é jogador nem administrador', async () => {
+    const a = s.aparelho('192.0.2.90');
+    await a.post('/api/cadastro', { papel: 'staff', nome: 'Tecnica Inventada', login: 'tecnica', senha: SENHA });
+    const id = await s.idDe(chefe, 'tecnica');
+    const naLista = async () => (await chefe.get<RespostaUsuarios>('/api/admin/usuarios')).corpo.usuarios.find((u) => u.id === id)!;
+    expect(await naLista()).toMatchObject({ papel: 'staff', estado: 'esperando' });
+    // antes de aceitar já dá para corrigir; administrador, só depois de aceita
+    expect((await agir(chefe, id, 'admin')).corpo.erro).toBe('estado_errado');
+    expect((await agir(chefe, id, 'player')).status).toBe(200);
+    expect((await agir(chefe, id, 'player')).corpo.erro).toBe('estado_errado');
+    expect((await naLista()).papel).toBe('player');
+    await agir(chefe, id, 'aceitar');
+    expect((await a.post('/api/entrar', { login: 'tecnica', senha: SENHA })).corpo).toMatchObject({ pessoa: { papel: 'player' } });
+
+    // virar staff vale na hora e desliga o jogador; staff não se liga a jogador nem abre o que é do administrador
+    await chefe.post(`/api/admin/usuarios/${id}/jogador`, { jogador: 'Pipoca' });
+    expect((await agir(chefe, id, 'staff')).status).toBe(200);
+    expect((await a.get('/api/eu')).corpo).toMatchObject({ pessoa: { papel: 'staff', jogador: null } });
+    expect((await chefe.post(`/api/admin/usuarios/${id}/jogador`, { jogador: 'Pipoca' })).corpo.erro).toBe('estado_errado');
+    expect((await a.get('/api/admin/usuarios')).corpo.erro).toBe('so_administrador');
+    expect((await agir(a, id, 'admin')).corpo.erro).toBe('so_administrador');
+
+    // administradora, e de volta a staff
+    await agir(chefe, id, 'admin');
+    expect((await a.get('/api/eu')).corpo).toMatchObject({ pessoa: { papel: 'admin' } });
+    await agir(chefe, id, 'staff');
+    expect((await a.get('/api/admin/usuarios')).corpo.erro).toBe('so_administrador');
+    const { eventos } = (await chefe.get<RespostaRegistro>('/api/admin/registro')).corpo;
+    expect(eventos.filter((e) => e.alvo === 'Tecnica Inventada').map((e) => e.tipo).slice(0, 3)).toEqual(['virou_staff', 'promoveu', 'virou_staff']);
+  });
+
   it('só a conta do dono se apresenta como dono', async () => {
     expect((await chefe.get('/api/eu')).corpo).toMatchObject({ pessoa: { papel: 'admin', dono: true } });
     const vice = await s.pessoa(chefe, 'vice-dono');
-    await agir(chefe, await s.idDe(chefe, 'vice-dono'), 'promover');
+    await agir(chefe, await s.idDe(chefe, 'vice-dono'), 'admin');
     const eu = (await vice.get('/api/eu')).corpo as { pessoa: Record<string, unknown> };
     expect(eu.pessoa).not.toHaveProperty('dono');
     expect(eu.pessoa).toMatchObject({ papel: 'admin' });
@@ -89,14 +120,14 @@ describe('o que o administrador pode', () => {
   });
 
   it('dois administradores se rebaixando (ou se removendo) ao mesmo tempo: um consegue, o outro já não manda', async () => {
-    for (const acao of ['rebaixar', 'remover', 'bloquear']) {
+    for (const acao of ['player', 'remover', 'bloquear']) {
       const s2 = await subir();
       try {
         const chefe2 = await s2.instalar();
         const a = await s2.pessoa(chefe2, 'uma');
         const b = await s2.pessoa(chefe2, 'outra');
-        await agir(chefe2, a.id, 'promover');
-        await agir(chefe2, b.id, 'promover');
+        await agir(chefe2, a.id, 'admin');
+        await agir(chefe2, b.id, 'admin');
         const respostas = await Promise.all([agir(a, b.id, acao), agir(b, a.id, acao)]);
         expect(respostas.filter((r) => r.status === 200)).toHaveLength(1);
         expect(await s2.sql("SELECT COUNT(*) AS n FROM usuarios WHERE papel = 'admin' AND estado = 'aceito'")).toEqual([{ n: 2 }]);
@@ -108,9 +139,9 @@ describe('o que o administrador pode', () => {
 
   it('recusa um pedido, pode voltar atrás, e desconecta alguém sem bloquear', async () => {
     const a = s.aparelho('192.0.2.100');
-    await a.post('/api/cadastro', { nome: 'Pessoa Errada', login: 'errada', senha: SENHA });
+    await a.post('/api/cadastro', { papel: 'player', nome: 'Pessoa Errada', login: 'errada', senha: SENHA });
     const id = await s.idDe(chefe, 'errada');
-    expect((await agir(chefe, id, 'promover')).corpo.erro).toBe('estado_errado');
+    expect((await agir(chefe, id, 'admin')).corpo.erro).toBe('estado_errado');
     await agir(chefe, id, 'recusar');
     expect((await a.post('/api/entrar', { login: 'errada', senha: SENHA })).corpo.erro).toBe('recusado');
     expect((await agir(chefe, id, 'aceitar')).status).toBe(200);
@@ -122,9 +153,9 @@ describe('o que o administrador pode', () => {
 
   it('quem perde o lugar leva junto os links de senha que gerou e a senha da planilha', async () => {
     const alvo = await s.pessoa(chefe, 'alvo-do-link');
-    for (const acao of ['remover', 'rebaixar', 'bloquear']) {
+    for (const acao of ['remover', 'staff', 'player', 'bloquear']) {
       const adm = await s.pessoa(chefe, `adm-${acao}`, `Adm ${acao}`);
-      await agir(chefe, adm.id, 'promover');
+      await agir(chefe, adm.id, 'admin');
       const { caminho } = (await adm.post<RespostaLinkDeSenha>(`/api/admin/usuarios/${alvo.id}/link-de-senha`)).corpo;
       const codigo = caminho.split('#')[1]!;
       const planilha = await s.planilha(adm);
@@ -142,13 +173,13 @@ describe('o que o administrador pode', () => {
     // a senha do dono não é desligada quando outro administrador sai
     const planilha = await s.planilha(chefe);
     const outro = await s.pessoa(chefe, 'adm-de-passagem');
-    await agir(chefe, outro.id, 'promover');
+    await agir(chefe, outro.id, 'admin');
     await agir(chefe, outro.id, 'remover');
     expect((await planilha.conferir(remessaVazia())).status).toBe(200);
   });
 
   it('recusar um pedido apaga o link de senha dele: aceito de novo, o link antigo não volta a valer', async () => {
-    await s.aparelho('192.0.2.101').post('/api/cadastro', { nome: 'Pessoa da Fila', login: 'fila', senha: SENHA });
+    await s.aparelho('192.0.2.101').post('/api/cadastro', { papel: 'player', nome: 'Pessoa da Fila', login: 'fila', senha: SENHA });
     const id = await s.idDe(chefe, 'fila');
     const { caminho } = (await chefe.post<RespostaLinkDeSenha>(`/api/admin/usuarios/${id}/link-de-senha`)).corpo;
     await agir(chefe, id, 'recusar');
@@ -161,7 +192,7 @@ describe('o que o administrador pode', () => {
     try {
       const chefe2 = await s2.instalar();
       const membro = await s2.pessoa(chefe2, 'ja-dentro');
-      const pedir = (i: number, ip: string) => s2.aparelho(ip).post('/api/cadastro', { nome: 'Robo Chato', login: `robo${i}`, senha: SENHA });
+      const pedir = (i: number, ip: string) => s2.aparelho(ip).post('/api/cadastro', { papel: 'player', nome: 'Robo Chato', login: `robo${i}`, senha: SENHA });
       // quatro lugares acabam com os 60 cadastros do dia
       for (let i = 0; i < 59; i++) expect((await pedir(i, `192.0.2.${110 + Math.floor(i / 15)}`)).status).toBe(202);
       expect((await pedir(60, '198.51.100.7')).status).toBe(429);

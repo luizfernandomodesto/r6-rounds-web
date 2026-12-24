@@ -56,6 +56,8 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   desbloqueou: { pt: '{quem} desbloqueou {alvo}', en: '{quem} unblocked {alvo}' },
   removeu: { pt: '{quem} removeu {alvo}', en: '{quem} removed {alvo}' },
   promoveu: { pt: '{quem} fez de {alvo} administrador', en: '{quem} made {alvo} an administrator' },
+  virou_staff: { pt: '{quem} fez de {alvo} Staff', en: '{quem} made {alvo} Staff' },
+  virou_player: { pt: '{quem} fez de {alvo} Player', en: '{quem} made {alvo} a Player' },
   rebaixou: { pt: '{quem} tirou {alvo} de administrador', en: '{quem} removed {alvo} as administrator' },
   entrou: { pt: '{quem} entrou', en: '{quem} signed in' },
   saiu: { pt: '{quem} saiu', en: '{quem} signed out' },

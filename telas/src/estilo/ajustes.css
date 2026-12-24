@@ -47,6 +47,18 @@ button.link { border: 0; background: none; padding: 0; }
 .botao:disabled { opacity: .6; cursor: default; }
 
 /* ---------------------------------------------------------------- formulários da entrada */
+/* player ou staff, no pedido de acesso */
+.papeis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.papeis label { position: relative; margin: 0; cursor: pointer; }
+.papeis input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.papeis span { display: block; height: 100%; padding: 11px 14px; border: 1px solid #CBD2E1; border-radius: var(--r-bt); background: #fff; transition: border-color .16s, background-color .16s; }
+.papeis strong { display: block; font-weight: 700; }
+.papeis small { display: block; margin-top: 1px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
+.papeis label:hover span { border-color: var(--acao); }
+.papeis input:checked + span { border-color: var(--acao); background: var(--acao-suave); box-shadow: inset 0 0 0 1px var(--acao); }
+.papeis input:checked + span strong { color: var(--acao-forte); }
+.papeis input:focus-visible + span { outline: 3px solid var(--acao); outline-offset: 2px; }
+.campo-errado .papeis span { border-color: var(--ruim); }
 .campo .ajuda { display: block; margin-top: 6px; font-size: var(--t-p); color: var(--tinta-3); }
 .erro-do-campo { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--t-p); font-weight: 600; color: var(--ruim-t); }
 .erro-do-campo .ic { width: 16px; height: 16px; }
@@ -384,6 +396,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .pe-membro summary > .ic { width: 18px; height: 18px; color: var(--tinta-3); transition: transform .16s; }
 .pe-membro[open] summary > .ic { transform: rotate(180deg); }
 .pe-papel { padding: 3px 9px; border-radius: 8px; background: var(--acao-suave); color: var(--acao-forte); font-size: var(--t-p); font-weight: 700; }
+.pe-papel.staff { background: var(--def-s); color: var(--def-t); }
+.pe-papel.player { background: var(--suave); color: var(--tinta-2); }
+.pe-campos { display: flex; flex-wrap: wrap; gap: 12px 20px; }
 .pe-aberto { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; }
 .pe-aberto .escolha .escolha-bt { min-width: 200px; }
 .botao.pe-ruim { color: var(--ruim-t); }

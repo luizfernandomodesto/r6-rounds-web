@@ -1,3 +1,6 @@
+/** O papel de uma conta (na tabela "usuarios u"): administrador, ou o tipo de conta que ela tem. */
+export const PAPEL = "CASE u.papel WHEN 'admin' THEN 'admin' ELSE u.funcao END AS papel";
+
 /**
  * As tabelas do banco. Cada item é um passo: o site aplica sozinho os que faltam quando acorda, na ordem, tudo ou nada.
  * Passo que já foi para o ar nunca se edita; mudança é passo novo no fim.
@@ -96,5 +99,9 @@ export const PASSOS: readonly string[] = [
   `
   -- quem gerou cada link de senha nova: quem perde o lugar de administrador leva os links junto
   ALTER TABLE links_de_senha ADD COLUMN criado_por TEXT;
+  `,
+  `
+  -- o tipo de conta de quem não é administrador, escolhido ao pedir acesso; quem já estava no site começa como player
+  ALTER TABLE usuarios ADD COLUMN funcao TEXT NOT NULL DEFAULT 'player' CHECK (funcao IN ('player', 'staff'));
   `,
 ];

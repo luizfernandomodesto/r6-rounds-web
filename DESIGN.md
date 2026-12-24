@@ -102,7 +102,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   e mortes em ordem com o relógio e o link de cada uma, a linha da Round Data e anterior / próximo do mesmo jogo.
 - **Full table** (`/rounds/table?aba=`): Round Tracker como a planilha mostra, e a Round Data e a Kill Timings cruas,
   com os mesmos filtros. 50 linhas por vez.
-- **People** (`/people`, só administrador): quem está esperando (aceitar ou recusar), quem tem acesso (tocar no nome
+- **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
   remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, versões
   anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele

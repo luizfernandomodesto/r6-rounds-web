@@ -52,7 +52,7 @@ describe('envio da planilha', () => {
   it('quem não está aceito não recebe dado nenhum', async () => {
     await planilha.mandar(inteira);
     const espera = s.aparelho('192.0.2.110');
-    await espera.post('/api/cadastro', { nome: 'Quem Espera', login: 'espera', senha: 'girafa azul 42 nuvens' });
+    await espera.post('/api/cadastro', { papel: 'player', nome: 'Quem Espera', login: 'espera', senha: 'girafa azul 42 nuvens' });
     await espera.post('/api/entrar', { login: 'espera', senha: 'girafa azul 42 nuvens' });
     for (const a of [espera, s.aparelho()]) {
       for (const caminho of ['/api/dados', '/api/dados/situacao']) {

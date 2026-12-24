@@ -4,7 +4,11 @@
  */
 
 export type Estado = 'esperando' | 'aceito' | 'bloqueado' | 'recusado';
-export type Papel = 'usuario' | 'admin';
+/** Os tipos de conta que a pessoa escolhe ao pedir acesso. Staff é a comissão: técnico, analista, manager. */
+export const PAPEIS_DO_PEDIDO = ['player', 'staff'] as const;
+export type PapelDoPedido = (typeof PAPEIS_DO_PEDIDO)[number];
+/** Administrador ninguém pede: outro administrador é quem dá. */
+export type Papel = PapelDoPedido | 'admin';
 
 /** Quem está usando o site. */
 export interface Pessoa {
@@ -14,7 +18,7 @@ export interface Pessoa {
   papel: Papel;
   /** O jogador que esta conta é, pelo nome do título das colunas da planilha; null = nenhum. Só o administrador muda. */
   jogador: string | null;
-  /** Só vem (true) na conta do dono do site: a tela da conta mostra "Owner". */
+  /** Só vem (true) na conta do primeiro administrador, o dono do site. */
   dono?: true;
 }
 
@@ -137,7 +141,9 @@ export const TIPOS_DE_EVENTO = [
   'desbloqueou',
   'removeu',
   'promoveu',
-  'rebaixou',
+  'rebaixou', // só em registro antigo: hoje quem deixa de ser administrador vira staff ou player
+  'virou_staff',
+  'virou_player',
   'entrou',
   'saiu',
   'saiu_de_todos',

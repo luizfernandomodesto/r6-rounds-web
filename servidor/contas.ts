@@ -1,8 +1,9 @@
-import { FORMATO_DO_LOGIN, MAXIMO_DO_NOME, type Estado, type Papel, type Pessoa, type RespostaEu, type RespostaSituacao } from '../shared/contrato';
+import { FORMATO_DO_LOGIN, MAXIMO_DO_NOME, PAPEIS_DO_PEDIDO, type Estado, type Papel, type Pessoa, type RespostaEu, type RespostaSituacao } from '../shared/contrato';
 import { normalizarLogin } from '../shared/senha';
 import { configurado } from './ambiente';
 import type { Banco } from './banco';
 import { iguais, sha256, sortear } from './cripto';
+import { PAPEL } from './esquema';
 import { type Contexto, lerCampos, origemEmbaralhada, pais, Recusa } from './pedido';
 import { conferirSenha, guardarSenha, recusarSenha } from './senhas';
 import { abrirSessao, aparelhoConhecido, apagarCookie, derrubarSessoes, exigirSessao, marcarAparelho } from './sessoes';
@@ -24,7 +25,7 @@ interface UsuarioNoBanco extends Record<string, string | number | null> {
 }
 
 const acharPorLogin = (b: Banco, login: string): UsuarioNoBanco | null =>
-  b.um<UsuarioNoBanco>('SELECT id, nome, login, senha, estado, papel, jogador, dono FROM usuarios WHERE login = ?', login);
+  b.um<UsuarioNoBanco>(`SELECT u.id, u.nome, u.login, u.senha, u.estado, ${PAPEL}, u.jogador, u.dono FROM usuarios u WHERE u.login = ?`, login);
 
 export const instalado = (b: Banco): boolean => b.um('SELECT 1 AS sim FROM codigos_usados LIMIT 1') !== null;
 
@@ -105,7 +106,9 @@ export async function instalar(b: Banco, c: Contexto): Promise<Response> {
  */
 export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
   if (!instalado(b)) throw new Recusa('nao_instalado');
-  const { campos, nome, login } = await lerCadastro(c);
+  const { campos, nome, login } = await lerCadastro(c, { papel: 20 });
+  const papel = PAPEIS_DO_PEDIDO.find((p) => p === campos.papel);
+  if (!papel) throw new Recusa('campo_invalido', { campo: 'papel' });
   exigirSenhaBoa(campos.senha, login, nome);
   contarTentativa(b, [
     { chave: `cadastro:ip:${origemEmbaralhada(c)}`, maximo: 15, janela: HORA }, // cabe o time inteiro na mesma internet
@@ -121,8 +124,8 @@ export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
       b.anotar('cadastro_repetido', { alvo: dono.nome, pais: pais(c) });
     } else {
       b.rodar(
-        "INSERT INTO usuarios (id, nome, login, senha, estado, papel, criado_em) VALUES (?, ?, ?, ?, 'esperando', 'usuario', ?)",
-        sortear(12), nome, login, senha, b.agora(),
+        "INSERT INTO usuarios (id, nome, login, senha, estado, papel, funcao, criado_em) VALUES (?, ?, ?, ?, 'esperando', 'usuario', ?, ?)",
+        sortear(12), nome, login, senha, papel, b.agora(),
       );
       b.anotar('cadastro', { alvo: nome, pais: pais(c) });
     }

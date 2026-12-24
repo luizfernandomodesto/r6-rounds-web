@@ -1,7 +1,8 @@
-import { type Estado, type EventoDoRegistro, MAXIMO_DO_JOGADOR, type Papel, type RespostaLinkDeSenha, type RespostaRegistro, type RespostaUsuarios, type TipoDeEvento, type UsuarioNaLista } from '../shared/contrato';
+import { type Estado, type EventoDoRegistro, MAXIMO_DO_JOGADOR, type Papel, type PapelDoPedido, type RespostaLinkDeSenha, type RespostaRegistro, type RespostaUsuarios, type TipoDeEvento, type UsuarioNaLista } from '../shared/contrato';
 import type { Banco } from './banco';
 import { VALIDADE_DO_LINK } from './contas';
 import { sha256, sortear } from './cripto';
+import { PAPEL } from './esquema';
 import { type Contexto, lerCampos, pais, Recusa } from './pedido';
 import { derrubarSessoes, exigirAdministrador } from './sessoes';
 
@@ -14,13 +15,12 @@ interface Alvo extends Record<string, string | number> {
   dono: number;
 }
 
-
 export function listarUsuarios(b: Banco): RespostaUsuarios {
   const linhas = b.todos<{
     id: string; nome: string; login: string; estado: Estado; papel: Papel; criado_em: number;
     decidido_em: number | null; decidido_por: string | null; ultimo_acesso: number | null; sessoes: number; jogador: string | null; dono: number;
   }>(
-    `SELECT u.id, u.nome, u.login, u.estado, u.papel, u.criado_em, u.decidido_em, u.decidido_por, u.ultimo_acesso, u.jogador, u.dono,
+    `SELECT u.id, u.nome, u.login, u.estado, ${PAPEL}, u.criado_em, u.decidido_em, u.decidido_por, u.ultimo_acesso, u.jogador, u.dono,
             (SELECT COUNT(*) FROM sessoes s WHERE s.usuario_id = u.id AND s.expira_em > ?) AS sessoes
        FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
     b.agora(),
@@ -68,6 +68,18 @@ function mudarEstado(para: Estado): Acao['fazer'] {
   };
 }
 
+const QUALQUER: readonly Estado[] = ['esperando', 'aceito', 'bloqueado', 'recusado'];
+
+function mudarPapel(para: PapelDoPedido): Acao['fazer'] {
+  return (b, alvo, quem) => {
+    if (alvo.papel === para) throw new Recusa('estado_errado');
+    protegerDono(alvo);
+    // a comissão não joga: a conta deixa de ser um jogador
+    b.rodar("UPDATE usuarios SET papel = 'usuario', funcao = ?1, jogador = CASE ?1 WHEN 'staff' THEN NULL ELSE jogador END WHERE id = ?2", para, alvo.id);
+    if (alvo.papel === 'admin') desligarOQueCriou(b, alvo, quem);
+  };
+}
+
 export const ACOES = {
   aceitar: { evento: 'aceitou', de: ['esperando', 'recusado'], fazer: mudarEstado('aceito') },
   recusar: {
@@ -91,7 +103,7 @@ export const ACOES = {
   desbloquear: { evento: 'desbloqueou', de: ['bloqueado'], fazer: mudarEstado('aceito') },
   remover: {
     evento: 'removeu',
-    de: ['esperando', 'aceito', 'bloqueado', 'recusado'],
+    de: QUALQUER,
     fazer: (b, alvo, quem) => {
       protegerDono(alvo);
       derrubarSessoes(b, alvo.id);
@@ -100,7 +112,8 @@ export const ACOES = {
       b.rodar('DELETE FROM usuarios WHERE id = ?', alvo.id);
     },
   },
-  promover: {
+  // o papel: a ação tem o nome do que a pessoa passa a ser
+  admin: {
     evento: 'promoveu',
     de: ['aceito'],
     fazer: (b, alvo) => {
@@ -108,16 +121,8 @@ export const ACOES = {
       b.rodar("UPDATE usuarios SET papel = 'admin' WHERE id = ?", alvo.id);
     },
   },
-  rebaixar: {
-    evento: 'rebaixou',
-    de: ['aceito', 'bloqueado'],
-    fazer: (b, alvo, quem) => {
-      if (alvo.papel !== 'admin') throw new Recusa('estado_errado');
-      protegerDono(alvo);
-      b.rodar("UPDATE usuarios SET papel = 'usuario' WHERE id = ?", alvo.id);
-      desligarOQueCriou(b, alvo, quem);
-    },
-  },
+  staff: { evento: 'virou_staff', de: QUALQUER, fazer: mudarPapel('staff') },
+  player: { evento: 'virou_player', de: QUALQUER, fazer: mudarPapel('player') },
   desconectar: {
     evento: 'derrubou_sessoes',
     de: ['aceito'],
@@ -126,7 +131,7 @@ export const ACOES = {
       derrubarSessoes(b, alvo.id);
     },
   },
-  'sem-jogador': { evento: 'desligou_jogador', de: ['esperando', 'aceito', 'bloqueado', 'recusado'], fazer: (b, alvo) => b.rodar('UPDATE usuarios SET jogador = NULL WHERE id = ?', alvo.id) },
+  'sem-jogador': { evento: 'desligou_jogador', de: QUALQUER, fazer: (b, alvo) => b.rodar('UPDATE usuarios SET jogador = NULL WHERE id = ?', alvo.id) },
 } as const satisfies Record<string, Acao>;
 
 export type NomeDaAcao = keyof typeof ACOES;
@@ -145,7 +150,7 @@ export function agir(b: Banco, c: Contexto, nome: NomeDaAcao, id: string): Respo
 }
 
 function acharAlvo(b: Banco, id: string, de: readonly Estado[]): Alvo {
-  const alvo = b.um<Alvo>('SELECT id, nome, estado, papel, dono FROM usuarios WHERE id = ?', id);
+  const alvo = b.um<Alvo>(`SELECT u.id, u.nome, u.estado, ${PAPEL}, u.dono FROM usuarios u WHERE u.id = ?`, id);
   if (!alvo) throw new Recusa('nao_existe');
   if (!de.includes(alvo.estado)) throw new Recusa('estado_errado');
   return alvo;
@@ -161,7 +166,8 @@ export async function ligarJogador(b: Banco, c: Contexto, id: string): Promise<R
   if (nome === '' || nome.length > MAXIMO_DO_JOGADOR) throw new Recusa('campo_invalido', { campo: 'jogador' });
   b.transacao(() => {
     const quem = exigirAdministrador(b, c).pessoa;
-    const alvo = acharAlvo(b, id, ['esperando', 'aceito', 'bloqueado', 'recusado']);
+    const alvo = acharAlvo(b, id, QUALQUER);
+    if (alvo.papel === 'staff') throw new Recusa('estado_errado');
     b.rodar('UPDATE usuarios SET jogador = ? WHERE id = ?', nome, alvo.id);
     b.anotar('ligou_jogador', { quem: quem.nome, alvo: alvo.nome, pais: pais(c), detalhe: { jogador: nome } });
   });

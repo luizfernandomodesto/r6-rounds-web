@@ -22,9 +22,10 @@ const usuario = (nome) => `${nome}.${test.info().project.name}.${test.info().ret
 
 const semSobraNaLargura = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-async function pedirAcesso(page, login) {
+async function pedirAcesso(page, login, papel = 'Player') {
   await page.getByRole('radio', { name: 'Request access' }).check();
   await page.locator('input[name="nome"]').fill('Ivo Inventado');
+  await page.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: papel }).check();
   await page.locator('input[name="usuario"]').fill(login);
   await page.locator('input[name="senha"]').fill(SENHA);
   await page.getByRole('button', { name: 'Send request' }).click();
@@ -618,7 +619,7 @@ test('quem é removido cai sozinho, sem tocar em nada', async ({ page }) => {
   await fetch(`${SITE}/api/cadastro`, {
     method: 'POST',
     headers: { Origin: SITE, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nome: 'Rita Removida', login, senha: SENHA }),
+    body: JSON.stringify({ nome: 'Rita Removida', papel: 'player', login, senha: SENHA }),
   });
   await chefe.aceitar(login);
 
@@ -665,7 +666,8 @@ test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador,
   await expect(pedido).toHaveCount(0);
   const linha = membro(chefe.pagina, login);
   await linha.locator('summary').click();
-  const escolha = linha.getByRole('combobox', { name: /^Player:/ });
+  await expect(linha.locator('.pe-papel')).toHaveText('Player');
+  const escolha = linha.getByRole('combobox', { name: /^Player in the sheet:/ });
   const jogador = (await escolha.locator('option').nth(3).textContent()).trim();
   await escolha.selectOption(jogador);
   await expect(linha.locator('summary small')).toContainText(jogador);
@@ -708,8 +710,10 @@ test('pessoas: o dono não tem botão de bloquear nem de remover; link de senha 
   const vice = await abrirDeAdministrador(browser, 'vice');
   const dono = membro(vice.pagina, 'chefe');
   await dono.locator('summary').click();
-  await expect(dono.getByRole('combobox', { name: /^Player:/ })).toBeVisible();
-  for (const nome of ['Block', 'Remove', 'Remove admin role', 'Sign out everywhere', 'New password link']) {
+  await expect(dono.locator('.pe-papel')).toHaveText('Administrator');
+  await expect(dono.getByRole('combobox', { name: /^Player in the sheet:/ })).toBeVisible();
+  await expect(dono.getByRole('combobox', { name: /^Role:/ })).toHaveCount(0);
+  for (const nome of ['Block', 'Remove', 'Sign out everywhere', 'New password link']) {
     await expect(dono.getByRole('button', { name: nome, exact: true })).toHaveCount(0);
   }
 
@@ -728,6 +732,62 @@ test('pessoas: o dono não tem botão de bloquear nem de remover; link de senha 
   await semSobraNaLargura(vice.pagina);
   expect(vice.erros).toEqual([]);
   await vice.contexto.close();
+});
+
+test('player ou staff: escolher ao pedir acesso, o administrador ver e mudar, e a conta mostrar', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const login = usuario('comissao');
+  await page.goto('/');
+  // sem escolher a função o pedido não sai
+  await page.getByRole('radio', { name: 'Request access' }).check();
+  await page.locator('input[name="nome"]').fill('Ivo Inventado');
+  await page.locator('input[name="usuario"]').fill(login);
+  await page.locator('input[name="senha"]').fill(SENHA);
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Role: Player or Staff.');
+  await semSobraNaLargura(page);
+  await page.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: 'Staff' }).check();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+
+  const chefe = await abrirDeAdministrador(browser);
+  const pedido = chefe.pagina.locator('.pe-esperando li', { hasText: login });
+  await expect(pedido.getByRole('combobox', { name: /^Role:/ })).toHaveValue('staff');
+  await semSobraNaLargura(chefe.pagina);
+  await pedido.getByRole('button', { name: 'Accept' }).click();
+  const linha = membro(chefe.pagina, login);
+  await expect(linha.locator('.pe-papel')).toHaveText('Staff');
+  await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
+  await page.goto('/account');
+  await expect(page.locator('main')).toContainText('Staff');
+
+  // staff não se liga a jogador; mudar para player abre a escolha do jogador
+  await linha.locator('summary').click();
+  const funcao = linha.getByRole('combobox', { name: /^Role:/ });
+  await expect(linha.getByRole('combobox', { name: /^Player in the sheet:/ })).toHaveCount(0);
+  await funcao.selectOption('player');
+  await expect(linha.locator('.pe-papel')).toHaveText('Player');
+  await expect(linha.getByRole('combobox', { name: /^Player in the sheet:/ })).toBeVisible();
+  // virar administrador pede confirmação; cancelar não muda nada
+  const caixa = chefe.pagina.locator('dialog[open]');
+  await funcao.selectOption('admin');
+  await caixa.getByRole('button', { name: 'Cancel' }).click();
+  await expect(funcao).toHaveValue('player');
+  await funcao.selectOption('admin');
+  await caixa.getByRole('button', { name: 'Change role' }).click();
+  await expect(linha.locator('.pe-papel')).toHaveText('Administrator');
+  await funcao.selectOption('staff');
+  await caixa.getByRole('button', { name: 'Change role' }).click();
+  await expect(linha.locator('.pe-papel')).toHaveText('Staff');
+  await semSobraNaLargura(chefe.pagina);
+
+  await linha.getByRole('button', { name: 'Remove', exact: true }).click();
+  await caixa.getByRole('button', { name: 'Remove' }).click();
+  await expect(membro(chefe.pagina, login)).toHaveCount(0);
+  expect(erros).toEqual([]);
+  expect(chefe.erros).toEqual([]);
+  await chefe.contexto.close();
 });
 
 test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a senha nova', async ({ page }) => {

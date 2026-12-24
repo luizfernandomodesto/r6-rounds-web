@@ -13,11 +13,11 @@ if (!['127.0.0.1', 'localhost'].includes(new URL(SITE).hostname)) {
   process.exit(1);
 }
 const SENHA = 'girafa azul 42 nuvens';
-const PESSOAS: { login: string; nome: string; acoes: string[] }[] = [
+const PESSOAS: { login: string; nome: string; papel?: 'staff'; acoes: string[] }[] = [
   { login: 'ana', nome: 'Ana Inventada', acoes: ['aceitar'] },
-  { login: 'vice', nome: 'Vitor Inventado', acoes: ['aceitar', 'promover'] },
+  { login: 'vice', nome: 'Vitor Inventado', papel: 'staff', acoes: ['aceitar', 'admin'] },
   { login: 'espera', nome: 'Eva Esperando', acoes: [] },
-  { login: 'espera2', nome: 'Enzo Esperando', acoes: [] },
+  { login: 'espera2', nome: 'Enzo Esperando', papel: 'staff', acoes: [] },
   { login: 'bloqueada', nome: 'Bia Bloqueada', acoes: ['aceitar', 'bloquear'] },
   { login: 'recusado', nome: 'Rui Recusado', acoes: ['recusar'] },
 ];
@@ -48,7 +48,7 @@ if (instalado) {
 } else {
   // o código vem do ".dev.vars"; quem sobe o servidor com outro código (os testes do navegador) passa pela variável de ambiente
   await pedir('/api/instalar', { codigo: process.env.CODIGO_INSTALACAO || variavel('CODIGO_INSTALACAO'), nome: 'Dona Chefe', login: 'chefe', senha: SENHA });
-  for (const { login, nome } of PESSOAS) await pedir('/api/cadastro', { nome, login, senha: SENHA });
+  for (const { login, nome, papel = 'player' } of PESSOAS) await pedir('/api/cadastro', { nome, login, papel, senha: SENHA });
   const { usuarios } = await pedir<{ usuarios: { id: string; login: string }[] }>('/api/admin/usuarios');
   for (const { login, acoes } of PESSOAS) {
     const { id } = usuarios.find((u) => u.login === login)!;

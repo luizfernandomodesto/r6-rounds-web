@@ -143,6 +143,7 @@ async function principal() {
         await duas(pagina, `entrar-${largura}`);
         await pagina.getByRole('radio', { name: 'Request access' }).check();
         await pagina.locator('input[name="nome"]').fill('Ivo Inventado');
+        await pagina.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: 'Staff' }).check();
         await pagina.locator('input[name="usuario"]').fill(`ivo.foto${largura}`);
         await pagina.locator('input[name="senha"]').fill(SENHA);
         await foto(pagina, `pedir-acesso-${largura}_tela`);

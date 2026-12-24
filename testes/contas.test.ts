@@ -9,7 +9,7 @@ describe('o primeiro administrador', () => {
       const a = s.aparelho();
       expect((await a.get('/api/situacao')).corpo).toEqual({ instalado: false, configurado: true });
       // antes dele ninguém se cadastra
-      expect((await a.post('/api/cadastro', { nome: 'Fulano', login: 'fulano', senha: SENHA })).corpo.erro).toBe('nao_instalado');
+      expect((await a.post('/api/cadastro', { papel: 'player', nome: 'Fulano', login: 'fulano', senha: SENHA })).corpo.erro).toBe('nao_instalado');
       expect((await a.post('/api/instalar', { codigo: 'codigo-errado-000', nome: 'X Y', login: 'intruso', senha: SENHA })).corpo.erro).toBe('codigo_errado');
 
       const dados = (i: number) => ({ codigo: CODIGO, nome: `Chefe ${i}`, login: `chefe${i}`, senha: SENHA });
@@ -78,7 +78,7 @@ describe('contas', () => {
 
   it('quem se cadastra espera, não vê nada, e entra depois de aceito', async () => {
     const a = s.aparelho('192.0.2.10');
-    const r = await a.post('/api/cadastro', { nome: '  Maria   Silva ', login: ' Maria@time.exemplo ', senha: SENHA });
+    const r = await a.post('/api/cadastro', { papel: 'player', nome: '  Maria   Silva ', login: ' Maria@time.exemplo ', senha: SENHA });
     expect([r.status, r.corpo]).toEqual([202, { ok: true, estado: 'esperando' }]);
     expect(a.cookies.size).toBe(0);
     expect((await a.get('/api/dados')).corpo).toEqual({ erro: 'sem_sessao' });
@@ -88,14 +88,14 @@ describe('contas', () => {
     expect((await chefe.get<RespostaEu>('/api/eu')).corpo.admin).toEqual({ esperando: 1, remessaSegurada: false });
     const { corpo } = await chefe.get<RespostaUsuarios>('/api/admin/usuarios');
     const maria = corpo.usuarios.find((u) => u.login === 'maria@time.exemplo')!;
-    expect(maria).toMatchObject({ nome: 'Maria Silva', estado: 'esperando', papel: 'usuario', sessoesAbertas: 0 });
+    expect(maria).toMatchObject({ nome: 'Maria Silva', estado: 'esperando', papel: 'player', sessoesAbertas: 0 });
     expect(JSON.stringify(corpo)).not.toMatch(/senha|s1\$/);
     expect((await chefe.post(`/api/admin/usuarios/${maria.id}/aceitar`)).status).toBe(200);
     // aceitar de novo (outro administrador clicou antes) avisa em vez de fingir
     expect((await chefe.post(`/api/admin/usuarios/${maria.id}/aceitar`)).corpo.erro).toBe('estado_errado');
 
     const entrou = await a.post<RespostaEu>('/api/entrar', { login: 'MARIA@time.exemplo', senha: SENHA });
-    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'usuario', jogador: null } });
+    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'player', jogador: null } });
     expect((await a.get('/api/eu')).status).toBe(200);
     expect((await a.get('/api/dados')).corpo.erro).toBe('sem_dados');
   });
@@ -112,8 +112,8 @@ describe('contas', () => {
   });
 
   it('o cadastro não revela se o usuário já existe', async () => {
-    const novo = await s.aparelho('192.0.2.20').post('/api/cadastro', { nome: 'Outro Nome', login: 'joana', senha: SENHA });
-    const repetido = await s.aparelho('192.0.2.21').post('/api/cadastro', { nome: 'Outro Nome', login: 'joana', senha: SENHA + 'x' });
+    const novo = await s.aparelho('192.0.2.20').post('/api/cadastro', { papel: 'player', nome: 'Outro Nome', login: 'joana', senha: SENHA });
+    const repetido = await s.aparelho('192.0.2.21').post('/api/cadastro', { papel: 'player', nome: 'Outro Nome', login: 'joana', senha: SENHA + 'x' });
     expect([repetido.status, repetido.corpo]).toEqual([novo.status, novo.corpo]);
     // e o segundo não mexeu na conta do primeiro
     expect((await s.aparelho('192.0.2.22').post('/api/entrar', { login: 'joana', senha: SENHA })).corpo.erro).toBe('esperando');
@@ -126,7 +126,7 @@ describe('contas', () => {
 
   it('recusa senha fraca e campo torto', async () => {
     const tentar = async (mais: object) => {
-      const r = await s.aparelho('192.0.2.30').post('/api/cadastro', { nome: 'Roberto Lima', login: 'roberto', senha: SENHA, ...mais });
+      const r = await s.aparelho('192.0.2.30').post('/api/cadastro', { papel: 'player', nome: 'Roberto Lima', login: 'roberto', senha: SENHA, ...mais });
       return r.corpo.erro + (r.corpo.campo ? `:${r.corpo.campo}` : '');
     };
     expect(await tentar({ senha: 'curta1' })).toBe('senha_curta:senha');
@@ -134,6 +134,7 @@ describe('contas', () => {
     expect(await tentar({ senha: 'password123' })).toBe('senha_comum:senha');
     expect(await tentar({ senha: '1234567890' })).toBe('senha_comum:senha');
     expect(await tentar({ senha: 'Roberto2031' })).toBe('senha_parecida:senha');
+    for (const papel of ['admin', 'usuario', 'dono', '', 'Staff']) expect([papel, await tentar({ papel })]).toEqual([papel, 'campo_invalido:papel']);
     expect(await tentar({ login: 'a b' })).toBe('campo_invalido:login');
     expect(await tentar({ login: 'ro' })).toBe('campo_invalido:login');
     expect(await tentar({ login: '<script>' })).toBe('campo_invalido:login');
@@ -145,11 +146,11 @@ describe('contas', () => {
 
   it('limita os cadastros por lugar', async () => {
     const a = s.aparelho('192.0.2.40');
-    const cadastrar = (i: number) => a.post('/api/cadastro', { nome: 'Robo Chato', login: `robo${i}`, senha: SENHA });
+    const cadastrar = (i: number) => a.post('/api/cadastro', { papel: 'player', nome: 'Robo Chato', login: `robo${i}`, senha: SENHA });
     for (let i = 0; i < 15; i++) expect((await cadastrar(i)).status).toBe(202);
     expect((await cadastrar(16)).corpo.erro).toBe('muitas_tentativas');
     // no IPv6, trocar o fim do endereço não adianta: é a mesma casa
-    const v6 = (i: number) => s.aparelho(`2001:db8:1:2::${i}`).post('/api/cadastro', { nome: 'Robo Chato', login: `casa${i}`, senha: SENHA });
+    const v6 = (i: number) => s.aparelho(`2001:db8:1:2::${i}`).post('/api/cadastro', { papel: 'player', nome: 'Robo Chato', login: `casa${i}`, senha: SENHA });
     for (let i = 1; i <= 15; i++) expect((await v6(i)).status).toBe(202);
     expect((await v6(16)).status).toBe(429);
   });

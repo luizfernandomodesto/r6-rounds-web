@@ -12,6 +12,7 @@ import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useEu, useSessao } from '../../nucleo/sessao';
 import { conta as T } from '../../textos/conta';
+import { papeis } from '../../textos/papeis';
 import { entrada as E } from '../../textos/entrada';
 import { CampoDeSenha } from '../entrada/CampoDeSenha';
 
@@ -21,7 +22,7 @@ export function Conta() {
   const itens: [string, string][] = [
     [t(T.nome), pessoa.nome],
     [t(T.usuario), pessoa.login],
-    [t(T.papel), t(pessoa.dono ? T.dono : pessoa.papel === 'admin' ? T.admin : T.membro)],
+    [t(T.papel), t(papeis[pessoa.papel])],
     [t(T.jogador), pessoa.jogador ?? t(T.semJogador)],
   ];
   return (

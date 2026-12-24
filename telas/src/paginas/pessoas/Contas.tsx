@@ -1,6 +1,6 @@
 /** As contas: quem espera, quem está dentro e quem ficou de fora. */
 import { useState } from 'react';
-import type { RespostaLinkDeSenha, RespostaUsuarios, UsuarioNaLista } from '../../../../shared/contrato';
+import type { Papel, RespostaLinkDeSenha, RespostaUsuarios, UsuarioNaLista } from '../../../../shared/contrato';
 import { Avatar } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { Escolha } from '../../componentes/Campo';
@@ -13,6 +13,7 @@ import { useDados } from '../../nucleo/dados';
 import { useT } from '../../nucleo/lingua';
 import { useEu, useSessao } from '../../nucleo/sessao';
 import { usePedido } from '../../nucleo/usePedido';
+import { papeis } from '../../textos/papeis';
 import { pessoas as T } from '../../textos/pessoas';
 import { Copiavel } from './Copiavel';
 
@@ -20,12 +21,21 @@ import { Copiavel } from './Copiavel';
 const CONFIRMAR = {
   bloquear: { titulo: T.bloquearTitulo, texto: T.bloquearTexto, botao: T.bloquear, perigo: true },
   remover: { titulo: T.removerTitulo, texto: T.removerTexto, botao: T.remover, perigo: true },
-  promover: { titulo: T.promoverTitulo, texto: T.promoverTexto, botao: T.promover, perigo: false },
-  rebaixar: { titulo: T.rebaixarTitulo, texto: T.rebaixarTexto, botao: T.rebaixar, perigo: true },
+  admin: { titulo: T.promoverTitulo, texto: T.promoverTexto, botao: T.mudarPapel, perigo: false },
   desconectar: { titulo: T.desconectarTitulo, texto: T.desconectarTexto, botao: T.desconectar, perigo: true },
 } as const;
 
-type Acao = keyof typeof CONFIRMAR | 'aceitar' | 'recusar' | 'desbloquear';
+const DEIXAR_DE_MANDAR = { titulo: T.rebaixarTitulo, texto: T.rebaixarTexto, botao: T.mudarPapel, perigo: true } as const;
+
+/** Mudar a função: a ação tem o nome do que a pessoa passa a ser. */
+type Acao = keyof typeof CONFIRMAR | Papel | 'aceitar' | 'recusar' | 'desbloquear';
+
+const PAPEIS: readonly Papel[] = ['player', 'staff', 'admin'];
+
+function perguntaDe(u: UsuarioNaLista, acao: Acao): (typeof CONFIRMAR)[keyof typeof CONFIRMAR] | typeof DEIXAR_DE_MANDAR | null {
+  if (acao in CONFIRMAR) return CONFIRMAR[acao as keyof typeof CONFIRMAR];
+  return u.papel === 'admin' && (acao === 'staff' || acao === 'player') ? DEIXAR_DE_MANDAR : null;
+}
 
 interface Fazer {
   agir: (u: UsuarioNaLista, acao: Acao) => void;
@@ -40,7 +50,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
   const { resposta, erro, recarregar } = usePedido<RespostaUsuarios>('/api/admin/usuarios');
   const [falha, setFalha] = useState<ErroDaApi | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [confirmar, setConfirmar] = useState<{ u: UsuarioNaLista; acao: keyof typeof CONFIRMAR } | null>(null);
+  const [confirmar, setConfirmar] = useState<{ u: UsuarioNaLista; acao: Acao } | null>(null);
   const [linkNovo, setLinkNovo] = useState<{ nome: string; url: string } | null>(null);
   const [apagarTudo, setApagarTudo] = useState(false);
 
@@ -63,7 +73,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
   const fazer: Fazer = {
     ocupado,
     agir: (u, acao) => {
-      if (acao in CONFIRMAR) setConfirmar({ u, acao: acao as keyof typeof CONFIRMAR });
+      if (perguntaDe(u, acao)) setConfirmar({ u, acao });
       else void executar(u, acao);
     },
     ligar: (u, jogador) => void mandar(() => (jogador ? pedir(rota(u, 'jogador'), { corpo: { jogador } }) : pedir(rota(u, 'sem-jogador'), { corpo: {} }))),
@@ -79,7 +89,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
   const esperando = usuarios.filter((u) => u.estado === 'esperando');
   const dentro = usuarios.filter((u) => u.estado === 'aceito');
   const fora = usuarios.filter((u) => u.estado === 'bloqueado' || u.estado === 'recusado');
-  const pedida = confirmar && CONFIRMAR[confirmar.acao];
+  const pedida = confirmar && perguntaDe(confirmar.u, confirmar.acao);
 
   return (
     <>
@@ -100,6 +110,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
                   {u.login} · {t(T.pediuEm, { dia: diaEHora(u.criadoEm).dia })}
                 </Quem>
                 <span className="pe-botoes">
+                  <Funcao u={u} fazer={fazer} />
                   <Botao variante="primario" disabled={ocupado} onClick={() => fazer.agir(u, 'aceitar')}>
                     {t(T.aceitar)}
                   </Botao>
@@ -174,7 +185,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
         aoFechar={() => setConfirmar(null)}
       >
         {pedida && <p>{t(pedida.texto)}</p>}
-        {confirmar && confirmar.u.fezAChave && confirmar.acao !== 'promover' && confirmar.acao !== 'desconectar' && <p>{t(T.chaveVaiParar)}</p>}
+        {confirmar && confirmar.u.fezAChave && confirmar.acao !== 'admin' && confirmar.acao !== 'desconectar' && <p>{t(T.chaveVaiParar)}</p>}
       </Janela>
       <Janela
         aberta={apagarTudo}
@@ -206,7 +217,14 @@ function Quem({ u, indice, children }: { u: UsuarioNaLista; indice: number; chil
   );
 }
 
-/** Uma conta com acesso: fechada mostra quem é; aberta, o jogador ligado e o que dá para fazer. */
+/** O tipo de conta. Administrador só se torna quem já tem acesso. */
+function Funcao({ u, fazer }: { u: UsuarioNaLista; fazer: Fazer }) {
+  const t = useT();
+  const opcoes = PAPEIS.filter((p) => p !== 'admin' || u.estado === 'aceito').map((p) => ({ valor: p, nome: t(papeis[p]) }));
+  return <Escolha rotulo={`${t(T.papel)}: ${u.nome}`} valor={u.papel} opcoes={opcoes} aoMudar={(p) => fazer.agir(u, p as Papel)} desligada={fazer.ocupado} />;
+}
+
+/** Uma conta com acesso: fechada mostra quem é; aberta, a função, o jogador ligado e o que dá para fazer. */
 function Membro({ u, indice, fazer }: { u: UsuarioNaLista; indice: number; fazer: Fazer }) {
   const t = useT();
   const eu = useEu().pessoa;
@@ -214,7 +232,6 @@ function Membro({ u, indice, fazer }: { u: UsuarioNaLista; indice: number; fazer
   const euMesmo = u.id === eu.id;
   const nomes = estado.fase === 'pronto' ? estado.dados.jogadores.map((j) => j.nome) : [];
   if (u.jogador && !nomes.includes(u.jogador)) nomes.push(u.jogador);
-  const papel = u.dono ? T.dono : u.papel === 'admin' ? T.admin : null;
   const acesso = u.ultimoAcesso ? t(T.ultimoAcesso, diaEHora(u.ultimoAcesso)) : t(T.nuncaEntrou);
 
   return (
@@ -224,35 +241,40 @@ function Membro({ u, indice, fazer }: { u: UsuarioNaLista; indice: number; fazer
           {u.login}
           {u.jogador && <> · {u.jogador}</>}
         </Quem>
-        {papel && <span className="pe-papel">{t(papel)}</span>}
+        <span className={`pe-papel ${u.papel}`}>{t(papeis[u.papel])}</span>
         <IconeChevron />
       </summary>
       <div className="pe-aberto">
-        <div className="campo">
-          <span className="rot">{t(T.jogador)}</span>
-          <Escolha
-            rotulo={`${t(T.jogador)}: ${u.nome}`}
-            valor={u.jogador ?? ''}
-            opcoes={[{ valor: '', nome: t(T.semJogador) }, ...nomes.map((n) => ({ valor: n, nome: n }))]}
-            aoMudar={(v) => fazer.ligar(u, v)}
-            desligada={fazer.ocupado}
-          />
+        <div className="pe-campos">
+          {!u.dono && !euMesmo && (
+            <div className="campo">
+              <span className="rot">{t(T.papel)}</span>
+              <Funcao u={u} fazer={fazer} />
+            </div>
+          )}
+          {u.papel !== 'staff' && (
+            <div className="campo">
+              <span className="rot">{t(T.jogador)}</span>
+              <Escolha
+                rotulo={`${t(T.jogador)}: ${u.nome}`}
+                valor={u.jogador ?? ''}
+                opcoes={[{ valor: '', nome: t(T.semJogador) }, ...nomes.map((n) => ({ valor: n, nome: n }))]}
+                aoMudar={(v) => fazer.ligar(u, v)}
+                desligada={fazer.ocupado}
+              />
+            </div>
+          )}
         </div>
         <p className="nota">
           {euMesmo ? `${t(T.estaConta)} · ` : ''}
           {acesso} · {t(T.aparelhos, { n: u.sessoesAbertas })}
         </p>
         <div className="pe-botoes">
-          {/* o dono não pode ser bloqueado, removido nem rebaixado; e ninguém faz isso com a própria conta por aqui */}
+          {/* o primeiro administrador não pode ser bloqueado, removido nem mudar de função; e ninguém faz isso com a própria conta por aqui */}
           {!u.dono && !euMesmo && (
-            <>
-              <Botao disabled={fazer.ocupado} onClick={() => fazer.agir(u, u.papel === 'admin' ? 'rebaixar' : 'promover')}>
-                {t(u.papel === 'admin' ? T.rebaixar : T.promover)}
-              </Botao>
-              <Botao disabled={fazer.ocupado} onClick={() => fazer.agir(u, 'desconectar')}>
-                {t(T.desconectar)}
-              </Botao>
-            </>
+            <Botao disabled={fazer.ocupado} onClick={() => fazer.agir(u, 'desconectar')}>
+              {t(T.desconectar)}
+            </Botao>
           )}
           {(!u.dono || euMesmo) && (
             <Botao disabled={fazer.ocupado} onClick={() => fazer.link(u)}>
