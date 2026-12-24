@@ -18,6 +18,7 @@ import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
+import { PorDuelo } from '../todos/PorDuelo';
 import { Bans } from './Bans';
 import { Bombs } from './Bombs';
 import { contasDoMapa, mapaEscolhido } from './contas';
@@ -26,11 +27,10 @@ import { NumerosDoMapa } from './Numeros';
 import { Perdidos } from './Perdidos';
 import { Quem } from './Quem';
 import { SeletorDeMapa } from './SeletorDeMapa';
-import { Strats } from './Strats';
 
 const MOLDE: Molde = {
-  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/qqqqsssspppp/nnnnnnnnnnnn/oooooooooooo',
-  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/qqqqqqpppppp/ssssssssssss/nnnnnnnnnnnn/oooooooooooo',
+  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/qqqqddddpppp/nnnnnnnnnnnn/oooooooooooo',
+  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/qqqqqqpppppp/dddddddddddd/nnnnnnnnnnnn/oooooooooooo',
 };
 
 /** Um mapa por vez: como o time está nele. */
@@ -65,7 +65,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
             ['k', 'mapas.numeros', <NumerosDoMapa contas={contas} />],
             ['b', 'mapas.bombs', <Bombs key={`b-${mapa}`} contas={contas} />],
             ['q', 'mapas.jogadores', <Quem contas={contas} />],
-            ['s', 'mapas.strats', <Strats key={`s-${mapa}`} mapa={mapa} contas={contas} />],
+            ['d', 'mapas.duelos', <PorDuelo porDuelo={contas.porDuelo} />],
             ['p', 'mapas.perdidos', <Perdidos contas={contas} dados={dados} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} />],
             ['n', 'mapas.bans', <Bans contas={contas} />],
             [

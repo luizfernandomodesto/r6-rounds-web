@@ -1,5 +1,5 @@
 /**
- * O que a tela de um mapa mostra. Cada número vem de um painel da planilha (Homepage, Bomb Stats, Strats Stats,
+ * O que a tela de um mapa mostra. Cada número vem de um painel da planilha (Homepage, Bomb Stats,
  * Individual Stats) ou das análises do motor; aqui só se escolhe e ordena.
  */
 import {
@@ -17,13 +17,12 @@ import {
   type FiltroBase,
   type Lado,
   type LinhaDeBomb,
-  type LinhaDeStrat,
   type MapaJogado,
   painelBombStats,
   painelHomepage,
   painelIndividualStats,
-  painelStratsStats,
 } from '../../../../shared/painel/src/index.ts';
+import { porDuelo } from '../inicio/contas';
 
 /** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds. */
 export const MINIMO_DE_ROUNDS_DO_BOMB = 6;
@@ -53,11 +52,6 @@ export interface BombDoLado {
   linha: LinhaDeBomb;
   /** W, L ou sem marca, do mais antigo para o mais novo. */
   resultados: ('W' | 'L' | 'T' | null)[];
-}
-
-export interface StratDoLado {
-  lado: Lado;
-  linha: LinhaDeStrat;
 }
 
 export interface JogadorNoMapa {
@@ -102,11 +96,6 @@ export function contasDoMapa(dados: Dados, filtro: FiltroBase, mapa: string) {
           .sort((a, b) => b.kd - a.kd || b.kills - a.kills)
       : [];
 
-  const painelStrats = painelStratsStats(dados, { ...filtro, mapa });
-  const strats: StratDoLado[] = (['atk', 'def'] as const)
-    .flatMap((lado) => painelStrats[lado].map((l) => ({ lado, linha: l })))
-    .sort((a, b) => b.linha.vezes - a.linha.vezes || b.linha.winPct - a.linha.winPct || a.linha.strat.localeCompare(b.linha.strat));
-
   return {
     mapa,
     linha,
@@ -119,8 +108,7 @@ export function contasDoMapa(dados: Dados, filtro: FiltroBase, mapa: string) {
     jogadores,
     roundsComKills,
     kdDoTime: individual ? kdDoTime(individual) : null,
-    strats,
-    semStrat: painelStrats.semStrat.atk + painelStrats.semStrat.def,
+    porDuelo: porDuelo(dados, { ...filtro, mapas: [mapa] }),
     bans: bansDoMapa(jogos),
     perdidos: derrotasRecentes(dados, mapa, filtro, 7),
     operadores: painelOperadores(dados, { ...filtro, mapa }),

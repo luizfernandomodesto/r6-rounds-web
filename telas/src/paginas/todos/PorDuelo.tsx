@@ -51,14 +51,14 @@ function Bloco({ duelo, taxas }: { duelo: Duelo; taxas: TaxaPorLado }) {
   );
 }
 
-/** Quantos rounds o time ganha quando faz a primeira kill (OPK) e quando sofre a primeira morte (OPD); por mapa, a um toque. */
-export function PorDuelo({ contas }: { contas: ContasDoInicio }) {
+/** Quantos rounds o time ganha quando faz a primeira kill (OPK) e quando sofre a primeira morte (OPD); com `comMapas`, por mapa a um toque. */
+export function PorDuelo({ porDuelo, comMapas = false }: { porDuelo: ContasDoInicio['porDuelo']; comMapas?: boolean }) {
   const t = useT();
   const { lingua } = useLingua();
   const { busca } = useEndereco();
   const id = useId();
   const [porMapa, setPorMapa] = useState(false);
-  const { opk, opd, mapas } = contas.porDuelo;
+  const { opk, opd, mapas } = porDuelo;
   const pct = (x: Taxa) => (x.n > 0 ? porCento(x.valor, 0, lingua) : '-');
   const coluna = (duelo: Duelo): Coluna<MapaPorDuelo> => ({
     id: duelo,
@@ -82,33 +82,37 @@ export function PorDuelo({ contas }: { contas: ContasDoInicio }) {
             <Bloco duelo="opk" taxas={opk} />
             <Bloco duelo="opd" taxas={opd} />
           </ul>
-          <div id={id} className="du-mapas" hidden={!porMapa}>
-            {porMapa && (
-              <Tabela
-                rotulo={`${t(I.porDuelo)}, ${t(I.verPorMapa).toLowerCase()}`}
-                linhas={mapas}
-                chave={(m) => m.mapa}
-                inicial={{ id: 'mapa', sentido: 'ascending' }}
-                colunas={[
-                  {
-                    id: 'mapa',
-                    titulo: t(T.mapa),
-                    valor: (m) => m.mapa,
-                    celula: (m) => (
-                      <Link className="link-linha" para={enderecoCom(CAMINHOS.mapas, busca, { mapa: m.mapa })}>
-                        {m.mapa}
-                      </Link>
-                    ),
-                  },
-                  coluna('opk'),
-                  coluna('opd'),
-                ]}
-              />
-            )}
-          </div>
-          <Botao className="du-abre" aria-expanded={porMapa} aria-controls={id} onClick={() => setPorMapa((v) => !v)}>
-            {t(porMapa ? I.fecharPorMapa : I.verPorMapa)}
-          </Botao>
+          {comMapas && (
+            <>
+              <div id={id} className="du-mapas" hidden={!porMapa}>
+                {porMapa && (
+                  <Tabela
+                    rotulo={`${t(I.porDuelo)}, ${t(I.verPorMapa).toLowerCase()}`}
+                    linhas={mapas}
+                    chave={(m) => m.mapa}
+                    inicial={{ id: 'mapa', sentido: 'ascending' }}
+                    colunas={[
+                      {
+                        id: 'mapa',
+                        titulo: t(T.mapa),
+                        valor: (m) => m.mapa,
+                        celula: (m) => (
+                          <Link className="link-linha" para={enderecoCom(CAMINHOS.mapas, busca, { mapa: m.mapa })}>
+                            {m.mapa}
+                          </Link>
+                        ),
+                      },
+                      coluna('opk'),
+                      coluna('opd'),
+                    ]}
+                  />
+                )}
+              </div>
+              <Botao className="du-abre" aria-expanded={porMapa} aria-controls={id} onClick={() => setPorMapa((v) => !v)}>
+                {t(porMapa ? I.fecharPorMapa : I.verPorMapa)}
+              </Botao>
+            </>
+          )}
         </>
       )}
     </Dobra>

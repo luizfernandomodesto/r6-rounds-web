@@ -86,16 +86,15 @@ diante é computador (menu no topo, grade, tudo aberto).
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
   ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
 - **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
-  e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
-  todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
-  endereço, abre o mais jogado.
+  e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; **winrate com OPK e com OPD** naquele mapa, por lado; últimos rounds perdidos com o link. Em blocos que abrem:
+  todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
+  Strats. Sem mapa no endereço, abre o mais jogado.
 - **Strats** (`/strats`): a mesma faixa de mapas de Maps, com "Overview" na frente. Em "Overview" (todos os mapas, ou os
   marcados no filtro), duas colunas: as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita. Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), só a lista dele. Tocar numa
   strat abre os números de cada jogador nela e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
-  já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita. O cartão Strats de Maps mostra as 7 mais
-  feitas e leva para cá, já no mapa.
+  já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e

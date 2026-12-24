@@ -161,7 +161,8 @@ export function periodoDos(jogos: readonly { dia: number | null }[]): { inicio: 
   return dias.length ? { inicio: Math.min(...dias), fim: Math.max(...dias) } : null;
 }
 
-function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>[1]): ContasDoInicio['porDuelo'] {
+/** Os mapas são os do filtro; sem eles, os da Homepage. */
+export function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>[1]): ContasDoInicio['porDuelo'] {
   const linhas = roundsPorDuelo(dados, filtro);
   const taxas = (quais: typeof linhas, duelo: 'opk' | 'opd'): TaxaPorLado => {
     const doLado = (lado: 'atk' | 'def'): Taxa => {

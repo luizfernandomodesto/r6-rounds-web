@@ -36,16 +36,6 @@ export const mapas = {
   killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
   menosDeRoundsComKills: { en: 'Under {n} rounds with kills', pt: 'Menos de {n} rounds com kills' },
 
-  strats: { en: 'Strats', pt: 'Strats' },
-  nStrats: { en: '{n} strats', pt: '{n} strats' },
-  strat: { en: 'Strat', pt: 'Strat' },
-  lado: { en: 'Side', pt: 'Lado' },
-  vezes: { en: 'Played', pt: 'Vezes' },
-  winrate: { en: 'Winrate', pt: 'Winrate' },
-  todasAsStrats: { en: 'All {n} Strats', pt: 'As {n} Strats' },
-  semStrats: { en: 'No strats', pt: 'Nenhuma strat' },
-  semNomeDeStrat: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
-
   bans: { en: 'Bans', pt: 'Bans' },
   nVezes: { en: '{op}, {n} of {total}', pt: '{op}, {n} de {total}' },
   todosOsBans: { en: 'Show All', pt: 'Ver Todos' },

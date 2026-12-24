@@ -46,8 +46,7 @@ export const QUADRADOS = {
   'mapas.bombs': ['rounds'],
   'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
   'mapas.jogadores': ['rounds', 'rounds.kills'],
-  'mapas.strats': ['rounds', 'rounds.strat'],
-  'mapas.stratsJogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'mapas.duelos': ['rounds', 'rounds.duelo'],
   'mapas.perdidos': ['rounds', 'rounds.video'],
   'mapas.bans': ['scrims.bans'],
   'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
@@ -100,7 +99,6 @@ export type Item = Tela | Quadrado;
 /** Quadrado que fica dentro de outro: some junto com ele. */
 export const DENTRO_DE: Partial<Record<Quadrado, Quadrado>> = {
   'mapas.bombsJogadores': 'mapas.bombs',
-  'mapas.stratsJogadores': 'mapas.strats',
   'strats.jogadores': 'strats.lista',
   'strats.rounds': 'strats.lista',
 };

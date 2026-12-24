@@ -189,7 +189,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .b-mais .quadrados { margin: 6px 0 8px; }
 .numeros th, .numeros td { white-space: nowrap; }
 .numeros tfoot th, .numeros tfoot td { font-weight: 800; border-top: 2px solid var(--linha); }
-.strats tr.detalhe > td { background: var(--suave); padding: 8px 10px; }
 .link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte); overflow-wrap: anywhere; }
 .link-linha small { display: block; font-weight: 500; font-size: var(--t-p); color: var(--tinta-3); }
 .abre-tudo { margin-top: 12px; align-self: flex-start; }
@@ -843,7 +842,6 @@ a.vod-nome:hover { text-decoration: underline; }
 .strat-rounds .s-dia { color: var(--tinta-2); }
 .strat-rounds .s-adv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .strat-dentro .link { margin-top: 8px; }
-.abre-strats { margin-top: 12px; }
 /* aqui o mapa, o lado e o bomb ficam embaixo do nome também no computador */
 .tab-extremos .strat-bt small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; margin-top: 1px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
 .tab-extremos .strat-bt small .lado-tag { margin-right: 4px; }

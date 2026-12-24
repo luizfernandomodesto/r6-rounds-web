@@ -227,8 +227,33 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
   const comOpk = (await porMapa.locator('tbody tr td:nth-child(2) b').allTextContents()).map((x) => parseFloat(x));
   expect(comOpk).toEqual([...comOpk].sort((a, b) => b - a));
   await semSobraNaLargura(page);
+  const doBank = (await porMapa.locator('tbody tr', { hasText: 'Bank' }).locator('td b').allTextContents()).map((x) => parseFloat(x));
   await page.getByRole('button', { name: 'Hide Maps' }).click();
   await expect(porMapa).toHaveCount(0);
+
+  // na tela de um mapa, o mesmo quadrado só com os números dele, no lugar em que ficavam as strats
+  await page.goto('/maps?mapa=Bank');
+  if (celular()) {
+    await expect(page.locator('.du-blocos')).toBeHidden();
+    await page.locator('.g-opkd .cab label').click();
+  }
+  await expect(page.locator('.du-topo h3')).toHaveText([/^With OPK/, /^With OPD/]);
+  expect(doBank).toHaveLength(2);
+  // o número grande tem uma casa a mais que o da lista
+  const grandes = (await page.locator('.du-topo b').allTextContents()).map((x) => parseFloat(x));
+  grandes.forEach((x, i) => expect(Math.abs(x - doBank[i])).toBeLessThan(0.56));
+  await expect(page.getByRole('button', { name: 'By Map' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Strats' })).toHaveCount(0);
+  const vizinhos = await Promise.all(['.g-quem', '.g-opkd', '.g-perd'].map((c) => page.locator(c).boundingBox()));
+  // no computador, os três lado a lado, com a mesma altura; no celular, um embaixo do outro
+  if (celular()) expect(vizinhos.map((c) => c.y)).toEqual(vizinhos.map((c) => c.y).toSorted((a, b) => a - b));
+  else {
+    expect(new Set(vizinhos.map((c) => `${Math.round(c.y)} ${Math.round(c.height)}`)).size).toBe(1);
+    const titulos = await Promise.all(['.g-quem', '.g-opkd', '.g-perd'].map((c) => page.locator(`${c} h2`).first().boundingBox()));
+    expect(Math.max(...titulos.map((c) => c.y)) - Math.min(...titulos.map((c) => c.y))).toBeLessThan(2);
+  }
+  await semSobraNaLargura(page);
+  await page.goto('/maps/all');
 
   // o gráfico no tempo: por semana sem período; por dia nos últimos 30 dias e em datas de até 6 semanas
   const pontos = page.locator('.g-graf .ponto.atk');
@@ -606,6 +631,12 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
   await page.goto('/maps?mapa=Bank');
   await expect(page.locator('.m-ult .par').first()).toBeAttached();
   expect(await cores('.m-ult .par')).toEqual(['rgb(79, 233, 166) rgb(255, 151, 160)']);
+  // no winrate com OPK e com OPD, os dois lados também: a cor do lado fica só no nome dele
+  expect(await page.locator('.du-blocos .par').count()).toBe(6);
+  expect(await cores('.du-blocos .par')).toEqual(VERDE_E_VERMELHO);
+  await page.goto('/maps/all');
+  await expect(page.locator('.du-blocos .par')).toHaveCount(6);
+  expect(await cores('.du-blocos .par')).toEqual(VERDE_E_VERMELHO);
   expect(erros).toEqual([]);
 });
 
@@ -769,10 +800,8 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   expect(deQuais.length).toBeGreaterThan(1);
   expect(deQuais.filter((m) => m !== 'Bank' && m !== 'Kafe')).toEqual([]);
 
-  // em Maps, o cartão das strats leva para a aba, só com aquele mapa
-  await page.goto('/maps?mapa=Bank');
-  if (celular()) await page.locator('.g-strats .cab label').click();
-  await page.locator('.abre-strats').click();
+  // a aba guarda o mapa no endereço
+  await faixa.getByRole('link', { name: 'Bank' }).click();
   await expect(page).toHaveURL(/\/strats\?.*mapa=Bank/);
   await expect(page.getByRole('heading', { level: 1, name: 'Strats' })).toBeVisible();
   await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
@@ -794,10 +823,10 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page).toHaveURL(new RegExp(`[?&]mapa=${mapa}(&|$)`));
   await expect(page.locator('.g-mhero h2')).toHaveText(mapa);
   if (celular()) {
-    await expect(page.locator('.g-strats table')).toBeHidden();
-    await page.locator('.g-strats .cab label').click();
+    await expect(page.locator('.du-blocos')).toBeHidden();
+    await page.locator('.g-opkd .cab label').click();
   }
-  await expect(page.locator('.g-strats table')).toBeVisible();
+  await expect(page.locator('.du-blocos')).toBeVisible();
   await semSobraNaLargura(page);
   // o melhor e o pior bomb de cada lado: o ataque à esquerda e a defesa à direita, em cima das colunas da lista
   await expect(page.locator('.destaques > .atk .dq-rot')).toHaveText(['Best On Attack', 'Worst On Attack']);
@@ -953,7 +982,7 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
   const telas = [
     ['/', ['Not counted:']],
     ['/maps/all', ['Not counted:']],
-    ['/maps?mapa=Villa', ['rounds without bombsite', 'rounds without strat name']],
+    ['/maps?mapa=Villa', ['rounds without bombsite']],
     ['/strats', ['rounds without strat name']],
     ['/players?jogador=Pipoca', ['Rounds not counted', 'Last alive unknown']],
     ['/rounds', []],

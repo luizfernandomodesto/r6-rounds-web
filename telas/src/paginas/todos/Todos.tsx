@@ -57,7 +57,7 @@ export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
             ['k', 'geral.numeros', <Numeros contas={contas} />],
             ['g', 'geral.tempo', <NoTempo contas={contas} />],
             ['r', 'geral.ranking', <Ranking contas={contas} />],
-            ['d', 'geral.duelos', <PorDuelo contas={contas} />],
+            ['d', 'geral.duelos', <PorDuelo porDuelo={contas.porDuelo} comMapas />],
             ['j', 'geral.jogadores', <Jogadores contas={contas} />],
           ]}
         />
