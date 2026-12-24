@@ -35,23 +35,30 @@ export const CABECALHOS_DOS_DADOS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
 };
 
-/** Lê o corpo até o máximo combinado; o que passar disso nem é guardado. */
+/** De um corpo grande demais, até quanto é lido (e jogado fora) antes de desistir e cortar a conexão. */
+const MAXIMO_DESCARTADO = 8 * 1024 * 1024;
+
+/**
+ * Lê o corpo até o máximo combinado; o que passar disso é lido mas não é guardado. Responder com o corpo pela metade
+ * derruba a conexão, e quem mandou pode ficar sem saber o motivo da recusa.
+ */
 export async function lerCorpo(pedido: Request, maximo: number): Promise<Uint8Array> {
-  if (Number(pedido.headers.get('Content-Length') ?? 0) > maximo) throw new Recusa('grande_demais');
-  if (!pedido.body) return new Uint8Array();
+  let grande = Number(pedido.headers.get('Content-Length') ?? 0) > maximo;
   const pedacos: Uint8Array[] = [];
   let total = 0;
-  const leitor = (pedido.body as ReadableStream<Uint8Array>).getReader();
-  for (;;) {
+  const leitor = (pedido.body as ReadableStream<Uint8Array> | null)?.getReader();
+  while (leitor) {
     const { done, value } = await leitor.read();
     if (done) break;
     total += value.byteLength;
-    if (total > maximo) {
+    grande ||= total > maximo;
+    if (!grande) pedacos.push(value);
+    else if (total > MAXIMO_DESCARTADO) {
       await leitor.cancel();
-      throw new Recusa('grande_demais');
+      break;
     }
-    pedacos.push(value);
   }
+  if (grande) throw new Recusa('grande_demais');
   return juntar(pedacos);
 }
 
