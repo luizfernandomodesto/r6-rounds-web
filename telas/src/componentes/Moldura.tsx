@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useIconeDoTime } from '../nucleo/aba';
 import { CAMINHOS, type Destino, DESTINOS, semBarraNoFim } from '../nucleo/destinos';
 import { soComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
@@ -85,6 +86,7 @@ function Conta() {
  * embaixo no celular. Os filtros comuns acompanham a pessoa de tela em tela.
  */
 export function Moldura({ ativo, classe, children }: { ativo: Destino | null; classe?: string | undefined; children: ReactNode }) {
+  useIconeDoTime();
   const t = useT();
   const { caminho, busca } = useEndereco();
   const filtros = soComuns(busca);

@@ -531,14 +531,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 
 /* o nome do site ao lado da logo: em duas linhas quando a linha inteira não cabe */
 @media (max-width: 1239px) {
-  .topo .marca-nome, .espera .marca-nome { display: grid; line-height: 1.12; font-size: 17px; }
-  .topo .marca-nome > span:last-child, .espera .marca-nome > span:last-child { font-size: 14px; font-weight: 650; color: var(--tinta-2); }
-}
-@media (max-width: 899px) {
-  .logo.claro { gap: 12px; }
-  .logo.claro .marca { width: 72px; height: 58px; padding: 7px 9px; border-radius: 14px; }
-  .logo.claro .marca-nome { display: grid; line-height: 1.15; font-size: 18px; }
-  .logo.claro .marca-nome > span:last-child { font-size: 15px; font-weight: 650; }
+  .topo .marca-nome { display: grid; line-height: 1.12; font-size: 17px; }
+  .topo .marca-nome > span:last-child { font-size: 14px; font-weight: 650; color: var(--tinta-2); }
 }
 
 /* busca de VODs */
@@ -737,10 +731,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 @media (max-width: 359px) {
   .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
   .topo .marca { width: 42px; height: 34px; }
-  :is(.topo, .espera, .logo.claro) .marca-nome { font-size: 15px; }
-  :is(.topo, .espera, .logo.claro) .marca-nome > span:last-child { font-size: 13px; }
-  .logo.claro { gap: 9px; }
-  .logo.claro .marca { width: 50px; height: 44px; padding: 5px 6px; }
+  .topo .marca-nome { font-size: 15px; }
+  .topo .marca-nome > span:last-child { font-size: 13px; }
   .g-total { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
   .g-total .anel { width: 72px; }
   .g-total .anel-dentro b { font-size: 22px; }

@@ -49,7 +49,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `Par` | Ganhos e perdidos lado a lado; todo par de números assim passa por ele |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |

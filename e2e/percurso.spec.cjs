@@ -22,6 +22,13 @@ const usuario = (nome) => `${nome}.${test.info().project.name}.${test.info().ret
 
 const semSobraNaLargura = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
+/** Antes de entrar, o site não mostra de que time é: nem no texto, nem na logo, nem na aba do navegador. */
+async function semOTime(page) {
+  expect(await page.locator('body').innerText()).not.toMatch(/100\s*(T\b|Thieves)/i);
+  expect(await page.title()).not.toMatch(/100|Thieves/i);
+  await expect(page.locator('img[src*="/marca/"], link[href*="/marca/"]')).toHaveCount(0);
+}
+
 async function pedirAcesso(page, login, papel = 'Player') {
   await page.getByRole('radio', { name: 'Request access' }).check();
   await page.locator('input[name="nome"]').fill('Ivo Inventado');
@@ -85,9 +92,11 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page.getByRole('heading', { name: 'Team scrim stats' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   await semSobraNaLargura(page);
+  await semOTime(page);
 
   await pedirAcesso(page, login);
   await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+  await semOTime(page);
   // antes de ser aceito, nada do time é pedido nem mostrado
   expect(pedidosDeDados).toEqual([]);
 
@@ -96,6 +105,10 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   await expect(page.locator('.g-total .anel')).toBeInViewport();
+  // do lado de dentro, a logo e o nome
+  await expect(page.locator('.topo .marca')).toBeVisible();
+  await expect(page).toHaveTitle('Home · 100 Thieves R6 Stats');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/marca/icone.png');
   for (const titulo of ['Map winrate', 'Side winrate', 'Attack', 'Defense', 'VOD lookup', 'Winrate over time', 'Opens (OPK / OPD)']) {
     await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   }
@@ -823,6 +836,7 @@ test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a 
   await page.getByRole('button', { name: 'All devices' }).click();
   await page.locator('dialog[open]').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await semOTime(page);
   expect((await page.request.get('/api/dados')).status()).toBe(401);
   await page.locator('input[name="usuario"]').fill(login);
   await page.locator('input[name="senha"]').fill(nova);
