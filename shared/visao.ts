@@ -59,7 +59,7 @@ export const QUADRADOS = {
   'geral.duelos': ['rounds', 'rounds.duelo'],
   'geral.jogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
-  'strats.destaques': ['rounds', 'rounds.strat'],
+  'strats.destaques': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],

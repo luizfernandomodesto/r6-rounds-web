@@ -4,11 +4,7 @@
  */
 import { passa } from '../../../../shared/painel/src/filtros.ts';
 import { bombCurto, type Dados, type FiltroBase, type Lado, type LinhaDeStrat, painelStratsStats } from '../../../../shared/painel/src/index.ts';
-import { MINIMO_PARA_A_COR } from '../../componentes/Operadores';
 import { mapasDosDados } from '../../nucleo/pool';
-
-/** Para ser a melhor ou a pior, a strat tem que ter pelo menos estes rounds já com W ou L (o mesmo mínimo da cor na lista). */
-export const MINIMO_DO_DESTAQUE = MINIMO_PARA_A_COR;
 
 export interface Strat extends LinhaDeStrat {
   chave: string;
@@ -36,7 +32,7 @@ export function contasDasStrats(dados: Dados, filtro: FiltroBase, lado: Lado | '
       for (const linha of painel[l]) strats.push({ ...linha, mapa, lado: l, chave: chaveDe(mapa, l, linha.bomb, linha.strat) });
     }
   }
-  strats.sort((a, b) => b.vezes - a.vezes || b.winPct - a.winPct || a.strat.localeCompare(b.strat) || a.chave.localeCompare(b.chave));
+  strats.sort((a, b) => b.vezes - a.vezes || b.winPctDecididos - a.winPctDecididos || a.strat.localeCompare(b.strat) || a.chave.localeCompare(b.chave));
   return { strats, semNome };
 }
 
@@ -52,20 +48,39 @@ export function buscarStrats(strats: readonly Strat[], texto: string): readonly 
   });
 }
 
-export interface Destaques {
-  maisFeita: Strat | null;
-  melhor: Strat | null;
-  pior: Strat | null;
+/** Quantos rounds com W ou L uma strat precisa para entrar nas melhores ou nas piores, do mais exigente ao menos. */
+export const MINIMOS_DOS_EXTREMOS = [10, 5, 3] as const;
+
+/** Com pelo menos estas strats de cada lado, o mínimo já serve. */
+const BASTAM = 3;
+
+export interface Extremos {
+  /** Quantos rounds cada uma tem pelo menos. */
+  minimo: number;
+  /** Acima de 50%, a de maior winrate primeiro. */
+  melhores: Strat[];
+  /** Abaixo de 50%, a de menor winrate primeiro. */
+  piores: Strat[];
 }
 
-/** A mais feita, a melhor e a pior (só pelos rounds com vitória ou derrota na planilha). Com uma strat só para comparar, não há "pior". */
-export function destaquesDasStrats(strats: readonly Strat[]): Destaques {
-  const comRounds = strats.filter((s) => s.w + s.l >= MINIMO_DO_DESTAQUE);
-  // no empate, a que tem mais rounds diz mais
-  const ordem = [...comRounds].sort((a, b) => b.winPctDecididos - a.winPctDecididos || b.vezes - a.vezes);
-  const melhor = ordem[0] ?? null;
-  const pior = [...comRounds].sort((a, b) => a.winPctDecididos - b.winPctDecididos || b.vezes - a.vezes)[0] ?? null;
-  return { maisFeita: strats.reduce<Strat | null>((m, s) => (!m || s.vezes > m.vezes ? s : m), null), melhor, pior: pior === melhor ? null : pior };
+/**
+ * As melhores e as piores, só pelos rounds com vitória ou derrota na planilha (com 50% certos, nem uma nem outra); no empate, a que
+ * tem mais rounds diz mais.
+ * `minimo` 0 = o mais exigente que ainda enche os dois lados: 10 vezes com o ano inteiro, menos num filtro com poucos rounds.
+ */
+export function extremosDasStrats(strats: readonly Strat[], minimo = 0): Extremos {
+  const com = (n: number): Extremos => {
+    const servem = strats.filter((s) => s.w + s.l >= n).sort((a, b) => b.w + b.l - (a.w + a.l));
+    return {
+      minimo: n,
+      melhores: servem.filter((s) => s.winPctDecididos > 0.5).sort((a, b) => b.winPctDecididos - a.winPctDecididos),
+      piores: servem.filter((s) => s.winPctDecididos < 0.5).sort((a, b) => a.winPctDecididos - b.winPctDecididos),
+    };
+  };
+  if (minimo > 0) return com(minimo);
+  const cheio = (e: Extremos): number => Math.min(e.melhores.length, BASTAM) + Math.min(e.piores.length, BASTAM);
+  const nenhuma: Extremos = { minimo: MINIMOS_DOS_EXTREMOS.at(-1)!, melhores: [], piores: [] };
+  return MINIMOS_DOS_EXTREMOS.map(com).reduce((melhor, e) => (cheio(e) > cheio(melhor) ? e : melhor), nenhuma);
 }
 
 /** O primeiro e o último dia dos rounds do filtro. */

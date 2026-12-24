@@ -670,34 +670,47 @@ test('placar com dois dígitos fica numa linha só', async ({ page }) => {
   if (!celular()) expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
 });
 
-test('a aba Strats: achar uma strat, ver os jogadores e os rounds dela, e voltar de um round para o mesmo lugar', async ({ page }) => {
+test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e os rounds dela, e voltar de um round para o mesmo lugar', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
 
   await page.goto('/strats');
-  const linhas = page.locator('.strat-bt');
-  await expect(page.locator('.g-destaques > button')).toHaveCount(3);
+  const linhas = page.locator('.lista-de-strats .strat-bt');
+  // em "Overview", as melhores à esquerda (a de maior winrate primeiro) e as piores à direita (a de menor primeiro)
+  const faixa = page.locator('nav.seletor');
+  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
+  await expect(page.locator('.extremo h2')).toHaveText(['Best Strats', 'Worst Strats']);
+  await expect(page.locator('.extremo.bom thead th')).toHaveText(['Strat', 'Winrate', 'OPK / OPD', 'Played']);
+  const dosExtremos = async (qual) => (await page.locator(`.extremo.${qual} td.p b`).allTextContents()).map((x) => parseFloat(x));
+  const [boas, ruins] = [await dosExtremos('bom'), await dosExtremos('ruim')];
+  expect(boas.length).toBeGreaterThan(2);
+  expect(ruins.length).toBeGreaterThan(2);
+  expect(boas).toEqual([...boas].sort((a, b) => b - a));
+  expect(ruins).toEqual([...ruins].sort((a, b) => a - b));
+  expect(boas.at(-1)).toBeGreaterThanOrEqual(50); // 50,4% aparece como 50%
+  expect(ruins.at(-1)).toBeLessThanOrEqual(50);
   // as mais feitas primeiro; tocar em Winrate ordena por ele
-  const vezes = async () => (await page.locator('.tab-strats td.c-vezes').allTextContents()).map(Number);
+  const vezes = async () => (await page.locator('.lista-de-strats .tab-strats td.c-vezes').allTextContents()).map(Number);
   const mais = await vezes();
   expect(mais.length).toBeGreaterThan(5);
   expect(mais).toEqual([...mais].sort((a, b) => b - a));
-  await page.locator('.tab-strats').getByRole('button', { name: 'Winrate', exact: true }).click();
-  const pcts = (await page.locator('.tab-strats > tbody > tr > td.p b').allTextContents()).map((x) => parseFloat(x));
+  await page.locator('.lista-de-strats .tab-strats').getByRole('button', { name: 'Winrate', exact: true }).click();
+  const pcts = (await page.locator('.lista-de-strats .tab-strats > tbody > tr > td.p b').allTextContents()).map((x) => parseFloat(x));
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   await semSobraNaLargura(page);
 
-  // um destaque abre na lista, com os jogadores e os rounds dela; a strat que está longe vem para o alto, sem desenhar as de antes
+  // uma das melhores ou das piores abre na lista, com os jogadores e os rounds dela; a strat que está longe vem para o alto, sem desenhar as de antes
   await expect(page).toHaveURL(/[?&]ord=winrate\.desc/);
-  await page.locator('.d-pior').click();
-  await expect(page.locator('.strat-bt[aria-expanded="true"]')).toBeInViewport();
-  await expect(page.locator('.strat-bt[aria-expanded="true"]')).toBeFocused();
+  await page.locator('.extremo.ruim .strat-bt').first().click();
+  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
+  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeFocused();
   expect(await linhas.count()).toBeLessThanOrEqual(26);
-  await page.locator('.d-mais').click();
-  await expect(page.locator('.strat-bt[aria-expanded="true"] b')).toHaveText(await page.locator('.d-mais strong').textContent());
-  await expect(page.locator('.strat-bt[aria-expanded="true"]')).toBeInViewport();
+  const melhor = page.locator('.extremo.bom .strat-bt').first();
+  await melhor.click();
+  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(await melhor.locator('b').textContent());
+  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
   await expect(page.locator('.strat-dentro .numeros tbody tr')).toHaveCount(5);
   await expect(page).toHaveURL(/[?&]ver=/);
   await semSobraNaLargura(page);
@@ -705,32 +718,51 @@ test('a aba Strats: achar uma strat, ver os jogadores e os rounds dela, e voltar
   const sobras = await page.locator('.lista-de-strats .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
   expect(sobras.length).toBeGreaterThan(1);
   expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
-  const nome = (await page.locator('.strat-bt[aria-expanded="true"] b').textContent()).trim();
+  const nome = (await page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b').textContent()).trim();
   await page.locator('.strat-rounds a:not(.ver)').first().click();
   await expect(page.locator('.um-destaque')).toBeVisible();
   await expect(page.locator('main')).toContainText(nome);
   // o "voltar" do round leva para Strats, com a mesma strat aberta e no mesmo lugar da tela
   await page.locator('.voltar', { hasText: 'Strats' }).click();
   await expect(page).toHaveURL(/\/strats\?/);
-  await expect(page.locator('.strat-bt[aria-expanded="true"] b')).toHaveText(nome);
+  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(nome);
   await expect(page.locator('.strat-rounds a:not(.ver)').first()).toBeInViewport();
   // a ordem escolhida continua
-  await expect(page.locator('.tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
+  await expect(page.locator('.lista-de-strats .tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
 
   // procurar, e o lado
-  await page.locator('.strat-bt[aria-expanded="true"]').click();
+  await page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]').click();
   await expect(page.locator('.strat-dentro')).toHaveCount(0);
   await page.getByRole('searchbox').fill(`${nome} bank`);
-  await expect(page.locator('.strat-bt b').first()).toHaveText(nome);
+  await expect(page.locator('.lista-de-strats .strat-bt b').first()).toHaveText(nome);
   await page.getByRole('searchbox').fill('nada com este nome');
   await expect(linhas).toHaveCount(0);
   await expect(page).toHaveURL(/[?&]q=nada/);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
+  await expect(page.locator('.lista-de-strats .tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
   await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
-  await expect(page.locator('.tab-strats .lado-tag.atk')).toHaveCount(0);
-  await expect(page.locator('.tab-strats .lado-tag.def').first()).toBeAttached();
+  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.atk')).toHaveCount(0);
+  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.def').first()).toBeAttached();
+
+  // a faixa de mapas: num mapa, só a lista dele; o lado escolhido vai junto, e "Overview" volta para todos
+  await faixa.getByRole('link', { name: 'Bank' }).click();
+  await expect(page).toHaveURL(/\/strats\?.*lado=def.*mapa=Bank/);
+  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
+  await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
+  await expect(page.locator('.extremo')).toHaveCount(0);
+  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.atk')).toHaveCount(0);
+  await semSobraNaLargura(page);
+  await faixa.getByRole('link', { name: 'Overview' }).click();
+  await expect(page.locator('.extremo')).toHaveCount(2);
+  await expect(page.locator('.extremo .lado-tag.atk')).toHaveCount(0);
+  // mais de um mapa no filtro: as melhores e as piores só deles
+  await page.goto('/strats?mapa=Bank,Kafe');
+  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
+  await expect(page.locator('.extremo')).toHaveCount(2);
+  const deQuais = (await page.locator('.extremo .strat-bt small').allTextContents()).map((x) => x.replace(/^(ATK|DEF)\s*/, '').split(',')[0]);
+  expect(deQuais.length).toBeGreaterThan(1);
+  expect(deQuais.filter((m) => m !== 'Bank' && m !== 'Kafe')).toEqual([]);
 
   // em Maps, o cartão das strats leva para a aba, só com aquele mapa
   await page.goto('/maps?mapa=Bank');
@@ -738,8 +770,8 @@ test('a aba Strats: achar uma strat, ver os jogadores e os rounds dela, e voltar
   await page.locator('.abre-strats').click();
   await expect(page).toHaveURL(/\/strats\?.*mapa=Bank/);
   await expect(page.getByRole('heading', { level: 1, name: 'Strats' })).toBeVisible();
-  const mapas = await page.locator('.tab-strats > tbody > tr > td.c-txt').evaluateAll((es) => es.filter((_, i) => i % 3 === 0).map((e) => e.textContent));
-  expect(new Set(mapas)).toEqual(new Set(['Bank']));
+  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
+  await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
   expect(erros).toEqual([]);
 });
 

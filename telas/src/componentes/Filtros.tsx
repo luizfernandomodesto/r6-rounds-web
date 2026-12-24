@@ -236,13 +236,24 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
 
 /**
  * Os mapas e os três filtros de sempre, que ficam no endereço: em fila no computador, num botão só no celular. Uma tela com muitos diz em
- * "principais" os que ficam à vista no computador; o resto (e os três de sempre) vai para o "mais filtros".
+ * "principais" os que ficam à vista no computador; o resto (e os três de sempre) vai para o "mais filtros". Com `extrasNaPagina`, no
+ * computador a página mostra os dela em outro lugar (no celular eles continuam na folha).
  */
-export function Filtros({ adversarios, extras = [], principais }: { adversarios: readonly string[]; extras?: readonly FiltroExtra[]; principais?: readonly string[] }) {
+export function Filtros({
+  adversarios,
+  extras = [],
+  principais,
+  extrasNaPagina = false,
+}: {
+  adversarios: readonly string[];
+  extras?: readonly FiltroExtra[];
+  principais?: readonly string[];
+  extrasNaPagina?: boolean;
+}) {
   const t = useT();
   const c = useControles(adversarios, extras);
   const folha = useRef<HTMLDialogElement>(null);
-  const aVista = principais ? extras.filter((e) => principais.includes(e.id)) : extras;
+  const aVista = extrasNaPagina ? [] : principais ? extras.filter((e) => principais.includes(e.id)) : extras;
   const escondidos = principais ? c.quantos - aVista.filter((e) => e.valor !== '').length : 0;
   return (
     <div className="filtros">

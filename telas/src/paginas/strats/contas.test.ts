@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { type FiltroBase, lerPlanilha, painelStratsStats } from '../../../../shared/painel/src/index.ts';
-import { buscarStrats, contasDasStrats, destaquesDasStrats, diasDasStrats, MINIMO_DO_DESTAQUE, roundsDaStrat, type Strat } from './contas';
+import { buscarStrats, contasDasStrats, diasDasStrats, extremosDasStrats, roundsDaStrat, type Strat } from './contas';
 
 const remessa = inventar({ mapas: 90, semente: 23 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -70,27 +70,42 @@ describe.each(FILTROS)('as strats: %s', (_nome, filtro, entra) => {
 
 const uma = (strat: string, w: number, vezes: number): Strat => ({ ...contasDasStrats(dados, {}).strats[0]!, strat, chave: strat, w, l: vezes - w, vezes, winPct: w / vezes, winPctDecididos: w / vezes });
 
-describe('os destaques', () => {
-  it('a melhor e a pior precisam do mínimo de vezes; no empate vale a mais feita', () => {
-    const strats = [uma('muita', 10, 20), uma('sorte', 2, 2), uma('boa', 9, 10), uma('boa menor', 4.5, 5), uma('ruim', 1, 6), uma('azar', 0, MINIMO_DO_DESTAQUE - 1)];
-    const { melhor, pior, maisFeita } = destaquesDasStrats(strats);
-    expect([melhor?.strat, pior?.strat, maisFeita?.strat]).toEqual(['boa', 'ruim', 'muita']);
+describe('as melhores e as piores', () => {
+  const nomes = (x: readonly Strat[]) => x.map((s) => s.strat);
+  const boas = (n: number, vezes: number) => Array.from({ length: n }, (_, i) => uma(`boa ${i} de ${vezes}`, vezes - i, vezes));
+  const ruins = (n: number, vezes: number) => Array.from({ length: n }, (_, i) => uma(`ruim ${i} de ${vezes}`, i, vezes));
+
+  it('acima de 50% são as melhores, da maior para a menor; abaixo são as piores, da menor para a maior; 50% não é nem uma nem outra', () => {
+    const { melhores, piores } = extremosDasStrats([uma('meio', 5, 10), uma('boa', 8, 10), uma('ruim', 4, 10), uma('pior', 1, 10), uma('melhor', 9, 10)], 10);
+    expect([nomes(melhores), nomes(piores)]).toEqual([['melhor', 'boa'], ['pior', 'ruim']]);
   });
 
-  it('round que ainda não tem W nem L não faz uma strat ser a pior', () => {
-    const semResultado = { ...uma('nova', 0, 9), l: 0, winPctDecididos: 0 };
-    expect(destaquesDasStrats([semResultado, uma('boa', 9, 10), uma('ruim', 1, 6)])).toMatchObject({ melhor: { strat: 'boa' }, pior: { strat: 'ruim' } });
+  it('no empate vale a que tem mais rounds, dos dois lados', () => {
+    const { melhores, piores } = extremosDasStrats([uma('boa curta', 5, 5), uma('boa longa', 12, 12), uma('ruim curta', 0, 5), uma('ruim longa', 0, 12)], 3);
+    expect([nomes(melhores), nomes(piores)]).toEqual([['boa longa', 'boa curta'], ['ruim longa', 'ruim curta']]);
   });
 
-  it('os rounds sem W nem L não contam contra quem nunca perdeu', () => {
-    const invicta = { ...uma('invicta', MINIMO_DO_DESTAQUE, 20), l: 0, winPctDecididos: 1 };
-    expect(destaquesDasStrats([invicta, uma('outra', 2, MINIMO_DO_DESTAQUE)])).toMatchObject({ melhor: { strat: 'invicta' }, pior: { strat: 'outra' } });
+  it('o mínimo é 10, e desce para 5 e para 3 quando faltam strats de um lado', () => {
+    const muitas = [...boas(4, 12), ...ruins(3, 12)];
+    expect(extremosDasStrats([...muitas, uma('sorte', 5, 5)])).toMatchObject({ minimo: 10, melhores: { length: 4 }, piores: { length: 3 } });
+    expect(extremosDasStrats([...boas(4, 12), ...ruins(3, 6)])).toMatchObject({ minimo: 5, melhores: { length: 4 }, piores: { length: 3 } });
+    expect(extremosDasStrats([...boas(4, 12), ...ruins(1, 6), ...ruins(2, 3)])).toMatchObject({ minimo: 3, piores: { length: 3 } });
+    // descer não traz mais nenhuma para o lado que falta: fica no mais exigente
+    expect(extremosDasStrats([...boas(4, 12), ...ruins(1, 12), ...boas(3, 4)])).toMatchObject({ minimo: 10, melhores: { length: 4 }, piores: { length: 1 } });
+    expect(extremosDasStrats([uma('uma vez', 1, 1), uma('duas', 0, 2)])).toEqual({ minimo: 3, melhores: [], piores: [] });
+    expect(extremosDasStrats([])).toEqual({ minimo: 3, melhores: [], piores: [] });
   });
 
-  it('com uma só não há pior, e sem o mínimo só a mais feita aparece', () => {
-    expect(destaquesDasStrats([uma('boa', 9, 10)]).pior).toBeNull();
-    expect(destaquesDasStrats([uma('sorte', 2, 2)])).toMatchObject({ melhor: null, pior: null, maisFeita: { strat: 'sorte' } });
-    expect(destaquesDasStrats([])).toEqual({ melhor: null, pior: null, maisFeita: null });
+  it('o mínimo escolhido no filtro vale como está', () => {
+    const strats = [...boas(4, 12), ...ruins(3, 12), uma('sorte', 3, 3)];
+    expect(extremosDasStrats(strats, 3).melhores).toHaveLength(5);
+    expect(extremosDasStrats(strats, 10)).toMatchObject({ minimo: 10, melhores: { length: 4 } });
+  });
+
+  it('round ainda sem W nem L não conta: nem para o mínimo, nem contra a strat', () => {
+    const semResultado = { ...uma('nova', 0, 20), l: 0, winPctDecididos: 0 };
+    const invicta = { ...uma('invicta', 10, 30), l: 0, winPctDecididos: 1 };
+    expect(extremosDasStrats([semResultado, invicta], 10)).toMatchObject({ melhores: [{ strat: 'invicta' }], piores: [] });
   });
 });
 

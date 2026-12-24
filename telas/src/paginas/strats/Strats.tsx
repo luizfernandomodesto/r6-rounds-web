@@ -1,21 +1,26 @@
-/** As strats de todos os mapas num lugar só: a melhor, a pior e a mais feita, e a lista para achar qualquer uma. */
+/**
+ * As strats, com a mesma faixa de mapas de Maps. "Overview" (todos os mapas, ou os marcados no filtro) mostra as melhores e as piores e,
+ * embaixo, a lista para achar qualquer uma; num mapa, a lista dele.
+ */
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, bombCurto, formatarDia } from '../../../../shared/painel/src/index.ts';
-import { Trilho } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
-import { classes } from '../../componentes/classes';
+import { Escolha } from '../../componentes/Campo';
+import { FaixaDeMapas } from '../../componentes/FaixaDeMapas';
 import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
 import { IconeBusca, IconeChevron, IconeFechar } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
-import { MINIMO_PARA_A_COR } from '../../componentes/Operadores';
 import { Par } from '../../componentes/Par';
 import { Seg } from '../../componentes/Seg';
 import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { paraAsContas } from '../../nucleo/filtros';
-import { numero, porCento } from '../../nucleo/formatos';
+import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
+import { CAMINHOS } from '../../nucleo/destinos';
+import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
+import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
@@ -27,8 +32,8 @@ import { useLinhasDaLista } from '../rounds/memoria';
 import { ladoDaTela } from '../rounds/contas';
 import { LadoTag } from '../rounds/Linhas';
 import { buscarStrats, contasDasStrats, diasDasStrats, type Strat } from './contas';
-import { Destaques } from './Destaques';
 import { DetalheDaStrat } from './Detalhe';
+import { Extremos } from './Extremos';
 
 const MINIMOS = ['3', '5', '10'];
 const MAIS_FEITAS = { id: 'vezes', sentido: 'descending' } as const;
@@ -36,12 +41,14 @@ const MAIS_FEITAS = { id: 'vezes', sentido: 'descending' } as const;
 export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { lingua } = useLingua();
+  const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [minimoPedido, mudarMinimo] = useFiltroDaPagina('min');
   // a strat aberta, a busca e a ordem ficam no endereço: dá para mandar o link, e o "voltar" de um round cai no mesmo lugar
   const [pedida, abrir] = useFiltroDaPagina('ver');
-  const { bomb, extra: extraDoBomb } = useFiltroDeBomb(dados);
+  // um mapa só = a aba dele; nenhum ou vários = "Overview"
+  const { bomb, mapa, extra: extraDoBomb } = useFiltroDeBomb(dados);
   const [texto, setTexto] = useTextoDaPagina('q');
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
   const { linhas, mais, abrir: abrirRound } = useLinhasDaLista('ver');
@@ -61,7 +68,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const achadas = useMemo(() => buscarStrats(strats, texto), [strats, texto]);
 
   const extras: FiltroExtra[] = [
-    extraDoBomb,
+    // sem um mapa, a lista de bombs teria os de todos eles
+    ...(mapa || bomb ? [extraDoBomb] : []),
     {
       id: 'min',
       rotulo: t(T.vezesFiltro),
@@ -70,6 +78,11 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       aoMudar: mudarMinimo,
     },
   ];
+
+  // o lado e as vezes acompanham a pessoa de um mapa para o outro
+  const daqui = { lado, min: minimo };
+  // num mapa, a lista já tem todas; sem ela na tela, as melhores e as piores dele
+  const extremos = ve('strats.destaques') && (!mapa || !ve('strats.lista'));
 
   // abrir uma strat fecha a outra: a linha tocada fica onde estava na tela (o Safari não segura sozinho)
   const tocar = (botao: HTMLElement, s: Strat) => {
@@ -98,11 +111,12 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         const id = aberta === s.chave ? 'strat-aberta' : undefined;
         const nome = (
           <>
-            <Miniatura mapa={s.mapa} />
+            {!mapa && <Miniatura mapa={s.mapa} />}
             <span>
               <b>{s.strat}</b>
               <small>
-                <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
+                <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {!mapa && `${s.mapa}, `}
+                {bombCurto(s.bomb) || t(T.semBomb)}
               </small>
             </span>
           </>
@@ -119,7 +133,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         );
       },
     },
-    { id: 'mapa', titulo: t(T.mapa), valor: (s) => s.mapa, celula: (s) => s.mapa, classe: 'c-txt so-pc', texto: true },
+    ...(mapa ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc', texto: true }]),
     { id: 'bomb', titulo: t(T.bomb), valor: (s) => bombCurto(s.bomb), celula: (s) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc', texto: true },
     { id: 'lado', titulo: t(T.lado), valor: (s) => s.lado, celula: (s) => <LadoTag lado={s.lado} />, classe: 'c-txt so-pc', texto: true },
     { id: 'vezes', titulo: t(T.vezes), valor: (s) => s.vezes, celula: (s) => s.vezes, classe: 'c-vezes' },
@@ -127,16 +141,9 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     {
       id: 'winrate',
       titulo: t(T.winrate),
-      valor: (s) => s.winPct,
-      celula: (s) => {
-        const cor = s.vezes >= MINIMO_PARA_A_COR ? (s.winPct >= 0.5 ? 'bom' : 'ruim') : undefined;
-        return (
-          <span className="celula-barra">
-            <Trilho valor={s.winPct} cor={cor} />
-            <b className={classes(cor)}>{porCento(s.winPct, 0, lingua)}</b>
-          </span>
-        );
-      },
+      // sem nenhum resultado, depois de todas
+      valor: (s) => (s.w + s.l === 0 ? -1 : s.winPctDecididos),
+      celula: (s) => <WinrateDaStrat s={s} />,
       classe: 'p',
     },
     // o K/D sai das kills de cada jogador: some junto com os números deles
@@ -155,32 +162,35 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
             {dias && t(I.periodo, { inicio: formatarDia(dias.inicio), fim: formatarDia(dias.fim) })} <Selo conferidaEm={conferidaEm} />
           </>
         }
-        lado={
-          <Seg
-            classe="lado-seg"
-            rotulo={t(T.lado)}
-            valor={lado}
-            aoMudar={mudarLado}
-            opcoes={[
-              { valor: '', nome: t(T.osDoisLados) },
-              { valor: 'atk', nome: t(I.ataque) },
-              { valor: 'def', nome: t(I.defesa) },
-            ]}
-          />
-        }
+        lado={<Filtros adversarios={adversarios} extras={extras} extrasNaPagina />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <div className="barra-f">
-        <Filtros adversarios={adversarios} extras={extras} />
+      <FaixaDeMapas mapa={mapa || null} todos={enderecoCom(CAMINHOS.strats, busca, daqui)} doMapa={(m) => enderecoCom(CAMINHOS.strats, busca, { ...daqui, mapa: m })} />
+      <div className="strats-f">
+        <Seg
+          classe="lado-seg"
+          rotulo={t(T.lado)}
+          valor={lado}
+          aoMudar={mudarLado}
+          opcoes={[
+            { valor: '', nome: t(T.osDoisLados) },
+            { valor: 'atk', nome: t(I.ataque) },
+            { valor: 'def', nome: t(I.defesa) },
+          ]}
+        />
+        {extras.map((e) => (
+          <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} />
+        ))}
       </div>
       {strats.length === 0 ? (
         <SemNada titulo={t(T.nada)} />
       ) : (
         <>
-          {ve('strats.destaques') && <Destaques strats={strats} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
+          {extremos && <Extremos strats={strats} minimo={Number(minimo || 0)} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
           {ve('strats.lista') && (
             <section className="cartao lista-de-strats">
               <div className="strats-topo">
+                <h2>{mapa || t(T.todas)}</h2>
                 <div className="vod-busca entrada">
                   <IconeBusca />
                   <input
@@ -188,8 +198,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                     maxLength={80}
                     autoComplete="off"
                     value={texto}
-                    placeholder={t(T.buscar)}
-                    aria-label={t(T.buscar)}
+                    placeholder={t(mapa ? T.buscarNoMapa : T.buscar)}
+                    aria-label={t(mapa ? T.buscarNoMapa : T.buscar)}
                     onChange={(e) => setTexto(e.target.value)}
                   />
                   {texto !== '' && (
