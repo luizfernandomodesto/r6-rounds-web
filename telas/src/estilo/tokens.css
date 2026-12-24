@@ -1,16 +1,54 @@
-/* Tokens do desenho "mix" (claro): cores, cantos, sombra, tamanhos de letra e fontes. */
+/* Tokens do desenho "mix": cores (claro e escuro), cantos, sombras, tamanhos de letra e fontes. Cor nova entra aqui, nos dois temas. */
 :root {
+  /* superfícies: a página, o cartão em cima dela e o que abre por cima do cartão */
   --fundo: #F4F6FB;
   --card: #FFFFFF;
+  --card-mouse: #F8FAFE;
+  --suave: #F5F7FB;
+  --suave-mouse: #EDF1F9;
+  --por-cima: #FFFFFF;
+  --painel: #FFFFFF;
+  --topo: rgba(255, 255, 255, .94);
+  --barra: #FFFFFF;
+  --osso: #E7EBF4;
+  --veu: rgba(12, 20, 44, .45);
+  --atras-da-foto: #1B1E2B;
+  --atras-da-palavra: rgba(255, 255, 255, .86);
+  /* linhas */
   --linha: #E5E9F2;
   --linha-2: #EEF1F7;
-  --suave: #F5F7FB;
+  --tracejado: #B7BFD1;
+  --referencia: #9AA4BA;
+  /* texto */
   --tinta: #101729;
   --tinta-2: #414C66;
   --tinta-3: #5C6780;
+  --sobre-cor: #FFFFFF;
+  --sobre-tinta: #FFFFFF;
+  /* botões, campos e escolhas */
+  --bt: #FFFFFF;
+  --borda-bt: #E5E9F2;
+  --borda-bt-mouse: #CDD4E2;
+  --campo: #FFFFFF;
+  --borda-campo: #CBD2E1;
+  --borda-data: #E5E9F2;
+  --borda-caixinha: #A9B2C6;
+  --borda-por-cima: #E5E9F2;
+  --caixa-seg: #EAEEF6;
+  --caixa-idioma: #EEF1F7;
+  --escolhido: #FFFFFF;
+  --chave: #AEB7CA;
+  --contorno-bandeira: rgba(16, 24, 40, .1);
+  /* ação: --acao é fundo (com --sobre-cor em cima); --acao-t é texto, link, linha de gráfico e contorno */
   --acao: #4527DA;
   --acao-forte: #341AB4;
+  --acao-t: #4527DA;
+  --acao-forte-t: #341AB4;
   --acao-suave: #EFECFF;
+  --foco: rgba(69, 39, 218, .55);
+  --foco-dobra: rgba(29, 85, 238, .55);
+  --foco-campo: rgba(69, 39, 218, .18);
+  /* ataque, defesa, ganho, perdido, aviso: a cor cheia (barra, ponto), a do texto (-t) e a do fundo suave (-s) */
   --atk: #E8590C;
   --atk-t: #A84300;
   --atk-s: #FFF0E4;
@@ -23,11 +61,73 @@
   --ruim: #E0444E;
   --ruim-t: #B82734;
   --ruim-s: #FDEBED;
+  --perigo: #B82734;
+  --aviso: #B77900;
+  --aviso-t: #744C00;
+  --aviso-s: #FFF4DA;
   --empate: #99A2B7;
+  --neutro: #7E8AA8;
+  --neutro-2: #C2C9D8;
+  --neutro-s: #ECEFF5;
+  /* gráficos */
+  --trilho: #EEF1F7;
+  --trilho-2: #E3E8F2;
+  --trilho-na-cor: rgba(16, 23, 41, .1);
+  --area-jogador: rgba(69, 39, 218, .16);
+  --area-jogador-forte: rgba(69, 39, 218, .35);
+  --area-media: rgba(92, 103, 128, .08);
+  --area-media-forte: rgba(92, 103, 128, .16);
+  --mapa-de-duelos: linear-gradient(180deg, rgba(15, 155, 108, .09), rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, 0) 62%, rgba(224, 68, 78, .09));
+  --anel-do-duelo: rgba(255, 255, 255, .9);
+  --anel-do-primeiro: rgba(16, 23, 41, .62);
+  --dica: #101729;
+  --dica-t: #FFFFFF;
+  /* o bloco índigo (a resposta da tela) e o que vai em cima dele */
+  --principal: linear-gradient(160deg, #4B2BE3 0%, #3C1FCB 50%, #26158F 100%);
+  --principal-brilho: rgba(190, 160, 255, .5);
+  --no-principal: rgba(14, 6, 66, .34);
+  --ficha: #FFFFFF;
+  --bt-no-principal: #FFFFFF;
+  --bt-no-principal-t: #341AB4;
+  --p-bom: #4FE9A6;
+  --p-bom-2: #5CF0B0;
+  --p-bom-t: #053A26;
+  --p-ruim: #FF97A0;
+  --p-ruim-2: #FFA9B1;
+  --p-ruim-3: #FFB0B7;
+  --p-ruim-t: #4A0710;
+  --p-empate: #C6C8CC;
+  --p-empate-t: #1F2533;
+  /* os blocos cheios do ataque e da defesa */
+  --bloco-atk: linear-gradient(162deg, #FF7D40 0%, #FF671F 100%);
+  --bloco-atk-t: #2A0E00;
+  --bloco-atk-anel: #FF6E28;
+  --bloco-def: linear-gradient(162deg, #2C66EE 0%, #1B4BCB 100%);
+  --bloco-def-anel: #2356D8;
+  /* as iniciais de quem não tem foto */
+  --av-0: #6A3FD0;
+  --av-1: #B54708;
+  --av-2: #B8146B;
+  --av-3: #0E6E8C;
+  --av-4: #06764A;
+  /* sombras */
+  --sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -20px rgba(16, 24, 40, .18);
+  --sombra-escolhido: 0 1px 3px rgba(16, 24, 40, .14);
+  --sombra-chave: rgba(16, 24, 40, .3);
+  --sombra-acao: 0 8px 18px -8px rgba(69, 39, 218, .75);
+  --sombra-principal: 0 20px 38px -22px rgba(52, 26, 180, .75);
+  --sombra-atk: 0 18px 30px -22px rgba(232, 89, 12, .9);
+  --sombra-def: 0 18px 30px -22px rgba(27, 75, 203, .9);
+  --sombra-coluna: 6px 0 10px -8px rgba(16, 24, 40, .25);
+  --sombra-por-cima: 0 18px 40px -16px rgba(16, 24, 40, .35);
+  --sombra-janela: 0 30px 60px -20px rgba(16, 24, 40, .45);
+  --sombra-folha: 0 -20px 50px -20px rgba(16, 24, 40, .4);
+  --sombra-barra: 0 -10px 30px -22px rgba(16, 24, 40, .35);
+  --sombra-dica: 0 10px 24px -10px rgba(0, 0, 0, .4);
+  /* medidas e letras */
   --r-card: 20px;
   --r-in: 14px;
   --r-bt: 12px;
-  --sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -20px rgba(16, 24, 40, .18);
   /* a página usa a tela toda, com uma margem dos lados que cresce um pouco com ela */
   --pagina: 2200px;
   --margem: clamp(24px, 2.1vw, 44px);
