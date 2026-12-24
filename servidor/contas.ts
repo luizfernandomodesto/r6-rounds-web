@@ -39,8 +39,9 @@ function limparNome(nome: string): string {
   return limpo;
 }
 
-async function lerCadastro<N extends string = never>(c: Contexto, mais?: Record<N, number>) {
-  const campos = await lerCampos(c, { nome: 200, login: 200, senha: SENHA, ...mais } as Record<'nome' | 'login' | 'senha' | N, number>);
+async function lerCadastro<N extends string = never>(c: Contexto, mais?: Record<N, number>, seFaltar?: Partial<Record<N, string>>) {
+  type Nome = 'nome' | 'login' | 'senha' | N;
+  const campos = await lerCampos<Nome>(c, { nome: 200, login: 200, senha: SENHA, ...mais } as Record<Nome, number>, seFaltar as Partial<Record<Nome, string>>);
   const nome = limparNome(campos.nome);
   const login = normalizarLogin(campos.login);
   if (!FORMATO_DO_LOGIN.test(login)) throw new Recusa('campo_invalido', { campo: 'login' });
@@ -106,7 +107,7 @@ export async function instalar(b: Banco, c: Contexto): Promise<Response> {
  */
 export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
   if (!instalado(b)) throw new Recusa('nao_instalado');
-  const { campos, nome, login } = await lerCadastro(c, { papel: 20 });
+  const { campos, nome, login } = await lerCadastro(c, { papel: 20 }, { papel: 'player' }); // sem a função = página aberta antes de ela existir; quem aceita vê e muda
   const papel = PAPEIS_DO_PEDIDO.find((p) => p === campos.papel);
   if (!papel) throw new Recusa('campo_invalido', { campo: 'papel' });
   exigirSenhaBoa(campos.senha, login, nome);

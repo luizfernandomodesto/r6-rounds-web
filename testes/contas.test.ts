@@ -124,6 +124,13 @@ describe('contas', () => {
     expect([ninguem.status, ninguem.corpo]).toEqual([errada.status, errada.corpo]);
   });
 
+  it('uma página aberta antes da escolha da função ainda consegue pedir acesso: entra na fila como player', async () => {
+    const r = await s.aparelho('192.0.2.35').post('/api/cadastro', { nome: 'Pagina Antiga', login: 'antiga', senha: SENHA });
+    expect([r.status, r.corpo]).toEqual([202, { ok: true, estado: 'esperando' }]);
+    const { usuarios } = (await chefe.get<RespostaUsuarios>('/api/admin/usuarios')).corpo;
+    expect(usuarios.find((u) => u.login === 'antiga')).toMatchObject({ papel: 'player', estado: 'esperando' });
+  });
+
   it('recusa senha fraca e campo torto', async () => {
     const tentar = async (mais: object) => {
       const r = await s.aparelho('192.0.2.30').post('/api/cadastro', { papel: 'player', nome: 'Roberto Lima', login: 'roberto', senha: SENHA, ...mais });

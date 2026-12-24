@@ -19,7 +19,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | --- | --- | --- | --- |
 | `GET /api/situacao` | | `{instalado, configurado}` | |
 | `POST /api/instalar` | `{codigo, nome, login, senha}` | `201` igual a `GET /api/eu`, já entra | `codigo_errado`, `ja_instalado`, os da senha |
-| `POST /api/cadastro` | `{nome, login, senha, papel}` (`papel`: `player` ou `staff`) | `202 {ok, estado:"esperando"}` | `nao_instalado`, os da senha |
+| `POST /api/cadastro` | `{nome, login, senha, papel}` (`papel`: `player` ou `staff`; sem ele vale `player`) | `202 {ok, estado:"esperando"}` | `nao_instalado`, os da senha |
 | `POST /api/entrar` | `{login, senha}` | `200` igual a `GET /api/eu` | `login_ou_senha`, `esperando`, `bloqueado`, `recusado` |
 | `POST /api/senha-nova/conferir` | `{codigo}` | `{nome, login, expiraEm}` | `link_invalido` |
 | `POST /api/senha-nova` | `{codigo, senha}` | `200` (não entra sozinho) | `link_invalido`, os da senha |

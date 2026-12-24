@@ -64,8 +64,11 @@ export async function lerCorpo(pedido: Request, maximo: number): Promise<Uint8Ar
 
 const MAXIMO_DO_FORMULARIO = 4096;
 
-/** Um formulário: só textos, só os campos esperados, cada um até "maximo" letras. */
-export async function lerCampos<N extends string>(c: Contexto, campos: Record<N, number>): Promise<Record<N, string>> {
+/**
+ * Um formulário: só textos, só os campos esperados, cada um até "maximo" letras. `seFaltar` é o que vale para um campo novo
+ * que uma página aberta antes dele existir ainda não manda.
+ */
+export async function lerCampos<N extends string>(c: Contexto, campos: Record<N, number>, seFaltar: Partial<Record<N, string>> = {}): Promise<Record<N, string>> {
   if (!/^application\/json(;|$)/i.test(c.req.header('Content-Type') ?? '')) throw new Recusa('pedido_invalido');
   const corpo = await lerCorpo(c.req.raw, MAXIMO_DO_FORMULARIO);
   let dado: unknown;
@@ -77,7 +80,8 @@ export async function lerCampos<N extends string>(c: Contexto, campos: Record<N,
   if (typeof dado !== 'object' || dado === null || Array.isArray(dado)) throw new Recusa('pedido_invalido');
   const lido = {} as Record<N, string>;
   for (const campo of Object.keys(campos) as N[]) {
-    const valor = (dado as Record<string, unknown>)[campo];
+    const veio = (dado as Record<string, unknown>)[campo];
+    const valor = veio === undefined ? seFaltar[campo] : veio;
     if (typeof valor !== 'string' || valor.length === 0 || valor.length > campos[campo]) throw new Recusa('campo_invalido', { campo });
     lido[campo] = valor;
   }

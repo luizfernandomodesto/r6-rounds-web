@@ -6,7 +6,7 @@ type Texto = Record<Lingua, string>;
 /** O texto de cada erro. As telas mostram este; o servidor só manda o código. */
 export const ERROS: Record<CodigoDeErro, Texto> = {
   pedido_invalido: { pt: 'Pedido inválido. Recarregar a página.', en: 'Invalid request. Reload the page.' },
-  campo_invalido: { pt: 'Conferir os campos.', en: 'Check the fields.' },
+  campo_invalido: { pt: 'Conferir os campos. Se estiverem certos, recarregar a página.', en: 'Check the fields. If they are correct, reload the page.' },
   origem: { pt: 'Pedido de fora do site. Recarregar a página.', en: 'Request from outside the site. Reload the page.' },
   nao_existe: { pt: 'Não encontrado.', en: 'Not found.' },
   metodo: { pt: 'Pedido inválido. Recarregar a página.', en: 'Invalid request. Reload the page.' },
