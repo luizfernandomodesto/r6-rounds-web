@@ -1,0 +1,132 @@
+# Contrato entre o servidor e as telas
+
+Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de erro e de evento nas duas línguas em
+`shared/mensagens.ts`: importe de lá em vez de copiar daqui.
+
+## Regras gerais
+
+- Tudo fica em `/api/`, no mesmo endereço das telas. Corpo e resposta em JSON; corpo de formulário até 4 KB.
+- A sessão é um cookie que o JavaScript não enxerga. O `fetch` normal já o manda; não há nada para guardar na tela.
+- `POST` só é aceito vindo do próprio site (o navegador cuida disso) e, se tiver corpo, com `Content-Type: application/json`.
+- Horas são milissegundos desde 1970. Mostrar datas como na planilha: `mm/dd/yy`, nas duas línguas.
+- Erro é sempre `{ "erro": "<código>", ... }`. Mostre `ERROS[codigo][lingua]`; nunca o código cru.
+- **`401 sem_sessao` em qualquer rota = ir para a tela de entrada** e jogar fora os dados que estavam na memória (a pessoa
+  saiu, foi bloqueada ou removida).
+
+## Qualquer pessoa
+
+| Rota | Corpo | Certo | Erros próprios |
+| --- | --- | --- | --- |
+| `GET /api/situacao` | | `{instalado, configurado}` | |
+| `POST /api/instalar` | `{codigo, nome, login, senha}` | `201`, já entra | `codigo_errado`, `ja_instalado`, os da senha |
+| `POST /api/cadastro` | `{nome, login, senha}` | `202 {ok, estado:"esperando"}` | `nao_instalado`, os da senha |
+| `POST /api/entrar` | `{login, senha}` | `200` igual a `GET /api/eu` | `login_ou_senha`, `esperando`, `bloqueado`, `recusado` |
+| `POST /api/senha-nova/conferir` | `{codigo}` | `{nome, login, expiraEm}` | `link_invalido` |
+| `POST /api/senha-nova` | `{codigo, senha}` | `200` (não entra sozinho) | `link_invalido`, os da senha |
+
+- `instalado: false` → mostrar a tela do primeiro administrador. `configurado: false` → faltam as variáveis secretas.
+- Essa mesma tela tem que abrir **sempre** em `/instalar`, mesmo com o site instalado (sem link para ela em lugar nenhum): é a
+  saída se o único administrador esquecer a senha. Cada código vale uma vez; trocado na hospedagem, vale de novo.
+- **Cadastro com usuário que já existe responde igual** a um cadastro novo. Não tente avisar "este usuário já existe": é de
+  propósito, para ninguém descobrir quem usa o site. O texto certo é "Pedido enviado. O administrador precisa aceitar."
+- `login` pode ser um apelido ou um e-mail: 3 a 60 letras, em minúsculas (o servidor converte), formato em
+  `FORMATO_DO_LOGIN`. `nome`: 2 a 60 letras.
+- Senha: 10 a 128 letras. Use `problemaDaSenha(senha, login, nome)` de `shared/senha.ts` para avisar enquanto a pessoa
+  digita; o servidor confere de novo e também recusa as mais usadas do mundo (`senha_comum`).
+- Link de senha nova: abre `/nova-senha#<codigo>`. Leia `location.hash`, tire-o da barra na hora
+  (`history.replaceState(null, '', '/nova-senha')`), chame `conferir` e mostre "Senha nova para <nome>".
+- Em `muitas_tentativas` vem `espera` (segundos). Mostre quanto falta e não tente sozinho.
+
+## Quem entrou (qualquer pessoa aceita)
+
+| Rota | Corpo | Certo |
+| --- | --- | --- |
+| `GET /api/eu` | | `{pessoa: {id, nome, login, papel}, admin?: {esperando, remessaSegurada}}` |
+| `POST /api/sair` | | `{ok}` |
+| `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste |
+| `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
+| `GET /api/dados` | | a remessa inteira (abaixo). Erro: `404 sem_dados` |
+| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm}` |
+
+`admin` só vem para administrador: é o número da bolinha ("3 pedidos esperando") e o aviso de remessa segurada.
+
+### Os dados
+
+```ts
+{ formato: 1, tabelas: { mapas: T, rounds: T, eventos: T } }   // T = { primeiraLinha: number, linhas: string[][] }
+```
+
+- `linhas[0]` são os títulos. `linhas[i]` é a linha `primeiraLinha + i` da planilha. Toda célula é texto, como a planilha
+  mostra. Linha pode ser mais curta que a dos títulos (o resto é vazio); linha em branco vem como `[]`.
+- **`tabelas` é exatamente o que a biblioteca das contas recebe**: `lerPlanilha(remessa.tabelas)`.
+- O texto chega comprimido com gzip (o navegador abre sozinho). Baixe uma vez, calcule tudo na tela.
+- A resposta traz `ETag` e `X-Recebida-Em`. O navegador não guarda a resposta (`no-store`), então guarde a versão na
+  memória e mande `If-None-Match: <ETag>`: se nada mudou, volta `304` sem corpo.
+- Para perceber dado novo com a tela aberta: `GET /api/dados/situacao` a cada 1 ou 2 minutos, só com a aba visível, e baixar
+  de novo quando `versao` mudar. (Cada pedido conta no limite grátis de 100 mil por dia.)
+- `recebidaEm` = quando estes dados chegaram. `conferidaEm` = a última vez que a planilha disse "continua igual". Mostrar
+  "Atualizado em" com `conferidaEm`; se passar de 1 hora, avisar que a planilha parou de falar com o site.
+- Links (`Round URL`, `VOD LINK`, `Link`) só viram link na tela depois de passar por `linkSeguro()` (`shared/colunas.ts`),
+  com `target="_blank" rel="noopener noreferrer"`. Texto da planilha nunca entra como HTML.
+- Não guarde os dados em `localStorage` nem parecido: quem for removido não pode continuar com eles no aparelho.
+
+## Administrador (os outros recebem `403 so_administrador`)
+
+| Rota | Corpo | Certo |
+| --- | --- | --- |
+| `GET /api/admin/usuarios` | | `{usuarios: [...]}`, quem espera vem primeiro |
+| `POST /api/admin/usuarios/:id/:acao` | | `{ok}` |
+| `POST /api/admin/usuarios/:id/link-de-senha` | | `201 {caminho, expiraEm}` |
+| `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho |
+| `GET /api/admin/dados` | | `{atual, segurada, anteriores, conferidaEm, ultimaRecusa, chave}` |
+| `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
+| `POST /api/admin/dados/:id/usar` | | `{ok}`: a segurada passa a valer |
+| `POST /api/admin/dados/:id/descartar` | | `{ok}`: a segurada é jogada fora |
+| `POST /api/admin/dados/:id/voltar` | | `{ok}`: volta para uma das anteriores, até a planilha mudar de novo |
+
+| Ação | Quem pode receber | O que faz |
+| --- | --- | --- |
+| `aceitar` | esperando, recusado | passa a ver os dados |
+| `recusar` | esperando | não entra; o pedido fica guardado e dá para aceitar depois |
+| `bloquear` | aceito | cai na hora e não entra mais |
+| `desbloquear` | bloqueado | volta a entrar, com a mesma senha |
+| `remover` | qualquer um | cai na hora e a conta é apagada (pode se cadastrar de novo) |
+| `promover` / `rebaixar` | aceito / administrador | vira administrador / deixa de ser |
+| `desconectar` | aceito | cai de todos os aparelhos, mas pode entrar de novo |
+
+- Situação errada para a ação (outra pessoa já resolveu): `409 estado_errado` → recarregar a lista.
+- `409 ultimo_administrador`: não dá para remover, bloquear nem rebaixar o único que sobrou, nem ele mesmo.
+- Peça confirmação em `bloquear`, `remover`, `promover`, `rebaixar`, `desconectar`, `chave`, `usar` e `voltar`.
+- Link de senha: mostre `location.origin + caminho` com um botão de copiar. **Aparece uma vez só**, vale um dia e uma vez.
+- `chave` é a senha da planilha: **aparece uma vez só**. Gerar outra desliga a anterior; se `chave.existe`, avise antes.
+- `segurada`: chegou uma remessa muito menor que a que está no ar (mais de 20% a menos). O site segue com a boa. Mostre os
+  `avisos` (`antes` e `agora`) e os dois botões: usar mesmo assim, ou descartar.
+- `ultimaRecusa` diz por que a planilha não conseguiu mandar (por exemplo, `coluna_faltando` com `tabela` e `colunas`).
+
+## O envio da planilha (só o script do Google usa)
+
+`POST /api/envio/conferir` com `{"versao": "<sha256 do JSON>"}` responde `{precisa, situacao}`. Se `precisa`, vem
+`POST /api/envio` com a remessa em gzip, que responde `{situacao: "gravada" | "sem_mudanca", linhas}`. Os dois são assinados:
+
+```
+texto      = "site-v1\n" + caminho + "\n" + hora + "\n" + numero + "\n" + sha256hex(corpo)
+X-Site-Hora: <milissegundos>   X-Site-Numero: <16 a 64 letras, usado uma vez só>
+X-Site-Assinatura: hmacSha256hex(chave, texto)        Content-Type: application/octet-stream
+```
+
+A hora pode estar até 10 minutos fora. Limites: 3 MB comprimidos, 20 MB abertos. Erros: `assinatura` e `data_fora` (401),
+`repetida`, `velha` e `muito_menor` (409), `grande_demais` (413), `formato`, `coluna_faltando` e `vazia` (422). Em
+qualquer erro, o que estava no ar continua no ar.
+
+## Regras de segurança que a tela precisa respeitar
+
+- O site montado tem uma política (CSP) que **barra** script e estilo dentro do HTML, `style="..."` escrito no HTML, `eval`,
+  e imagem, fonte ou pedido para fora. `style={{...}}` do React funciona. Imagens de operador e de mapa: arquivos do próprio
+  site. Se um dia precisar de outro endereço (miniatura de vídeo, por exemplo), ele entra pelo nome em `telas/public/_headers`.
+- **O `npm run dev` não aplica essa política.** Antes de dar uma tela por pronta, confira com `npm run previa`
+  (http://127.0.0.1:8787), com o console do navegador aberto.
+
+## Gente e dados inventados para testar
+
+`npm run dev` cria tudo. Senha de todos: `girafa azul 42 nuvens`. Usuários: `chefe` e `vice` (administradores), `ana`
+(aceita), `espera` e `espera2` (esperando), `bloqueada`, `recusado`. `npm run dev -- --do-zero` recomeça.

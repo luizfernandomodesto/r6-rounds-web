@@ -1,0 +1,86 @@
+# Site dos treinos
+
+Mostra os números dos treinos para quem você aceitar. **A planilha continua sendo o banco de dados:** o site só lê. Ninguém
+escreve na planilha por aqui, e o site nem sabe o endereço dela.
+
+- Cada pessoa cria usuário e senha e fica esperando. **Só vê alguma coisa depois que você aceita.**
+- Você aceita, recusa, bloqueia e remove. Quem você remove perde o acesso na hora, mesmo com o site aberto.
+- A planilha manda os dados a cada 10 minutos, só quando algo mudou.
+
+## Colocar no ar (uma vez só, uns 20 minutos)
+
+Você vai precisar de uma conta grátis na [Cloudflare](https://dash.cloudflare.com/sign-up), sem cartão. **Ligue a verificação
+em duas etapas nela**: quem entra nessa conta manda no site.
+
+**1. Publicar**
+
+1. Na Cloudflare, abra **Workers & Pages** e escolha criar a partir de um repositório do GitHub.
+2. O GitHub pergunta o que a Cloudflare pode ver: marque **Only select repositories** e escolha só o deste site.
+3. Preencha: nome **`site-dos-treinos`** (tem que ser este), build command **`npm run build`**, deploy command
+   **`npx wrangler deploy`**. Confirme e espere terminar.
+
+**2. As duas senhas do servidor**
+
+No site que acabou de aparecer: **Settings > Variables and Secrets > Add**, tipo **Secret**, uma de cada vez:
+
+| Nome | O que colocar |
+| --- | --- |
+| `SEGREDO` | Um texto sorteado de 40 letras ou mais (o gerador de um guardador de senhas serve). Guarde uma cópia. **Nunca troque:** todo mundo perderia a senha. |
+| `CODIGO_INSTALACAO` | Outro texto sorteado, de 12 letras ou mais. Você usa no próximo passo. |
+
+**3. Virar administrador**
+
+Abra o endereço do site (termina em `.workers.dev`). Ele pede o código de instalação, seu nome, usuário e senha. O código
+vale uma vez só.
+
+**4. Ligar a planilha**
+
+1. No site: **Dados > Gerar senha da planilha**. Copie: ela aparece uma vez só.
+2. Na planilha: **Extensões > Apps Script**. Se já houver código ali, crie um arquivo novo no **+**. Cole o conteúdo de
+   [`google/site.gs`](google/site.gs) e salve.
+   (Se o código que já estava lá tiver um `function onOpen`, apague o `onOpen` do arquivo novo e escreva `siteMenu_();`
+   dentro do antigo.)
+3. Feche e abra a planilha. Aparece o menu **Site**. Clique em **Atualizar agora**.
+4. O Google pede permissão. Como o script é seu e não passou pela loja deles, ele avisa que "não foi verificado": clique em
+   **Avançado** e continue. As permissões são: esta planilha (nenhuma outra), falar com um endereço de fora, mostrar o menu e
+   rodar de tempos em tempos.
+5. Cole o endereço do site e a senha da planilha.
+6. Deu certo? **Site > Ligar/Desligar atualização automática**.
+
+O Google não oferece uma permissão de "só ler esta planilha", por isso a tela dele fala em ver e editar. O script não tem
+nenhum comando de escrever, e um teste quebra se alguém colocar um.
+
+## No dia a dia
+
+| Aconteceu | O que fazer |
+| --- | --- |
+| Alguém esqueceu a senha | Na lista de usuários, gere um link de senha nova e mande para a pessoa. Vale um dia e uma vez. |
+| **Você** esqueceu a senha | Na Cloudflare, troque `CODIGO_INSTALACAO` por outro texto. Abra o site em `/instalar` e use o código novo com o seu mesmo usuário. |
+| O site diz que segurou uma remessa | A planilha veio com muito menos dados que antes. Se foi de propósito, clique em usar. Se não, descarte e veja o que sumiu. |
+| Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
+| A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
+
+A senha da planilha fica guardada na sua conta do Google, não no código: as outras pessoas que editam a planilha não a veem.
+
+## Rodar no computador (para quem programa)
+
+Precisa do Node 22.19 ou mais novo.
+
+```bash
+npm install
+npm run dev        # site em http://localhost:5173, com gente e treinos inventados
+npm run conferir   # tipos, estilo, testes e montagem: o mesmo que o GitHub confere
+npm run previa     # o site montado, como vai para o ar, em http://127.0.0.1:8787
+```
+
+| Pasta | O que tem |
+| --- | --- |
+| `servidor/` | Contas, sessões, recebimento dos dados. `banco.ts` é o banco; `rotas.ts` lista as rotas |
+| `shared/` | O que servidor e telas combinam. `shared/painel/` é o lugar das contas dos painéis |
+| `telas/` | As telas (por enquanto uma página provisória) |
+| `google/site.gs` | O script da planilha |
+| `ferramentas/` | Rodar tudo, inventar dados |
+| `testes/` | Contra o servidor de verdade rodando na máquina |
+
+Como as telas falam com o servidor: [CONTRATO.md](CONTRATO.md). **Nenhum dado da planilha entra neste repositório**, nem em
+teste: os testes inventam times, jogadores e links.

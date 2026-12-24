@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "vite/client"
+    ],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "telas/src",
+    "shared"
+  ],
+  "exclude": [
+    "shared/painel/test",
+    "shared/painel/fixtures",
+    "**/*.test.ts"
+  ]
+}

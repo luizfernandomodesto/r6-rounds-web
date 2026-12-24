@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2024",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node"
+    ],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "testes",
+    "ferramentas",
+    "shared",
+    "telas/src/**/*.test.ts",
+    "*.config.ts",
+    "eslint.config.js"
+  ],
+  "exclude": [
+    "testes/entrada.ts"
+  ]
+}

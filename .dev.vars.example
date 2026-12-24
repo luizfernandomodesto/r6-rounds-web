@@ -1,0 +1,9 @@
+# Copie para ".dev.vars" e preencha. O ".dev.vars" nunca vai para o GitHub.
+# (o comando "npm run dev" cria um ".dev.vars" com valores sorteados, se ele não existir)
+
+# Um texto longo e sorteado (32 letras ou mais). Protege as senhas e assina o que chega da planilha.
+# NÃO troque depois que o site estiver no ar: todas as senhas parariam de funcionar.
+SEGREDO=
+
+# O código que cria o primeiro administrador (12 letras ou mais). Cada código vale uma vez só.
+CODIGO_INSTALACAO=

@@ -1,0 +1,262 @@
+/**
+ * O que o servidor e as telas combinam: rotas, formatos e códigos. A explicação em texto está no CONTRATO.md.
+ * Horas são sempre milissegundos desde 1970 (o que Date.now() devolve).
+ */
+
+export type Estado = 'esperando' | 'aceito' | 'bloqueado' | 'recusado';
+export type Papel = 'usuario' | 'admin';
+
+/** Quem está usando o site. */
+export interface Pessoa {
+  id: string;
+  nome: string;
+  login: string;
+  papel: Papel;
+}
+
+export interface RespostaSituacao {
+  /** false = ainda não existe administrador: mostrar a tela de instalação. */
+  instalado: boolean;
+  /** false = falta preencher as variáveis secretas na hospedagem. */
+  configurado: boolean;
+}
+
+export interface RespostaEu {
+  pessoa: Pessoa;
+  /** Só vem para o administrador: o que está esperando por ele. */
+  admin?: { esperando: number; remessaSegurada: boolean };
+}
+
+export interface RespostaSituacaoDosDados {
+  /** Muda quando os dados mudam; null = ainda não chegou nada da planilha. */
+  versao: string | null;
+  /** Quando esta versão chegou. */
+  recebidaEm: number | null;
+  /** A última vez que a planilha disse "continua tudo igual" (ou mandou algo novo). */
+  conferidaEm: number | null;
+}
+
+// ---------------------------------------------------------------- os dados da planilha
+
+export const FORMATO_DA_REMESSA = 1;
+
+/** Uma aba como a planilha mostra. A linha i de "linhas" é a linha (primeiraLinha + i) da planilha. */
+export interface TabelaCrua {
+  primeiraLinha: number;
+  /**
+   * A 1ª é a dos títulos. Sempre texto, como aparece na planilha. Uma linha pode ser mais curta que a dos títulos: o que
+   * falta é vazio. Linha em branco no meio vem como [].
+   */
+  linhas: string[][];
+}
+
+export interface Remessa {
+  formato: typeof FORMATO_DA_REMESSA;
+  tabelas: {
+    /** A tabela de baixo da Homepage: uma linha por mapa jogado, com os 12 bans. */
+    mapas: TabelaCrua;
+    /** Uma linha por round. */
+    rounds: TabelaCrua;
+    /** Kill Timings: uma linha por kill, morte ou plant. */
+    eventos: TabelaCrua;
+  };
+}
+
+export type NomeDaTabela = keyof Remessa['tabelas'];
+export const TABELAS: readonly NomeDaTabela[] = ['mapas', 'rounds', 'eventos'];
+
+export interface AvisoDaRemessa {
+  codigo:
+    | 'menos_linhas' // a tabela encolheu muito: antes, agora
+    | 'menos_celulas' // as linhas estão lá, mas muita coisa foi apagada: antes, agora
+    | 'coluna_opcional_faltando' // colunas
+    | 'erro_na_planilha' // células com #REF!, #N/A...: quantos
+    | 'link_estranho' // links que não começam com https://: quantos
+    | 'tabela_vazia';
+  tabela: NomeDaTabela;
+  quantos?: number;
+  antes?: number;
+  agora?: number;
+  colunas?: string[];
+}
+
+export interface ResumoDaRemessa {
+  id: number;
+  versao: string;
+  recebidaEm: number;
+  /** Bytes comprimidos (o que cada pessoa baixa) e abertos. */
+  tamanho: number;
+  tamanhoAberto: number;
+  linhas: Record<NomeDaTabela, number>;
+  avisos: AvisoDaRemessa[];
+}
+
+// ---------------------------------------------------------------- administração
+
+export interface UsuarioNaLista {
+  id: string;
+  nome: string;
+  login: string;
+  estado: Estado;
+  papel: Papel;
+  criadoEm: number;
+  /** Quando e quem aceitou, recusou ou bloqueou por último. */
+  decididoEm: number | null;
+  decididoPor: string | null;
+  ultimoAcesso: number | null;
+  sessoesAbertas: number;
+}
+
+export interface RespostaUsuarios {
+  usuarios: UsuarioNaLista[];
+}
+
+export interface RespostaLinkDeSenha {
+  /** Juntar com o endereço do site: location.origin + caminho. Aparece uma vez só. */
+  caminho: string;
+  expiraEm: number;
+}
+
+export const TIPOS_DE_EVENTO = [
+  'instalou',
+  'cadastro',
+  'cadastro_repetido',
+  'aceitou',
+  'recusou',
+  'bloqueou',
+  'desbloqueou',
+  'removeu',
+  'promoveu',
+  'rebaixou',
+  'entrou',
+  'saiu',
+  'saiu_de_todos',
+  'derrubou_sessoes',
+  'entrada_errada',
+  'entrada_negada',
+  'entrada_travada',
+  'gerou_link_senha',
+  'senha_trocada',
+  'senha_trocada_por_link',
+  'gerou_chave_envio',
+  'dados_recebidos',
+  'dados_segurados',
+  'dados_recusados',
+  'dados_liberados',
+  'dados_descartados',
+  'dados_voltaram',
+] as const;
+export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
+
+export interface EventoDoRegistro {
+  id: number;
+  quando: number;
+  tipo: TipoDeEvento;
+  /** Quem fez (nome na época); null = ninguém conhecido, ou a própria planilha. */
+  quem: string | null;
+  /** Em quem ou no que foi feito. */
+  alvo: string | null;
+  /** País de onde veio, quando a hospedagem informa (duas letras). */
+  pais: string | null;
+  detalhe: Record<string, string | number> | null;
+}
+
+export interface RespostaRegistro {
+  eventos: EventoDoRegistro[];
+  /** Mandar em "antes" para ver os mais velhos; null = acabou. */
+  proximo: number | null;
+}
+
+export interface RespostaAdminDados {
+  atual: ResumoDaRemessa | null;
+  /** Chegou muito menor que a atual e espera a decisão do administrador. */
+  segurada: ResumoDaRemessa | null;
+  anteriores: ResumoDaRemessa[];
+  /** A última vez que a planilha falou com o site, com ou sem mudança. */
+  conferidaEm: number | null;
+  /** A última remessa recusada, se veio depois da última aceita. */
+  ultimaRecusa: { quando: number; codigo: CodigoDeErro; tabela?: string; colunas?: string[] } | null;
+  chave: { existe: boolean; criadaEm: number | null };
+}
+
+export interface RespostaChaveDeEnvio {
+  /** Aparece uma vez só: é o que se cola na caixinha da planilha. */
+  chave: string;
+  criadaEm: number;
+}
+
+// ---------------------------------------------------------------- erros
+
+/** Toda resposta que não é 2xx nem 304 é { erro: CodigoDeErro, ... }. O texto para mostrar está em mensagens.ts. */
+export const CODIGOS_DE_ERRO = {
+  // do pedido
+  pedido_invalido: 400,
+  campo_invalido: 400,
+  origem: 403,
+  nao_existe: 404,
+  metodo: 405,
+  grande_demais: 413,
+  muitas_tentativas: 429,
+  interno: 500,
+  sem_configuracao: 503,
+  // de entrada e contas
+  sem_sessao: 401,
+  login_ou_senha: 401,
+  esperando: 403,
+  bloqueado: 403,
+  recusado: 403,
+  so_administrador: 403,
+  nao_instalado: 409,
+  ja_instalado: 409,
+  codigo_errado: 403,
+  senha_atual_errada: 400,
+  senha_curta: 400,
+  senha_longa: 400,
+  senha_comum: 400,
+  senha_parecida: 400,
+  link_invalido: 410,
+  ultimo_administrador: 409,
+  estado_errado: 409,
+  // dos dados
+  sem_dados: 404,
+  assinatura: 401,
+  data_fora: 401,
+  repetida: 409,
+  velha: 409,
+  formato: 422,
+  coluna_faltando: 422,
+  vazia: 422,
+  muito_menor: 409,
+} as const;
+export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
+
+export interface RespostaDeErro {
+  erro: CodigoDeErro;
+  /** Em "campo_invalido": qual campo. */
+  campo?: string;
+  /** Em "muitas_tentativas": segundos até poder tentar de novo (também no cabeçalho Retry-After). */
+  espera?: number;
+  /** Em "coluna_faltando": onde e quais. */
+  tabela?: string;
+  colunas?: string[];
+  /** Em "muito_menor": o que encolheu. */
+  avisos?: AvisoDaRemessa[];
+}
+
+/** O que a planilha recebe de volta. */
+export interface RespostaDoEnvio {
+  situacao: 'gravada' | 'sem_mudanca';
+  linhas: Record<NomeDaTabela, number>;
+}
+export interface RespostaDaConferencia {
+  /** true = o site não tem estes dados: mande a remessa inteira. */
+  precisa: boolean;
+  situacao: 'atual' | 'segurada' | 'descartada' | 'diferente';
+}
+
+// ---------------------------------------------------------------- limites que a tela também usa
+
+export const MINIMO_DA_SENHA = 10;
+export const MAXIMO_DA_SENHA = 128;
+export const FORMATO_DO_LOGIN = /^[a-z0-9][a-z0-9._+@-]{2,59}$/;
+export const MAXIMO_DO_NOME = 60;

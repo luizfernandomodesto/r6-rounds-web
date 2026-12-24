@@ -1,0 +1,71 @@
+/**
+ * Enche o banco LOCAL com gente e dados inventados, pela mesma porta que todo mundo usa.
+ *   node ferramentas/popular.ts [endereço]      (o servidor já tem que estar rodando; "npm run dev" faz tudo sozinho)
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { assinar } from './assinar.ts';
+import { inventar } from './inventar.ts';
+
+const SITE = process.argv[2] ?? 'http://127.0.0.1:8787';
+if (!['127.0.0.1', 'localhost'].includes(new URL(SITE).hostname)) {
+  console.error('Isto é só para o servidor da sua máquina: as senhas são públicas.');
+  process.exit(1);
+}
+const SENHA = 'girafa azul 42 nuvens';
+const PESSOAS: { login: string; nome: string; acoes: string[] }[] = [
+  { login: 'ana', nome: 'Ana Inventada', acoes: ['aceitar'] },
+  { login: 'vice', nome: 'Vitor Inventado', acoes: ['aceitar', 'promover'] },
+  { login: 'espera', nome: 'Eva Esperando', acoes: [] },
+  { login: 'espera2', nome: 'Enzo Esperando', acoes: [] },
+  { login: 'bloqueada', nome: 'Bia Bloqueada', acoes: ['aceitar', 'bloquear'] },
+  { login: 'recusado', nome: 'Rui Recusado', acoes: ['recusar'] },
+];
+
+const variavel = (nome: string): string => {
+  const texto = existsSync('.dev.vars') ? readFileSync('.dev.vars', 'utf8') : '';
+  return new RegExp(`^${nome}=["']?(.*?)["']?$`, 'm').exec(texto)?.[1] ?? '';
+};
+
+let cookie = '';
+async function pedir<T>(caminho: string, corpo?: object): Promise<T> {
+  const r = await fetch(SITE + caminho, {
+    method: corpo ? 'POST' : 'GET',
+    headers: { Origin: SITE, ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
+    ...(corpo && { body: JSON.stringify(corpo) }),
+  });
+  const vieram = r.headers.getSetCookie().map((c) => c.split(';')[0]!);
+  if (vieram.length) cookie = vieram.join('; ');
+  const texto = await r.text();
+  if (!r.ok) throw new Error(`${caminho}: ${r.status} ${texto}`);
+  return (texto ? JSON.parse(texto) : {}) as T;
+}
+
+const { instalado, configurado } = await pedir<{ instalado: boolean; configurado: boolean }>('/api/situacao');
+if (!configurado) throw new Error('falta preencher o .dev.vars');
+if (instalado) {
+  console.log('O banco local já tem gente: não mexi em nada.');
+} else {
+  // o código vem do ".dev.vars"; quem sobe o servidor com outro código (os testes do navegador) passa pela variável de ambiente
+  await pedir('/api/instalar', { codigo: process.env.CODIGO_INSTALACAO || variavel('CODIGO_INSTALACAO'), nome: 'Dona Chefe', login: 'chefe', senha: SENHA });
+  for (const { login, nome } of PESSOAS) await pedir('/api/cadastro', { nome, login, senha: SENHA });
+  const { usuarios } = await pedir<{ usuarios: { id: string; login: string }[] }>('/api/admin/usuarios');
+  for (const { login, acoes } of PESSOAS) {
+    const { id } = usuarios.find((u) => u.login === login)!;
+    for (const acao of acoes) await pedir(`/api/admin/usuarios/${id}/${acao}`, {});
+  }
+  const { chave } = await pedir<{ chave: string }>('/api/admin/dados/chave', {});
+  const corpo = gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true })));
+  const r = await fetch(`${SITE}/api/envio`, { method: 'POST', headers: assinar(chave, '/api/envio', corpo), body: corpo });
+  if (!r.ok) throw new Error(`envio: ${r.status} ${await r.text()}`);
+  console.log('Banco local pronto, com gente e treinos inventados (90 mapas).');
+}
+console.log(`
+  Senha de todos: ${SENHA}
+  chefe      administradora
+  vice       administrador
+  ana        aceita
+  espera     esperando (e espera2)
+  bloqueada  bloqueada
+  recusado   recusado
+`);

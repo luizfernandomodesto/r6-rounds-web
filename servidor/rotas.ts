@@ -1,0 +1,74 @@
+import { Hono } from 'hono';
+import { agir, ehAcao, gerarLinkDeSenha, lerRegistro, listarUsuarios } from './administracao';
+import { type Ambiente, configurado } from './ambiente';
+import type { Banco } from './banco';
+import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
+import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
+import { CABECALHOS_DOS_DADOS, type Contexto, Recusa } from './pedido';
+import { exigirAdministrador, exigirSessao } from './sessoes';
+
+/** Todas as rotas. O formato de cada uma está no CONTRATO.md. */
+export function criarRotas(b: Banco) {
+  const app = new Hono<{ Bindings: Ambiente }>();
+
+  app.use(async (c, next) => {
+    for (const [nome, valor] of Object.entries(CABECALHOS_DOS_DADOS)) c.header(nome, valor);
+    if (!configurado(c.env) && c.req.path !== '/api/situacao') throw new Recusa('sem_configuracao');
+    await next();
+  });
+  app.notFound(() => new Recusa('nao_existe').resposta());
+  app.onError((erro) => {
+    if (erro instanceof Recusa) return erro.resposta();
+    // para fora só vai "interno"; o motivo fica no registro da hospedagem
+    console.error('erro inesperado', erro instanceof Error ? (erro.stack ?? erro.message) : 'desconhecido');
+    return new Recusa('interno').resposta();
+  });
+
+  // qualquer um
+  app.get('/api/situacao', (c) => c.json(situacao(b)));
+  app.post('/api/instalar', (c) => instalar(b, c));
+  app.post('/api/cadastro', (c) => cadastrar(b, c));
+  app.post('/api/entrar', (c) => entrar(b, c));
+  app.post('/api/senha-nova/conferir', (c) => conferirLink(b, c));
+  app.post('/api/senha-nova', (c) => usarLink(b, c));
+
+  // quem entrou
+  app.get('/api/eu', (c) => c.json(eu(b, exigirSessao(b, c).pessoa)));
+  app.post('/api/sair', (c) => sair(b, c, false));
+  app.post('/api/sair-de-todos', (c) => sair(b, c, true));
+  app.post('/api/minha-senha', (c) => trocarSenha(b, c));
+  app.get('/api/dados', (c) => lerDados(b, c));
+  app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
+
+  // o script da planilha (assinado; não usa cookie)
+  app.post('/api/envio/conferir', (c) => conferirEnvio(b, c));
+  app.post('/api/envio', (c) => receberEnvio(b, c));
+
+  // o administrador
+  app.use('/api/admin/*', async (c: Contexto, next) => {
+    exigirAdministrador(b, c);
+    await next();
+  });
+  app.get('/api/admin/usuarios', (c) => c.json(listarUsuarios(b)));
+  app.post('/api/admin/usuarios/:id/link-de-senha', (c) => gerarLinkDeSenha(b, c, c.req.param('id')));
+  app.post('/api/admin/usuarios/:id/:acao', (c) => {
+    const acao = c.req.param('acao');
+    if (!ehAcao(acao)) throw new Recusa('nao_existe');
+    return agir(b, c, acao, c.req.param('id'));
+  });
+  app.get('/api/admin/registro', (c) => c.json(lerRegistro(b, c.req.query('antes') === undefined ? null : inteiro(c.req.query('antes')))));
+  app.get('/api/admin/dados', (c) => c.json(painelDosDados(b)));
+  app.post('/api/admin/dados/chave', (c) => gerarChaveDeEnvio(b, c));
+  app.post('/api/admin/dados/:id/usar', (c) => decidirSegurada(b, c, idDe(c), true));
+  app.post('/api/admin/dados/:id/descartar', (c) => decidirSegurada(b, c, idDe(c), false));
+  app.post('/api/admin/dados/:id/voltar', (c) => voltarPara(b, c, idDe(c)));
+
+  return app;
+}
+
+const idDe = (c: Contexto): number => inteiro(c.req.param('id'));
+
+function inteiro(texto: string | undefined): number {
+  if (!texto || !/^\d{1,15}$/.test(texto)) throw new Recusa('pedido_invalido');
+  return Number(texto);
+}

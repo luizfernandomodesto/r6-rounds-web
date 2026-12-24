@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2024"
+    ],
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
+  },
+  "include": [
+    "servidor",
+    "shared",
+    "testes/entrada.ts"
+  ],
+  "exclude": [
+    "shared/painel/test",
+    "shared/painel/fixtures",
+    "**/*.test.ts"
+  ]
+}

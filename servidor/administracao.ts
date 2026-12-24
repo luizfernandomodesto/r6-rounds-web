@@ -1,0 +1,148 @@
+import type { Estado, EventoDoRegistro, Papel, RespostaLinkDeSenha, RespostaRegistro, RespostaUsuarios, TipoDeEvento, UsuarioNaLista } from '../shared/contrato';
+import type { Banco } from './banco';
+import { VALIDADE_DO_LINK } from './contas';
+import { sha256, sortear } from './cripto';
+import { type Contexto, pais, Recusa } from './pedido';
+import { derrubarSessoes, exigirAdministrador } from './sessoes';
+
+interface Alvo extends Record<string, string> {
+  id: string;
+  nome: string;
+  estado: Estado;
+  papel: Papel;
+}
+
+export function listarUsuarios(b: Banco): RespostaUsuarios {
+  const linhas = b.todos<{
+    id: string; nome: string; login: string; estado: Estado; papel: Papel; criado_em: number;
+    decidido_em: number | null; decidido_por: string | null; ultimo_acesso: number | null; sessoes: number;
+  }>(
+    `SELECT u.id, u.nome, u.login, u.estado, u.papel, u.criado_em, u.decidido_em, u.decidido_por, u.ultimo_acesso,
+            (SELECT COUNT(*) FROM sessoes s WHERE s.usuario_id = u.id AND s.expira_em > ?) AS sessoes
+       FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
+    b.agora(),
+  );
+  const usuarios: UsuarioNaLista[] = linhas.map((l) => ({
+    id: l.id, nome: l.nome, login: l.login, estado: l.estado, papel: l.papel, criadoEm: l.criado_em,
+    decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes,
+  }));
+  return { usuarios };
+}
+
+/** Não pode sobrar o site sem ninguém que mande nele. */
+function protegerUltimo(b: Banco, alvo: Alvo): void {
+  if (alvo.papel !== 'admin' || alvo.estado !== 'aceito') return;
+  const outros = b.um<{ n: number }>("SELECT COUNT(*) AS n FROM usuarios WHERE papel = 'admin' AND estado = 'aceito' AND id <> ?", alvo.id)!.n;
+  if (outros === 0) throw new Recusa('ultimo_administrador');
+}
+
+interface Acao {
+  evento: TipoDeEvento;
+  /** De que situação a pessoa pode estar vindo. */
+  de: readonly Estado[];
+  fazer: (b: Banco, alvo: Alvo, quem: string) => void;
+}
+
+function mudarEstado(para: Estado): Acao['fazer'] {
+  return (b, alvo, quem) => {
+    b.rodar('UPDATE usuarios SET estado = ?, decidido_em = ?, decidido_por = ? WHERE id = ?', para, b.agora(), quem, alvo.id);
+    if (para !== 'aceito') derrubarSessoes(b, alvo.id);
+  };
+}
+
+export const ACOES = {
+  aceitar: { evento: 'aceitou', de: ['esperando', 'recusado'], fazer: mudarEstado('aceito') },
+  recusar: { evento: 'recusou', de: ['esperando'], fazer: mudarEstado('recusado') },
+  bloquear: {
+    evento: 'bloqueou',
+    de: ['aceito'],
+    fazer: (b, alvo, quem) => {
+      protegerUltimo(b, alvo);
+      mudarEstado('bloqueado')(b, alvo, quem);
+      b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', alvo.id);
+    },
+  },
+  desbloquear: { evento: 'desbloqueou', de: ['bloqueado'], fazer: mudarEstado('aceito') },
+  remover: {
+    evento: 'removeu',
+    de: ['esperando', 'aceito', 'bloqueado', 'recusado'],
+    fazer: (b, alvo) => {
+      protegerUltimo(b, alvo);
+      derrubarSessoes(b, alvo.id);
+      b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', alvo.id);
+      b.rodar('DELETE FROM usuarios WHERE id = ?', alvo.id);
+    },
+  },
+  promover: {
+    evento: 'promoveu',
+    de: ['aceito'],
+    fazer: (b, alvo) => {
+      if (alvo.papel === 'admin') throw new Recusa('estado_errado');
+      b.rodar("UPDATE usuarios SET papel = 'admin' WHERE id = ?", alvo.id);
+    },
+  },
+  rebaixar: {
+    evento: 'rebaixou',
+    de: ['aceito', 'bloqueado'],
+    fazer: (b, alvo) => {
+      if (alvo.papel !== 'admin') throw new Recusa('estado_errado');
+      protegerUltimo(b, alvo);
+      b.rodar("UPDATE usuarios SET papel = 'usuario' WHERE id = ?", alvo.id);
+    },
+  },
+  desconectar: { evento: 'derrubou_sessoes', de: ['aceito'], fazer: (b, alvo) => derrubarSessoes(b, alvo.id) },
+} as const satisfies Record<string, Acao>;
+
+export type NomeDaAcao = keyof typeof ACOES;
+export const ehAcao = (nome: string): nome is NomeDaAcao => Object.hasOwn(ACOES, nome);
+
+/** Faz uma ação do administrador sobre uma pessoa. Sem "await": dois administradores nunca se atropelam. */
+export function agir(b: Banco, c: Contexto, nome: NomeDaAcao, id: string): Response {
+  const acao: Acao = ACOES[nome];
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    const alvo = acharAlvo(b, id, acao.de);
+    acao.fazer(b, alvo, quem.nome);
+    b.anotar(acao.evento, { quem: quem.nome, alvo: alvo.nome, pais: pais(c) });
+  });
+  return c.json({ ok: true });
+}
+
+function acharAlvo(b: Banco, id: string, de: readonly Estado[]): Alvo {
+  const alvo = b.um<Alvo>('SELECT id, nome, estado, papel FROM usuarios WHERE id = ?', id);
+  if (!alvo) throw new Recusa('nao_existe');
+  if (!de.includes(alvo.estado)) throw new Recusa('estado_errado');
+  return alvo;
+}
+
+/** Um link para a pessoa criar uma senha nova: vale uma vez, por um dia. Gerar outro cancela o anterior. */
+export function gerarLinkDeSenha(b: Banco, c: Contexto, id: string): Response {
+  const codigo = sortear();
+  const expiraEm = b.agora() + VALIDADE_DO_LINK;
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    const alvo = acharAlvo(b, id, ['aceito', 'esperando']);
+    b.rodar(
+      'INSERT INTO links_de_senha (hash, usuario_id, expira_em) VALUES (?1, ?2, ?3) ON CONFLICT (usuario_id) DO UPDATE SET hash = ?1, expira_em = ?3',
+      sha256(codigo).toString('base64url'),
+      alvo.id,
+      expiraEm,
+    );
+    b.anotar('gerou_link_senha', { quem: quem.nome, alvo: alvo.nome, pais: pais(c) });
+  });
+  // depois do "#" o navegador não manda para servidor nenhum: o código não fica em registro de acesso
+  const resposta: RespostaLinkDeSenha = { caminho: `/nova-senha#${codigo}`, expiraEm };
+  return c.json(resposta, 201);
+}
+
+const POR_PAGINA = 100;
+
+export function lerRegistro(b: Banco, antes: number | null): RespostaRegistro {
+  const linhas = b.todos<{ id: number; quando: number; tipo: TipoDeEvento; quem: string | null; alvo: string | null; pais: string | null; detalhe: string | null }>(
+    'SELECT id, quando, tipo, quem, alvo, pais, detalhe FROM registro WHERE id < ? ORDER BY id DESC LIMIT ?',
+    antes ?? Number.MAX_SAFE_INTEGER,
+    POR_PAGINA,
+  );
+  const eventos = linhas.map((l): EventoDoRegistro => ({ ...l, detalhe: l.detalhe ? (JSON.parse(l.detalhe) as EventoDoRegistro['detalhe']) : null }));
+  return { eventos, proximo: eventos.length === POR_PAGINA ? eventos.at(-1)!.id : null };
+}

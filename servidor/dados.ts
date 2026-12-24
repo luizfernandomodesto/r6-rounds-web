@@ -1,0 +1,303 @@
+import { gunzipSync } from 'node:zlib';
+import type { AvisoDaRemessa, NomeDaTabela, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaDeErro, RespostaDoEnvio, RespostaSituacaoDosDados, ResumoDaRemessa } from '../shared/contrato';
+import type { Banco } from './banco';
+import { type Contagem, conferirRemessa, encolheu } from './conferir-remessa';
+import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
+import { CABECALHOS_DOS_DADOS, type Contexto, lerCorpo, pais, Recusa } from './pedido';
+import { exigirAdministrador, exigirSessao } from './sessoes';
+import { DIA, MINUTO } from './tempo';
+
+/**
+ * Os tetos dão folga larga para anos de treino na mesma planilha e ainda cabem na memória do servidor (128 MB, contando
+ * as cópias).
+ */
+const MAXIMO_COMPRIMIDO = 3 * 1024 * 1024;
+const MAXIMO_ABERTO = 20 * 1024 * 1024;
+const PEDACO = 1024 * 1024;
+const FOLGA_DO_RELOGIO = 10 * MINUTO;
+
+interface LinhaDaRemessa extends Record<string, string | number> {
+  id: number;
+  estado: string;
+  versao: string;
+  enviada_em: number;
+  recebida_em: number;
+  tamanho: number;
+  tamanho_aberto: number;
+  contagem: string;
+  avisos: string;
+}
+const COLUNAS = 'id, estado, versao, enviada_em, recebida_em, tamanho, tamanho_aberto, contagem, avisos';
+const acharPorEstado = (b: Banco, estado: 'atual' | 'segurada' | 'descartada'): LinhaDaRemessa | null =>
+  b.um<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = ?`, estado);
+
+// ---------------------------------------------------------------- o que chega da planilha
+
+/** A senha da planilha sai do SEGREDO e de um sal guardado aqui: trocar o sal troca a senha, e o banco sozinho não a revela. */
+const chaveDeEnvio = (b: Banco, sal: string): string => hmac(chaveDe(b.ambiente.SEGREDO!, 'envio'), sal).toString('base64url');
+
+/**
+ * Confere quem mandou. A assinatura é o HMAC-SHA256, com a senha da planilha, de:
+ *   "site-v1", o caminho, a hora, o número único e o SHA-256 do corpo, um por linha.
+ * Assim ninguém no caminho muda o conteúdo, reaproveita o envio num outro endereço ou manda o mesmo de novo.
+ */
+async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): Promise<{ corpo: Uint8Array; enviadaEm: number }> {
+  const hora = c.req.header('X-Site-Hora') ?? '';
+  const numero = c.req.header('X-Site-Numero') ?? '';
+  const assinatura = c.req.header('X-Site-Assinatura') ?? '';
+  const sal = b.lerAjuste('chave_envio_sal');
+  // o que já se vê que não serve é recusado antes de ler o corpo
+  if (!/^\d{13}$/.test(hora) || !/^[\w-]{16,64}$/.test(numero) || !/^[0-9a-f]{64}$/.test(assinatura) || !sal) throw new Recusa('assinatura');
+  const corpo = await lerCorpo(c.req.raw, maximo);
+  const texto = ['site-v1', new URL(c.req.url).pathname, hora, numero, sha256(corpo).toString('hex')].join('\n');
+  if (!iguais(assinatura, hmac(chaveDeEnvio(b, sal), texto).toString('hex'))) throw new Recusa('assinatura');
+
+  const agora = b.agora();
+  const enviadaEm = Number(hora);
+  if (Math.abs(agora - enviadaEm) > FOLGA_DO_RELOGIO) throw new Recusa('data_fora');
+  b.rodar('DELETE FROM numeros_usados WHERE ate <= ?', agora);
+  if (b.um('SELECT 1 AS sim FROM numeros_usados WHERE numero = ?', numero)) throw new Recusa('repetida');
+  b.rodar('INSERT INTO numeros_usados (numero, ate) VALUES (?, ?)', numero, enviadaEm + 2 * FOLGA_DO_RELOGIO);
+  return { corpo, enviadaEm };
+}
+
+/** "Os meus dados são estes, você já tem?": a planilha pergunta antes de mandar tudo. */
+export async function conferirEnvio(b: Banco, c: Contexto): Promise<Response> {
+  const { corpo } = await exigirAssinatura(b, c, 1024);
+  let versao: unknown;
+  try {
+    versao = (JSON.parse(new TextDecoder().decode(corpo)) as { versao?: unknown }).versao;
+  } catch {
+    versao = null;
+  }
+  if (typeof versao !== 'string' || !/^[0-9a-f]{64}$/.test(versao)) throw new Recusa('formato');
+  const achada = b.um<{ estado: 'atual' | 'segurada' | 'descartada' }>("SELECT estado FROM remessas WHERE versao = ? AND estado <> 'anterior'", versao);
+  b.gravarAjuste('ultimo_contato', String(b.agora()));
+  if (achada?.estado === 'atual') confirmarAtual(b);
+  const resposta: RespostaDaConferencia = achada ? { precisa: false, situacao: achada.estado } : { precisa: true, situacao: 'diferente' };
+  return c.json(resposta);
+}
+
+function confirmarAtual(b: Banco): void {
+  b.gravarAjuste('conferida_em', String(b.agora()));
+  b.gravarAjuste('ultima_recusa', null);
+}
+
+/** A remessa inteira: as três tabelas de uma vez, comprimidas. Ou entra tudo, ou nada muda. */
+export async function receberEnvio(b: Banco, c: Contexto): Promise<Response> {
+  const { corpo, enviadaEm } = await exigirAssinatura(b, c, MAXIMO_COMPRIMIDO);
+  b.gravarAjuste('ultimo_contato', String(b.agora()));
+  try {
+    return c.json(guardarRemessa(b, corpo, enviadaEm));
+  } catch (erro) {
+    if (erro instanceof Recusa) {
+      const { codigo, mais } = erro;
+      const recusa: RespostaAdminDados['ultimaRecusa'] = {
+        quando: b.agora(), codigo, ...(mais.tabela && { tabela: mais.tabela }), ...(mais.colunas && { colunas: mais.colunas }),
+      };
+      if (codigo !== 'muito_menor' && codigo !== 'velha') {
+        // a planilha tenta de novo a cada poucos minutos: o mesmo problema entra no registro uma vez só
+        const anterior = b.lerAjuste('ultima_recusa');
+        const mesma = anterior !== null && (JSON.parse(anterior) as RespostaDeErro & { codigo: string }).codigo === codigo;
+        b.gravarAjuste('ultima_recusa', JSON.stringify(recusa));
+        if (!mesma) b.anotar('dados_recusados', { detalhe: { codigo, ...(mais.tabela && { tabela: mais.tabela }) } });
+      }
+    }
+    throw erro;
+  }
+}
+
+/** Sem "await": abre, confere, compara e grava de uma vez. */
+function guardarRemessa(b: Banco, corpo: Uint8Array, enviadaEm: number): RespostaDoEnvio {
+  let aberto: Buffer;
+  try {
+    aberto = gunzipSync(corpo, { maxOutputLength: MAXIMO_ABERTO });
+  } catch (erro) {
+    throw new Recusa((erro as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE' ? 'grande_demais' : 'formato');
+  }
+  const versao = sha256(aberto).toString('hex');
+  const atual = acharPorEstado(b, 'atual');
+  if (atual?.versao === versao) {
+    confirmarAtual(b);
+    return { situacao: 'sem_mudanca', linhas: soLinhas(JSON.parse(atual.contagem) as Contagem) };
+  }
+  if (atual && enviadaEm < atual.enviada_em) throw new Recusa('velha');
+
+  let dado: unknown;
+  try {
+    dado = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(aberto));
+  } catch {
+    throw new Recusa('formato');
+  }
+  const conferida = conferirRemessa(dado);
+  if (!conferida.certa) {
+    const { erro, ...mais } = conferida.recusa;
+    throw new Recusa(erro, mais);
+  }
+  const { contagem } = conferida;
+  const menores = atual ? encolheu(JSON.parse(atual.contagem) as Contagem, contagem) : [];
+  const avisos = [...menores, ...conferida.avisos];
+  const remessa = { versao, enviadaEm, corpo, tamanhoAberto: aberto.byteLength, contagem, avisos };
+
+  if (menores.length) {
+    if (acharPorEstado(b, 'segurada')?.versao !== versao) {
+      b.transacao(() => {
+        b.rodar("DELETE FROM remessas WHERE estado IN ('segurada', 'descartada')");
+        gravar(b, 'segurada', remessa);
+        b.anotar('dados_segurados', { detalhe: { rounds: contagem.rounds.linhas, mapas: contagem.mapas.linhas, eventos: contagem.eventos.linhas } });
+      });
+    }
+    throw new Recusa('muito_menor', { avisos: menores });
+  }
+
+  b.transacao(() => {
+    b.rodar("DELETE FROM remessas WHERE estado IN ('segurada', 'descartada')");
+    b.rodar("UPDATE remessas SET estado = 'anterior' WHERE estado = 'atual'");
+    gravar(b, 'atual', remessa);
+    apagarVelhas(b);
+    confirmarAtual(b);
+    // (as mudanças do dia a dia não entram no registro: seriam dezenas por dia, e a hora da última está no painel)
+    if (!atual) b.anotar('dados_recebidos', { detalhe: { rounds: contagem.rounds.linhas, mapas: contagem.mapas.linhas, eventos: contagem.eventos.linhas } });
+  });
+  return { situacao: 'gravada', linhas: soLinhas(contagem) };
+}
+
+function gravar(
+  b: Banco,
+  estado: 'atual' | 'segurada',
+  r: { versao: string; enviadaEm: number; corpo: Uint8Array; tamanhoAberto: number; contagem: Contagem; avisos: AvisoDaRemessa[] },
+): void {
+  const { id } = b.um<{ id: number }>(
+    `INSERT INTO remessas (estado, versao, enviada_em, recebida_em, tamanho, tamanho_aberto, contagem, avisos)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+    estado, r.versao, r.enviadaEm, b.agora(), r.corpo.byteLength, r.tamanhoAberto, JSON.stringify(r.contagem), JSON.stringify(r.avisos),
+  )!;
+  for (let i = 0; i * PEDACO < r.corpo.byteLength; i++) {
+    const pedaco = r.corpo.slice(i * PEDACO, (i + 1) * PEDACO);
+    b.rodar('INSERT INTO pedacos (remessa_id, ordem, conteudo) VALUES (?, ?, ?)', id, i, pedaco.buffer);
+  }
+}
+
+/** Ficam as 3 anteriores e a última de cada um dos 7 dias passados. */
+function apagarVelhas(b: Banco): void {
+  b.rodar(
+    `DELETE FROM remessas WHERE estado = 'anterior'
+       AND id NOT IN (SELECT id FROM remessas WHERE estado = 'anterior' ORDER BY id DESC LIMIT 3)
+       AND id NOT IN (SELECT MAX(id) FROM remessas WHERE estado = 'anterior' AND recebida_em > ?1 GROUP BY CAST(recebida_em / ?2 AS INTEGER))`,
+    b.agora() - 7 * DIA,
+    DIA,
+  );
+}
+
+const soLinhas = (contagem: Contagem): Record<NomeDaTabela, number> => ({
+  mapas: contagem.mapas.linhas, rounds: contagem.rounds.linhas, eventos: contagem.eventos.linhas,
+});
+
+// ---------------------------------------------------------------- o que as pessoas leem
+
+export function situacaoDosDados(b: Banco, c: Contexto): Response {
+  exigirSessao(b, c);
+  const atual = acharPorEstado(b, 'atual');
+  const resposta: RespostaSituacaoDosDados = {
+    versao: atual?.versao ?? null,
+    recebidaEm: atual?.recebida_em ?? null,
+    conferidaEm: numero(b.lerAjuste('conferida_em')),
+  };
+  return c.json(resposta);
+}
+
+/** A remessa inteira, do jeito que veio (já comprimida). Com a versão que a pessoa já tem no "If-None-Match", só um 304. */
+export function lerDados(b: Banco, c: Contexto): Response {
+  exigirSessao(b, c, { renovar: false });
+  const atual = acharPorEstado(b, 'atual');
+  if (!atual) throw new Recusa('sem_dados');
+  const cabecalhos = new Headers(CABECALHOS_DOS_DADOS);
+  cabecalhos.set('ETag', `"${atual.versao}"`);
+  cabecalhos.set('X-Recebida-Em', String(atual.recebida_em));
+  const pedidas = (c.req.header('If-None-Match') ?? '').split(',').map((v) => v.trim().replace(/^W\//, ''));
+  if (pedidas.includes(`"${atual.versao}"`)) return new Response(null, { status: 304, headers: cabecalhos });
+
+  const pedacos = b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', atual.id);
+  const corpo = juntar(pedacos.map((p) => new Uint8Array(p.conteudo)));
+  cabecalhos.set('Content-Type', 'application/json; charset=utf-8');
+  cabecalhos.set('Content-Encoding', 'gzip');
+  return new Response(corpo, { headers: cabecalhos, encodeBody: 'manual' });
+}
+
+const numero = (texto: string | null): number | null => (texto === null ? null : Number(texto));
+
+// ---------------------------------------------------------------- o que o administrador vê e decide
+
+function resumir(l: LinhaDaRemessa | null): ResumoDaRemessa | null {
+  return l && {
+    id: l.id, versao: l.versao, recebidaEm: l.recebida_em, tamanho: l.tamanho, tamanhoAberto: l.tamanho_aberto,
+    linhas: soLinhas(JSON.parse(l.contagem) as Contagem), avisos: JSON.parse(l.avisos) as AvisoDaRemessa[],
+  };
+}
+
+export function painelDosDados(b: Banco): RespostaAdminDados {
+  const recusa = b.lerAjuste('ultima_recusa');
+  const criadaEm = numero(b.lerAjuste('chave_envio_em'));
+  return {
+    atual: resumir(acharPorEstado(b, 'atual')),
+    segurada: resumir(acharPorEstado(b, 'segurada')),
+    anteriores: b.todos<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = 'anterior' ORDER BY id DESC`).map((l) => resumir(l)!),
+    conferidaEm: numero(b.lerAjuste('ultimo_contato')),
+    ultimaRecusa: recusa ? (JSON.parse(recusa) as RespostaAdminDados['ultimaRecusa']) : null,
+    chave: { existe: criadaEm !== null, criadaEm },
+  };
+}
+
+/** A senha que se cola na planilha. Gerar de novo desliga a anterior na hora. */
+export function gerarChaveDeEnvio(b: Banco, c: Contexto): Response {
+  const sal = sortear();
+  const criadaEm = b.agora();
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    b.gravarAjuste('chave_envio_sal', sal);
+    b.gravarAjuste('chave_envio_em', String(criadaEm));
+    b.anotar('gerou_chave_envio', { quem: quem.nome, pais: pais(c) });
+  });
+  const resposta: RespostaChaveDeEnvio = { chave: chaveDeEnvio(b, sal), criadaEm };
+  return c.json(resposta, 201);
+}
+
+/** O que fazer com a remessa que chegou muito menor. O id evita decidir sobre uma que acabou de ser trocada por outra. */
+export function decidirSegurada(b: Banco, c: Contexto, id: number, usar: boolean): Response {
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    if (acharPorEstado(b, 'segurada')?.id !== id) throw new Recusa('estado_errado');
+    if (usar) {
+      b.rodar("UPDATE remessas SET estado = 'anterior' WHERE estado = 'atual'");
+      b.rodar("UPDATE remessas SET estado = 'atual' WHERE id = ?", id);
+      apagarVelhas(b);
+      confirmarAtual(b);
+    } else {
+      descartar(b, id);
+    }
+    b.anotar(usar ? 'dados_liberados' : 'dados_descartados', { quem: quem.nome, pais: pais(c) });
+  });
+  return c.json({ ok: true });
+}
+
+/** Guarda só o nome da versão: enquanto a planilha estiver com esse mesmo conteúdo, ele não volta sozinho. */
+function descartar(b: Banco, id: number): void {
+  b.rodar("DELETE FROM remessas WHERE estado = 'descartada' AND id <> ?", id);
+  b.rodar("UPDATE remessas SET estado = 'descartada' WHERE id = ?", id);
+  b.rodar('DELETE FROM pedacos WHERE remessa_id = ?', id);
+}
+
+/** Volta para uma versão anterior. A que estava no ar é descartada: só entra de novo se a planilha mudar. */
+export function voltarPara(b: Banco, c: Contexto, id: number): Response {
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    const escolhida = b.um<{ estado: string }>('SELECT estado FROM remessas WHERE id = ?', id);
+    if (escolhida?.estado !== 'anterior') throw new Recusa(escolhida ? 'estado_errado' : 'nao_existe');
+    const atual = acharPorEstado(b, 'atual');
+    if (atual) descartar(b, atual.id);
+    b.rodar("UPDATE remessas SET estado = 'atual' WHERE id = ?", id);
+    b.anotar('dados_voltaram', { quem: quem.nome, pais: pais(c) });
+  });
+  return c.json({ ok: true });
+}
+

@@ -1,0 +1,64 @@
+import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from 'react';
+
+/** O endereço da página, sem biblioteca: caminho ("/round-tracker") e busca ("?de=2031-01-05"). */
+export interface Endereco {
+  caminho: string;
+  busca: string;
+}
+
+const MUDOU = 'endereco-mudou';
+let ultimo: Endereco = { caminho: '/', busca: '' };
+
+function ler(): Endereco {
+  const { pathname, search } = window.location;
+  if (ultimo.caminho !== pathname || ultimo.busca !== search) ultimo = { caminho: pathname, busca: search };
+  return ultimo;
+}
+
+function ouvir(avisar: () => void): () => void {
+  window.addEventListener('popstate', avisar);
+  window.addEventListener(MUDOU, avisar);
+  return () => {
+    window.removeEventListener('popstate', avisar);
+    window.removeEventListener(MUDOU, avisar);
+  };
+}
+
+export const useEndereco = (): Endereco => useSyncExternalStore(ouvir, ler);
+
+/**
+ * Vai para outro endereço do site sem recarregar. `trocar` não cria entrada no histórico: é o que os filtros usam,
+ * para o "voltar" do navegador voltar de página, não desfazer caixinha por caixinha.
+ */
+export function navegar(para: string, { trocar = false }: { trocar?: boolean } = {}): void {
+  const atual = window.location.pathname + window.location.search;
+  if (para === atual) return;
+  if (trocar) window.history.replaceState(null, '', para);
+  else window.history.pushState(null, '', para);
+  window.dispatchEvent(new Event(MUDOU));
+  if (!trocar) window.scrollTo(0, 0);
+}
+
+/** Clique comum num link de dentro do site: troca a página sem recarregar. Ctrl+clique e afins seguem como link normal. */
+export function cliqueDeDentro(evento: MouseEvent<HTMLAnchorElement>): boolean {
+  return evento.button === 0 && !evento.defaultPrevented && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey;
+}
+
+type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { para: string };
+
+export function Link({ para, onClick, children, ...resto }: PropsDoLink) {
+  return (
+    <a
+      href={para}
+      onClick={(evento) => {
+        onClick?.(evento);
+        if (!cliqueDeDentro(evento)) return;
+        evento.preventDefault();
+        navegar(para);
+      }}
+      {...resto}
+    >
+      {children}
+    </a>
+  );
+}
