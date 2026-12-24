@@ -38,7 +38,7 @@ vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/s
 
 Letras: **Figtree** no texto e **Bricolage Grotesque** nos títulos e números, servidas pelo próprio site
 (`telas/src/estilo/fontes/`, com as licenças). O site não pede nada a outro endereço (a política de segurança bloqueia).
-A arte dos mapas é nossa, em SVG (`telas/public/mapas/`). `mix.css` é o desenho; `ajustes.css` é o que o site precisou
+As fotos dos mapas são as do jogo (Ubisoft), servidas pelo próprio site em dois tamanhos (`telas/public/mapas/`). `mix.css` é o desenho; `ajustes.css` é o que o site precisou
 além dele.
 
 Larguras: até 899 px é celular (uma coluna, menu embaixo, filtros numa folha que sobe, cartões que abrem); de 900 px em
@@ -54,7 +54,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
 | `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `Dobra` | Cartão que no celular abre com um toque |
-| `Seg`, `Placar`, `Barras`, `Miniatura`, `Avatar` | Geral / Ataque / Defesa, placar com V E D, barras finas, arte do mapa, iniciais |
+| `Seg`, `Placar`, `Barras`, `Miniatura`, `Avatar` | Geral / Ataque / Defesa, placar com V E D, barras finas, foto do mapa, iniciais |
 | `Tabela` | Primeira coluna fixa, tocar no título ordena |
 | `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
 | `Estados` | Carregando, vazio, erro e aviso |
