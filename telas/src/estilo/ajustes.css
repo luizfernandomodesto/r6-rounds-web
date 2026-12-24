@@ -6,6 +6,11 @@ main:focus { outline: none; }
 .idioma button { display: inline-flex; align-items: center; gap: 6px; padding: 0 11px 0 9px; }
 .bandeira { flex: none; width: 20px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px var(--contorno-bandeira); }
 .idioma button:not([aria-current]) .bandeira { opacity: .75; }
+/* claro / escuro: um toque só, do lado do EN | BR e da mesma altura */
+.tema { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--caixa-idioma); color: var(--tinta-2); transition: background-color .16s, color .16s; }
+.tema:hover { background: var(--suave-mouse); color: var(--tinta); }
+.en-topo { gap: 8px; }
+.direita .tema { margin-left: -6px; }
 button.link { border: 0; background: none; padding: 0; }
 
 /* ---------------------------------------------------------------- conta */
@@ -825,10 +830,6 @@ a.vod-nome:hover { text-decoration: underline; }
   .vod-ver { width: 44px; }
 }
 @media (max-width: 359px) {
-  .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
-  .topo .marca { width: 42px; height: 34px; }
-  .topo .marca-nome { font-size: 15px; }
-  .topo .marca-nome > span:last-child { font-size: 13px; }
   .g-total { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
   .g-total .anel { width: 72px; }
   .g-total .anel-dentro b { font-size: 22px; }
@@ -1002,16 +1003,44 @@ a.vod-nome:hover { text-decoration: underline; }
   .menu a { padding: 0 11px; }
   .menu .ic-caixa { display: none; }
 }
+@media (min-width: 1024px) and (max-width: 1079px) {
+  .menu a { padding: 0 8px; }
+}
 @media (min-width: 1280px) and (max-width: 1379px) {
   .menu a { padding: 0 12px; }
 }
-@media (max-width: 379px) {
+@media (min-width: 1240px) and (max-width: 1319px) {
+  .menu a { padding: 0 9px; }
+}
+/* o topo no celular: marca, língua, tema e conta numa linha só. Quanto mais estreito, mais juntos e menores */
+@media (max-width: 429px) {
   .topo-dentro, .direita { gap: 6px; }
-  .idioma button { gap: 4px; padding: 0 7px 0 6px; }
+  .direita .tema { margin-left: 0; }
+  .direita .idioma button { gap: 4px; padding: 0 7px 0 6px; }
+}
+@media (max-width: 413px) {
+  .topo .logo { gap: 7px; }
+  .topo .marca { width: 44px; height: 35px; }
+}
+@media (max-width: 389px) {
+  .topo .marca { width: 42px; height: 34px; }
+  .topo .marca-nome { font-size: 15px; }
+  .topo .marca-nome > span:last-child { font-size: 13px; }
+}
+@media (max-width: 369px) {
+  .topo-dentro, .direita { gap: 4px; }
+  .direita .tema { width: 38px; height: 38px; }
+}
+@media (max-width: 359px) {
+  .direita .bandeira { display: none; }
+  .direita .idioma button { min-width: 36px; padding: 0 6px; }
+}
+@media (max-width: 379px) {
   .barra a { font-size: 12px; }
   .barra .ic-caixa { width: 48px; }
 }
 @media (max-width: 339px) {
+  .topo .marca-nome { font-size: 14px; }
   .barra a { font-size: 11px; letter-spacing: -.02em; }
 }
 

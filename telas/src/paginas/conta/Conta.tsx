@@ -1,4 +1,4 @@
-/** A própria conta: quem é, trocar a senha, sair (deste aparelho ou de todos) e a língua. */
+/** A própria conta: quem é, trocar a senha, sair (deste aparelho ou de todos), a língua e o tema. */
 import { type FormEvent, useState } from 'react';
 import { ERROS } from '../../../../shared/mensagens';
 import { problemaDaSenha } from '../../../../shared/senha';
@@ -8,6 +8,7 @@ import { Erro } from '../../componentes/Estados';
 import { IconeSair } from '../../componentes/Icones';
 import { Idioma } from '../../componentes/Idioma';
 import { Janela } from '../../componentes/Janela';
+import { Tema } from '../../componentes/Tema';
 import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useEu, useSessao } from '../../nucleo/sessao';
@@ -46,7 +47,10 @@ export function Conta() {
         <Sair />
         <section className="cartao co-idioma">
           <h2>{t(T.idioma)}</h2>
-          <Idioma />
+          <div className="en-topo">
+            <Idioma />
+            <Tema />
+          </div>
         </section>
       </div>
     </>

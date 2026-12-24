@@ -1,5 +1,6 @@
 /* Tokens do desenho "mix": cores (claro e escuro), cantos, sombras, tamanhos de letra e fontes. Cor nova entra aqui, nos dois temas. */
 :root {
+  color-scheme: light;
   /* superfícies: a página, o cartão em cima dela e o que abre por cima do cartão */
   --fundo: #F4F6FB;
   --card: #FFFFFF;
@@ -136,6 +137,108 @@
   --t-g: 17px;
   --num: 'Bricolage', 'Figtree', system-ui, sans-serif;
   --txt: 'Figtree', system-ui, sans-serif;
+}
+
+/* O escuro: azul-carvão da família do índigo. Quanto mais por cima, mais claro (página, cartão, menu). Só na tela: o papel sai
+   sempre claro. O que não está aqui (o texto em cima da cor, o verde e o vermelho do bloco índigo) é igual nos dois. */
+@media screen {
+  :root[data-tema='escuro'] {
+    color-scheme: dark;
+    --fundo: #0E1220;
+    --card: #171C2D;
+    --card-mouse: #1D2338;
+    --suave: #1F2539;
+    --suave-mouse: #2A3149;
+    --por-cima: #222942;
+    --painel: #131828;
+    --topo: rgba(19, 24, 40, .94);
+    --barra: #171C2D;
+    --osso: #1F2539;
+    --veu: rgba(4, 6, 14, .68);
+    --atras-da-foto: #2E3754;
+    --atras-da-palavra: rgba(23, 28, 45, .88);
+    --linha: #2B3249;
+    --linha-2: #242B3F;
+    --tracejado: #56627F;
+    --referencia: #7C88A8;
+    --tinta: #E9ECF5;
+    --tinta-2: #B9C0D4;
+    --tinta-3: #98A1B9;
+    --sobre-tinta: #0E1220;
+    --bt: #1B2135;
+    --borda-bt: #343D59;
+    --borda-bt-mouse: #4E5978;
+    --campo: #111626;
+    --borda-campo: #66708F;
+    --borda-data: #66708F;
+    --borda-caixinha: #7783A3;
+    --borda-por-cima: #39425F;
+    --caixa-seg: #20273C;
+    --caixa-idioma: #20273C;
+    --escolhido: #414C6E;
+    --chave: #56627F;
+    --contorno-bandeira: rgba(255, 255, 255, .14);
+    --acao: #5840EA;
+    --acao-forte: #6A54F3;
+    --acao-t: #A79BFF;
+    --acao-forte-t: #C2B9FF;
+    --acao-suave: #29264F;
+    --foco: #A79BFF;
+    --foco-dobra: #A79BFF;
+    --foco-campo: rgba(167, 155, 255, .28);
+    --atk: #F47A36;
+    --atk-t: #FFA26E;
+    --atk-s: #3A2519;
+    --def: #5A8DFF;
+    --def-t: #8DB3FF;
+    --def-s: #1B2B50;
+    --bom: #2FB98A;
+    --bom-t: #55D6A5;
+    --bom-s: #15332C;
+    --ruim: #F0616B;
+    --ruim-t: #FF919A;
+    --ruim-s: #3B2029;
+    --perigo: #C93543;
+    --aviso: #E3A72F;
+    --aviso-t: #FFD680;
+    --aviso-s: #3B2E12;
+    --empate: #7D88A6;
+    --neutro: #7E8AA8;
+    --neutro-2: #56627F;
+    --neutro-s: #2A3149;
+    --trilho: #2A3149;
+    --trilho-2: #323B57;
+    --trilho-na-cor: rgba(255, 255, 255, .13);
+    --area-jogador: rgba(167, 155, 255, .2);
+    --area-jogador-forte: rgba(167, 155, 255, .42);
+    --area-media: rgba(152, 161, 185, .1);
+    --area-media-forte: rgba(152, 161, 185, .22);
+    --mapa-de-duelos: linear-gradient(180deg, rgba(47, 185, 138, .13), rgba(23, 28, 45, 0) 38%, rgba(23, 28, 45, 0) 62%, rgba(240, 97, 107, .13));
+    --anel-do-duelo: rgba(23, 28, 45, .9);
+    --anel-do-primeiro: rgba(233, 236, 245, .85);
+    --dica: #3A4463;
+    --principal: linear-gradient(160deg, #4A2CDB 0%, #3A20BE 50%, #271593 100%);
+    --principal-brilho: rgba(190, 160, 255, .38);
+    --ficha: #1D1850;
+    --bt-no-principal: #E9ECF5;
+    --bloco-atk: linear-gradient(162deg, #EC7033 0%, #D9581C 100%);
+    --bloco-atk-anel: #E26327;
+    --bloco-def: linear-gradient(162deg, #2B60DB 0%, #1A45B8 100%);
+    --bloco-def-anel: #2253CC;
+    --sombra: 0 1px 2px rgba(0, 0, 0, .25);
+    --sombra-escolhido: 0 1px 2px rgba(0, 0, 0, .35);
+    --sombra-chave: rgba(0, 0, 0, .4);
+    --sombra-acao: none;
+    --sombra-principal: 0 20px 38px -24px rgba(0, 0, 0, .7);
+    --sombra-atk: none;
+    --sombra-def: none;
+    --sombra-coluna: 6px 0 10px -8px rgba(0, 0, 0, .7);
+    --sombra-por-cima: 0 18px 40px -14px rgba(0, 0, 0, .75);
+    --sombra-janela: 0 30px 60px -20px rgba(0, 0, 0, .8);
+    --sombra-folha: 0 -20px 50px -20px rgba(0, 0, 0, .7);
+    --sombra-barra: none;
+    --sombra-dica: 0 10px 24px -10px rgba(0, 0, 0, .7);
+  }
 }
 
 /* monitor grande: letra um pouco maior, para o conteúdo crescer junto com a tela */

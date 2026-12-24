@@ -5,6 +5,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { Idioma } from '../../componentes/Idioma';
 import { LogoR6 } from '../../componentes/LogoR6';
+import { Tema } from '../../componentes/Tema';
 import { useT } from '../../nucleo/lingua';
 import { entrada as E } from '../../textos/entrada';
 
@@ -32,6 +33,7 @@ export function TelaDividida({ titulo, children }: { titulo: string; children: R
         <section className="en-form">
           <div className="en-topo">
             <Idioma />
+            <Tema />
           </div>
           <div className="en-caixa">{children}</div>
         </section>
@@ -48,6 +50,7 @@ export function TelaSozinha({ titulo, icone, children }: { titulo: string; icone
       <div className="espera">
         <div className="en-topo">
           <Idioma />
+          <Tema />
         </div>
         <section className="cartao espera-caixa">
           <span className="espera-ic" aria-hidden="true">

@@ -153,6 +153,17 @@ export const IconeSemDados = () => (
     <path d="M3.5 10h17M9 14.5h6" />
   </Ic>
 );
+export const IconeSol = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="4.2" />
+    <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" />
+  </Ic>
+);
+export const IconeLua = () => (
+  <Ic>
+    <path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z" />
+  </Ic>
+);
 export const IconePlay = () => (
   <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M8 5.4v13.2a1 1 0 0 0 1.53.85l10.2-6.6a1 1 0 0 0 0-1.7L9.53 4.55A1 1 0 0 0 8 5.4z" fill="currentColor" />

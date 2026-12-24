@@ -4,6 +4,7 @@ import './estilo/fontes.css';
 import './estilo/tokens.css';
 import './estilo/mix.css';
 import './estilo/ajustes.css';
+import './estilo/escuro.css';
 import { App } from './App';
 
 const raiz = document.getElementById('raiz');

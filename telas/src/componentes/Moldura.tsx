@@ -12,6 +12,7 @@ import { classes } from './classes';
 import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, IconeStrats, IconeVods } from './Icones';
 import { Marca } from './Marca';
 import { Idioma } from './Idioma';
+import { Tema } from './Tema';
 
 const ICONES = { inicio: IconeInicio, vods: IconeVods, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, rounds: IconeRounds } as const;
 
@@ -84,7 +85,7 @@ function Conta() {
 }
 
 /**
- * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | BR e conta), o conteúdo e o menu
+ * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | BR, claro / escuro e conta), o conteúdo e o menu
  * embaixo no celular. Os filtros comuns acompanham a pessoa de tela em tela.
  */
 export function Moldura({ ativo, classe, children }: { ativo: Destino | null; classe?: string | undefined; children: ReactNode }) {
@@ -125,6 +126,7 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
           )}
           <div className="direita">
             <Idioma />
+            <Tema />
             <Conta />
           </div>
         </div>

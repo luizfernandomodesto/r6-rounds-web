@@ -19,5 +19,5 @@ export const conta = {
   sairDeTodos: { en: 'All Devices', pt: 'De Todos Os Aparelhos' },
   sairDeTodosTitulo: { en: 'Sign Out On All Devices', pt: 'Sair De Todos Os Aparelhos' },
   sairDeTodosTexto: { en: 'This device is signed out too.', pt: 'Este aparelho também sai.' },
-  idioma: { en: 'Language', pt: 'Idioma' },
+  idioma: { en: 'Language And Theme', pt: 'Idioma E Tema' },
 } satisfies Record<string, Texto>;

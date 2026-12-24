@@ -12,6 +12,8 @@ export const comum = {
   jogadores: { en: 'Players', pt: 'Jogadores' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   idioma: { en: 'Language', pt: 'Idioma' },
+  escurecer: { en: 'Dark Mode', pt: 'Modo Escuro' },
+  clarear: { en: 'Light Mode', pt: 'Modo Claro' },
   conta: { en: 'Account', pt: 'Conta' },
   contaDe: { en: 'Account: {nome}', pt: 'Conta: {nome}' },
   administrador: { en: 'Administrator', pt: 'Administrador' },

@@ -1,3 +1,5 @@
+import type { Tema } from '../nucleo/tema';
+
 /** Os outros times da NAL, com o nome que a planilha usa e a logo em telas/public/times ("Packer" joga a liga como For Fun). */
 export const TIMES_DA_LIGA: readonly { nome: string; logo: string }[] = [
   { nome: 'M80', logo: '/times/m80.webp' },
@@ -53,3 +55,8 @@ export function logoDoTime(nome: string): string | null {
 }
 
 export const ARQUIVOS_DE_TIME: readonly string[] = [...new Set(LOGOS.values()), LOGO_GENERICA];
+
+/** As logos com tinta escura, que sumiriam no fundo escuro: têm outra versão (nome-escuro.webp). As outras servem nos dois. */
+export const COM_VERSAO_ESCURA: ReadonlySet<string> = new Set(['5f', 'aelix', 'cag', 'faze', 'fearx', 'g2', 'liquid', 'ol', 'scarz', 'secret', 'sr', 'wc'].map((n) => `/times/${n}.webp`));
+
+export const logoNoTema = (logo: string, tema: Tema): string => (tema === 'escuro' && COM_VERSAO_ESCURA.has(logo) ? logo.replace('.webp', '-escuro.webp') : logo);
