@@ -52,6 +52,21 @@ describe('o primeiro administrador', () => {
   });
 });
 
+it('criar o administrador e entrar devolvem a mesma pessoa do GET /api/eu: a tela abre direto com essa resposta', async () => {
+  const s = await subir();
+  try {
+    const a = s.aparelho();
+    const criou = await a.post<RespostaEu>('/api/instalar', { codigo: CODIGO, nome: 'Dona Chefe', login: 'chefe', senha: SENHA });
+    const eu = (await a.get<RespostaEu>('/api/eu')).corpo;
+    expect([criou.status, criou.corpo]).toEqual([201, eu]);
+    expect(eu.pessoa).toMatchObject({ nome: 'Dona Chefe', login: 'chefe', papel: 'admin', dono: true });
+    const outro = s.aparelho();
+    expect((await outro.post<RespostaEu>('/api/entrar', { login: 'chefe', senha: SENHA })).corpo).toEqual(eu);
+  } finally {
+    await s.parar();
+  }
+});
+
 describe('contas', () => {
   let s: Servidor;
   let chefe: Aparelho;

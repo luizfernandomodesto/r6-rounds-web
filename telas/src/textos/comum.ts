@@ -22,6 +22,8 @@ export const comum = {
   tentarDeNovo: { en: 'Try again', pt: 'Tentar de novo' },
   semRede: { en: 'No connection', pt: 'Sem conexão' },
   naoCarregou: { en: 'Data failed to load.', pt: 'Falha ao carregar os dados.' },
+  quebrou: { en: 'Something went wrong on this page.', pt: 'Algo deu errado nesta página.' },
+  recarregar: { en: 'Reload', pt: 'Recarregar' },
   semDadosTitulo: { en: 'No data yet', pt: 'Nenhum dado ainda' },
   esperaMinutos: { en: 'Try again in {n} min.', pt: 'Tentar de novo em {n} min.' },
   esperaSegundos: { en: 'Try again in {n} s.', pt: 'Tentar de novo em {n} s.' },

@@ -2,6 +2,7 @@ import { type ReactNode, useEffect } from 'react';
 import { Botao } from './componentes/Botao';
 import { Carregando, Erro, Vazio } from './componentes/Estados';
 import { Moldura } from './componentes/Moldura';
+import { SeQuebrar } from './componentes/SeQuebrar';
 import { CAMINHOS, type Destino, semBarraNoFim } from './nucleo/destinos';
 import { ComDados, useDados } from './nucleo/dados';
 import { soComuns } from './nucleo/filtros';
@@ -34,9 +35,11 @@ import type { Texto } from './textos/tipos';
 export function App() {
   return (
     <ComLingua>
-      <ComSessao>
-        <Porta />
-      </ComSessao>
+      <SeQuebrar>
+        <ComSessao>
+          <Porta />
+        </ComSessao>
+      </SeQuebrar>
     </ComLingua>
   );
 }

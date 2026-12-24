@@ -20,7 +20,11 @@ interface UsuarioNoBanco extends Record<string, string | number | null> {
   estado: Estado;
   papel: Papel;
   jogador: string | null;
+  dono: number;
 }
+
+const acharPorLogin = (b: Banco, login: string): UsuarioNoBanco | null =>
+  b.um<UsuarioNoBanco>('SELECT id, nome, login, senha, estado, papel, jogador, dono FROM usuarios WHERE login = ?', login);
 
 export const instalado = (b: Banco): boolean => b.um('SELECT 1 AS sim FROM codigos_usados LIMIT 1') !== null;
 
@@ -90,7 +94,8 @@ export async function instalar(b: Banco, c: Contexto): Promise<Response> {
     b.anotar('instalou', { quem: nome, pais: pais(c) });
     entrarComo(b, c, conta?.id ?? id);
   });
-  return c.json({ ok: true }, 201);
+  // a tela entra direto com esta resposta: tem que ser a mesma do GET /api/eu
+  return c.json(eu(b, acharPorLogin(b, login)!), 201);
 }
 
 /**
@@ -128,7 +133,7 @@ export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
 export async function entrar(b: Banco, c: Contexto): Promise<Response> {
   const campos = await lerCampos(c, { login: 200, senha: SENHA });
   const login = normalizarLogin(campos.login);
-  const achar = (): UsuarioNoBanco | null => b.um<UsuarioNoBanco>('SELECT id, nome, login, senha, estado, papel, jogador FROM usuarios WHERE login = ?', login);
+  const achar = (): UsuarioNoBanco | null => acharPorLogin(b, login);
   const antes = achar();
 
   const ip = origemEmbaralhada(c);
@@ -173,7 +178,8 @@ function entrarComo(b: Banco, c: Contexto, id: string): void {
   b.rodar('UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?', b.agora(), id);
 }
 
-export function eu(b: Banco, p: Pessoa): RespostaEu {
+/** "dono" vem 0 ou 1 do banco, ou true da sessão. */
+export function eu(b: Banco, p: Omit<Pessoa, 'dono'> & { dono?: number | true }): RespostaEu {
   const pessoa: Pessoa = { id: p.id, nome: p.nome, login: p.login, papel: p.papel, jogador: p.jogador, ...(p.dono ? { dono: true as const } : {}) };
   if (p.papel !== 'admin') return { pessoa };
   return {
