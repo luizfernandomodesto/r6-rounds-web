@@ -43,12 +43,12 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 
 | Rota | Corpo | Certo |
 | --- | --- | --- |
-| `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono) |
+| `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, escondidos, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono; `escondidos`: as telas e os quadrados que esta conta não vê) |
 | `POST /api/sair` | | `{ok}` |
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
-| `GET /api/dados` | | a remessa inteira (abaixo). Erro: `404 sem_dados` |
-| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm}` |
+| `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
+| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos}` |
 
 `pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
 administrador (abaixo) só ele abre. O tipo escolhido no pedido é só um pedido: o administrador vê e muda.
@@ -86,6 +86,9 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 | `POST /api/admin/usuarios/:id/link-de-senha` | | `201 {caminho, expiraEm}` |
 | `POST /api/admin/pedidos/apagar` | | `{ok, apagados}`: apaga todos os que esperam e zera o limite de cadastros do dia |
 | `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho |
+| `GET /api/admin/visao` | | `{escondidos: {player, staff}}`: o que cada função não vê |
+| `POST /api/admin/visao/esconder` | `{papel, item}` | o mesmo de `GET /api/admin/visao`, já com a mudança |
+| `POST /api/admin/visao/mostrar` | `{papel, item}` | o mesmo |
 | `GET /api/admin/dados` | | `{atual, segurada, anteriores, conferidaEm, ultimaRecusa, chave}` |
 | `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
 | `POST /api/admin/dados/:id/usar` | | `{ok}`: a segurada passa a valer |
@@ -120,6 +123,16 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 - `segurada`: chegou uma remessa muito menor que a que está no ar (mais de 20% a menos). O site segue com a boa. Mostre os
   `avisos` (`antes` e `agora`) e os dois botões: usar mesmo assim, ou descartar.
 - `ultimaRecusa` diz por que a planilha não conseguiu mandar (por exemplo, `coluna_faltando` com `tabela` e `colunas`).
+
+### O que cada função vê
+
+`papel` é `player` ou `staff` (o administrador vê sempre tudo) e `item` é uma tela (`jogadores`) ou um quadrado (`mapas.bans`). A
+lista é a de `shared/visao.ts`: cada quadrado diz ali quais partes da planilha usa. Vale na hora, e uma tela com todos os quadrados
+escondidos também some.
+
+O que está escondido não sai do servidor: em `GET /api/dados`, as colunas que nenhum quadrado à vista usa vêm em branco
+(`shared/corte.ts`). As linhas e os títulos ficam no lugar. A versão (`ETag`) muda junto, então a cópia que o navegador tinha não
+serve mais. Quadrado novo: pôr em `QUADRADOS` com tudo o que ele usa; se faltar algo, ele aparece vazio para quem não vê o resto.
 
 ## O envio da planilha (só o script do Google usa)
 

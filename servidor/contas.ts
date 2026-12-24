@@ -9,6 +9,7 @@ import { conferirSenha, guardarSenha, recusarSenha } from './senhas';
 import { abrirSessao, aparelhoConhecido, apagarCookie, derrubarSessoes, exigirSessao, marcarAparelho } from './sessoes';
 import { DIA, HORA, MINUTO } from './tempo';
 import { contarTentativa, devolverTentativa, esquecerTentativas, type Limite } from './tentativas';
+import { escondidosDe } from './visao';
 
 const SENHA = 1024; // folga: a regra de verdade (10 a 128) é conferida depois, com a mensagem certa
 const MAXIMO_ESPERANDO = 100;
@@ -185,9 +186,11 @@ function entrarComo(b: Banco, c: Contexto, id: string): void {
 /** "dono" vem 0 ou 1 do banco, ou true da sessão. */
 export function eu(b: Banco, p: Omit<Pessoa, 'dono'> & { dono?: number | true }): RespostaEu {
   const pessoa: Pessoa = { id: p.id, nome: p.nome, login: p.login, papel: p.papel, jogador: p.jogador, ...(p.dono ? { dono: true as const } : {}) };
-  if (p.papel !== 'admin') return { pessoa };
+  const escondidos = escondidosDe(b, p.papel);
+  if (p.papel !== 'admin') return { pessoa, escondidos };
   return {
     pessoa,
+    escondidos,
     admin: {
       esperando: b.um<{ n: number }>("SELECT COUNT(*) AS n FROM usuarios WHERE estado = 'esperando'")!.n,
       remessaSegurada: b.um("SELECT 1 AS sim FROM remessas WHERE estado = 'segurada'") !== null,

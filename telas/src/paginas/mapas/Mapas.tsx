@@ -5,6 +5,7 @@ import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { Filtros } from '../../componentes/Filtros';
+import { Grade, type Molde } from '../../componentes/Grade';
 import { IconeDefesa } from '../../componentes/Icones';
 import { Operadores } from '../../componentes/Operadores';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -26,6 +27,11 @@ import { Perdidos } from './Perdidos';
 import { Quem } from './Quem';
 import { SeletorDeMapa } from './SeletorDeMapa';
 import { Strats } from './Strats';
+
+const MOLDE: Molde = {
+  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/qqqqsssspppp/nnnnnnnnnnnn/oooooooooooo',
+  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/qqqqqqpppppp/ssssssssssss/nnnnnnnnnnnn/oooooooooooo',
+};
 
 /** Um mapa por vez: como o time está nele. */
 export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
@@ -55,18 +61,26 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       {!contas || contas.linha.scrims === 0 ? (
         <Vazio titulo={t(contas ? T.semNoMapa : I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
       ) : (
-        <div className="g-mapa">
-          <HeroiDoMapa contas={contas} />
-          <NumerosDoMapa contas={contas} />
-          <Bombs key={`b-${mapa}`} contas={contas} />
-          <Quem contas={contas} />
-          <Strats key={`s-${mapa}`} mapa={mapa} contas={contas} />
-          <Perdidos contas={contas} dados={dados} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} />
-          <Bans contas={contas} />
-          <Dobra classe="g-ops" titulo={t(T.operadores)} resumo={`${t(I.ataque)} / ${t(I.defesa)}`} icone={<IconeDefesa />}>
-            <Operadores key={mapa} painel={contas.operadores} />
-          </Dobra>
-        </div>
+        <Grade
+          className="g-mapa"
+          molde={MOLDE}
+          quadros={[
+            ['h', 'mapas.winrate', <HeroiDoMapa contas={contas} />],
+            ['k', 'mapas.numeros', <NumerosDoMapa contas={contas} />],
+            ['b', 'mapas.bombs', <Bombs key={`b-${mapa}`} contas={contas} />],
+            ['q', 'mapas.jogadores', <Quem contas={contas} />],
+            ['s', 'mapas.strats', <Strats key={`s-${mapa}`} mapa={mapa} contas={contas} />],
+            ['p', 'mapas.perdidos', <Perdidos contas={contas} dados={dados} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} />],
+            ['n', 'mapas.bans', <Bans contas={contas} />],
+            [
+              'o',
+              'mapas.operadores',
+              <Dobra classe="g-ops" titulo={t(T.operadores)} resumo={`${t(I.ataque)} / ${t(I.defesa)}`} icone={<IconeDefesa />}>
+                <Operadores key={mapa} painel={contas.operadores} />
+              </Dobra>,
+            ],
+          ]}
+        />
       )}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>

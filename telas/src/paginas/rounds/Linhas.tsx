@@ -9,6 +9,7 @@ import { IconePlay } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
 import { useT } from '../../nucleo/lingua';
 import { cliqueDeDentro } from '../../nucleo/rota';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 
@@ -47,6 +48,8 @@ export function Ver({ url, rotulo }: { url: string; rotulo: string }) {
 
 /** O link que abre o round: cobre a linha inteira (o botão do vídeo fica por cima). */
 function Abrir({ para, rotulo, aoAbrir, children }: { para: string; rotulo: string; aoAbrir: (para: string) => void; children: string }) {
+  const { ve } = useVisao();
+  if (!ve('round')) return <>{children}</>;
   return (
     <a
       className="abre-round"

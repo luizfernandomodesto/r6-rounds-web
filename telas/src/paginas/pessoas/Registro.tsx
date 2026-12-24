@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { EventoDoRegistro, RespostaRegistro } from '../../../../shared/contrato';
 import { EVENTOS } from '../../../../shared/mensagens';
+import { ehItem, type Quadrado, telaDo, TELAS, type Tela } from '../../../../shared/visao';
 import { Botao } from '../../componentes/Botao';
 import { Carregando, Erro } from '../../componentes/Estados';
 import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
@@ -10,6 +11,7 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { usePedido } from '../../nucleo/usePedido';
 import { pessoas as T } from '../../textos/pessoas';
 import { preencher } from '../../textos/tipos';
+import { nomesDaVisao, visao as V } from '../../textos/visao';
 
 /** Na primeira olhada, só os últimos: o resto a um toque. */
 const NO_COMECO = 8;
@@ -38,6 +40,11 @@ export function Registro() {
 
   const texto = (e: EventoDoRegistro): string => {
     const base = preencher(EVENTOS[e.tipo][lingua], { quem: e.quem ?? t(T.planilha), alvo: e.alvo ?? '\u2013' });
+    const item = String(e.detalhe?.item ?? '');
+    if (ehItem(item)) {
+      const nome = t(nomesDaVisao[item]);
+      return t(T.comItem, { texto: base, item: TELAS.has(item as Tela) ? nome : t(V.dentroDaTela, { tela: t(nomesDaVisao[telaDo(item as Quadrado)]), quadrado: nome }) });
+    }
     const jogador = e.detalhe?.jogador;
     return jogador === undefined ? base : t(T.comJogador, { texto: base, jogador });
   };

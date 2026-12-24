@@ -1,0 +1,92 @@
+import type { Item } from '../../../shared/visao';
+import { comum } from './comum';
+import { inicio } from './inicio';
+import { jogadores } from './jogadores';
+import { mapas } from './mapas';
+import { operadores } from './operadores';
+import { rounds } from './rounds';
+import { strats } from './strats';
+import { tabelas } from './tabelas';
+import type { Texto } from './tipos';
+import { vods } from './vods';
+
+/** Textos da tela "Visibilidade" (só administrador): o que cada tipo de conta vê. */
+export const visao = {
+  titulo: { en: 'Visibility', pt: 'Visibilidade' },
+  sub: { en: 'Pages and widgets by role. Administrators always see everything.', pt: 'Telas e quadrados por função. Administradores veem sempre tudo.' },
+  porJogador: { en: 'Includes data by player', pt: 'Tem dados por jogador' },
+  telaInteira: { en: 'Whole Page', pt: 'Tela Inteira' },
+  paraQuem: { en: '{item}: {papel}', pt: '{item}: {papel}' },
+  dentroDaTela: { en: '{tela}, {quadrado}', pt: '{tela}, {quadrado}' },
+};
+
+const numeros: Texto = { en: 'Key Numbers', pt: 'Números Principais' };
+const porStrat: Texto = { en: 'Players By Strat', pt: 'Jogadores Por Strat' };
+
+/** O nome de cada tela e de cada quadrado: o título que ele tem no site, quando tem. */
+export const nomesDaVisao: Record<Item, Texto> = {
+  inicio: comum.inicio,
+  'inicio.mapas': tabelas.mapWinrate,
+  'inicio.lados': tabelas.sideWinrate,
+  'inicio.vods': vods.titulo,
+  'inicio.tempo': tabelas.noTempo,
+  'inicio.opens': tabelas.opens,
+
+  mapas: mapas.titulo,
+  'mapas.winrate': tabelas.mapWinrate,
+  'mapas.numeros': numeros,
+  'mapas.bombs': mapas.bombs,
+  'mapas.bombsJogadores': { en: 'Players By Bombsite', pt: 'Jogadores Por Bomb' },
+  'mapas.jogadores': mapas.jogadoresNoMapa,
+  'mapas.strats': mapas.strats,
+  'mapas.stratsJogadores': porStrat,
+  'mapas.perdidos': mapas.perdidos,
+  'mapas.bans': mapas.bans,
+  'mapas.operadores': mapas.operadores,
+
+  geral: { en: 'Maps Overview', pt: 'Visão Geral Dos Mapas' },
+  'geral.winrate': inicio.winrate,
+  'geral.numeros': numeros,
+  'geral.tempo': tabelas.noTempo,
+  'geral.ranking': inicio.mapasPorWinrate,
+  'geral.duelos': inicio.porDuelo,
+  'geral.jogadores': inicio.jogadores,
+
+  strats: strats.titulo,
+  'strats.destaques': { en: 'Highlights', pt: 'Destaques' },
+  'strats.lista': { en: 'Strat List', pt: 'Lista De Strats' },
+  'strats.jogadores': porStrat,
+  'strats.rounds': { en: 'Rounds By Strat', pt: 'Rounds Por Strat' },
+
+  jogadores: jogadores.titulo,
+  'jogadores.resumo': { en: 'Player Summary', pt: 'Resumo Do Jogador' },
+  'jogadores.comparado': jogadores.comparacao,
+  'jogadores.tempo': jogadores.noTempo,
+  'jogadores.aberturas': jogadores.aberturas,
+  'jogadores.mapaDeDuelos': jogadores.mapaDeDuelos,
+  'jogadores.operadores': operadores.titulo,
+  'jogadores.porMapa': jogadores.porMapa,
+  'jogadores.relogio': jogadores.tempoDeRound,
+  'jogadores.ganhos': jogadores.ganhosXPerdidos,
+  'jogadores.situacao': jogadores.situacaoDoRound,
+  'jogadores.ultimoVivo': jogadores.ultimoVivo,
+  'jogadores.todos': jogadores.todosOsJogadores,
+
+  rounds: rounds.titulo,
+  'rounds.numeros': numeros,
+  'rounds.lista': { en: 'Round List', pt: 'Lista De Rounds' },
+
+  duelos: rounds.duelos,
+  'duelos.numeros': numeros,
+  'duelos.lista': { en: 'Duel List', pt: 'Lista De Duelos' },
+
+  round: { en: 'Single Round', pt: 'Um Round' },
+  'round.destaque': { en: 'Result And Video', pt: 'Resultado E Vídeo' },
+  'round.linhaDoTempo': rounds.killsEMortesTitulo,
+  'round.dados': rounds.dadosDoRound,
+
+  tabela: rounds.tabelaCompleta,
+  'tabela.tracker': rounds.abaRoundTracker,
+  'tabela.rounds': rounds.abaRoundData,
+  'tabela.eventos': rounds.abaKillTimings,
+};

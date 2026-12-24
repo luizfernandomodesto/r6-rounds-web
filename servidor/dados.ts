@@ -6,6 +6,7 @@ import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
 import { CABECALHOS_DOS_DADOS, type Contexto, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, exigirSessao } from './sessoes';
 import { DIA, MINUTO } from './tempo';
+import { corteDe, cortada, escondidosDe, versaoDoCorte } from './visao';
 
 /**
  * Os tetos dão folga larga para anos de treino na mesma planilha e ainda cabem na memória do servidor (128 MB, contando
@@ -196,32 +197,41 @@ const soLinhas = (contagem: Contagem): Record<NomeDaTabela, number> => ({
 // ---------------------------------------------------------------- o que as pessoas leem
 
 export function situacaoDosDados(b: Banco, c: Contexto): Response {
-  exigirSessao(b, c);
+  const { papel } = exigirSessao(b, c).pessoa;
   const atual = acharPorEstado(b, 'atual');
   const resposta: RespostaSituacaoDosDados = {
-    versao: atual?.versao ?? null,
+    versao: atual ? versaoDoCorte(atual.versao, corteDe(b, papel)) : null,
     recebidaEm: atual?.recebida_em ?? null,
     conferidaEm: numero(b.lerAjuste('conferida_em')),
+    escondidos: escondidosDe(b, papel),
   };
   return c.json(resposta);
 }
 
-/** A remessa inteira, do jeito que veio (já comprimida). Com a versão que a pessoa já tem no "If-None-Match", só um 304. */
+/**
+ * A remessa do jeito que veio (já comprimida), ou sem o que o tipo de conta da pessoa não vê: o que está escondido não sai daqui.
+ * Com a versão que a pessoa já tem no "If-None-Match", só um 304.
+ */
 export function lerDados(b: Banco, c: Contexto): Response {
-  exigirSessao(b, c, { renovar: false });
+  const { papel } = exigirSessao(b, c, { renovar: false }).pessoa;
   const atual = acharPorEstado(b, 'atual');
   if (!atual) throw new Recusa('sem_dados');
+  const corte = corteDe(b, papel);
+  const versao = versaoDoCorte(atual.versao, corte);
   const cabecalhos = new Headers(CABECALHOS_DOS_DADOS);
-  cabecalhos.set('ETag', `"${atual.versao}"`);
+  cabecalhos.set('ETag', `"${versao}"`);
   cabecalhos.set('X-Recebida-Em', String(atual.recebida_em));
   const pedidas = (c.req.header('If-None-Match') ?? '').split(',').map((v) => v.trim().replace(/^W\//, ''));
-  if (pedidas.includes(`"${atual.versao}"`)) return new Response(null, { status: 304, headers: cabecalhos });
+  if (pedidas.includes(`"${versao}"`)) return new Response(null, { status: 304, headers: cabecalhos });
 
-  const pedacos = b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', atual.id);
-  const corpo = juntar(pedacos.map((p) => new Uint8Array(p.conteudo)));
+  const inteira = (): Uint8Array => {
+    const pedacos = b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', atual.id);
+    return juntar(pedacos.map((p) => new Uint8Array(p.conteudo)));
+  };
+  const corpo = corte ? cortada(atual.versao, corte, inteira) : inteira();
   cabecalhos.set('Content-Type', 'application/json; charset=utf-8');
   cabecalhos.set('Content-Encoding', 'gzip');
-  return new Response(corpo, { headers: cabecalhos, encodeBody: 'manual' });
+  return new Response(corpo as BodyInit, { headers: cabecalhos, encodeBody: 'manual' });
 }
 
 const numero = (texto: string | null): number | null => (texto === null ? null : Number(texto));

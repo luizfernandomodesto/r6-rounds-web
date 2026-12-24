@@ -13,6 +13,7 @@ import { useT } from '../../nucleo/lingua';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
+import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
@@ -101,6 +102,7 @@ export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTel
 export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Dados; ativo: 'rounds' | 'duels'; indices: readonly number[]; conferidaEm: number | null }) {
   const t = useT();
   const { busca } = useEndereco();
+  const { ve } = useVisao();
   const dias = indices.flatMap((i) => {
     const { dia } = dados.rounds[i]!;
     return dia === null ? [] : [dia];
@@ -114,14 +116,17 @@ export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Da
         </>
       }
       lado={
-        <div className="seg troca" role="group" aria-label={t(T.visao)}>
-          <Link para={CAMINHOS.rounds + busca} aria-current={ativo === 'rounds' ? 'page' : undefined}>
-            {t(T.titulo)}
-          </Link>
-          <Link para={CAMINHOS.duelos + busca} aria-current={ativo === 'duels' ? 'page' : undefined}>
-            {t(T.duelos)}
-          </Link>
-        </div>
+        ve('rounds') &&
+        ve('duelos') && (
+          <div className="seg troca" role="group" aria-label={t(T.visao)}>
+            <Link para={CAMINHOS.rounds + busca} aria-current={ativo === 'rounds' ? 'page' : undefined}>
+              {t(T.titulo)}
+            </Link>
+            <Link para={CAMINHOS.duelos + busca} aria-current={ativo === 'duels' ? 'page' : undefined}>
+              {t(T.duelos)}
+            </Link>
+          </div>
+        )
       }
     />
   );
@@ -148,6 +153,8 @@ export function SemNada({ titulo }: { titulo: string }) {
 export function LinkDaTabela() {
   const t = useT();
   const { busca } = useEndereco();
+  const { ve } = useVisao();
+  if (!ve('tabela')) return null;
   return (
     <p className="pe-tabela">
       <Link className="link" para={CAMINHOS.tabelaDeRounds + busca}>

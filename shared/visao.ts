@@ -1,0 +1,147 @@
+/**
+ * O que cada tipo de conta vê: as telas do site e os quadrados de cada uma, com o que cada quadrado usa da planilha.
+ *
+ * O administrador esconde uma tela inteira ou só um quadrado, para Player e para Staff separados. O servidor guarda o que está
+ * ESCONDIDO: tela ou quadrado novo nasce à vista, a não ser que a tela dele esteja escondida.
+ *
+ * Esconder na tela não basta. O servidor tira dos dados o que nenhum quadrado à vista usa (shared/corte.ts), então a lista de
+ * "partes" de cada quadrado tem que estar completa: se faltar, o quadrado aparece vazio para quem não é administrador
+ * (e2e/corte.spec.cjs confere um por um).
+ */
+
+/** Pedaços da planilha que podem ir ou não ir. "rounds" e "scrims" são a base (data, adversário, mapa, lado, resultado). */
+export const PARTES = [
+  'scrims',
+  'scrims.bans',
+  'scrims.video',
+  'rounds',
+  'rounds.strat',
+  'rounds.duelo', // OPK ou OPD, sem dizer de quem
+  'rounds.duelista',
+  'rounds.kills', // kills e mortes de cada jogador
+  'rounds.objetivos',
+  'rounds.umContraX',
+  'rounds.operadores',
+  'rounds.bans',
+  'rounds.video',
+  'rounds.tudo', // a aba inteira, com o que o site não conhece
+  'eventos',
+  'eventos.tudo',
+] as const;
+export type Parte = (typeof PARTES)[number];
+
+/** Cada quadrado do site: "tela.quadrado", na ordem em que aparecem. */
+export const QUADRADOS = {
+  'inicio.mapas': [],
+  'inicio.lados': [],
+  'inicio.vods': ['scrims.bans', 'scrims.video'],
+  'inicio.tempo': [],
+  'inicio.opens': ['rounds', 'rounds.duelo'],
+
+  'mapas.winrate': [],
+  'mapas.numeros': ['rounds', 'rounds.duelo'],
+  'mapas.bombs': ['rounds'],
+  'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'mapas.jogadores': ['rounds', 'rounds.kills'],
+  'mapas.strats': ['rounds', 'rounds.strat'],
+  'mapas.stratsJogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'mapas.perdidos': ['rounds', 'rounds.video'],
+  'mapas.bans': ['scrims.bans'],
+  'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+
+  'geral.winrate': [],
+  'geral.numeros': ['rounds', 'rounds.duelo'],
+  'geral.tempo': [],
+  'geral.ranking': [],
+  'geral.duelos': ['rounds', 'rounds.duelo'],
+  'geral.jogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+
+  'strats.destaques': ['rounds', 'rounds.strat'],
+  'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista'],
+  'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
+
+  'jogadores.resumo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
+  'jogadores.comparado': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+  'jogadores.tempo': ['rounds', 'rounds.kills'],
+  'jogadores.aberturas': ['rounds', 'rounds.duelo', 'rounds.duelista'],
+  'jogadores.mapaDeDuelos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos'],
+  'jogadores.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+  'jogadores.porMapa': ['rounds', 'rounds.kills'],
+  'jogadores.relogio': ['rounds', 'eventos'],
+  'jogadores.ganhos': ['rounds', 'rounds.kills'],
+  'jogadores.situacao': ['rounds', 'rounds.kills', 'eventos'],
+  'jogadores.ultimoVivo': ['rounds', 'rounds.kills', 'rounds.umContraX', 'eventos'],
+  'jogadores.todos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+
+  'rounds.numeros': ['rounds', 'rounds.duelo'],
+  'rounds.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
+
+  'duelos.numeros': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
+  'duelos.lista': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'rounds.video', 'eventos'],
+
+  'round.destaque': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
+  'round.linhaDoTempo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos'],
+  'round.dados': ['rounds', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.operadores', 'rounds.bans'],
+
+  'tabela.tracker': ['rounds', 'rounds.strat', 'rounds.video'],
+  'tabela.rounds': ['rounds', 'rounds.tudo'],
+  'tabela.eventos': ['rounds', 'eventos', 'eventos.tudo'],
+} as const satisfies Record<string, readonly Parte[]>;
+export type Quadrado = keyof typeof QUADRADOS;
+type TelaDe<Q extends string> = Q extends `${infer T}.${string}` ? T : never;
+export type Tela = TelaDe<Quadrado>;
+/** O que se esconde: uma tela inteira ou um quadrado. */
+export type Item = Tela | Quadrado;
+
+/** Quadrado que fica dentro de outro: some junto com ele. */
+export const DENTRO_DE: Partial<Record<Quadrado, Quadrado>> = {
+  'mapas.bombsJogadores': 'mapas.bombs',
+  'mapas.stratsJogadores': 'mapas.strats',
+  'strats.jogadores': 'strats.lista',
+  'strats.rounds': 'strats.lista',
+};
+
+const TODOS = Object.keys(QUADRADOS) as Quadrado[];
+export const telaDo = (q: Quadrado): Tela => q.slice(0, q.indexOf('.')) as Tela;
+/** As telas na ordem do menu, cada uma com os quadrados dela. */
+export const TELAS: ReadonlyMap<Tela, readonly Quadrado[]> = TODOS.reduce((m, q) => m.set(telaDo(q), [...(m.get(telaDo(q)) ?? []), q]), new Map<Tela, Quadrado[]>());
+
+export const ehItem = (texto: string): texto is Item => Object.hasOwn(QUADRADOS, texto) || TELAS.has(texto as Tela);
+
+/** O quadrado aparece se nem ele, nem o de fora, nem a tela estão escondidos; a tela, se sobra algum quadrado nela. */
+export function estaAVista(escondidos: ReadonlySet<string>, item: Item): boolean {
+  const solto = (q: Quadrado): boolean => {
+    const fora = DENTRO_DE[q];
+    return !escondidos.has(q) && !(fora && escondidos.has(fora));
+  };
+  const quadrados = TELAS.get(item as Tela);
+  if (quadrados) return !escondidos.has(item) && quadrados.some(solto);
+  return !escondidos.has(telaDo(item as Quadrado)) && solto(item as Quadrado);
+}
+
+/** O que fica escondido depois de esconder ou mostrar um item. Mostrar uma tela que está com todos os quadrados escondidos mostra todos. */
+export function comMudanca(escondidos: ReadonlySet<Item>, item: Item, esconder: boolean): Set<Item> {
+  const depois = new Set(escondidos);
+  if (esconder) return depois.add(item);
+  depois.delete(item);
+  const quadrados = TELAS.get(item as Tela);
+  if (quadrados && !estaAVista(depois, item)) for (const q of quadrados) depois.delete(q);
+  return depois;
+}
+
+/** Tudo o que os quadrados à vista usam. Vazio = nada à vista. */
+export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
+  const partes = new Set<Parte>();
+  for (const q of TODOS) {
+    if (!estaAVista(escondidos, q)) continue;
+    // os filtros de toda tela (período, adversário, mapa) saem da lista de scrims
+    partes.add('scrims');
+    for (const p of QUADRADOS[q]) partes.add(p);
+  }
+  return partes;
+}
+
+const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
+/** Mostra algo de cada jogador (kills, mortes, primeiro duelo ou objetivo). A lista de strats usa os nomes só para somar os duelos do time. */
+export const temDadosDeJogador = (q: Quadrado): boolean => q !== 'strats.lista' && (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

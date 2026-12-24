@@ -1,4 +1,6 @@
 import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from 'react';
+import { classes } from '../componentes/classes';
+import { useVisao } from './visao';
 
 /** O endereço da página, sem biblioteca: caminho ("/round-tracker") e busca ("?de=2031-01-05"). */
 export interface Endereco {
@@ -44,9 +46,16 @@ export function cliqueDeDentro(evento: MouseEvent<HTMLAnchorElement>): boolean {
   return evento.button === 0 && !evento.defaultPrevented && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey;
 }
 
-type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { para: string };
+type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+  para: string;
+  /** Um atalho que só serve para ir (como "All rounds"): some se a tela de lá está escondida para esta conta. */
+  some?: boolean;
+};
 
-export function Link({ para, onClick, children, ...resto }: PropsDoLink) {
+/** Um link de dentro do site. Se a tela de lá está escondida para esta conta, o que ele mostra continua, sem ser link. */
+export function Link({ para, some = false, onClick, children, ...resto }: PropsDoLink) {
+  const { abre } = useVisao();
+  if (!abre(para)) return some ? null : <span className={classes('linha-item', resto.className)}>{children}</span>;
   return (
     <a
       href={para}

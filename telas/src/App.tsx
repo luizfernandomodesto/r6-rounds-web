@@ -10,6 +10,7 @@ import { ComLingua, useT } from './nucleo/lingua';
 import { Link, navegar, useEndereco } from './nucleo/rota';
 import { ComSessao, useEu, useSessao } from './nucleo/sessao';
 import { ComPool } from './nucleo/usePool';
+import { useVisao } from './nucleo/visao';
 import { Conta } from './paginas/conta/Conta';
 import { Entrada } from './paginas/entrada/Entrada';
 import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
@@ -21,6 +22,7 @@ import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
 import { Strats } from './paginas/strats/Strats';
+import { Visao } from './paginas/visao/Visao';
 import { TodosOsMapas } from './paginas/todos/Todos';
 import { NOME_DO_SITE } from './planilha/nomes';
 import { comum } from './textos/comum';
@@ -31,6 +33,7 @@ import { pessoas } from './textos/pessoas';
 import { rounds } from './textos/rounds';
 import { strats } from './textos/strats';
 import type { Texto } from './textos/tipos';
+import { visao } from './textos/visao';
 
 export function App() {
   return (
@@ -81,6 +84,7 @@ const ROTAS: Record<string, Rota> = {
   [CAMINHOS.round]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-um-round', comDados: (p) => <UmRound {...p} /> },
   [CAMINHOS.tabelaDeRounds]: { destino: 'rounds', titulo: rounds.tabelaCompleta, classe: 'pg-rounds pg-tabela-rounds', comDados: (p) => <Tabelas {...p} /> },
   [CAMINHOS.pessoas]: { destino: null, titulo: pessoas.titulo, classe: 'pg-pessoas', soAdmin: true, semDados: () => <Pessoas /> },
+  [CAMINHOS.visao]: { destino: null, titulo: visao.titulo, classe: 'pg-visao', soAdmin: true, semDados: () => <Visao /> },
   [CAMINHOS.conta]: { destino: null, titulo: conta.titulo, classe: 'pg-conta', semDados: () => <Conta /> },
 };
 
@@ -90,11 +94,14 @@ function Site() {
   const limpo = semBarraNoFim(caminho);
   const { pessoa } = useEu();
 
-  // quem acabou de entrar e ainda está em /entrar ou /criar-conta vai para a primeira tela
+  // quem acabou de entrar (ou abriu o site com a primeira tela escondida para a conta) vai para a primeira tela que ela vê
+  const { abre, menu } = useVisao();
+  const primeira = menu[0]?.caminho;
   const deEntrada = limpo === CAMINHOS.entrar || limpo === CAMINHOS.criarConta;
+  const paraOutra = deEntrada || (limpo === CAMINHOS.inicio && !abre(limpo) && primeira !== undefined);
   useEffect(() => {
-    if (deEntrada) navegar(CAMINHOS.inicio, { trocar: true });
-  }, [deEntrada]);
+    if (paraOutra) navegar(primeira ?? CAMINHOS.inicio, { trocar: true });
+  }, [paraOutra, primeira]);
 
   const achada = Object.hasOwn(ROTAS, limpo) ? ROTAS[limpo] : undefined;
   const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;
@@ -103,27 +110,36 @@ function Site() {
     document.title = `${titulo} · ${NOME_DO_SITE}`;
   }, [titulo]);
 
-  if (deEntrada) return null;
+  if (paraOutra) return null;
   return (
     <Moldura ativo={rota?.destino ?? null} classe={rota?.classe}>
-      {!rota ? <NaoAchada /> : rota.comDados ? <ComNumeros pagina={rota.comDados} titulo={titulo} /> : rota.semDados?.()}
+      {!rota ? <NaoAchada /> : !abre(limpo) ? <Escondida /> : rota.comDados ? <ComNumeros pagina={rota.comDados} titulo={titulo} /> : rota.semDados?.()}
     </Moldura>
+  );
+}
+
+/** O link para a primeira tela que esta conta vê. */
+function ParaAPrimeira() {
+  const t = useT();
+  const { busca } = useEndereco();
+  const primeira = useVisao().menu[0];
+  if (!primeira) return null;
+  return (
+    <Link className="link" para={primeira.caminho + soComuns(busca)}>
+      {t(comum[primeira.id])}
+    </Link>
   );
 }
 
 function NaoAchada() {
   const t = useT();
-  const { busca } = useEndereco();
-  return (
-    <Vazio
-      titulo={t(comum.naoAchei)}
-      acao={
-        <Link className="link" para={CAMINHOS.inicio + soComuns(busca)}>
-          {t(comum.inicio)}
-        </Link>
-      }
-    />
-  );
+  return <Vazio titulo={t(comum.naoAchei)} acao={<ParaAPrimeira />} />;
+}
+
+/** Um link para uma tela que o administrador escondeu desta conta (ou nenhuma tela à vista). */
+function Escondida() {
+  const t = useT();
+  return <Vazio titulo={t(comum.telaEscondida)} acao={<ParaAPrimeira />} />;
 }
 
 /** Espera os dados da planilha e mostra a página. */

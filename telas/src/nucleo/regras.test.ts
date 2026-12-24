@@ -4,7 +4,8 @@ import { ErroDaApi, textoDoErro } from './api';
 import { diaEHora, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
 import { arrumarLogin, problemaDoLogin, problemaDoNome } from './cadastro';
 import { lerDataDigitada, mostrarData } from './datas';
-import { DESTINOS, semBarraNoFim } from './destinos';
+import { TELAS } from '../../../shared/visao';
+import { CAMINHO_DA_TELA, DESTINOS, semBarraNoFim, telaDoCaminho } from './destinos';
 import { PARAR_DEPOIS_DE, proximaOlhada, RAPIDO_ATE } from './espera';
 import { qualLingua } from './lingua';
 
@@ -37,7 +38,16 @@ describe('textos', () => {
 describe('destinos do menu', () => {
   it('são cinco, na ordem do desenho', () => {
     expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'mapas', 'strats', 'jogadores', 'rounds']);
-    expect(DESTINOS.map((d) => d.caminho)).toEqual(['/', '/maps', '/strats', '/players', '/rounds']);
+    expect(DESTINOS.map((d) => CAMINHO_DA_TELA[d.telas[0]!])).toEqual(['/', '/maps', '/strats', '/players', '/rounds']);
+    // toda tela que se esconde está no menu, menos a de um round só, que se abre pelas listas
+    expect(DESTINOS.flatMap((d) => d.telas).sort()).toEqual([...TELAS.keys()].filter((tela) => tela !== 'round').sort());
+  });
+
+  it('acha a tela pelo endereço, com filtro ou âncora', () => {
+    expect(telaDoCaminho('/maps?mapa=Lair#x')).toBe('mapas');
+    expect(telaDoCaminho('/maps/all/')).toBe('geral');
+    expect(telaDoCaminho('/')).toBe('inicio');
+    expect(telaDoCaminho('/people')).toBeNull();
   });
 
   it('com ou sem barra no fim é a mesma página', () => {

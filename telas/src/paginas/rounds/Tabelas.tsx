@@ -18,6 +18,7 @@ import { useT } from '../../nucleo/lingua';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
+import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
@@ -41,7 +42,9 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   const [abaPedida, mudarAba] = useFiltroDaPagina('aba');
   const { escolhidos: mapasEscolhidos } = usePool();
   const [strat, mudarStrat] = useFiltroDaPagina('strat');
-  const aba: Aba = ABAS.find((a) => a === abaPedida) ?? 'tracker';
+  const { ve } = useVisao();
+  const primeira = ABAS.find((a) => ve(`tabela.${a}`)) ?? 'tracker';
+  const aba: Aba = ABAS.find((a) => a === abaPedida && ve(`tabela.${a}`)) ?? primeira;
   const { linhas, mais } = useLinhasDaLista();
   const { mapa, lado, res, bomb } = valores;
 
@@ -100,12 +103,13 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
 
   const total = aba === 'tracker' ? tracker.length : (cruas?.linhas.length ?? 0);
   const quantas = linhas * VEZES;
+  const abas = ABAS.filter((a) => ve(`tabela.${a}`));
 
   return (
     <>
       <Cabeca
         antes={
-          <Link className="link voltar" para={`${CAMINHOS.rounds}${volta.size ? `?${volta.toString()}` : ''}`}>
+          <Link some className="link voltar" para={`${CAMINHOS.rounds}${volta.size ? `?${volta.toString()}` : ''}`}>
             <IconeVolta />
             {t(T.titulo)}
           </Link>
@@ -113,13 +117,9 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
         titulo={t(T.tabelaCompleta)}
         sub={t(T.maisNovasPrimeiro)}
         lado={
-          <Seg
-            rotulo={t(T.abas)}
-            classe="troca"
-            opcoes={ABAS.map((a) => ({ valor: a, nome: t(NOME_DA_ABA[a]) }))}
-            valor={aba}
-            aoMudar={(a) => mudarAba(a === 'tracker' ? '' : a)}
-          />
+          abas.length > 1 && (
+            <Seg rotulo={t(T.abas)} classe="troca" opcoes={abas.map((a) => ({ valor: a, nome: t(NOME_DA_ABA[a]) }))} valor={aba} aoMudar={(a) => mudarAba(a === primeira ? '' : a)} />
+          )
         }
       />
       <EnvioParado conferidaEm={conferidaEm} />

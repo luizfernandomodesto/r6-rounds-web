@@ -8,6 +8,7 @@ import { enderecoCom } from '../../nucleo/filtros';
 import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import type { ContasDoMapa } from './contas';
@@ -18,6 +19,7 @@ export function Quem({ contas }: { contas: ContasDoMapa }) {
   const { lingua } = useLingua();
   const { busca } = useEndereco();
   const { jogadores, kdDoTime, mapa } = contas;
+  const { ve } = useVisao();
   return (
     <section className="cartao g-quem">
       <div className="cab">
@@ -54,10 +56,12 @@ export function Quem({ contas }: { contas: ContasDoMapa }) {
           </p>
         </>
       )}
-      <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { mapa }) + '#todos'}>
-        {t(T.todosOsJogadores)}
-        <IconeSeta />
-      </Link>
+      {ve('jogadores.todos') && (
+        <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { mapa }) + '#todos'}>
+          {t(T.todosOsJogadores)}
+          <IconeSeta />
+        </Link>
+      )}
     </section>
   );
 }

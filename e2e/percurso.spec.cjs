@@ -33,12 +33,12 @@ async function semOTime(page) {
 }
 
 async function pedirAcesso(page, login, papel = 'Player') {
-  await page.getByRole('radio', { name: 'Request access' }).check();
+  await page.getByRole('radio', { name: 'Request Access' }).check();
   await page.locator('input[name="nome"]').fill('Ivo Inventado');
   await page.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: papel }).check();
   await page.locator('input[name="usuario"]').fill(login);
   await page.locator('input[name="senha"]').fill(SENHA);
-  await page.getByRole('button', { name: 'Send request' }).click();
+  await page.getByRole('button', { name: 'Send Request' }).click();
 }
 
 async function entrar(page, login) {
@@ -50,21 +50,21 @@ async function entrar(page, login) {
 /** Escolhe o tier no computador (fila de cima) ou no celular (folha de baixo). */
 async function escolherTier(page, tier) {
   if (!celular()) {
-    await page.locator('.f-pc').getByLabel('Opponent tier').selectOption(tier);
+    await page.locator('.f-pc').getByLabel('Opponent Tier').selectOption(tier);
     return;
   }
   await page.getByRole('button', { name: /^Filters/ }).click();
-  await page.locator('.folha').getByLabel('Opponent tier').selectOption(tier);
-  await page.getByRole('button', { name: 'Show results' }).click();
+  await page.locator('.folha').getByLabel('Opponent Tier').selectOption(tier);
+  await page.getByRole('button', { name: 'Show Results' }).click();
 }
 
 /** Os filtros da lista de VODs: no computador cada título abre o dele; no celular, uma folha com todas as colunas. */
 async function abrirColuna(page, coluna) {
   if (!celular()) return page.locator('.vod-topo').getByRole('button', { name: new RegExp(`^${coluna}`) }).click();
-  await page.getByRole('button', { name: /^Filter and sort/ }).click();
+  await page.getByRole('button', { name: /^Filter And Sort/ }).click();
   return page.locator('dialog[open] .folha-coluna', { hasText: coluna }).click();
 }
-const fecharColuna = (page) => (celular() ? page.getByRole('button', { name: /^Show \d+ scrim/ }).click() : page.keyboard.press('Escape'));
+const fecharColuna = (page) => (celular() ? page.getByRole('button', { name: /^Show \d+ Scrim/ }).click() : page.keyboard.press('Escape'));
 
 /** Escolhe um adversário pela busca e devolve o nome. */
 async function escolherAdversario(page) {
@@ -74,10 +74,13 @@ async function escolherAdversario(page) {
   const nome = (await onde.locator('.adv-listas ul').last().locator('.cx-nome').first().textContent()).trim();
   await onde.getByRole('searchbox', { name: 'Search opponent' }).fill(nome.slice(0, 4));
   await onde.locator('.adv-listas').getByRole('checkbox', { name: nome, exact: true }).check();
-  if (celular()) await page.getByRole('button', { name: 'Show results' }).click();
+  if (celular()) await page.getByRole('button', { name: 'Show Results' }).click();
   else await page.keyboard.press('Escape');
   return nome;
 }
+
+/** Pede de dentro da página, com o cookie dela (o pedido do Playwright iria sem ele). */
+const situacaoDe = (page, caminho) => page.evaluate((c) => fetch(c).then((r) => r.status), caminho);
 
 const contagemDeScrims = (page) => page.locator('.g-total header > span:last-child').textContent();
 
@@ -99,7 +102,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await semOTime(page);
 
   await pedirAcesso(page, login);
-  await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account Waiting For Approval' })).toBeVisible();
   await semOTime(page);
   // antes de ser aceito, nada do time é pedido nem mostrado
   expect(pedidosDeDados).toEqual([]);
@@ -113,7 +116,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page.locator('.topo .marca')).toBeVisible();
   await expect(page).toHaveTitle('Home · 100 Thieves R6 Stats');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/marca/icone.png');
-  for (const titulo of ['Map winrate', 'Side winrate', 'Attack', 'Defense', 'VOD lookup', 'Winrate over time', 'Opens (OPK / OPD)']) {
+  for (const titulo of ['Map Winrate', 'Side Winrate', 'Attack', 'Defense', 'VOD Lookup', 'Winrate Over Time', 'Opens (OPK / OPD)']) {
     await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   }
   await expect(page.locator('.g-vods input[type="search"]')).toBeVisible();
@@ -127,7 +130,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   const comTier = await contagemDeScrims(page);
   await page.reload();
   await expect(page.locator('.g-total header > span:last-child')).toHaveText(comTier);
-  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent tier')).toHaveValue('1');
+  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent Tier')).toHaveValue('1');
 
   const nome = await escolherAdversario(page);
   await expect(page).toHaveURL(new RegExp(`[?&]adv=1(&|$)`));
@@ -149,14 +152,14 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
 
   // um link com filtros abre com os mesmos filtros
   await page.goto('/?tiers=2&p=30');
-  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent tier')).toHaveValue('2');
+  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent Tier')).toHaveValue('2');
   await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Period')).toHaveValue('30');
 
   // sair: volta para a entrada e o servidor não entrega mais nada
   await page.locator('.conta').click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-  expect((await page.request.get('/api/dados')).status()).toBe(401);
+  await page.getByRole('button', { name: 'Sign Out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
+  expect(await situacaoDe(page, '/api/dados')).toBe(401);
   expect(erros).toEqual([]);
 });
 
@@ -182,7 +185,7 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
 
   // os dois winrates vêm primeiro, abertos também no celular, e o resto depois
   const tabela = page.locator('.g-mapas table');
-  await expect(page.locator('.g-home > section h2')).toHaveText(['Map winrate', 'Side winrate', 'VOD lookup', /./, /./]);
+  await expect(page.locator('.g-home > section h2')).toHaveText(['Map Winrate', 'Side Winrate', 'VOD Lookup', /./, /./]);
   await expect(tabela).toBeVisible();
   await expect(page.locator('.g-lados table')).toBeVisible();
   for (const topo of ['.g-mapas .g-total', '.g-lados .kpi.def']) {
@@ -190,7 +193,7 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
     await expect(page.locator(topo)).toBeInViewport({ ratio: 1 });
   }
   if (celular()) {
-    await page.locator('.atalhos').getByRole('button', { name: 'VOD lookup' }).click();
+    await page.locator('.atalhos').getByRole('button', { name: 'VOD Lookup' }).click();
     await expect(page.locator('.g-vods h2')).toBeInViewport();
   }
   // os mapas vêm de A a Z, como na planilha; tocar no título ordena
@@ -208,7 +211,7 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page).toHaveURL(/\/maps\/all/);
   await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
-  for (const titulo of ['First duels won', 'Maps by winrate', 'Round winrate by week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
+  for (const titulo of ['First Duels Won', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   if (celular()) await page.locator('.g-jog-home .cab label').click();
   await expect(page.locator('.mini-jog li').first()).toBeVisible();
   await semSobraNaLargura(page);
@@ -217,14 +220,14 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
   if (celular()) await page.locator('.g-opkd .cab label').click();
   await expect(page.locator('.du-topo h3')).toHaveText([/^With OPK/, /^With OPD/]);
   await expect(page.locator('.du-blocos > li').first().locator('li')).toHaveText([/^ATK\s*\d+%\s*\d+ \/ \d+$/, /^DEF\s*\d+%\s*\d+ \/ \d+$/]);
-  await page.getByRole('button', { name: 'By map' }).click();
+  await page.getByRole('button', { name: 'By Map' }).click();
   const porMapa = page.locator('.du-mapas table');
   await expect(porMapa.locator('thead th')).toHaveText(['Map', 'With OPK', 'With OPD']);
   await porMapa.getByRole('button', { name: 'With OPK' }).click();
   const comOpk = (await porMapa.locator('tbody tr td:nth-child(2) b').allTextContents()).map((x) => parseFloat(x));
   expect(comOpk).toEqual([...comOpk].sort((a, b) => b - a));
   await semSobraNaLargura(page);
-  await page.getByRole('button', { name: 'Hide maps' }).click();
+  await page.getByRole('button', { name: 'Hide Maps' }).click();
   await expect(porMapa).toHaveCount(0);
 
   // o gráfico no tempo: por semana sem período; por dia nos últimos 30 dias e em datas de até 6 semanas
@@ -232,21 +235,21 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
   await expect(pontos.first()).toHaveAttribute('aria-label', /^Week of \d\d\/\d\d\/\d\d: Attack/);
   const dia = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
   for (const [filtro, titulo, dica] of [
-    ['p=30', 'Round winrate by day', /^\d\d\/\d\d\/\d\d: Attack/],
-    [`de=${dia(35)}&ate=${dia(1)}`, 'Round winrate by day', /^\d\d\/\d\d\/\d\d: Attack/],
-    [`de=${dia(50)}&ate=${dia(1)}`, 'Round winrate by week', /^Week of/],
+    ['p=30', 'Round Winrate By Day', /^\d\d\/\d\d\/\d\d: Attack/],
+    [`de=${dia(35)}&ate=${dia(1)}`, 'Round Winrate By Day', /^\d\d\/\d\d\/\d\d: Attack/],
+    [`de=${dia(50)}&ate=${dia(1)}`, 'Round Winrate By Week', /^Week of/],
   ]) {
     await page.goto(`/maps/all?${filtro}`);
     await expect(page.getByRole('heading', { name: titulo })).toBeAttached();
     await expect(pontos.first()).toHaveAttribute('aria-label', dica);
     await page.goto(`/?${filtro}`);
     if (celular()) await page.locator('.g-tempo-home .cab label').click();
-    await expect(page.locator('.g-tempo-home .ponto').first()).toHaveAttribute('aria-label', titulo.endsWith('day') ? /^\d\d\// : /^Week of/);
+    await expect(page.locator('.g-tempo-home .ponto').first()).toHaveAttribute('aria-label', titulo.endsWith('Day') ? /^\d\d\// : /^Week of/);
   }
 
   // página de administrador não existe para quem não é
   await page.goto('/people');
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Page Not Found' })).toBeVisible();
   expect(erros).toEqual([]);
 });
 
@@ -257,7 +260,7 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   const lista = page.locator('.vod-lista > li');
   await expect(lista).toHaveCount(8);
   const total = await page.locator('.vod-quantos').textContent();
-  await page.getByRole('button', { name: 'Show more' }).click();
+  await page.getByRole('button', { name: 'Show More' }).click();
   await expect(lista).toHaveCount(28);
 
   // o vídeo abre em outra aba, no começo do mapa
@@ -309,7 +312,7 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
     await expect(lista.locator('.vod-abre').filter({ visible: true })).toHaveCount(0);
     await expect(primeira.locator('.vod-bans').filter({ visible: true })).toHaveCount(4);
     await expect(primeira.locator('.vod-bans [title]').first()).toHaveAttribute('title', /^[A-Z]+$/);
-    await expect(primeira.locator('.vod-bans .so-leitor').first()).toHaveText(/^100T bans \(attack\): [A-Za-z]/);
+    await expect(primeira.locator('.vod-bans .so-leitor').first()).toHaveText(/^100T Bans \(Attack\): [A-Za-z]/);
     // numa janela em que os bans não cabem, a linha volta a abrir; alargando com ela aberta, o que abriu some
     await page.setViewportSize({ width: 1279, height: 900 });
     await expect(primeira.locator('.vod-nome')).toBeHidden();
@@ -366,8 +369,8 @@ test('filtrar e ordenar os VODs por coluna, como na planilha', async ({ page }) 
 
   // o dia, do mais antigo para o mais novo e de volta
   if (celular()) {
-    await page.getByRole('button', { name: /^Filter and sort/ }).click();
-    await page.getByLabel('Sort', { exact: true }).selectOption({ label: 'Date: Oldest first' });
+    await page.getByRole('button', { name: /^Filter And Sort/ }).click();
+    await page.getByLabel('Sort', { exact: true }).selectOption({ label: 'Date: Oldest First' });
   } else {
     await abrir('Date');
     await page.getByRole('button', { name: 'Oldest first' }).click();
@@ -405,7 +408,7 @@ test('filtrar e ordenar os VODs por coluna, como na planilha', async ({ page }) 
   // tirar um filtro pela etiqueta, e depois todos
   await page.locator('.vod-filtrados button', { hasText: doisMapas[0] }).click();
   await expect(quantos).toHaveText(vitorias);
-  await page.locator('.vod-filtrados').getByRole('button', { name: 'Clear all' }).click();
+  await page.locator('.vod-filtrados').getByRole('button', { name: 'Clear All' }).click();
   await expect(quantos).toHaveText(total);
   expect(erros).toEqual([]);
 });
@@ -427,8 +430,8 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   const fechar = () => (celular() ? page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click() : page.keyboard.press('Escape'));
 
   await abrir();
-  await expect(page.getByRole('button', { name: 'Competitive pool', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'All maps', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Competitive Pool', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All Maps', exact: true }).click();
   if (celular()) await fechar();
   await expect(page).toHaveURL(/[?&]fora=1/);
   await expect(titulos).toHaveText([...doPool, 'Consulate'].sort((a, b) => a.localeCompare(b)));
@@ -470,7 +473,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
     if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
     await onde.getByRole('button', { name: /^Opponent:/ }).click();
   };
-  const fechar = () => (celular() ? page.getByRole('button', { name: 'Show results' }).click() : page.keyboard.press('Escape'));
+  const fechar = () => (celular() ? page.getByRole('button', { name: 'Show Results' }).click() : page.keyboard.press('Escape'));
 
   // marcar não fecha a lista: dá para marcar o segundo em seguida
   await abrir();
@@ -503,7 +506,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   await page.goto(`/?adv=1&nome=${encodeURIComponent(nomes[0])}`);
   await abrir();
   await expect(caixa(nomes[0])).toBeChecked();
-  await onde.getByRole('button', { name: 'All opponents', exact: true }).click();
+  await onde.getByRole('button', { name: 'All Opponents', exact: true }).click();
   await expect(page).not.toHaveURL(/nome=/);
   expect(parseInt(await contagemDeScrims(page), 10)).toBe(tudo);
   expect(erros).toEqual([]);
@@ -517,7 +520,7 @@ test('as logos dos times da liga filtram os VODs como a caixinha do adversário'
   await expect(quantos).toHaveText('81 scrims');
   const times = page.getByRole('group', { name: 'Filter by NAL team' });
   await expect(times.getByRole('button')).toHaveCount(9);
-  expect(await times.locator('img').evaluateAll((es) => es.filter((e) => !e.complete || e.naturalWidth === 0).map((e) => e.src))).toEqual([]);
+  await expect.poll(() => times.locator('img').evaluateAll((es) => es.filter((e) => !e.complete || e.naturalWidth === 0).map((e) => e.src))).toEqual([]);
   // só os times com scrim (nos dados inventados, dois) podem ser tocados
   await expect(times.getByRole('button', { disabled: false })).toHaveCount(2);
   const time = (nome) => times.getByRole('button', { name: nome, exact: true });
@@ -701,8 +704,8 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.g-strats table')).toBeVisible();
   await semSobraNaLargura(page);
   // o melhor e o pior bomb de cada lado: o ataque à esquerda e a defesa à direita, em cima das colunas da lista
-  await expect(page.locator('.destaques > .atk .dq-rot')).toHaveText(['Best on attack', 'Worst on attack']);
-  await expect(page.locator('.destaques > .def .dq-rot')).toHaveText(['Best on defense', 'Worst on defense']);
+  await expect(page.locator('.destaques > .atk .dq-rot')).toHaveText(['Best On Attack', 'Worst On Attack']);
+  await expect(page.locator('.destaques > .def .dq-rot')).toHaveText(['Best On Defense', 'Worst On Defense']);
   const [ataque, defesa] = await Promise.all(['atk', 'def'].map((lado) => page.locator(`.destaques > .${lado}`).boundingBox()));
   expect(ataque.x + ataque.width).toBeLessThanOrEqual(defesa.x);
   // os bans: quatro listas lado a lado (no celular, duas a duas), o top 5 de cada, do mais para o menos banido
@@ -715,13 +718,13 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   }
   for (const n of [0, 1, 2, 3]) await expect(page.locator('.ban-lista').nth(n).locator('li')).toHaveCount(5);
   // o botão mostra todos, e volta para o top 5
-  await page.getByRole('button', { name: 'Show all', exact: true }).click();
+  await page.getByRole('button', { name: 'Show All', exact: true }).click();
   const pcts = (await page.locator('.ban-lista').first().locator('li b').allTextContents()).map((x) => parseFloat(x));
   expect(pcts.length).toBeGreaterThan(5);
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   expect(Math.min(...pcts)).toBeGreaterThan(0);
   await semSobraNaLargura(page);
-  await page.getByRole('button', { name: 'Show top 5' }).click();
+  await page.getByRole('button', { name: 'Show Top 5' }).click();
   await expect(page.locator('.ban-lista').first().locator('li')).toHaveCount(5);
   await page.locator('.g-quem a.link').click();
   await expect(page).toHaveURL(new RegExp(`/players\\?.*mapa=${mapa}`));
@@ -790,7 +793,7 @@ test('quem é removido cai sozinho, sem tocar em nada', async ({ page }) => {
   await chefe.pedir(`/api/admin/usuarios/${usuarios.find((u) => u.login === login).id}/remover`, {});
   // a tela pergunta sozinha de tempos em tempos se há dado novo; a resposta já vem sem sessão
   await page.clock.fastForward('03:00');
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
   await expect(page.locator('.g-home')).toHaveCount(0);
 });
 
@@ -817,7 +820,7 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
   await expect(page.locator('.g-home')).toBeVisible();
   const chefe = await abrirDeAdministrador(browser);
   // o que só o administrador vê em cada tela; "todas" é o que o pé de qualquer uma mostra a ele
-  const todas = ['Source: team sheet', 'Sheet warnings'];
+  const todas = ['Source: team sheet', 'Sheet Warnings'];
   const telas = [
     ['/', ['Not counted:']],
     ['/maps/all', ['Not counted:']],
@@ -850,7 +853,7 @@ test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador,
   const login = usuario('percurso');
   await page.goto('/');
   await pedirAcesso(page, login);
-  await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account Waiting For Approval' })).toBeVisible();
 
   // o administrador aceita pela tela e liga a conta a um jogador
   const chefe = await abrirDeAdministrador(browser);
@@ -860,7 +863,7 @@ test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador,
   const linha = membro(chefe.pagina, login);
   await linha.locator('summary').click();
   await expect(linha.locator('.pe-papel')).toHaveText('Player');
-  const escolha = linha.getByRole('combobox', { name: /^Player in the sheet:/ });
+  const escolha = linha.getByRole('combobox', { name: /^Player In The Sheet:/ });
   const jogador = (await escolha.locator('option').nth(3).textContent()).trim();
   await escolha.selectOption(jogador);
   await expect(linha.locator('summary small')).toContainText(jogador);
@@ -878,18 +881,18 @@ test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador,
   await menu.getByRole('link', { name: 'Rounds', exact: true }).click();
   await page.locator('.lista .abre-round').first().click();
   await expect(page).toHaveURL(/\/rounds\/round\?/);
-  await expect(page.getByRole('heading', { name: 'Kills and deaths' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kills And Deaths' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Round data' })).toBeVisible();
-  await expect(page.locator('.um-destaque a', { hasText: 'Watch round' })).toHaveAttribute('href', /^https:\/\//);
+  await expect(page.locator('.um-destaque a', { hasText: 'Watch Round' })).toHaveAttribute('href', /^https:\/\//);
   await semSobraNaLargura(page);
 
   // remover: a tela de quem saiu cai no próximo toque e o servidor não entrega mais nada
   await linha.getByRole('button', { name: 'Remove', exact: true }).click();
   await chefe.pagina.locator('dialog[open]').getByRole('button', { name: 'Remove' }).click();
   await expect(membro(chefe.pagina, login)).toHaveCount(0);
-  expect((await page.request.get('/api/dados')).status()).toBe(401);
+  expect(await situacaoDe(page, '/api/dados')).toBe(401);
   await menu.getByRole('link', { name: 'Home', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
   await expect(page.locator('.g-home')).toHaveCount(0);
   await entrar(page, login);
   await expect(page.locator('.g-home')).toHaveCount(0);
@@ -904,22 +907,22 @@ test('pessoas: o dono não tem botão de bloquear nem de remover; link de senha 
   const dono = membro(vice.pagina, 'chefe');
   await dono.locator('summary').click();
   await expect(dono.locator('.pe-papel')).toHaveText('Administrator');
-  await expect(dono.getByRole('combobox', { name: /^Player in the sheet:/ })).toBeVisible();
+  await expect(dono.getByRole('combobox', { name: /^Player In The Sheet:/ })).toBeVisible();
   await expect(dono.getByRole('combobox', { name: /^Role:/ })).toHaveCount(0);
-  for (const nome of ['Block', 'Remove', 'Sign out everywhere', 'New password link']) {
+  for (const nome of ['Block', 'Remove', 'Sign Out Everywhere', 'New Password Link']) {
     await expect(dono.getByRole('button', { name: nome, exact: true })).toHaveCount(0);
   }
 
   const ana = membro(vice.pagina, 'ana');
   await ana.locator('summary').click();
-  await ana.getByRole('button', { name: 'New password link' }).click();
+  await ana.getByRole('button', { name: 'New Password Link' }).click();
   const caixa = vice.pagina.locator('dialog[open]');
   await expect(caixa.locator('input.pe-segredo')).toHaveValue(new RegExp(`^${SITE}/nova-senha`));
   await caixa.getByRole('button', { name: 'Close' }).click();
   await expect(vice.pagina.locator('input.pe-segredo')).toHaveCount(0);
 
   // gerar outra senha da planilha pede confirmação
-  await vice.pagina.getByRole('button', { name: 'Create new key' }).click();
+  await vice.pagina.getByRole('button', { name: 'Create New Key' }).click();
   await caixa.getByRole('button', { name: 'Cancel' }).click();
   await expect(vice.pagina.locator('input.pe-segredo')).toHaveCount(0);
   await semSobraNaLargura(vice.pagina);
@@ -932,17 +935,17 @@ test('player ou staff: escolher ao pedir acesso, o administrador ver e mudar, e 
   const login = usuario('comissao');
   await page.goto('/');
   // sem escolher a função o pedido não sai
-  await page.getByRole('radio', { name: 'Request access' }).check();
+  await page.getByRole('radio', { name: 'Request Access' }).check();
   await page.locator('input[name="nome"]').fill('Ivo Inventado');
   await page.locator('input[name="usuario"]').fill(login);
   await page.locator('input[name="senha"]').fill(SENHA);
-  await page.getByRole('button', { name: 'Send request' }).click();
+  await page.getByRole('button', { name: 'Send Request' }).click();
   await expect(page.getByRole('alert')).toHaveText('Role: Player or Staff.');
   await semSobraNaLargura(page);
   await page.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: 'Staff' }).check();
   await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Send request' }).click();
-  await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send Request' }).click();
+  await expect(page.getByRole('heading', { name: 'Account Waiting For Approval' })).toBeVisible();
 
   const chefe = await abrirDeAdministrador(browser);
   const pedido = chefe.pagina.locator('.pe-esperando li', { hasText: login });
@@ -958,20 +961,20 @@ test('player ou staff: escolher ao pedir acesso, o administrador ver e mudar, e 
   // staff não se liga a jogador; mudar para player abre a escolha do jogador
   await linha.locator('summary').click();
   const funcao = linha.getByRole('combobox', { name: /^Role:/ });
-  await expect(linha.getByRole('combobox', { name: /^Player in the sheet:/ })).toHaveCount(0);
+  await expect(linha.getByRole('combobox', { name: /^Player In The Sheet:/ })).toHaveCount(0);
   await funcao.selectOption('player');
   await expect(linha.locator('.pe-papel')).toHaveText('Player');
-  await expect(linha.getByRole('combobox', { name: /^Player in the sheet:/ })).toBeVisible();
+  await expect(linha.getByRole('combobox', { name: /^Player In The Sheet:/ })).toBeVisible();
   // virar administrador pede confirmação; cancelar não muda nada
   const caixa = chefe.pagina.locator('dialog[open]');
   await funcao.selectOption('admin');
   await caixa.getByRole('button', { name: 'Cancel' }).click();
   await expect(funcao).toHaveValue('player');
   await funcao.selectOption('admin');
-  await caixa.getByRole('button', { name: 'Change role' }).click();
+  await caixa.getByRole('button', { name: 'Change Role' }).click();
   await expect(linha.locator('.pe-papel')).toHaveText('Administrator');
   await funcao.selectOption('staff');
-  await caixa.getByRole('button', { name: 'Change role' }).click();
+  await caixa.getByRole('button', { name: 'Change Role' }).click();
   await expect(linha.locator('.pe-papel')).toHaveText('Staff');
   await semSobraNaLargura(chefe.pagina);
 
@@ -983,38 +986,107 @@ test('player ou staff: escolher ao pedir acesso, o administrador ver e mudar, e 
   await chefe.contexto.close();
 });
 
+test('o administrador esconde uma tela e um quadrado dos players: some na hora, e volta', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
+  await page.clock.install();
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(menu.getByRole('link')).toHaveCount(5);
+
+  const chefe = await abrirDeAdministrador(browser);
+  const chave = (item, papel = 'Player') => chefe.pagina.getByRole('switch', { name: `${item}: ${papel}`, exact: true });
+  try {
+    await chefe.pagina.locator('main').getByRole('link', { name: 'Visibility' }).click();
+    await expect(chefe.pagina.getByRole('heading', { level: 1, name: 'Visibility' })).toBeVisible();
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(0);
+    for (const item of ['Players', 'Maps, Bans', 'Home, Side Winrate']) {
+      await chave(item).click();
+      await expect(chave(item)).toHaveAttribute('aria-checked', 'false');
+    }
+    // com a tela escondida, os quadrados dela ficam presos; o Staff continua vendo
+    await expect(chave('Players, Duel Map')).toBeDisabled();
+    await expect(chave('Players', 'Staff')).toHaveAttribute('aria-checked', 'true');
+    await semSobraNaLargura(chefe.pagina);
+    await chefe.pagina.reload();
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 12 + 2);
+
+    // a tela aberta da ana percebe sozinha, sem recarregar
+    await page.clock.fastForward('03:00');
+    await expect(menu.getByRole('link')).toHaveCount(4);
+    await expect(menu.getByRole('link', { name: 'Players' })).toHaveCount(0);
+    await expect(page.locator('.g-lados')).toHaveCount(0);
+    await expect(page.locator('.g-mapas')).toBeVisible();
+    await semSobraNaLargura(page);
+
+    // nem pelo endereço
+    await page.goto('/players?jogador=Pipoca');
+    await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
+    await expect(page.locator('.g-jogador, .todos')).toHaveCount(0);
+    await page.goto('/maps?mapa=Bank');
+    await expect(page.locator('.g-mapa')).toBeVisible();
+    await expect(page.locator('.g-bans')).toHaveCount(0);
+    await expect(page.locator('.g-mapa').getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
+    await semSobraNaLargura(page);
+    // a página de escolher é só do administrador
+    await page.goto('/visibility');
+    await expect(page.getByRole('switch')).toHaveCount(0);
+    expect(await situacaoDe(page, '/api/admin/visao')).toBe(403);
+
+    // o administrador vê tudo, e o registro conta quem escondeu o quê
+    await chefe.pagina.goto('/maps?mapa=Bank');
+    await expect(chefe.pagina.locator('.g-bans')).toBeVisible();
+    await chefe.pagina.goto('/people');
+    await expect(chefe.pagina.locator('main')).toContainText('Maps, Bans');
+
+    await chefe.pagina.goto('/visibility');
+    for (const item of ['Players', 'Maps, Bans', 'Home, Side Winrate']) await chave(item).click();
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(0);
+    await page.goto('/players?jogador=Pipoca');
+    await expect(page.locator('.g-jogador')).toBeVisible();
+  } finally {
+    // o banco é um só para todos os testes: tudo volta a ficar à vista
+    const { pedir } = await comoChefe();
+    const { escondidos } = await pedir('/api/admin/visao');
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+  }
+  expect(erros).toEqual([]);
+  expect(chefe.erros).toEqual([]);
+  await chefe.contexto.close();
+});
+
 test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a senha nova', async ({ page }) => {
   const erros = vigiar(page);
   const login = usuario('conta');
   const chefe = await comoChefe();
   await page.goto('/');
   await pedirAcesso(page, login);
-  await expect(page.getByRole('heading', { name: 'Account waiting for approval' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account Waiting For Approval' })).toBeVisible();
   await chefe.aceitar(login);
   await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
 
   await page.locator('.conta').click();
-  await page.getByRole('link', { name: 'Account settings' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeVisible();
+  await page.getByRole('link', { name: 'Account Settings' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Account Settings' })).toBeVisible();
   const nova = 'jacare verde 77 pedras';
   await page.locator('input[name="atual"]').fill('senha errada mesmo');
   await page.locator('input[name="nova"]').fill(nova);
-  await page.getByRole('button', { name: 'Change password' }).click();
+  await page.getByRole('button', { name: 'Change Password' }).click();
   await expect(page.locator('.co-senha [role="alert"]')).toBeVisible();
   await page.locator('input[name="atual"]').fill(SENHA);
-  await page.getByRole('button', { name: 'Change password' }).click();
+  await page.getByRole('button', { name: 'Change Password' }).click();
   await expect(page.locator('.co-senha [role="status"]')).toContainText('Password changed');
   await semSobraNaLargura(page);
 
-  await page.getByRole('button', { name: 'All devices' }).click();
-  await page.locator('dialog[open]').getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'All Devices' }).click();
+  await page.locator('dialog[open]').getByRole('button', { name: 'Sign Out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign In' })).toBeVisible();
   await semOTime(page);
-  expect((await page.request.get('/api/dados')).status()).toBe(401);
+  expect(await situacaoDe(page, '/api/dados')).toBe(401);
   await page.locator('input[name="usuario"]').fill(login);
   await page.locator('input[name="senha"]').fill(nova);
   await page.locator('form button[type="submit"]').click();
-  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sign In' })).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // a senha errada de propósito dá um 400 no console: é o esperado
   expect(erros.filter((e) => !/status of 40[0-9]/.test(e))).toEqual([]);

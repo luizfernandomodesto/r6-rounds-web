@@ -14,6 +14,7 @@ import { Miniatura } from '../../componentes/Miniatura';
 import { Operador } from '../../componentes/Operador';
 import { useT } from '../../nucleo/lingua';
 import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { strats as S } from '../../textos/strats';
@@ -29,7 +30,8 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
   const i = useMemo(() => acharRound(dados, new URLSearchParams(busca)), [dados, busca]);
   const volta = enderecoDaLista(busca);
   const de = deOndeVeio(busca);
-  const voltar = (
+  const { ve, abre } = useVisao();
+  const voltar = abre(volta) && (
     <a
       className="link voltar"
       href={volta}
@@ -74,11 +76,13 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
         }
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <Destaque dados={dados} r={r} />
-      <div className="um-grade">
-        <KillsEMortes dados={dados} i={i} />
-        <DadosDoRound dados={dados} r={r} />
-      </div>
+      {ve('round.destaque') && <Destaque dados={dados} r={r} />}
+      {(ve('round.linhaDoTempo') || ve('round.dados')) && (
+        <div className="um-grade">
+          {ve('round.linhaDoTempo') && <KillsEMortes dados={dados} i={i} />}
+          {ve('round.dados') && <DadosDoRound dados={dados} r={r} />}
+        </div>
+      )}
       <Rodape semSelo conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );

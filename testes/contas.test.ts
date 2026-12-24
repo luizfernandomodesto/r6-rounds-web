@@ -95,7 +95,7 @@ describe('contas', () => {
     expect((await chefe.post(`/api/admin/usuarios/${maria.id}/aceitar`)).corpo.erro).toBe('estado_errado');
 
     const entrou = await a.post<RespostaEu>('/api/entrar', { login: 'MARIA@time.exemplo', senha: SENHA });
-    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'player', jogador: null } });
+    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'player', jogador: null }, escondidos: [] });
     expect((await a.get('/api/eu')).status).toBe(200);
     expect((await a.get('/api/dados')).corpo.erro).toBe('sem_dados');
   });

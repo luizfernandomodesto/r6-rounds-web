@@ -15,7 +15,8 @@ import { doJogo, type JogoEscolhido } from './jogo';
 
 interface Escolha {
   escolhido: JogoEscolhido | null;
-  aoEscolher: (jogo: JogoEscolhido) => void;
+  /** Sem o mapa de duelos na tela, tocar numa partida só mostra os números dela. */
+  aoEscolher: ((jogo: JogoEscolhido) => void) | undefined;
 }
 
 /** Quantos mapas aparecem no gráfico. */
@@ -74,8 +75,8 @@ function GraficoDeKd({ jogos, media, escolhido, aoEscolher }: { jogos: readonly 
               className={classes('ponto acao com-marca', escolhido && doJogo(j, escolhido) && 'escolhido')}
               style={{ left: `${pontos[i]![0] / 10}%`, top: `${pontos[i]![1] / 10}%` }}
               tabIndex={0}
-              role="button"
-              aria-pressed={Boolean(escolhido) && doJogo(j, escolhido)}
+              role={aoEscolher ? 'button' : 'img'}
+              aria-pressed={aoEscolher && Boolean(escolhido) && doJogo(j, escolhido)}
               aria-label={texto}
               onPointerEnter={(e) => abrir(e.currentTarget, texto)}
               onPointerLeave={fechar}
@@ -83,12 +84,12 @@ function GraficoDeKd({ jogos, media, escolhido, aoEscolher }: { jogos: readonly 
               onBlur={fechar}
               onClick={(e) => {
                 abrir(e.currentTarget, texto);
-                aoEscolher({ dia: j.dia, adversario: j.adversario, mapa: j.mapa });
+                aoEscolher?.({ dia: j.dia, adversario: j.adversario, mapa: j.mapa });
               }}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return;
                 e.preventDefault();
-                aoEscolher({ dia: j.dia, adversario: j.adversario, mapa: j.mapa });
+                aoEscolher?.({ dia: j.dia, adversario: j.adversario, mapa: j.mapa });
               }}
             >
               <span className="ponto-mapa">

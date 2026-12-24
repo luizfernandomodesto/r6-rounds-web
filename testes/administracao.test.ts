@@ -22,6 +22,7 @@ describe('o que o administrador pode', () => {
     const comum = await s.pessoa(chefe, 'comum');
     const rotas: [string, string][] = [
       ['GET', '/api/admin/usuarios'], ['GET', '/api/admin/registro'], ['GET', '/api/admin/dados'], ['GET', '/api/admin/nada'],
+      ['GET', '/api/admin/visao'], ['POST', '/api/admin/visao/esconder'], ['POST', '/api/admin/visao/mostrar'],
       ['POST', '/api/admin/pedidos/apagar'], ['POST', '/api/admin/dados/chave'], ['POST', '/api/admin/dados/1/usar'], ['POST', '/api/admin/dados/1/descartar'], ['POST', '/api/admin/dados/1/voltar'],
       ...['aceitar', 'recusar', 'bloquear', 'desbloquear', 'remover', 'admin', 'staff', 'player', 'desconectar', 'link-de-senha', 'jogador', 'sem-jogador'].map(
         (acao): [string, string] => ['POST', `/api/admin/usuarios/${idDoChefe}/${acao}`],

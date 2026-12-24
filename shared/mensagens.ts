@@ -80,4 +80,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   dados_liberados: { pt: '{quem} aceitou os dados menores', en: '{quem} accepted the smaller data' },
   dados_descartados: { pt: '{quem} descartou os dados menores', en: '{quem} discarded the smaller data' },
   dados_voltaram: { pt: '{quem} voltou para uma versão anterior dos dados', en: '{quem} went back to an earlier version of the data' },
+  // (o nome da tela ou do quadrado vem depois, na língua de quem lê)
+  escondeu: { pt: '{quem} escondeu de {alvo}', en: '{quem} hid from {alvo}' },
+  mostrou: { pt: '{quem} mostrou para {alvo}', en: '{quem} showed to {alvo}' },
 };

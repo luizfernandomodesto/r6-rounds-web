@@ -216,7 +216,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .dica { position: fixed; z-index: 60; max-width: 260px; padding: 8px 11px; border-radius: 10px; background: #101729; color: #fff; font-size: var(--t-p); font-weight: 600; pointer-events: none; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .4); }
 
 /* ================================================================ TODOS OS MAPAS */
-.g-geral { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "h h h h k k k k k k k k" "h h h h g g g g g g g g" "r r r r r d d d j j j j"; }
+.g-geral { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
 .g-hero { grid-area: h; display: flex; flex-direction: column; gap: 18px; justify-content: space-between; }
 .g-hero header { display: flex; justify-content: space-between; align-items: baseline; }
 .g-hero header h2 { font-size: var(--t-g); font-weight: 750; }
@@ -312,7 +312,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .seletor a { display: inline-flex; flex: 1 0 auto; justify-content: center; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 9px; border-radius: var(--r-bt); background: #fff; border: 1px solid var(--linha); font-weight: 600; white-space: nowrap; }
 .seletor a[aria-current] { border-color: var(--acao); box-shadow: inset 0 0 0 1px var(--acao); background: var(--acao-suave); color: var(--acao-forte); font-weight: 700; }
 
-.g-mapa { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "h h h h k k k k k k k k" "h h h h b b b b b b b b" "q q q q s s s s p p p p"; }
+.g-mapa { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
 .g-mhero { grid-area: h; display: flex; flex-direction: column; gap: 18px; justify-content: space-between; padding: 14px 24px 24px; }
 .g-mapa .g-kpis { grid-area: k; }
 .g-bombs { grid-area: b; }
@@ -390,7 +390,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .seletor.jogadores a { flex: 0 0 auto; min-width: 150px; justify-content: flex-start; padding-left: 7px; }
 .seletor.jogadores .avatar { width: 30px; height: 30px; }
 
-.g-jogador { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: "h h h h h h h r r r r r" "t t t t t t t f f f f f" "d d d d d d d d d d d d" "m m m m m m c c c c c c"; }
+.g-jogador { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
 .g-jhero { grid-area: h; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 26px; }
 .g-radar { grid-area: r; }
 .g-tempo { grid-area: t; }
@@ -500,8 +500,8 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .dm-sel dd { font-weight: 700; text-align: right; }
 .dm-leg { margin-top: 12px; }
 
-.por-mapa li a { display: grid; grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1fr) 54px; grid-template-areas: "t n b k"; align-items: center; gap: 12px; padding: 10px 0; }
-.por-mapa li + li a { border-top: 1px solid var(--linha-2); }
+.por-mapa li > :is(a, .linha-item) { display: grid; grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1fr) 54px; grid-template-areas: "t n b k"; align-items: center; gap: 12px; padding: 10px 0; }
+.por-mapa li + li > :is(a, .linha-item) { border-top: 1px solid var(--linha-2); }
 .por-mapa .thumb { grid-area: t; }
 .pm-nome { grid-area: n; }
 .pm-nome strong { display: block; line-height: 1.3; }
@@ -765,7 +765,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .menu a { padding: 0 12px; }
   main { padding: 22px 22px 40px; }
 
-  .g-geral { grid-template-areas: "h h h h h h h h h h h h" "k k k k k k k k k k k k" "g g g g g g g g g g g g" "r r r r r r r r r r r r" "d d d d d d d d d d d d" "j j j j j j j j j j j j"; }
+  .g-geral, .g-mapa, .g-jogador { grid-template-areas: var(--media); }
   .g-hero { display: grid; grid-template-columns: 220px minmax(0, .8fr) minmax(0, 1.2fr); grid-template-areas: "c c c" "a b d"; align-items: center; gap: 14px 30px; }
   .g-hero header { grid-area: c; justify-content: flex-start; gap: 12px; }
   .g-hero .anel { grid-area: a; }
@@ -775,11 +775,9 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .g-jog-home .mini-jog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
   .g-jog-home .mini-jog li > :is(a, .linha-item) { border-top: 0; }
 
-  .g-mapa { grid-template-areas: "h h h h h k k k k k k k" "b b b b b b b b b b b b" "q q q q q q p p p p p p" "s s s s s s s s s s s s"; }
   .g-mapa .g-kpis { grid-template-columns: 1fr; }
   .g-mapa .kpi-corpo { align-items: center; }
 
-  .g-jogador { grid-template-areas: "h h h h h h h h h h h h" "r r r r r r f f f f f f" "t t t t t t t t t t t t" "d d d d d d d d d d d d" "m m m m m m c c c c c c"; }
 
   .dm { grid-template-columns: 1fr; }
   .dm-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
@@ -806,7 +804,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .logo { margin-right: auto; font-size: 19px; }
   .menu, .conta-nome { display: none; }
   .direita { gap: 10px; }
-  .barra { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px -22px rgba(16, 24, 40, .35); }
+  .barra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #fff; border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px -22px rgba(16, 24, 40, .35); }
   .barra a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); min-height: 52px; }
   .barra .ic-caixa { display: grid; place-items: center; width: 58px; height: 32px; border-radius: 99px; }
   .barra .ic { width: 21px; height: 21px; }
@@ -959,7 +957,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .seg span, .seg > a { min-height: 40px; }
   .chips button { height: 40px; }
   .dm-rot { font-size: var(--t-p); }
-  .por-mapa li a { grid-template-columns: 46px minmax(0, 1fr) 54px; grid-template-areas: "t n k" "t b b"; row-gap: 4px; }
+  .por-mapa li > :is(a, .linha-item) { grid-template-columns: 46px minmax(0, 1fr) 54px; grid-template-areas: "t n k" "t b b"; row-gap: 4px; }
   .por-mapa .thumb { width: 46px; height: 34px; }
 
   /* rounds e duelos */
@@ -1063,11 +1061,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 }
 
 /* ================================================================ mistura: ajustes por largura */
-@media (min-width: 900px) {
-  .g-jogador { grid-template-areas: "h h h h h h h r r r r r" "t t t t t t t f f f f f" "d d d d d d d d d d d d" "o o o o o o o o o o o o" "m m m m m m c c c c c c" "w w w w w w s s s s s s"; }
-}
 @media (max-width: 1199px) and (min-width: 900px) {
-  .g-jogador { grid-template-areas: "h h h h h h h h h h h h" "r r r r r r f f f f f f" "t t t t t t t t t t t t" "d d d d d d d d d d d d" "o o o o o o o o o o o o" "m m m m m m c c c c c c" "w w w w w w s s s s s s"; }
   .ops-dois { gap: 22px; }
   .ops .c-fd { display: none; }
   .gp li { grid-template-columns: 46px minmax(0, 1fr) 90px minmax(0, 1fr) 46px; gap: 8px; }

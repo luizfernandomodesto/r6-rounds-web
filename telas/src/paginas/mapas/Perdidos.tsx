@@ -15,7 +15,7 @@ export function Perdidos({ contas, dados, todos }: { contas: ContasDoMapa; dados
     <section className="cartao g-perd perdidos">
       <div className="cab">
         <h2>{t(T.perdidos)}</h2>
-        <Link className="link" para={todos}>
+        <Link some className="link" para={todos}>
           {t(T.todosOsRounds)}
           <IconeSeta />
         </Link>

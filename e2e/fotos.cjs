@@ -141,14 +141,14 @@ async function principal() {
         await pagina.goto('/');
         await pagina.locator('.en-caixa').waitFor();
         await duas(pagina, `entrar-${largura}`);
-        await pagina.getByRole('radio', { name: 'Request access' }).check();
+        await pagina.getByRole('radio', { name: 'Request Access' }).check();
         await pagina.locator('input[name="nome"]').fill('Ivo Inventado');
         await pagina.getByRole('radiogroup', { name: 'Role' }).getByRole('radio', { name: 'Staff' }).check();
         await pagina.locator('input[name="usuario"]').fill(`ivo.foto${largura}`);
         await pagina.locator('input[name="senha"]').fill(SENHA);
         await foto(pagina, `pedir-acesso-${largura}_tela`);
-        await pagina.getByRole('button', { name: 'Send request' }).click();
-        await pagina.getByRole('heading', { name: 'Account waiting for approval' }).waitFor();
+        await pagina.getByRole('button', { name: 'Send Request' }).click();
+        await pagina.getByRole('heading', { name: 'Account Waiting For Approval' }).waitFor();
         await foto(pagina, `esperando-${largura}_tela`);
         await contexto.close();
       }

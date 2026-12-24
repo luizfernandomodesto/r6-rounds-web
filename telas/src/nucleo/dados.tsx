@@ -5,6 +5,7 @@ import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
 import { buscar, comoErro, type ErroDaApi, pedir } from './api';
 import { PERGUNTAR_A_CADA } from './atualizado';
 import { useEndereco } from './rota';
+import { useEu, useSessao } from './sessao';
 
 /**
  * Os dados da planilha, baixados uma vez e guardados só na memória (nunca no navegador: quem for removido não pode
@@ -65,6 +66,12 @@ export function ComDados({ children }: { children: ReactNode }) {
   const perguntarJa = useRef<() => void>(() => undefined);
   const { caminho, busca } = useEndereco();
   const telaAnterior = useRef(caminho + busca);
+  const { atualizar } = useSessao();
+  const { escondidos } = useEu();
+  const visao = useRef(escondidos.join());
+  useEffect(() => {
+    visao.current = escondidos.join();
+  }, [escondidos]);
 
   useEffect(() => {
     let vale = true;
@@ -88,6 +95,8 @@ export function ComDados({ children }: { children: ReactNode }) {
       ultima = Date.now();
       try {
         const situacao = await pedir<RespostaSituacaoDosDados>('/api/dados/situacao');
+        // o administrador mudou o que esta conta vê: primeiro as telas, depois os dados, para nenhum quadrado aparecer vazio
+        if (situacao.escondidos.join() !== visao.current) await atualizar();
         if (!vale) return;
         if (situacao.versao !== null && situacao.versao !== versaoNaTela.current) {
           const novo = await carregar();
@@ -113,7 +122,7 @@ export function ComDados({ children }: { children: ReactNode }) {
       window.clearInterval(relogio);
       document.removeEventListener('visibilitychange', aoVoltar);
     };
-  }, []);
+  }, [atualizar]);
 
   // Cada troca de tela ou de filtro também pergunta: quem foi removido ou bloqueado cai no próximo toque, sem esperar.
   useEffect(() => {

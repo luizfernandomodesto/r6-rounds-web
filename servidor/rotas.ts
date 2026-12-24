@@ -6,6 +6,7 @@ import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSe
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { CABECALHOS_DOS_DADOS, type Contexto, Recusa } from './pedido';
 import { exigirAdministrador, exigirSessao } from './sessoes';
+import { lerVisao, mudarVisao } from './visao';
 
 /** Todas as rotas. O formato de cada uma está no CONTRATO.md. */
 export function criarRotas(b: Banco) {
@@ -59,6 +60,9 @@ export function criarRotas(b: Banco) {
     return agir(b, c, acao, c.req.param('id'));
   });
   app.get('/api/admin/registro', (c) => c.json(lerRegistro(b, c.req.query('antes') === undefined ? null : inteiro(c.req.query('antes')))));
+  app.get('/api/admin/visao', (c) => c.json(lerVisao(b)));
+  app.post('/api/admin/visao/esconder', (c) => mudarVisao(b, c, true));
+  app.post('/api/admin/visao/mostrar', (c) => mudarVisao(b, c, false));
   app.get('/api/admin/dados', (c) => c.json(painelDosDados(b)));
   app.post('/api/admin/dados/chave', (c) => gerarChaveDeEnvio(b, c));
   app.post('/api/admin/dados/:id/usar', (c) => decidirSegurada(b, c, idDe(c), true));

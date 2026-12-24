@@ -2,6 +2,7 @@
  * O que o servidor e as telas combinam: rotas, formatos e códigos. A explicação em texto está no CONTRATO.md.
  * Horas são sempre milissegundos desde 1970 (o que Date.now() devolve).
  */
+import type { Item } from './visao';
 
 export type Estado = 'esperando' | 'aceito' | 'bloqueado' | 'recusado';
 /** Os tipos de conta que a pessoa escolhe ao pedir acesso. Staff é a comissão: técnico, analista, manager. */
@@ -31,6 +32,8 @@ export interface RespostaSituacao {
 
 export interface RespostaEu {
   pessoa: Pessoa;
+  /** As telas e os quadrados que este tipo de conta não vê (shared/visao.ts). Vazio para o administrador. */
+  escondidos: Item[];
   /** Só vem para o administrador: o que está esperando por ele. */
   admin?: { esperando: number; remessaSegurada: boolean };
 }
@@ -42,6 +45,13 @@ export interface RespostaSituacaoDosDados {
   recebidaEm: number | null;
   /** A última vez que a planilha disse "continua tudo igual" (ou mandou algo novo). */
   conferidaEm: number | null;
+  /** O mesmo de `RespostaEu`: se for diferente do que está na tela, o administrador mudou o que esta conta vê. */
+  escondidos: Item[];
+}
+
+/** O que cada tipo de conta não vê. */
+export interface RespostaVisao {
+  escondidos: Record<PapelDoPedido, Item[]>;
 }
 
 // ---------------------------------------------------------------- os dados da planilha
@@ -165,6 +175,8 @@ export const TIPOS_DE_EVENTO = [
   'dados_liberados',
   'dados_descartados',
   'dados_voltaram',
+  'escondeu',
+  'mostrou',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 

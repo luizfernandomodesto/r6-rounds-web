@@ -104,4 +104,12 @@ export const PASSOS: readonly string[] = [
   -- o tipo de conta de quem não é administrador, escolhido ao pedir acesso; quem já estava no site começa como player
   ALTER TABLE usuarios ADD COLUMN funcao TEXT NOT NULL DEFAULT 'player' CHECK (funcao IN ('player', 'staff'));
   `,
+  `
+  -- o que cada tipo de conta NÃO vê (shared/visao.ts): "tela" ou "tela.quadrado". Vazio = vê tudo; o administrador vê sempre
+  CREATE TABLE escondidos (
+    papel TEXT NOT NULL CHECK (papel IN ('player', 'staff')),
+    item  TEXT NOT NULL,
+    PRIMARY KEY (papel, item)
+  ) WITHOUT ROWID;
+  `,
 ];

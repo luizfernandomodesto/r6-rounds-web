@@ -174,7 +174,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 /* ---------------------------------------------------------------- tela de um mapa (o que o desenho não cobre) */
 /* o nome do mapa é h2 (o h1 da tela é "Maps"), com o mesmo visual da capa do desenho */
 .capa h2 { position: absolute; z-index: 1; left: 16px; bottom: 10px; font-family: var(--num); font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-.g-mapa .g-bans, .g-mapa .g-ops { grid-column: 1 / -1; }
+.g-bans { grid-area: n; }
 .quadrados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
 .quadrados i { width: 11px; height: 11px; border-radius: 3px; background: #C2C9D8; }
 .quadrados i.w { background: var(--bom); }
@@ -232,7 +232,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 }
 
 /* ---------------------------------------------------------------- tela de um jogador (o que o desenho não cobre) */
-.g-jogador .g-ultimo { grid-column: 1 / -1; }
+.g-ultimo { grid-area: u; }
 .g-todos { margin-top: 20px; }
 .todos-caixa .dobra-corpo { margin: 0 -20px; }
 .todos-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 20px 10px; }
@@ -483,13 +483,13 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 @media (min-width: 1200px) { .ops .op-mais { display: none; } .ops .op-bt { cursor: default; } }
 
 /* ================================================================ HOME: a Homepage da planilha */
-.g-home { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.g-home { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
 .g-home > [id] { scroll-margin-top: 84px; }
-.g-mapas { grid-column: span 7; }
-.g-lados { grid-column: span 5; }
-.g-vods { grid-column: 1 / -1; }
-.g-tempo-home { grid-column: span 7; display: flex; flex-direction: column; }
-.g-t-opens { grid-column: span 5; }
+.g-mapas { grid-area: m; }
+.g-lados { grid-area: l; }
+.g-vods { grid-area: v; }
+.g-tempo-home { grid-area: t; display: flex; flex-direction: column; }
+.g-t-opens { grid-area: o; }
 .g-tempo-home .dobra-corpo { flex: 1; min-height: 260px; }
 .g-tempo-home .graf { height: 100%; min-height: 260px; }
 
@@ -661,7 +661,7 @@ a.vod-nome:hover { text-decoration: underline; }
   .vod-linha { grid-template-columns: 78px minmax(0, 1.2fr) 50px minmax(0, 1fr) 44px 66px 70px 104px 108px; }
 }
 @media (max-width: 1199px) and (min-width: 900px) {
-  .g-mapas, .g-lados, .g-tempo-home, .g-t-opens { grid-column: span 6; }
+  .g-home { grid-template-areas: var(--media); }
   .g-total { grid-template-columns: 96px minmax(0, 1fr); padding: 12px 16px; gap: 6px 16px; }
   .g-total .anel { width: 96px; grid-row: span 2; }
   .g-total .anel-dentro b { font-size: 30px; }
@@ -674,7 +674,8 @@ a.vod-nome:hover { text-decoration: underline; }
   .topo-home .mapas :is(th, td):last-child { padding-right: 20px; }
 }
 @media (max-width: 1023px) and (min-width: 900px) {
-  .g-mapas, .g-lados, .g-tempo-home, .g-t-opens { grid-column: 1 / -1; }
+  .g-home { grid-template-areas: none; }
+  .g-home > * { grid-area: auto / 1 / auto / -1; }
 }
 @media (max-width: 899px) {
   .g-home { display: flex; flex-direction: column; gap: 12px; }
@@ -765,6 +766,10 @@ a.vod-nome:hover { text-decoration: underline; }
 .g-destaques > .d-lado:nth-child(2):last-child { grid-column: 2 / -1; }
 .g-destaques > .d-lado:only-child { grid-column: 1 / -1; }
 .g-destaques > button { border: 0; font: inherit; text-align: left; cursor: pointer; }
+/* sem a lista na tela, nada para abrir */
+.linha-item, .link-linha.linha-item { cursor: default; }
+.strat-bt.linha-item, .link-linha.linha-item { color: inherit; }
+.strat-bt.linha-item:hover b { color: inherit; }
 .g-destaques > button.cartao { border: 1px solid var(--linha); }
 .d-rot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: var(--t-m); font-weight: 700; }
 .d-rot small { font-size: var(--t-p); font-weight: 500; opacity: .86; }
@@ -825,6 +830,7 @@ a.vod-nome:hover { text-decoration: underline; }
 .strat-rounds li { display: grid; grid-template-columns: 34px 42px 76px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--linha-2); }
 .strat-rounds li:first-child { border-top: 0; }
 .strat-rounds li > a:not(.ver) { font-weight: 700; color: var(--acao-forte); }
+.strat-rounds li > .linha-item { font-weight: 700; }
 .strat-rounds .s-dia { color: var(--tinta-2); }
 .strat-rounds .s-adv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .strat-dentro .link { margin-top: 8px; }
@@ -875,7 +881,7 @@ a.vod-nome:hover { text-decoration: underline; }
   .strat-dentro > section { padding: 12px 14px; }
   .strat-rounds li { grid-template-columns: 32px 40px minmax(0, 1fr) auto; grid-template-areas: "r n a v" "r n d v"; gap: 0 10px; padding: 9px 0; }
   .strat-rounds li > .res, .strat-rounds li > .vazio { grid-area: r; }
-  .strat-rounds li > a:not(.ver) { grid-area: n; display: grid; align-items: center; min-height: 40px; }
+  .strat-rounds li > :is(a:not(.ver), .linha-item) { grid-area: n; display: grid; align-items: center; min-height: 40px; }
   .strat-rounds .s-adv { grid-area: a; }
   .strat-rounds .s-dia { grid-area: d; font-size: var(--t-p); color: var(--tinta-3); }
   .strat-rounds .ver { grid-area: v; height: 40px; }
@@ -911,4 +917,33 @@ a.vod-nome:hover { text-decoration: underline; }
   .bd-lados > div { min-width: 170px; padding: 12px 22px; }
   .bd-lados dd { font-size: 34px; }
   .bd-ult { width: min(100%, 720px); }
+}
+
+/* ================================================================ VISIBILIDADE (só administrador): o que cada função vê */
+.vi-legenda { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
+.vi-legenda .ic, .vi-jog .ic { width: 15px; height: 15px; color: var(--tinta-3); }
+.vi-grade { columns: 3; column-gap: 16px; }
+.vi-tela { break-inside: avoid; margin-bottom: 16px; padding: 18px 20px 10px; }
+.vi-cab, .vi-tela li { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; align-items: center; gap: 0 14px; }
+.vi-cab { padding-bottom: 6px; }
+.vi-cab h2 { font-size: var(--t-g); font-weight: 750; }
+.vi-cab span { font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); text-align: center; }
+.vi-tela li { min-height: 44px; border-top: 1px solid var(--linha-2); }
+.vi-nome { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 500; }
+.vi-inteira .vi-nome { font-weight: 700; }
+.vi-dentro .vi-nome { padding-left: 18px; }
+.vi-jog { display: inline-flex; }
+/* a área de toque é maior que o desenho do interruptor */
+.vi-chave { display: grid; place-items: center; justify-self: center; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.vi-chave i { position: relative; width: 42px; height: 24px; border-radius: 99px; background: #AEB7CA; transition: background-color .16s; }
+.vi-chave i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .3); transition: transform .16s; }
+.vi-chave[aria-checked='true'] i { background: var(--acao); }
+.vi-chave[aria-checked='true'] i::after { transform: translateX(18px); }
+.vi-chave:disabled { cursor: default; }
+.vi-chave:disabled i { opacity: .4; }
+.vi-chave:focus-visible { outline: 3px solid rgba(69, 39, 218, .55); outline-offset: -4px; border-radius: 14px; }
+@media (max-width: 1199px) { .vi-grade { columns: 2; } }
+@media (max-width: 899px) {
+  .vi-grade { columns: 1; }
+  .vi-tela { margin-bottom: 12px; padding: 16px 16px 6px; }
 }

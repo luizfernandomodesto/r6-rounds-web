@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
+import { TELAS } from '../../../../shared/visao';
 import { adversariosDoPeriodo, formatarDia, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { Filtros } from '../../componentes/Filtros';
+import { Grade, type Molde } from '../../componentes/Grade';
 import { IconePessoa } from '../../componentes/Icones';
 import { Operadores } from '../../componentes/Operadores';
 import { Seg } from '../../componentes/Seg';
@@ -17,6 +19,7 @@ import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
@@ -24,7 +27,7 @@ import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { Aberturas } from './Aberturas';
 import { Comparado } from './Comparado';
-import { type ContasDoJogador, contasDoJogador, escolherJogador, type LadoDaTela, lerLado } from './contas';
+import { contasDoJogador, escolherJogador, type LadoDaTela, lerLado } from './contas';
 import { Ganhos } from './Ganhos';
 import { HeroiDoJogador } from './Heroi';
 import { MapaDeDuelos } from './MapaDeDuelos';
@@ -37,6 +40,13 @@ import { Todos } from './Todos';
 import { UltimoVivo } from './UltimoVivo';
 
 const LEMBRADO = 'jogador';
+
+const MOLDE: Molde = {
+  larga: 'hhhhhhhrrrrr/tttttttfffff/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
+  media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
+};
+/** Todos os quadrados da tela, menos a tabela do time inteiro, são de um jogador por vez. */
+const DE_UM = TELAS.get('jogadores')!.filter((q) => q !== 'jogadores.todos');
 
 /** Um jogador por vez: como ele está, contra a média do time. */
 export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
@@ -56,6 +66,11 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   // o período é o dos rounds do filtro, mesmo os ainda sem kills preenchidas
   const dias = useMemo(() => roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []), [dados, filtro]);
   const seletor = useRef<HTMLElement>(null);
+  const { ve } = useVisao();
+  const deUm = DE_UM.some(ve);
+  // a partida tocada no gráfico filtra o mapa de duelos; mudou o jogador ou um filtro, ela sai
+  const [tocada, setTocada] = useState<{ busca: string; jogo: JogoEscolhido } | null>(null);
+  const jogo = tocada?.busca === busca ? tocada.jogo : null;
 
   // quem foi escolhido neste aparelho abre direto da próxima vez
   const escolhido = p !== null && pedido ? dados.jogadores[p]!.nome : '';
@@ -97,45 +112,47 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
-        {dados.jogadores.map((j, n) => (
-          <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
-            <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
-            <span>{j.nome}</span>
-          </Link>
-        ))}
-      </nav>
-      {!contas ? (
-        <Vazio titulo={t(T.semJogador)} />
-      ) : (
-        <div className="g-jogador" data-lado={lado || 'tudo'} key={`${contas.p}-${lado}`}>
-          <HeroiDoJogador contas={contas} />
-          <Comparado contas={contas} />
-          <TempoEDuelos contas={contas} key={busca} />
-          <Dobra classe="g-ops" titulo={t(O.titulo)} icone={<IconePessoa />} resumo={operadores.join(', ') || t(O.semDados)}>
-            <Operadores painel={contas.operadores} lado={lado} />
-          </Dobra>
-          <PorMapa contas={contas} />
-          <Relogio contas={contas} />
-          <Ganhos contas={contas} />
-          <Situacao contas={contas} />
-          <UltimoVivo contas={contas} />
-        </div>
+      {deUm && (
+        <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
+          {dados.jogadores.map((j, n) => (
+            <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
+              <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
+              <span>{j.nome}</span>
+            </Link>
+          ))}
+        </nav>
       )}
-      <Todos painel={painel} lado={lado} />
+      {!contas ? (
+        deUm && <Vazio titulo={t(T.semJogador)} />
+      ) : (
+        <Grade
+          className="g-jogador"
+          data-lado={lado || 'tudo'}
+          key={`${contas.p}-${lado}`}
+          molde={MOLDE}
+          quadros={[
+            ['h', 'jogadores.resumo', <HeroiDoJogador contas={contas} />],
+            ['r', 'jogadores.comparado', <Comparado contas={contas} />],
+            ['t', 'jogadores.tempo', <Tempo key={busca} contas={contas} escolhido={jogo} aoEscolher={ve('jogadores.mapaDeDuelos') ? (j) => setTocada({ busca, jogo: j }) : undefined} />],
+            ['f', 'jogadores.aberturas', <Aberturas key={busca} contas={contas} />],
+            ['d', 'jogadores.mapaDeDuelos', <MapaDeDuelos key={busca} contas={contas} jogo={jogo} aoLimparJogo={() => setTocada(null)} />],
+            [
+              'o',
+              'jogadores.operadores',
+              <Dobra classe="g-ops" titulo={t(O.titulo)} icone={<IconePessoa />} resumo={operadores.join(', ') || t(O.semDados)}>
+                <Operadores painel={contas.operadores} lado={lado} />
+              </Dobra>,
+            ],
+            ['m', 'jogadores.porMapa', <PorMapa contas={contas} />],
+            ['c', 'jogadores.relogio', <Relogio contas={contas} />],
+            ['w', 'jogadores.ganhos', <Ganhos contas={contas} />],
+            ['s', 'jogadores.situacao', <Situacao contas={contas} />],
+            ['u', 'jogadores.ultimoVivo', <UltimoVivo contas={contas} />],
+          ]}
+        />
+      )}
+      {ve('jogadores.todos') && <Todos painel={painel} lado={lado} />}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
-    </>
-  );
-}
-
-/** O gráfico, os primeiros duelos e o mapa de duelos; a partida tocada no gráfico filtra o mapa. */
-function TempoEDuelos({ contas }: { contas: ContasDoJogador }) {
-  const [jogo, setJogo] = useState<JogoEscolhido | null>(null);
-  return (
-    <>
-      <Tempo contas={contas} escolhido={jogo} aoEscolher={setJogo} />
-      <Aberturas contas={contas} />
-      <MapaDeDuelos contas={contas} jogo={jogo} aoLimparJogo={() => setJogo(null)} />
     </>
   );
 }

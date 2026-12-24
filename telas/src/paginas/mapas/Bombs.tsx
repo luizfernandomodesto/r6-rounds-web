@@ -7,6 +7,7 @@ import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { Grande } from '../inicio/Grande';
@@ -54,6 +55,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
   const t = useT();
   const id = `bombs${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const veAvisos = useVeAvisos();
+  const veJogadores = useVisao().ve('mapas.bombsJogadores');
   const { destaques, semBomb } = contas;
   const foraDasContas = (b: ContasDoMapa['bombs'][number]) => (b.atk.linha.naoContados ?? 0) + (b.def.linha.naoContados ?? 0);
   const roundsDe = (b: ContasDoMapa['bombs'][number]) => b.atk.linha.rounds + b.def.linha.rounds;
@@ -104,7 +106,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                 return (
                   <li key={b.bomb}>
                     <span className="b-nome">
-                      {rounds > 0 ? (
+                      {rounds > 0 && veJogadores ? (
                         <button type="button" className="link-linha" aria-expanded={aberto === b.bomb} onClick={() => setAberto(aberto === b.bomb ? '' : b.bomb)}>
                           {b.nome}
                         </button>
@@ -116,7 +118,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                     <Barra bomb={b.atk} />
                     <Barra bomb={b.def} />
                     {veAvisos && fora > 0 && <span className="nota b-nota">{t(T.foraDaPlanilha, { n: fora })}</span>}
-                    {aberto === b.bomb && (
+                    {veJogadores && aberto === b.bomb && (
                       <div className="b-mais">
                         {[b.atk, b.def]
                           .filter((x) => x.linha.rounds > 0)

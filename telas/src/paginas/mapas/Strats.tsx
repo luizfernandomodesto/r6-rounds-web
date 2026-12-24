@@ -12,6 +12,7 @@ import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { useVeAvisos } from '../../nucleo/sessao';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import type { ContasDoMapa } from './contas';
@@ -26,6 +27,7 @@ export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string })
   const [aberta, setAberta] = useState('');
   const { strats, semStrat } = contas;
   const veAvisos = useVeAvisos();
+  const veJogadores = useVisao().ve('mapas.stratsJogadores');
   return (
     <Dobra classe="g-strats" titulo={t(T.strats)} resumo={t(T.nStrats, { n: strats.length })} icone={<IconeStrats />}>
       {strats.length === 0 ? (
@@ -48,15 +50,24 @@ export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string })
             {strats.slice(0, ANTES).map(({ lado, linha }) => {
               const chave = `${lado}|${linha.bomb}|${linha.strat}`;
               const cor = linha.vezes >= MINIMO_PARA_A_COR ? (linha.winPct >= 0.5 ? 'bom' : 'ruim') : undefined;
-              const ligada = aberta === chave;
+              const ligada = veJogadores && aberta === chave;
+              const nome = (
+                <>
+                  {linha.strat}
+                  <small>{bombCurto(linha.bomb)}</small>
+                </>
+              );
               return (
                 <Fragment key={chave}>
                   <tr>
                     <th scope="row">
-                      <button type="button" className="link-linha" aria-expanded={ligada} onClick={() => setAberta(ligada ? '' : chave)}>
-                        {linha.strat}
-                        <small>{bombCurto(linha.bomb)}</small>
-                      </button>
+                      {veJogadores ? (
+                        <button type="button" className="link-linha" aria-expanded={ligada} onClick={() => setAberta(ligada ? '' : chave)}>
+                          {nome}
+                        </button>
+                      ) : (
+                        <span className="link-linha linha-item">{nome}</span>
+                      )}
                     </th>
                     <td>
                       <span className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.atq : I.def)}</span>
@@ -83,7 +94,7 @@ export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string })
         </table>
       )}
       {strats.length > 0 && (
-        <Link className="link abre-strats" para={enderecoCom(CAMINHOS.strats, busca, { mapa })}>
+        <Link some className="link abre-strats" para={enderecoCom(CAMINHOS.strats, busca, { mapa })}>
           {t(T.todasAsStrats, { n: strats.length })}
           <IconeSeta />
         </Link>

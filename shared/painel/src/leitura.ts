@@ -28,7 +28,7 @@ export type AbaRecebida = Tabela | { linhas: Tabela; primeiraLinha: number };
 
 // ------------------------------------------------------------------ títulos
 
-const TITULOS_ROUNDS = {
+export const TITULOS_ROUNDS = {
   adversario: ['teamname', 'team', 'adversario', 'nomedotime'],
   destaque: ['highlight'],
   url: ['roundurl', 'url', 'linkdoround'],
@@ -44,7 +44,7 @@ const TITULOS_ROUNDS = {
   duelista: ['player', 'nome', 'jogador'],
 } as const;
 
-const TITULOS_MAPAS = {
+export const TITULOS_MAPAS = {
   dia: ['day', 'date', 'dia', 'data'],
   adversario: ['team', 'teamname', 'adversario', 'opponent'],
   tier: ['tier'],
@@ -55,7 +55,7 @@ const TITULOS_MAPAS = {
   link: ['vodlink', 'vod', 'linkdovod'],
 } as const;
 
-const TITULOS_EVENTOS = {
+export const TITULOS_EVENTOS = {
   dia: ['date', 'data', 'day'],
   adversario: ['team', 'teamname', 'adversario'],
   mapa: ['map', 'mapa'],

@@ -13,6 +13,6 @@ export const operadores = {
   def: { en: 'Defense', pt: 'Defesa' },
   semDados: { en: 'No operator data', pt: 'Sem dados de operador' },
   deRounds: { en: 'From {n} of {total} rounds with operators', pt: 'De {n} dos {total} rounds com operador' },
-  todos: { en: 'All {n} operators', pt: 'Os {n} operadores' },
-  menos: { en: 'Fewer operators', pt: 'Menos operadores' },
+  todos: { en: 'All {n} Operators', pt: 'Os {n} Operadores' },
+  menos: { en: 'Fewer Operators', pt: 'Menos Operadores' },
 } satisfies Record<string, Texto>;

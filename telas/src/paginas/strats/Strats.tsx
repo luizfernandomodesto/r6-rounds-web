@@ -17,6 +17,7 @@ import { paraAsContas } from '../../nucleo/filtros';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nucleo/useFiltros';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { strats as T } from '../../textos/strats';
 import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
@@ -44,6 +45,10 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const [texto, setTexto] = useTextoDaPagina('q');
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
   const { linhas, mais, abrir: abrirRound } = useLinhasDaLista('ver');
+
+  const { ve } = useVisao();
+  // uma strat só abre se há o que ver dentro dela
+  const abre = ve('strats.jogadores') || ve('strats.rounds');
 
   const lado = ladoDaTela(ladoPedido);
   const minimo = MINIMOS.includes(minimoPedido) ? minimoPedido : '';
@@ -88,18 +93,30 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       id: 'strat',
       titulo: t(T.strat),
       valor: (s) => s.strat,
-      celula: (s) => (
-        <button type="button" className="strat-bt" id={aberta === s.chave ? 'strat-aberta' : undefined} aria-expanded={aberta === s.chave} onClick={(e) => tocar(e.currentTarget, s)}>
-          <Miniatura mapa={s.mapa} />
-          <span>
-            <b>{s.strat}</b>
-            <small>
-              <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
-            </small>
+      celula: (s) => {
+        const id = aberta === s.chave ? 'strat-aberta' : undefined;
+        const nome = (
+          <>
+            <Miniatura mapa={s.mapa} />
+            <span>
+              <b>{s.strat}</b>
+              <small>
+                <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
+              </small>
+            </span>
+          </>
+        );
+        return abre ? (
+          <button type="button" className="strat-bt" id={id} aria-expanded={aberta === s.chave} onClick={(e) => tocar(e.currentTarget, s)}>
+            {nome}
+            <IconeChevron />
+          </button>
+        ) : (
+          <span className="strat-bt linha-item" id={id} tabIndex={-1}>
+            {nome}
           </span>
-          <IconeChevron />
-        </button>
-      ),
+        );
+      },
     },
     { id: 'mapa', titulo: t(T.mapa), valor: (s) => s.mapa, celula: (s) => s.mapa, classe: 'c-txt so-pc', texto: true },
     { id: 'bomb', titulo: t(T.bomb), valor: (s) => bombCurto(s.bomb), celula: (s) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc', texto: true },
@@ -121,7 +138,10 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       },
       classe: 'p',
     },
-    { id: 'kd', titulo: t(T.kd), valor: (s) => s.geral.kd, celula: (s) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats' },
+    // o K/D sai das kills de cada jogador: some junto com os números deles
+    ...(ve('strats.jogadores')
+      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats' }]
+      : []),
     { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} />, classe: 'so-larga-strats' },
   ];
 
@@ -156,55 +176,57 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(T.nada)} />
       ) : (
         <>
-          <Destaques strats={strats} aoAbrir={mostrar} />
-          <section className="cartao lista-de-strats">
-            <div className="strats-topo">
-              <div className="vod-busca entrada">
-                <IconeBusca />
-                <input
-                  type="search"
-                  maxLength={80}
-                  autoComplete="off"
-                  value={texto}
-                  placeholder={t(T.buscar)}
-                  aria-label={t(T.buscar)}
-                  onChange={(e) => setTexto(e.target.value)}
+          {ve('strats.destaques') && <Destaques strats={strats} aoAbrir={ve('strats.lista') ? mostrar : undefined} />}
+          {ve('strats.lista') && (
+            <section className="cartao lista-de-strats">
+              <div className="strats-topo">
+                <div className="vod-busca entrada">
+                  <IconeBusca />
+                  <input
+                    type="search"
+                    maxLength={80}
+                    autoComplete="off"
+                    value={texto}
+                    placeholder={t(T.buscar)}
+                    aria-label={t(T.buscar)}
+                    onChange={(e) => setTexto(e.target.value)}
+                  />
+                  {texto !== '' && (
+                    <button type="button" aria-label={t(T.limparBusca)} onClick={() => setTexto('')}>
+                      <IconeFechar />
+                    </button>
+                  )}
+                </div>
+                <span className="nota" role="status">
+                  {achadas.length === 1 ? t(T.umaStrat) : t(T.nStrats, { n: achadas.length })}
+                </span>
+              </div>
+              {achadas.length === 0 ? (
+                <p className="sem-grafico">{t(T.nada)}</p>
+              ) : (
+                <Tabela
+                  rotulo={t(T.titulo)}
+                  classe="mapas tab-strats"
+                  linhas={achadas}
+                  chave={(s) => s.chave}
+                  inicial={MAIS_FEITAS}
+                  ordem={lerOrdem(ordemPedida, colunas.map((c) => c.id), MAIS_FEITAS)}
+                  aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIS_FEITAS) ? '' : escreverOrdem(o))}
+                  colunas={colunas}
+                  ate={linhas}
+                  // a strat aberta aparece sempre: se está mais para baixo na lista, vem para o alto
+                  fixa={aberta}
+                  detalhe={(s) => (abre && s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
                 />
-                {texto !== '' && (
-                  <button type="button" aria-label={t(T.limparBusca)} onClick={() => setTexto('')}>
-                    <IconeFechar />
-                  </button>
-                )}
-              </div>
-              <span className="nota" role="status">
-                {achadas.length === 1 ? t(T.umaStrat) : t(T.nStrats, { n: achadas.length })}
-              </span>
-            </div>
-            {achadas.length === 0 ? (
-              <p className="sem-grafico">{t(T.nada)}</p>
-            ) : (
-              <Tabela
-                rotulo={t(T.titulo)}
-                classe="mapas tab-strats"
-                linhas={achadas}
-                chave={(s) => s.chave}
-                inicial={MAIS_FEITAS}
-                ordem={lerOrdem(ordemPedida, colunas.map((c) => c.id), MAIS_FEITAS)}
-                aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIS_FEITAS) ? '' : escreverOrdem(o))}
-                colunas={colunas}
-                ate={linhas}
-                // a strat aberta aparece sempre: se está mais para baixo na lista, vem para o alto
-                fixa={aberta}
-                detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
-              />
-            )}
-            {achadas.length > linhas && (
-              <div className="pe-lista">
-                <span>{t(T.mostrando, { a: linhas, b: achadas.length })}</span>
-                <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>
-              </div>
-            )}
-          </section>
+              )}
+              {achadas.length > linhas && (
+                <div className="pe-lista">
+                  <span>{t(T.mostrando, { a: linhas, b: achadas.length })}</span>
+                  <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={contas.semNome > 0 ? [t(T.semNome, { n: contas.semNome })] : []} />

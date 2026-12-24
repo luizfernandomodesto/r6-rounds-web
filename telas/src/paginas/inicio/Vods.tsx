@@ -158,7 +158,7 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
               <Bans titulo={t(V.naDefesa)} lado="def" bans={jogo.bansDef} metade={def} />
             </div>
             {rounds && (
-              <Link className="link" para={rounds}>
+              <Link some className="link" para={rounds}>
                 {t(V.verRounds)}
                 <IconeSeta />
               </Link>

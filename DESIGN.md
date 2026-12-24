@@ -9,8 +9,9 @@ instrução.
 1. **Uma tela, uma pergunta.** A Home responde "como o time está". A resposta fica no bloco índigo; o resto é apoio, em
    cartões brancos. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
    linha que já diz o resultado.
-2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VOD lookup", "Maps by winrate"). Sem frase de
-   efeito, sem conversa, sem exclamação ou pergunta, sem dica fofa, sem travessão. Nada de "we / our / you / your" nem
+2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VOD Lookup", "Maps By Winrate"). Título,
+   coluna, aba, rótulo e botão têm maiúscula em **cada palavra**, nas duas línguas; contagem ("81 scrims"), nota explicativa e
+   frase com ponto ficam como frase. Sem frase de efeito, sem conversa, sem exclamação ou pergunta, sem dica fofa, sem travessão. Nada de "we / our / you / your" nem
    "nós / nosso / você / seu". Vale também para erro, aviso e estado vazio. `testes/textos.test.ts` reprova o texto que
    quebrar a regra, inclusive os avisos do motor e as mensagens do servidor; exceção só entra na lista `EXCECOES` dele,
    com o motivo.
@@ -53,6 +54,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
+| `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL em cima da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
@@ -112,6 +114,11 @@ diante é computador (menu no topo, grade, tudo aberto).
   anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
   mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
   confirmação.
+- **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
+  "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado
+  de fora) escondida, os de dentro ficam apagados e a escolha deles fica guardada. O bonequinho marca o que tem dados por
+  jogador. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
+  disponível; quadrado escondido some e os outros ocupam o lugar (`componentes/Grade.tsx`).
 - **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
   deste aparelho ou de todos; idioma.
 

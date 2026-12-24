@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useIconeDoTime } from '../nucleo/aba';
-import { CAMINHOS, type Destino, DESTINOS, semBarraNoFim } from '../nucleo/destinos';
+import { CAMINHOS, type Destino, semBarraNoFim } from '../nucleo/destinos';
 import { soComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
 import { Link, useEndereco } from '../nucleo/rota';
 import { useEu, useSessao } from '../nucleo/sessao';
+import { useVisao } from '../nucleo/visao';
 import { comum } from '../textos/comum';
 import { Avatar } from './Avatar';
 import { classes } from './classes';
@@ -70,6 +71,7 @@ function Conta() {
               {esperando > 0 && <span className="conta-nota">{t(comum.esperandoNoMenu, { n: esperando })}</span>}
             </Link>
           )}
+          {ehAdmin && <Link para={CAMINHOS.visao}>{t(comum.visao)}</Link>}
           <Link para={CAMINHOS.conta}>{t(comum.dadosDaConta)}</Link>
           <button type="button" onClick={() => void sair()}>
             <IconeSair />
@@ -91,7 +93,9 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
   const { caminho, busca } = useEndereco();
   const filtros = soComuns(busca);
   const atual = semBarraNoFim(caminho);
-  const links = DESTINOS.map(({ id, caminho: para }) => {
+  // só as telas que esta conta vê; a marca leva à primeira delas
+  const { menu } = useVisao();
+  const links = menu.map(({ id, caminho: para }) => {
     const Icone = ICONES[id];
     return (
       <Link key={id} para={para + filtros} aria-current={id === ativo ? (atual === para ? 'page' : 'true') : undefined}>
@@ -109,7 +113,7 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
       </a>
       <header className="topo">
         <div className="topo-dentro">
-          <Link className="logo" para={CAMINHOS.inicio + filtros}>
+          <Link className="logo" para={(menu[0]?.caminho ?? CAMINHOS.conta) + filtros}>
             <Marca />
           </Link>
           <nav className="menu" aria-label={t(comum.menu)}>

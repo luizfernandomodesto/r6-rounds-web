@@ -1,3 +1,5 @@
+import type { Tela } from '../../../shared/visao';
+
 /** Os endereços do site. Os cinco destinos do menu e as telas que ficam dentro deles. */
 export const CAMINHOS = {
   inicio: '/',
@@ -10,6 +12,7 @@ export const CAMINHOS = {
   round: '/rounds/round',
   tabelaDeRounds: '/rounds/table',
   pessoas: '/people',
+  visao: '/visibility',
   conta: '/account',
   entrar: '/entrar',
   criarConta: '/criar-conta',
@@ -19,14 +22,32 @@ export const CAMINHOS = {
 
 export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'rounds';
 
-/** O nome no menu (chave em textos/comum) e o endereço de cada destino. */
-export const DESTINOS: readonly { id: Destino; caminho: string }[] = [
-  { id: 'inicio', caminho: CAMINHOS.inicio },
-  { id: 'mapas', caminho: CAMINHOS.mapas },
-  { id: 'strats', caminho: CAMINHOS.strats },
-  { id: 'jogadores', caminho: CAMINHOS.jogadores },
-  { id: 'rounds', caminho: CAMINHOS.rounds },
+/** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
+export const CAMINHO_DA_TELA: Record<Tela, string> = {
+  inicio: CAMINHOS.inicio,
+  mapas: CAMINHOS.mapas,
+  geral: CAMINHOS.todosOsMapas,
+  strats: CAMINHOS.strats,
+  jogadores: CAMINHOS.jogadores,
+  rounds: CAMINHOS.rounds,
+  duelos: CAMINHOS.duelos,
+  round: CAMINHOS.round,
+  tabela: CAMINHOS.tabelaDeRounds,
+};
+
+/** O nome no menu (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver. */
+export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
+  { id: 'inicio', telas: ['inicio'] },
+  { id: 'mapas', telas: ['mapas', 'geral'] },
+  { id: 'strats', telas: ['strats'] },
+  { id: 'jogadores', telas: ['jogadores'] },
+  { id: 'rounds', telas: ['rounds', 'duelos', 'tabela'] },
 ];
 
 /** "/maps/" e "/maps" são a mesma página. */
 export const semBarraNoFim = (caminho: string): string => (caminho.length > 1 ? caminho.replace(/\/+$/, '') : caminho) || '/';
+
+const TELA_DO_CAMINHO: ReadonlyMap<string, Tela> = new Map((Object.entries(CAMINHO_DA_TELA) as [Tela, string][]).map(([tela, caminho]) => [caminho, tela]));
+
+/** A tela de um endereço de dentro do site ("/rounds?de=..."); null = não é das que se escondem (Pessoas, conta). */
+export const telaDoCaminho = (para: string): Tela | null => TELA_DO_CAMINHO.get(semBarraNoFim(para.replace(/[?#].*$/, ''))) ?? null;

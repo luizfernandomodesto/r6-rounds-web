@@ -7,6 +7,7 @@ import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
+import { useVisao } from '../../nucleo/visao';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
@@ -44,6 +45,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const lista = useMemo(() => (tipo ? semTipo.filter((d) => d.tipo === tipo) : semTipo), [semTipo, tipo]);
   const indices = useMemo(() => [...new Set(lista.map((d) => d.round))], [lista]);
   const { linhas, mais, abrir } = useLinhasDaLista();
+  const { ve } = useVisao();
 
   // a ordem do desenho: jogador e tipo antes de mapa, lado...
   const escolha = (id: string, rotulo: string, valor: string, todos: string, opcoes: [string, string][], aoMudar: (v: string) => void): FiltroExtra => ({
@@ -71,22 +73,24 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(dados.eventos.length ? T.semDuelos : T.semKillsNosDados)} />
       ) : (
         <>
-          <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.find((j) => j.nome.toLowerCase() === jogador.toLowerCase())?.nome ?? t(T.time)} />
-          <section className="cartao lista duelos">
-            <CabecalhoDosDuelos />
-            <ol>
-              {lista.slice(0, linhas).map((d) => (
-                <LinhaDeDuelo key={d.evento} dados={dados} d={d} para={enderecoDoRound(busca, dados.rounds[d.round]!, 'duels')} aoAbrir={abrir} />
-              ))}
-            </ol>
-            <div className="pe-lista">
-              <span className="pe-notas">
-                <span>{t(T.mostrando, { a: Math.min(linhas, lista.length), b: lista.length })}</span>
-                <span>{t(T.deRoundsComKills, { n: indices.length })}</span>
-              </span>
-              {lista.length > linhas && <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>}
-            </div>
-          </section>
+          {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.find((j) => j.nome.toLowerCase() === jogador.toLowerCase())?.nome ?? t(T.time)} />}
+          {ve('duelos.lista') && (
+            <section className="cartao lista duelos">
+              <CabecalhoDosDuelos />
+              <ol>
+                {lista.slice(0, linhas).map((d) => (
+                  <LinhaDeDuelo key={d.evento} dados={dados} d={d} para={enderecoDoRound(busca, dados.rounds[d.round]!, 'duels')} aoAbrir={abrir} />
+                ))}
+              </ol>
+              <div className="pe-lista">
+                <span className="pe-notas">
+                  <span>{t(T.mostrando, { a: Math.min(linhas, lista.length), b: lista.length })}</span>
+                  <span>{t(T.deRoundsComKills, { n: indices.length })}</span>
+                </span>
+                {lista.length > linhas && <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>}
+              </div>
+            </section>
+          )}
           <LinkDaTabela />
         </>
       )}

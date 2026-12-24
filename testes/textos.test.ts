@@ -11,7 +11,9 @@ import { lacunas, type Texto } from '../telas/src/textos/tipos';
  *  1. todo texto existe em português e em inglês, com as mesmas lacunas, e sem travessão;
  *  2. nenhuma tela tem texto escrito direto no código (ele ficaria sem tradução);
  *  3. só rótulos diretos: nada de conversa com quem lê (we/our/you/your, nós/nosso/você/seu), nada de exclamação
- *     nem de pergunta. Vale para as telas, as mensagens do servidor e os avisos da leitura da planilha.
+ *     nem de pergunta. Vale para as telas, as mensagens do servidor e os avisos da leitura da planilha;
+ *  4. título, coluna, aba, rótulo e botão têm maiúscula em cada palavra ("Map Winrate", "Winrate Por Mapa"), pedido do
+ *     analista. Contagem ("12 scrims"), nota explicativa e frase com ponto final ficam como frase.
  */
 const TELAS = join(import.meta.dirname, '..', 'telas', 'src');
 const TEXTOS = join(TELAS, 'textos');
@@ -151,6 +153,69 @@ describe('a regra de texto', () => {
     expect(foraDaRegra('Bombsite status: used', 'en')).toEqual([]);
     expect(foraDaRegra('Winrate \u2014 last 10', 'en')).toEqual(['travessão']);
     expect(foraDaRegra('Attack 4\u20132', 'en')).toEqual([]);
+  });
+});
+
+/** As marcas que são título ou nome de coluna, e as props dos componentes que viram título. */
+const MARCAS_DE_TITULO = new Set(['h1', 'h2', 'h3', 'h4', 'th', 'dt', 'caption', 'legend']);
+const PROPS_DE_TITULO = new Set(['titulo', 'cabecaDoValor']);
+/** Os botões do site: o que está escrito neles segue a mesma regra. */
+const BOTOES = new Set(['Botao']);
+/** Uma palavra que começa com minúscula (as lacunas, como "{n}", não contam). */
+const semMaiuscula = (texto: string) => /(^|[\s(/])\p{Ll}/u.test(texto.replace(/\{\w+\}/g, '')) && !texto.endsWith('.');
+
+/** Os textos (de textos/) usados como título ou coluna numa tela: [onde, área do arquivo de textos, chave]. */
+function titulosDaTela(arquivo: string): [string, string, string, string][] {
+  const fonte = ts.createSourceFile(arquivo, readFileSync(arquivo, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const apelidos = new Map<string, [string, string]>(); // nome usado na tela -> [arquivo de textos, nome lá]
+  for (const no of fonte.statements) {
+    if (!ts.isImportDeclaration(no) || !ts.isStringLiteral(no.moduleSpecifier)) continue;
+    const area = /(?:^|\/)textos\/(\w+)$/.exec(no.moduleSpecifier.text)?.[1];
+    const nomes = no.importClause?.namedBindings;
+    if (area && nomes && ts.isNamedImports(nomes)) for (const e of nomes.elements) apelidos.set(e.name.text, [area, (e.propertyName ?? e.name).text]);
+  }
+  const achados: [string, string, string, string][] = [];
+  const colher = (no: ts.Node): void => {
+    // um elemento dentro do título com a classe de leitura ou de nota não é o título
+    if (ts.isJsxElement(no) && ['small', 'p', 'button', 'a'].includes(no.openingElement.tagName.getText())) return;
+    if (ts.isConditionalExpression(no)) return [no.whenTrue, no.whenFalse].forEach(colher);
+    if (ts.isPropertyAccessExpression(no) && ts.isIdentifier(no.expression)) {
+      const de = apelidos.get(no.expression.text);
+      const { line } = fonte.getLineAndCharacterOfPosition(no.getStart());
+      if (de) achados.push([`${relative(TELAS, arquivo)}:${line + 1}`, ...de, no.name.text]);
+    }
+    ts.forEachChild(no, colher);
+  };
+  const visitar = (no: ts.Node): void => {
+    if (ts.isJsxElement(no) && (MARCAS_DE_TITULO.has(no.openingElement.tagName.getText()) || BOTOES.has(no.openingElement.tagName.getText()))) no.children.forEach(colher);
+    else if (ts.isJsxAttribute(no) && PROPS_DE_TITULO.has(no.name.getText()) && no.initializer) colher(no.initializer);
+    ts.forEachChild(no, visitar);
+  };
+  visitar(fonte);
+  return achados;
+}
+
+describe('os títulos', () => {
+  it('têm maiúscula em cada palavra, nas duas línguas', async () => {
+    const titulos = arquivos(TELAS, '.tsx').flatMap(titulosDaTela);
+    expect(titulos.length).toBeGreaterThan(80);
+    const errados: string[] = [];
+    for (const [onde, area, nome, chave] of titulos) {
+      const texto = ((await import(join(TEXTOS, `${area}.ts`))) as Record<string, Record<string, Texto>>)[nome]?.[chave];
+      if (!texto) throw new Error(`${onde}: não achei ${nome}.${chave}`);
+      for (const l of [texto.en, texto.pt]) if (semMaiuscula(l)) errados.push(`${onde} "${l}"`);
+    }
+    expect([...new Set(errados)]).toEqual([]);
+  });
+
+  it('os nomes das telas e dos quadrados na tela Visibility também', async () => {
+    const { nomesDaVisao } = await import('../telas/src/textos/visao');
+    expect(Object.values(nomesDaVisao).flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);
+  });
+
+  it('o detector pega título com minúscula e deixa passar o resto', () => {
+    expect(['Map winrate', 'Winrate por mapa', 'Opens (atk)', '{nome} no mapa'].filter(semMaiuscula)).toHaveLength(4);
+    expect(['Map Winrate', '1º Duelo', '100T Bans', 'Last {n} Scrims', '1vX', 'W / D / L', 'Data failed to load.'].filter(semMaiuscula)).toEqual([]);
   });
 });
 
