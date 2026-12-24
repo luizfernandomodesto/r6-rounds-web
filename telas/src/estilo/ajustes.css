@@ -148,6 +148,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .operador { display: inline-flex; align-items: center; gap: 7px; }
 .op-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
 .operador .op-ic { margin-right: 0; }
+/* "-" (sem ban) e "?" (ban que ninguém viu): os símbolos em vermelho */
+.op-sinal { display: inline-grid; place-items: center; vertical-align: middle; color: var(--ruim); }
+.op-sinal svg { width: 84%; height: 84%; fill: none; stroke: currentColor; stroke-width: 3.2; }
 .jh-ops { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; }
 .jh-ops .op-logo, .jh-ops .op-ic { width: 24px; height: 24px; }
 
@@ -564,12 +567,13 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .vod.aberto .vod-abre .chev { transform: rotate(180deg); }
 .vod-abre::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
 .vod-abre:focus-visible { outline: none; }
+.vod-nome { min-width: 0; font-size: 15px; }
+a.vod-nome { display: flex; align-items: center; }
+a.vod-nome:hover { text-decoration: underline; }
 .vod-abre:focus-visible::after { outline: 3px solid rgba(69, 39, 218, .55); outline-offset: -2px; }
 .vod-adv { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vod-dia, .vod-tier { color: var(--tinta-2); white-space: nowrap; }
-.vod-atk, .vod-def { font-weight: 700; white-space: nowrap; }
-.vod-atk { color: var(--atk-t); }
-.vod-def { color: var(--def-t); }
+.vod-atk, .vod-def { font-weight: 700; white-space: nowrap; color: var(--tinta-3); }
 .vod-bans { display: flex; align-items: center; gap: 1px; min-width: 0; color: var(--tinta-3); }
 .vod-bans :is(.op-logo, .op-ic) { width: 26px; height: 26px; flex: none; margin: 0; }
 .vod-bans .op-ic { font-size: 10px; }
@@ -636,8 +640,10 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .folha-pe { position: sticky; bottom: 0; display: grid; gap: 10px; padding-top: 10px; background: #fff; }
 
 @media (max-width: 1379px) { .g-lados .p .trilho { display: none; } }
+/* na tela larga a linha dos VODs já mostra tudo: nada para abrir ("not": sem vão entre 1279 e 1280 px com zoom) */
+@media not all and (max-width: 1279px) { .vod-abre, .vod-mais { display: none; } }
 @media (max-width: 1279px) {
-  .so-larga { display: none; }
+  .so-larga, a.vod-nome { display: none; }
   .vod-filtrar { display: inline-flex; }
   .vod-linha { grid-template-columns: 78px minmax(0, 1.2fr) 50px minmax(0, 1fr) 44px 66px 70px 104px 108px; }
 }

@@ -279,13 +279,17 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
 .perdidos li + li { border-top: 1px solid var(--linha-2); }
 .u-placar { font-family: var(--num); font-size: 22px; font-weight: 750; text-align: right; white-space: nowrap; letter-spacing: -.02em; }
-/* ganhos e perdidos lado a lado: verde e vermelho em qualquer lugar (Par.tsx) */
+/* o placar de um scrim na busca de VODs: uma cor só, a do resultado (Placar, em Par.tsx) */
+.plc { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.u-placar .plc { font-variant-numeric: normal; }
+.plc-W { color: var(--bom-t); }
+.plc-L { color: var(--ruim-t); }
+.plc-T { color: var(--tinta-3); }
+/* ganhos e perdidos lado a lado: verde e vermelho no resto do site (Par, em Par.tsx) */
 .par { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .par .ganhos { color: var(--bom-t); }
 .par .perdidos { color: var(--ruim-t); }
 .par i { font-style: normal; color: var(--tinta-3); white-space: pre; }
-.u-placar .par { font-variant-numeric: normal; }
-.u-placar i { margin: 0 2px; }
 
 .mini-jog li > :is(a, .linha-item) { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "a n k" "a t t"; column-gap: 12px; row-gap: 5px; align-items: center; padding: 11px 0; }
 .mini-jog li + li > :is(a, .linha-item) { border-top: 1px solid var(--linha-2); }

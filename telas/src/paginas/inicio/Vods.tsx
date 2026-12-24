@@ -5,8 +5,8 @@ import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeBusca, IconeChevron, IconeFechar, IconePlay, IconeSeta } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
-import { LogoDoOperador, Operador } from '../../componentes/Operador';
-import { Par } from '../../componentes/Par';
+import { LogoDoOperador, Operador, useNomeDoBan } from '../../componentes/Operador';
+import { Placar } from '../../componentes/Par';
 import { type FiltrosComuns, temFiltro } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
@@ -40,7 +40,7 @@ function Bans({ titulo, lado, bans, metade }: { titulo: string; lado: 'atk' | 'd
     <div className="bans-metade">
       <h3 className={lado}>
         {titulo}
-        {metade && <b><Par ganhos={metade.nos} perdidos={metade.eles} placar /></b>}
+        {metade && <b><Placar nos={metade.nos} eles={metade.eles} /></b>}
       </h3>
       {temBans(bans) ? (
         linhas.map(({ quem, lista, ladoDeles }) => (
@@ -66,24 +66,32 @@ function Bans({ titulo, lado, bans, metade }: { titulo: string; lado: 'atk' | 'd
   );
 }
 
-/** Os bans de um bloco, só com as logos; os nomes estão na linha aberta (e aqui, para leitor de tela). */
+/** Os bans de um bloco, só com as logos; a sigla aparece com o mouse em cima. Para leitor de tela, o nome da coluna e as siglas. */
 function BansDaLinha({ jogo, coluna }: { jogo: MapaJogado; coluna: ColunaDeVod }) {
+  const tituloDe = useTituloDaColuna();
+  const nomeDo = useNomeDoBan();
   const lista = bansDaColuna(jogo, coluna);
   return (
     <span className="vod-bans so-larga">
-      {lista.length ? <span className="so-leitor">{lista.join(', ')}</span> : '-'}
-      {lista.map((b, i) => (
-        <LogoDoOperador key={`${b}-${i}`} operador={b} lado={ladoDosBans(coluna)} />
+      <span className="so-leitor">
+        {tituloDe(coluna, true)}: {(lista.length ? lista : ['-']).map(nomeDo).join(', ')}
+      </span>
+      {(lista.length ? lista : ['-']).map((b, i) => (
+        <LogoDoOperador key={`${b}-${i}`} operador={b} lado={ladoDosBans(coluna)} comDica />
       ))}
     </span>
   );
 }
 
-/** Uma linha: tocar nela abre os bans e o atalho para os rounds; o botão da direita abre o vídeo. */
+/**
+ * Uma linha; o botão da direita abre o vídeo. Na tela larga ela mostra tudo, e o nome do mapa leva aos rounds. Onde os bans não
+ * cabem (celular e janela estreita), tocar nela abre os bans e o atalho para os rounds.
+ */
 function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
   const t = useT();
   const id = useId();
   const [aberto, setAberto] = useState(false);
+  const tituloDe = useTituloDaColuna();
   const { atk, def, resultado } = jogo;
   const mapa = jogo.mapa || t(V.semMapa);
   const dia = jogo.dia === null ? t(V.semData) : formatarDia(jogo.dia);
@@ -99,17 +107,30 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
           <strong>{mapa}</strong>
           <IconeChevron />
         </button>
+        {rounds ? (
+          <Link className="link-linha vod-nome so-larga" para={rounds} title={t(V.verRounds)} aria-label={t(V.roundsDe, { mapa, dia })}>
+            {mapa}
+          </Link>
+        ) : (
+          <strong className="vod-nome so-larga">{mapa}</strong>
+        )}
         <span className="vod-tier">{jogo.tier ?? '-'}</span>
-        <span className="vod-atk">{atk ? <Par ganhos={atk.nos} perdidos={atk.eles} placar /> : '-'}</span>
+        <span className="vod-atk">
+          <span className="so-leitor">{tituloDe('atk')}: </span>
+          {atk ? <Placar nos={atk.nos} eles={atk.eles} /> : '-'}
+        </span>
         <BansDaLinha jogo={jogo} coluna="atkNossos" />
         <BansDaLinha jogo={jogo} coluna="atkDeles" />
-        <span className="vod-def">{def ? <Par ganhos={def.nos} perdidos={def.eles} placar /> : '-'}</span>
+        <span className="vod-def">
+          <span className="so-leitor">{tituloDe('def')}: </span>
+          {def ? <Placar nos={def.nos} eles={def.eles} /> : '-'}
+        </span>
         <BansDaLinha jogo={jogo} coluna="defNossos" />
         <BansDaLinha jogo={jogo} coluna="defDeles" />
         <span className="vod-res">
           {atk && def && (
             <span className="u-placar">
-              <Par ganhos={atk.nos + def.nos} perdidos={atk.eles + def.eles} placar />
+              <Placar nos={atk.nos + def.nos} eles={atk.eles + def.eles} />
             </span>
           )}
           {resultado && (

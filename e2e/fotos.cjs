@@ -178,7 +178,8 @@ async function principal() {
           await foto(pagina, 'home-1440-dica_tela');
         }
         await pagina.goto('/?q=ba');
-        await pagina.locator('.vod-abre').first().click();
+        // na tela larga a linha já mostra tudo e não abre
+        if (largura < 1280) await pagina.locator('.vod-abre').first().click();
         await pagina.locator('.g-vods').scrollIntoViewIfNeeded();
         await foto(pagina, `home-busca-${largura}_tela`);
         await pagina.goto('/maps/all');

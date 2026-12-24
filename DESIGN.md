@@ -34,6 +34,7 @@ vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/s
 | Ruim / texto | `#E0444E` / `#B82734` |
 | Empate | `#99A2B7` |
 | Ganhos / perdidos ("142 / 134", "7–5") | sempre verde e vermelho (Bom e Ruim), até numa coluna de ataque ou de defesa: `Par` |
+| Placares da busca de VODs | uma cor só (pedido do analista): verde ganho, vermelho perdido, cinza empate, também em cada metade: `Placar` |
 | Cantos | cartão 20 px, miolo 14 px, botão 12 px |
 | Corpo | 13, 14,5 e 17 px; nada menor que 13 px |
 
@@ -51,14 +52,14 @@ diante é computador (menu no topo, grade, tudo aberto).
 | --- | --- |
 | `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
-| `Par` | Ganhos e perdidos lado a lado; todo par de números assim passa por ele |
+| `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
+| `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
 | `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `Dobra` | Cartão que no celular abre com um toque |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
-| `Operador` | Logo do operador com a sigla; sigla sem logo fica com as letras |
 | `Tabela` | Primeira coluna fixa, tocar no título ordena |
 | `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
 | `Estados` | Carregando, vazio, erro e aviso |
@@ -72,8 +73,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   Depois a busca de VODs, a winrate no tempo e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
   botões do alto pulam para cada parte. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
-  coluna Map já filtra, com vários ao mesmo tempo); tocar na linha mostra as duas metades com os bans e o atalho para os rounds. **Cada coluna tem o filtro
-  da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
+  coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. **Cada coluna
+  tem o filtro da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
   caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
   ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
@@ -161,7 +162,8 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - No mapa, o melhor e o pior bomb são por lado ("Best on attack"): misturados, a defesa quase sempre era o melhor.
 - Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
   não repete o que já está em cima.
-- Cada scrim da busca de VODs leva à lista de rounds dele.
+- Cada scrim da busca de VODs leva à lista de rounds dele: pelo nome do mapa na tela larga, onde a linha já mostra tudo e não
+  abre (pedido do analista); no celular e em janela com menos de 1280 px, a linha abre os bans e o atalho dos rounds.
 - Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
   Disadvantage; no celular, tocar no operador mostra OPK e OPD.
 - No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".

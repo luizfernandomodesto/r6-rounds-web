@@ -40,8 +40,8 @@ export interface OpcoesDeInventar {
   semente?: number;
   /** De quantos em quantos dias há treino (3 mapas por dia de treino). */
   folga?: number;
-  /** Liga umas coisas estranhas, para as telas mostrarem os avisos: 2 mapas sem tier, 1 placar que não bate e, em 1 de cada 5
-   *  mapas, um round sem strat e um sem bomb. */
+  /** Liga umas coisas estranhas, para as telas mostrarem os avisos: 2 mapas sem tier, 1 placar que não bate, 3 mapas com ban "-"
+   *  (não teve) ou "?" (ninguém viu) e, em 1 de cada 5 mapas, um round sem strat e um sem bomb. */
   estranhezas?: boolean;
   /** O primeiro dia de treino (padrão: uma data inventada no futuro, para os testes não dependerem de hoje). */
   inicio?: Date;
@@ -198,6 +198,10 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
     const semNomes = estranhezas && m % 5 === 3;
     const comecaAtacando = r() < 0.5;
     const bans = { Attack: [varios(DEFESA, 3), varios(ATAQUE, 3)], Defense: [varios(ATAQUE, 3), varios(DEFESA, 3)] };
+    // vaga sem ban e ban que ninguém viu
+    if (estranhezas && m === 88) bans.Attack[1]![2] = '-';
+    if (estranhezas && m === 87) bans.Defense[1]!.fill('-');
+    if (estranhezas && m === 86) bans.Attack[1]!.fill('?');
     const placar = { Attack: [0, 0], Defense: [0, 0] };
     const video = `https://video.exemplo/${String(m).padStart(3, '0')}`;
     // a fase de cada jogador muda devagar ao longo dos treinos

@@ -91,7 +91,7 @@ export function useNomeDaChave(nomes: NomesDasChaves): (coluna: ColunaDeVod, cha
       case 'mapa':
         return nomes[coluna].get(chave) ?? chave;
       default:
-        return chave;
+        return chave === '?' ? t(V.banDesconhecido) : chave;
     }
   };
 }
@@ -129,9 +129,8 @@ export function EscolhaDaColuna({ coluna, controle, aoOrdenar }: { coluna: Colun
     : opcoes.map((o) => ({ o, filhos: o.filhos, aberto: false }));
 
   const imagem = (chave: string) => {
-    if (chave === VAZIA) return undefined;
-    if (coluna === 'mapa') return <Miniatura mapa={chave} tamanho="mini" />;
-    return ehDeBans(coluna) ? <LogoDoOperador operador={chave} lado={ladoDosBans(coluna)} /> : undefined;
+    if (ehDeBans(coluna)) return <LogoDoOperador operador={chave} lado={ladoDosBans(coluna)} />;
+    return coluna === 'mapa' && chave !== VAZIA ? <Miniatura mapa={chave} tamanho="mini" /> : undefined;
   };
 
   return (
