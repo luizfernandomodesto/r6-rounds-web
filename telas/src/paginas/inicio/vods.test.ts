@@ -112,6 +112,11 @@ describe('o filtro de cada coluna', () => {
     expect(achados).toEqual(lista.filter((j) => j.bansAtk.nossos.some((b) => b.toUpperCase() === operador.toUpperCase())));
   });
 
+  it('no filtro de bans, "?" (ninguém viu) e "-" (não teve) ficam depois dos operadores', () => {
+    const estranho: MapaJogado = { ...lista[0]!, linha: 9998, bansAtk: { nossos: ['?', '-', 'mir'], deles: [] } };
+    expect(opcoesDaColuna([estranho], SEM_ESCOLHA, 'atkNossos', nomes).map((o) => o.chave)).toEqual(['MIR', '?', VAZIA]);
+  });
+
   it('linha sem data, sem tier, sem placar e sem bans cai na opção vazia, sempre a última', () => {
     const vazio: MapaJogado = { ...lista[0]!, linha: 9999, dia: null, adversario: '', tier: null, mapa: '', atk: null, def: null, resultado: null, bansAtk: { nossos: ['', '', ''], deles: [] }, bansDef: { nossos: [], deles: [] } };
     for (const coluna of COLUNAS) {

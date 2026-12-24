@@ -6,6 +6,7 @@ import type { Remessa } from '../shared/contrato.ts';
 
 const JOGADORES = ['Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa'];
 const TIMES = ['Capivaras', 'Araras FC', 'Os Pandas', 'Jacare Team', 'Lobo Guara', 'Polvo Gaming'];
+const DA_LIGA: Readonly<Record<string, string>> = { 'Jacare Team': 'Cloud9', 'Lobo Guara': 'M80' };
 // os nomes dos mapas e dos bombs são os do jogo (os mesmos de shared/painel/src/catalogo.ts)
 const MAPAS: Record<string, string[]> = {
   Bank: ['Basement', 'Open Area', 'Tellers', 'CEO'],
@@ -189,7 +190,9 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
   for (let m = 0; m < mapas; m++) {
     const dia = new Date(Date.UTC(inicio.getUTCFullYear(), inicio.getUTCMonth(), inicio.getUTCDate() + Math.floor(m / 3) * folga));
     const data = `${doisDigitos(dia.getUTCMonth() + 1)}/${doisDigitos(dia.getUTCDate())}/${doisDigitos(dia.getUTCFullYear() % 100)}`;
-    const time = TIMES[Math.floor(m / 3) % TIMES.length]!;
+    const inventado = TIMES[Math.floor(m / 3) % TIMES.length]!;
+    // dois com nome de time da liga, para as logos da busca de VODs terem o que filtrar (os resultados são sorteados)
+    const time = (estranhezas && DA_LIGA[inventado]) || inventado;
     // no mesmo dia não se repete mapa (contra o mesmo time, a kill não diria de qual dos dois é)
     if (m % 3 === 0) doDia = varios(Object.keys(MAPAS), 3);
     const mapa = doDia[m % 3]!;

@@ -35,6 +35,7 @@ export const vods = {
   banDesconhecido: { en: 'Unknown ban', pt: 'Ban desconhecido' },
   semPlacar: { en: 'No score', pt: 'Sem placar' },
   semTier: { en: 'No tier', pt: 'Sem tier' },
+  timesDaLiga: { en: 'Filter by NAL team', pt: 'Filtrar por time da NAL' },
   filtrarEOrdenar: { en: 'Filter and sort', pt: 'Filtrar e ordenar' },
   ordem: { en: 'Sort', pt: 'Ordem' },
   novos: { en: 'Newest first', pt: 'Mais novos primeiro' },

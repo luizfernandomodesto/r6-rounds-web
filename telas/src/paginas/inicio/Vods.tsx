@@ -17,6 +17,7 @@ import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
 import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
 import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
+import { TimesDaLiga } from './TimesDaLiga';
 import { useEscolhaDeVods } from './useEscolhaDeVods';
 import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, nomesDasChaves, scrimsDaLista, SEM_ESCOLHA } from './vods';
 
@@ -238,6 +239,7 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
         <h2 ref={titulo} tabIndex={-1}>
           {t(V.titulo)}
         </h2>
+        <TimesDaLiga controle={controle} />
         <span className="nota vod-quantos" role="status">
           {achados.length === 1 ? t(I.umScrim) : t(I.scrims, { n: achados.length })}
         </span>

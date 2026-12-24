@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arteDoMapa } from './mapas';
 import { fotoDoJogador } from './jogadores';
+import { TIMES_DA_LIGA } from './times';
 
 const existe = (caminho: string) => existsSync(new URL(`../../public${caminho}`, import.meta.url));
 
@@ -12,6 +13,11 @@ describe('as fotos', () => {
       expect(foto).not.toBeNull();
       expect(existe(foto!), foto!).toBe(true);
     }
+  });
+
+  it('os outros 9 times da liga têm logo', () => {
+    expect(new Set(TIMES_DA_LIGA.map((x) => x.nome)).size).toBe(9);
+    for (const { logo } of TIMES_DA_LIGA) expect(existe(logo), logo).toBe(true);
   });
 
   it('jogador sem foto fica com as iniciais', () => {

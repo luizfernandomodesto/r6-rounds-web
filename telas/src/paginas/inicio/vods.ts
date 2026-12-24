@@ -245,9 +245,10 @@ export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeV
     contar(comGrupo && grupo !== c ? [grupo, c] : [c], 0);
   }
   const ordem = ordemDasOpcoes(coluna);
-  const vaziaNoFim = (a: OpcaoDaColuna, b: OpcaoDaColuna): number => Number(a.chave === VAZIA) - Number(b.chave === VAZIA) || ordem(a, b);
+  // "?" (ban desconhecido) e a vazia ficam no fim
+  const noFim = ({ chave }: OpcaoDaColuna): number => (chave === VAZIA ? 2 : chave === '?' ? 1 : 0);
   for (const o of raizes) o.filhos.sort(ordem);
-  return [...raizes].sort(vaziaNoFim);
+  return [...raizes].sort((a, b) => noFim(a) - noFim(b) || ordem(a, b));
 }
 
 /** Um mês com todos os dias dele, ou um resultado com todos os placares. */

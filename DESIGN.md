@@ -53,6 +53,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
+| `TimesDaLiga` | As logos dos outros 9 times da NAL em cima da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |

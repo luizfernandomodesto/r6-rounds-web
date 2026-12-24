@@ -1,0 +1,35 @@
+import { useMemo } from 'react';
+import { TIMES_DA_LIGA } from '../../componentes/times';
+import { useT } from '../../nucleo/lingua';
+import { vods as V } from '../../textos/vods';
+import type { ControleDeVods } from './ColunaDeVod';
+import { marcar, opcoesDaColuna } from './vods';
+
+/** As logos dos times da liga: tocar numa é o mesmo que marcar a caixinha do time na coluna Opponent. */
+export function TimesDaLiga({ controle }: { controle: ControleDeVods }) {
+  const t = useT();
+  const { lista, nomes, escolha, mudar } = controle;
+  const marcados = escolha.filtros.adv ?? [];
+  // só dá para tocar no time que aparece na coluna com os outros filtros ligados
+  const comScrim = useMemo(() => new Set(opcoesDaColuna(lista, escolha, 'adv', nomes).map((o) => o.chave)), [lista, escolha, nomes]);
+  return (
+    <div className="vod-times" role="group" aria-label={t(V.timesDaLiga)}>
+      {TIMES_DA_LIGA.map(({ nome, logo }) => {
+        const chave = nome.toLowerCase();
+        return (
+          <button
+            key={nome}
+            type="button"
+            title={nome}
+            aria-label={nome}
+            aria-pressed={marcados.includes(chave)}
+            disabled={!comScrim.has(chave)}
+            onClick={() => mudar({ filtros: { ...escolha.filtros, adv: marcar(marcados, chave) } })}
+          >
+            <img src={logo} alt="" width={44} height={33} decoding="async" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}

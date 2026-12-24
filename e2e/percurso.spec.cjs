@@ -509,6 +509,46 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   expect(erros).toEqual([]);
 });
 
+test('as logos dos times da liga filtram os VODs como a caixinha do adversário', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const quantos = page.locator('.vod-quantos');
+  await expect(quantos).toHaveText('81 scrims');
+  const times = page.getByRole('group', { name: 'Filter by NAL team' });
+  await expect(times.getByRole('button')).toHaveCount(9);
+  expect(await times.locator('img').evaluateAll((es) => es.filter((e) => !e.complete || e.naturalWidth === 0).map((e) => e.src))).toEqual([]);
+  // só os times com scrim (nos dados inventados, dois) podem ser tocados
+  await expect(times.getByRole('button', { disabled: false })).toHaveCount(2);
+  const time = (nome) => times.getByRole('button', { name: nome, exact: true });
+  const adversarios = async () => [...new Set(await page.locator('.vod-lista .vod-adv').allTextContents())].sort();
+
+  await time('M80').click();
+  await expect(time('M80')).toHaveAttribute('aria-pressed', 'true');
+  await expect(quantos).not.toHaveText('81 scrims');
+  expect(await adversarios()).toEqual(['M80']);
+  const soM80 = Number((await quantos.textContent()).split(' ')[0]);
+  await time('Cloud9').click();
+  await expect(quantos).not.toHaveText(`${soM80} scrims`);
+  await page.locator('.vod-lista + .mais button').click();
+  expect(await adversarios()).toEqual(['Cloud9', 'M80']);
+  await expect(page.locator('.vod-filtrados')).toContainText('Opponent: M80, Cloud9');
+  // a caixinha da coluna e a logo são a mesma escolha
+  await abrirColuna(page, 'Opponent');
+  await expect(page.locator('.col-lista').getByRole('checkbox', { name: /^Cloud9\b/ })).toBeChecked();
+  await page.locator('.col-lista').getByRole('checkbox', { name: /^Cloud9\b/ }).uncheck();
+  await fecharColuna(page);
+  await expect(time('Cloud9')).toHaveAttribute('aria-pressed', 'false');
+  await expect(quantos).toHaveText(`${soM80} scrims`);
+  await expect(page).toHaveURL(/[?&]vadv=m80(&|$)/);
+  await page.reload();
+  await expect(time('M80')).toHaveAttribute('aria-pressed', 'true');
+  await time('M80').click();
+  await expect(quantos).toHaveText('81 scrims');
+  await semSobraNaLargura(page);
+  expect(erros).toEqual([]);
+});
+
 test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defesa; placar de VOD de uma cor só', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
