@@ -5,8 +5,7 @@
  * ESCONDIDO: tela ou quadrado novo nasce à vista, a não ser que a tela dele esteja escondida.
  *
  * Esconder na tela não basta. O servidor tira dos dados o que nenhum quadrado à vista usa (shared/corte.ts), então a lista de
- * "partes" de cada quadrado tem que estar completa: se faltar, o quadrado aparece vazio para quem não é administrador
- * (e2e/corte.spec.cjs confere um por um).
+ * "partes" de cada quadrado tem que estar completa: se faltar, o quadrado aparece vazio para quem não é administrador.
  */
 
 /** Pedaços da planilha que podem ir ou não ir. "rounds" e "scrims" são a base (data, adversário, mapa, lado, resultado). */
@@ -37,9 +36,10 @@ export type Parte = (typeof PARTES)[number];
 export const QUADRADOS = {
   'inicio.mapas': [],
   'inicio.lados': [],
-  'inicio.vods': ['scrims.bans', 'scrims.video'],
   'inicio.tempo': [],
   'inicio.opens': ['rounds', 'rounds.duelo'],
+
+  'vods.lista': ['scrims.bans', 'scrims.video'],
 
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],

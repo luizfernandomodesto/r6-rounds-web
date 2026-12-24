@@ -3,7 +3,7 @@ import { type Dados, diaISO, type MapaJogado, type Placar, tabelaDeMapas } from 
 import { outrosNomesDoMapa } from '../../componentes/mapas';
 import type { Sentido } from '../../componentes/ordem';
 import { type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
-import { maisNovosPrimeiro } from './contas';
+import { maisNovosPrimeiro } from '../inicio/contas';
 
 /** Sem escolha de tier nem de adversário, a lista mostra tudo, até o mapa ainda sem tier na planilha. */
 export function scrimsDaLista(dados: Dados, f: FiltrosComuns): MapaJogado[] {

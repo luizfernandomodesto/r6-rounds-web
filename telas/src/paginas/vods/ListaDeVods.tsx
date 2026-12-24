@@ -20,10 +20,9 @@ import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } f
 import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
 import { TimesDaLiga } from './TimesDaLiga';
 import { useEscolhaDeVods } from './useEscolhaDeVods';
-import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, nomesDasChaves, scrimsDaLista, SEM_ESCOLHA } from './vods';
+import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, nomesDasChaves, SEM_ESCOLHA } from './vods';
 
-export const NO_COMECO = 8;
-export const POR_VEZ = 20;
+const POR_VEZ = 30;
 
 const LETRA = { W: I.letraW, L: I.letraL, T: I.letraT } as const;
 const NOME = { W: I.vitoria, L: I.derrota, T: I.empate } as const;
@@ -192,7 +191,7 @@ function Filtrados({ controle, aoTirar }: { controle: ControleDeVods; aoTirar: (
   const tituloDe = useTituloDaColuna();
   const resumoDe = useResumoDaColuna(controle);
   const { escolha } = controle;
-  // o botão tocado some: o foco vai para o título da busca
+  // o botão tocado some: o foco vai para quantos scrims sobraram
   const mudar = (filtros: EscolhaDeVods['filtros']) => {
     controle.mudar({ filtros });
     aoTirar();
@@ -223,19 +222,26 @@ function Filtrados({ controle, aoTirar }: { controle: ControleDeVods; aoTirar: (
   );
 }
 
-/** A parte de baixo da Homepage da planilha: achar um mapa jogado e abrir o vídeo dele. Cada coluna filtra e ordena. */
-export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros: FiltrosComuns; limparFiltros: () => void }) {
+interface Props {
+  dados: Dados;
+  /** Os scrims que passam nos filtros do alto da tela. */
+  lista: MapaJogado[];
+  filtros: FiltrosComuns;
+  limparFiltros: () => void;
+}
+
+/** Um mapa jogado por linha, com o vídeo dele. Cada coluna filtra e ordena, como na planilha. */
+export function ListaDeVods({ dados, lista, filtros, limparFiltros }: Props) {
   const t = useT();
   const { busca } = useEndereco();
   const [escolha, mudar] = useEscolhaDeVods();
-  const [quantos, setQuantos] = useState(NO_COMECO);
+  const [quantos, setQuantos] = useState(POR_VEZ);
   const { mapas: todosOsMapas } = usePool();
 
-  const titulo = useRef<HTMLHeadingElement>(null);
-  const focarNoTitulo = () => titulo.current?.focus({ preventScroll: true });
+  const contagem = useRef<HTMLSpanElement>(null);
+  const focarNaContagem = () => contagem.current?.focus({ preventScroll: true });
 
   const nomes = useMemo(() => nomesDasChaves(dados.mapas, todosOsMapas), [dados, todosOsMapas]);
-  const lista = useMemo(() => scrimsDaLista(dados, filtros), [dados, filtros]);
   const achados = useMemo(() => buscarVods(lista, escolha), [lista, escolha]);
   const controle: ControleDeVods = { lista, todos: dados.mapas, nomes, escolha, mudar };
   const temEscolha = COLUNAS.some((c) => escolha.filtros[c]?.length);
@@ -244,33 +250,30 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
   const [vista, setVista] = useState(chave);
   if (vista !== chave) {
     setVista(chave);
-    setQuantos(NO_COMECO);
+    setQuantos(POR_VEZ);
   }
 
   const { texto } = escolha;
 
   return (
-    <section className="cartao g-vods" id="vods" aria-label={t(V.titulo)}>
-      <div className="cab">
-        <h2 ref={titulo} tabIndex={-1}>
-          {t(V.titulo)}
-        </h2>
+    <section className="cartao g-vods" aria-label={t(V.lista)}>
+      <div className="vod-alto">
+        <div className="vod-barra">
+          <div className="vod-busca entrada">
+            <IconeBusca />
+            <input type="search" value={texto} placeholder={t(V.buscar)} aria-label={t(V.buscar)} maxLength={80} autoComplete="off" onChange={(e) => mudar({ texto: e.target.value })} />
+            {texto && (
+              <button type="button" aria-label={t(V.limparBusca)} onClick={() => mudar({ texto: '' })}>
+                <IconeFechar />
+              </button>
+            )}
+          </div>
+          <FolhaDeVods controle={controle} quantos={achados.length} />
+        </div>
         <TimesDaLiga controle={controle} />
-        <span className="nota vod-quantos" role="status">
+        <span ref={contagem} className="nota vod-quantos" role="status" tabIndex={-1}>
           {achados.length === 1 ? t(I.umScrim) : t(I.scrims, { n: achados.length })}
         </span>
-      </div>
-      <div className="vod-barra">
-        <div className="vod-busca entrada">
-          <IconeBusca />
-          <input type="search" value={texto} placeholder={t(V.buscar)} aria-label={t(V.buscar)} maxLength={80} autoComplete="off" onChange={(e) => mudar({ texto: e.target.value })} />
-          {texto && (
-            <button type="button" aria-label={t(V.limparBusca)} onClick={() => mudar({ texto: '' })}>
-              <IconeFechar />
-            </button>
-          )}
-        </div>
-        <FolhaDeVods controle={controle} quantos={achados.length} />
       </div>
       {lista.length > 0 && (
         <div className="vod-linha vod-topo" role="group" aria-label={t(V.filtrarEOrdenar)}>
@@ -283,7 +286,7 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
         </div>
       )}
       {/* embaixo dos títulos: marcar a primeira caixinha não empurra o balão que está aberto */}
-      <Filtrados controle={controle} aoTirar={focarNoTitulo} />
+      <Filtrados controle={controle} aoTirar={focarNaContagem} />
       {achados.length === 0 ? (
         <div className="sem-grafico vod-nada">
           <p>{t(V.nenhum)}</p>
@@ -291,7 +294,7 @@ export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros:
             <Botao
               onClick={() => {
                 mudar({ filtros: SEM_ESCOLHA.filtros, texto: '' });
-                focarNoTitulo();
+                focarNaContagem();
               }}
             >
               {t(V.limparTudo)}

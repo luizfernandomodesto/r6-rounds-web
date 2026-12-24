@@ -7,7 +7,7 @@ import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
 import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
-import { scrimsDaLista } from './vods';
+import { scrimsDaLista } from '../vods/vods';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 // o que a tela recebe por padrão: só os mapas do pool

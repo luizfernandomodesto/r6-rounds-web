@@ -16,7 +16,6 @@ import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { tabelas as T } from '../../textos/tabelas';
 import type { Texto } from '../../textos/tipos';
-import { vods as V } from '../../textos/vods';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import { contasDoInicio } from './contas';
 import { MapWinrate } from './MapWinrate';
@@ -24,7 +23,6 @@ import { useLinhaDosNaoContados } from './naoContados';
 import { NoTempo } from './NoTempo';
 import { Opens } from './Opens';
 import { SideWinrate } from './SideWinrate';
-import { Vods } from './Vods';
 
 export interface PaginaDeDados {
   dados: Dados;
@@ -33,14 +31,13 @@ export interface PaginaDeDados {
 }
 
 const MOLDE: Molde = {
-  larga: 'mmmmmmmlllll/vvvvvvvvvvvv/tttttttooooo',
-  media: 'mmmmmmllllll/vvvvvvvvvvvv/ttttttoooooo',
+  larga: 'mmmmmmmlllll/tttttttooooo',
+  media: 'mmmmmmllllll/ttttttoooooo',
 };
 
 const PARTES: readonly (readonly [id: string, nome: Texto, quadrado: Quadrado])[] = [
   ['map-winrate', T.mapWinrate, 'inicio.mapas'],
   ['side-winrate', T.sideWinrate, 'inicio.lados'],
-  ['vods', V.titulo, 'inicio.vods'],
   ['over-time', T.noTempo, 'inicio.tempo'],
   ['opens', T.opensCurto, 'inicio.opens'],
 ];
@@ -62,7 +59,7 @@ function Atalhos({ aoIr }: { aoIr: (id: string) => void }) {
   );
 }
 
-/** A primeira tela é a Homepage da planilha: o winrate por mapa e por lado, a busca de VODs, o winrate no tempo e os opens. */
+/** A primeira tela é a Homepage da planilha: o winrate por mapa e por lado, o winrate no tempo e os opens. A busca de VODs tem a tela dela. */
 export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { filtros, limpar } = useFiltrosComuns();
@@ -72,7 +69,6 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
   const { periodo, totais } = contas;
   const naoContados = useLinhaDosNaoContados(contas);
   const comNumeros = totais.total > 0;
-  const { ve } = useVisao();
   // um objeto novo a cada toque: a parte que estava fechada abre, e só depois a tela rola até ela
   const [alvo, setAlvo] = useState<{ id: string } | null>(null);
   const ir = (id: string) => setAlvo({ id });
@@ -95,12 +91,11 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
         quadros={[
           ['m', 'inicio.mapas', comNumeros && <MapWinrate contas={contas} />],
           ['l', 'inicio.lados', comNumeros && <SideWinrate contas={contas} />],
-          ['v', 'inicio.vods', <Vods dados={dados} filtros={filtros} limparFiltros={limpar} />],
           ['t', 'inicio.tempo', comNumeros && <NoTempo contas={contas} abrirCom={alvo?.id === 'over-time' ? alvo : undefined} />],
           ['o', 'inicio.opens', comNumeros && <Opens contas={contas} abrirCom={alvo?.id === 'opens' ? alvo : undefined} />],
         ]}
       />
-      {!comNumeros && !ve('inicio.vods') && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />}
+      {!comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={naoContados} />
     </>
   );

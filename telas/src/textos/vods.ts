@@ -1,8 +1,10 @@
+import { comum } from './comum';
 import type { Texto } from './tipos';
 
-/** A busca de VODs da Home: um mapa jogado por linha, com o link do vídeo. */
+/** A busca de VODs: um mapa jogado por linha, com o link do vídeo. */
 export const vods = {
-  titulo: { en: 'VOD Lookup', pt: 'Busca De VODs' },
+  titulo: comum.vods,
+  lista: { en: 'Scrim List', pt: 'Lista De Scrims' },
   buscar: { en: 'Opponent, map or date', pt: 'Adversário, mapa ou data' },
   limparBusca: { en: 'Clear Search', pt: 'Limpar Busca' },
   nenhum: { en: 'No scrims found', pt: 'Nenhum scrim encontrado' },

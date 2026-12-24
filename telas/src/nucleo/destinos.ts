@@ -1,8 +1,9 @@
 import type { Tela } from '../../../shared/visao';
 
-/** Os endereços do site. Os cinco destinos do menu e as telas que ficam dentro deles. */
+/** Os endereços do site. Os seis destinos do menu e as telas que ficam dentro deles. */
 export const CAMINHOS = {
   inicio: '/',
+  vods: '/vods',
   mapas: '/maps',
   todosOsMapas: '/maps/all',
   strats: '/strats',
@@ -20,11 +21,12 @@ export const CAMINHOS = {
   instalar: '/instalar',
 } as const;
 
-export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'rounds';
+export type Destino = 'inicio' | 'vods' | 'mapas' | 'strats' | 'jogadores' | 'rounds';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
   inicio: CAMINHOS.inicio,
+  vods: CAMINHOS.vods,
   mapas: CAMINHOS.mapas,
   geral: CAMINHOS.todosOsMapas,
   strats: CAMINHOS.strats,
@@ -38,6 +40,7 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
 /** O nome no menu (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver. */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'inicio', telas: ['inicio'] },
+  { id: 'vods', telas: ['vods'] },
   { id: 'mapas', telas: ['mapas', 'geral'] },
   { id: 'strats', telas: ['strats'] },
   { id: 'jogadores', telas: ['jogadores'] },

@@ -5,6 +5,8 @@ export const comum = {
   pular: { en: 'Skip to content', pt: 'Pular para o conteúdo' },
   menu: { en: 'Main menu', pt: 'Menu principal' },
   inicio: { en: 'Home', pt: 'Início' },
+  vods: { en: 'VOD Lookup', pt: 'Busca De VODs' },
+  vodsCurto: { en: 'VODs', pt: 'VODs' },
   mapas: { en: 'Maps', pt: 'Mapas' },
   strats: { en: 'Strats', pt: 'Strats' },
   jogadores: { en: 'Players', pt: 'Jogadores' },

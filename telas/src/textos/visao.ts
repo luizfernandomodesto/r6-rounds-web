@@ -28,9 +28,11 @@ export const nomesDaVisao: Record<Item, Texto> = {
   inicio: comum.inicio,
   'inicio.mapas': tabelas.mapWinrate,
   'inicio.lados': tabelas.sideWinrate,
-  'inicio.vods': vods.titulo,
   'inicio.tempo': tabelas.noTempo,
   'inicio.opens': tabelas.opens,
+
+  vods: vods.titulo,
+  'vods.lista': vods.lista,
 
   mapas: mapas.titulo,
   'mapas.winrate': tabelas.mapWinrate,

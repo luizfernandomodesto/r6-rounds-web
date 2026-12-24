@@ -112,4 +112,9 @@ export const PASSOS: readonly string[] = [
     PRIMARY KEY (papel, item)
   ) WITHOUT ROWID;
   `,
+  `
+  -- a busca de VODs saiu da Home e virou uma tela: quem não via a lista (o quadrado ou a Home inteira) continua sem ver
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'vods' FROM escondidos WHERE item IN ('inicio', 'inicio.vods');
+  DELETE FROM escondidos WHERE item = 'inicio.vods';
+  `,
 ];

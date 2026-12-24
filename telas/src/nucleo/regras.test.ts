@@ -36,9 +36,9 @@ describe('textos', () => {
 });
 
 describe('destinos do menu', () => {
-  it('são cinco, na ordem do desenho', () => {
-    expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'mapas', 'strats', 'jogadores', 'rounds']);
-    expect(DESTINOS.map((d) => CAMINHO_DA_TELA[d.telas[0]!])).toEqual(['/', '/maps', '/strats', '/players', '/rounds']);
+  it('são seis, na ordem do desenho', () => {
+    expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'vods', 'mapas', 'strats', 'jogadores', 'rounds']);
+    expect(DESTINOS.map((d) => CAMINHO_DA_TELA[d.telas[0]!])).toEqual(['/', '/vods', '/maps', '/strats', '/players', '/rounds']);
     // toda tela que se esconde está no menu, menos a de um round só, que se abre pelas listas
     expect(DESTINOS.flatMap((d) => d.telas).sort()).toEqual([...TELAS.keys()].filter((tela) => tela !== 'round').sort());
   });

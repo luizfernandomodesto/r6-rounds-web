@@ -94,7 +94,8 @@ function Cartao({ tela, quadrados, escondidos, aoMudar }: { tela: Tela; quadrado
       </div>
       <ul>
         <Linha item={tela} nome={t(T.telaInteira)} rotulo={nome} escondidos={escondidos} aoMudar={aoMudar} />
-        {quadrados.map((q) => (
+        {/* tela de um quadrado só: a linha da tela inteira já diz tudo */}
+        {(quadrados.length > 1 ? quadrados : []).map((q) => (
           <Linha key={q} item={q} nome={t(nomesDaVisao[q])} rotulo={t(T.dentroDaTela, { tela: nome, quadrado: t(nomesDaVisao[q]) })} escondidos={escondidos} aoMudar={aoMudar} />
         ))}
       </ul>

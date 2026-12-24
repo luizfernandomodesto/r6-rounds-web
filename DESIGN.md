@@ -55,11 +55,11 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, VOD Lookup, Maps, Strats, Players, Rounds; com menos de 1280 px, "VODs"), EN &#124; BR e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
-| `TimesDaLiga` | As logos dos outros 9 times da NAL em cima da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
+| `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
@@ -77,14 +77,14 @@ diante é computador (menu no topo, grade, tudo aberto).
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
 - **Home:** a Homepage da planilha. No alto, lado a lado e sempre abertos, **Map winrate** (o anel com V, E, D e a tabela
   de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
-  Depois a busca de VODs, a winrate no tempo e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
-  botões do alto pulam para cada parte. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
+  Embaixo, a winrate no tempo e OPK / OPD por mapa (fechados no celular). No celular, os botões do alto pulam para cada parte.
+- **VOD Lookup** (`/vods`, pedido do analista: era um quadrado da Home): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. **Cada coluna
   tem o filtro da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
   caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
-  colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
-  ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
+  colunas de bans somem da linha e tudo isso fica em "Filter and sort". 30 linhas por vez, e os títulos das colunas ficam
+  presos no alto da janela. O texto, a ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
 - **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
   e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; **winrate com OPK e com OPD** naquele mapa, por lado; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
@@ -168,7 +168,7 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 
 ## Onde o site difere ou vai além do desenho
 
-- O quarto destino do menu é "Players", como no desenho (e não "Me").
+- O quinto destino do menu é "Players", como no desenho (e não "Me").
 - Os três números do alto (ataque, defesa, primeiros duelos) têm linha de tendência no tempo. O winrate não tem
   (não estava no desenho e a linha sem nome confundia).
 - A tela de todos os mapas mostra o pior mapa (com amostra) logo abaixo dos três primeiros, quando ele ficaria escondido.

@@ -487,7 +487,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .g-home > [id] { scroll-margin-top: 84px; }
 .g-mapas { grid-area: m; }
 .g-lados { grid-area: l; }
-.g-vods { grid-area: v; }
 .g-tempo-home { grid-area: t; display: flex; flex-direction: column; }
 .g-t-opens { grid-area: o; }
 .g-tempo-home .dobra-corpo { flex: 1; min-height: 260px; }
@@ -538,8 +537,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 }
 
 /* busca de VODs */
-.vod-quantos { margin-left: auto; }
-.g-vods > .cab { margin-bottom: 10px; }
+.vod-alto { display: flex; align-items: center; gap: 12px clamp(16px, 2vw, 32px); }
+.vod-quantos { min-width: 74px; text-align: right; white-space: nowrap; }
+.vod-quantos:focus { outline: none; }
 /* os times da liga: tocar na logo filtra o adversário */
 .vod-times { flex: 1; min-width: 0; display: flex; justify-content: center; gap: clamp(2px, .9vw, 18px); }
 .vod-times button { display: grid; place-items: center; width: 60px; height: 44px; padding: 0; border: 0; background: none; border-radius: var(--r-bt); transition: background-color .16s, box-shadow .16s; }
@@ -548,11 +548,12 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .vod-times button[aria-pressed="true"] { background: var(--acao-suave); box-shadow: inset 0 0 0 2px var(--acao); }
 .vod-times button:disabled { opacity: .28; filter: grayscale(1); cursor: default; }
 @media (max-width: 899px) {
-  .vod-times { order: 1; flex: 1 0 100%; gap: 2px; }
+  .vod-times { flex: 1 0 100%; gap: 2px; }
+  .vod-quantos { min-width: 0; text-align: left; }
   .vod-times button { flex: 1; width: auto; min-width: 0; }
   .vod-times img { width: 86%; max-width: 44px; }
 }
-.vod-barra { display: flex; gap: 8px; }
+.vod-barra { flex: 0 1 460px; min-width: 0; display: flex; gap: 8px; }
 .vod-busca { flex: 1; min-width: 0; }
 .vod-busca .ic { margin-left: 14px; color: var(--tinta-3); }
 .vod-busca input { height: 50px; text-overflow: ellipsis; }
@@ -573,6 +574,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
   grid-template-columns: 76px minmax(138px, .5fr) 56px minmax(70px, .4fr) minmax(48px, .3fr) minmax(66px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(74px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(104px, .4fr) 104px;
 }
 .vod-topo { margin-top: 8px; padding: 8px 0 6px; border-bottom: 1px solid var(--linha); }
+/* a lista é longa: os títulos (com o filtro e a ordem de cada coluna) ficam à vista, embaixo do menu */
+@media (min-width: 900px) { .vod-topo { position: sticky; top: 68px; z-index: 5; background: var(--card); } }
 .ct-mapa { grid-column: 3 / 5; }
 .vod-t-ver { text-align: center; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
 .vod + .vod { border-top: 1px solid var(--linha-2); }
@@ -673,6 +676,8 @@ a.vod-nome:hover { text-decoration: underline; }
 @media not all and (max-width: 1279px) { .vod-abre, .vod-mais { display: none; } }
 @media (max-width: 1279px) {
   .so-larga, a.vod-nome { display: none; }
+  .vod-alto { flex-wrap: wrap; }
+  .vod-alto > .vod-barra { flex: 1 0 100%; }
   .vod-filtrar { display: inline-flex; }
   .vod-linha { grid-template-columns: 78px minmax(0, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .7fr) minmax(66px, .8fr) minmax(70px, .8fr) minmax(104px, .9fr) 108px; }
 }
@@ -905,11 +910,30 @@ a.vod-nome:hover { text-decoration: underline; }
   .strat-dentro > section { padding: 10px; }
   .strat-dentro .strats :is(th, td) { padding-right: 2px; }
 }
-/* cinco itens no menu: entre celular e computador eles ficam mais juntos */
+/* seis itens no menu: entre celular e computador eles ficam mais juntos, e na faixa mais estreita sem os ícones */
+.menu a { white-space: nowrap; }
+.nome-curto { display: none; }
+@media (max-width: 1279px) {
+  .nome-longo { display: none; }
+  .nome-curto { display: inline; }
+}
 @media (min-width: 900px) and (max-width: 1023px) {
   .topo-dentro { gap: 12px; padding: 0 16px; }
   .menu { gap: 0; }
-  .menu a { gap: 6px; padding: 0 10px; }
+  .menu a { padding: 0 11px; }
+  .menu .ic-caixa { display: none; }
+}
+@media (min-width: 1280px) and (max-width: 1379px) {
+  .menu a { padding: 0 12px; }
+}
+@media (max-width: 379px) {
+  .topo-dentro, .direita { gap: 6px; }
+  .idioma button { gap: 4px; padding: 0 7px 0 6px; }
+  .barra a { font-size: 12px; }
+  .barra .ic-caixa { width: 48px; }
+}
+@media (max-width: 339px) {
+  .barra a { font-size: 11px; letter-spacing: -.02em; }
 }
 
 /* monitor grande: as listas dão mais espaço às colunas de texto, sem quebrar linha */

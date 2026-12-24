@@ -17,6 +17,13 @@ export const IconeInicio = () => (
     <rect x="3.5" y="16" width="7" height="4.5" rx="2" />
   </Ic>
 );
+/** Uma tela com um vídeo. */
+export const IconeVods = () => (
+  <Ic>
+    <rect x="3" y="4" width="18" height="13" rx="2.5" />
+    <path d="m10.3 7.9 4.4 2.6-4.4 2.6zM8 20.5h8" />
+  </Ic>
+);
 export const IconeMapas = () => (
   <Ic>
     <path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2z" />
