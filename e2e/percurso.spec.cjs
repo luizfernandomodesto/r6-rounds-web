@@ -89,7 +89,8 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   // inglês é o padrão mesmo com o navegador em português
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('heading', { name: 'Team scrim stats' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rainbow Six Stats' })).toBeVisible();
+  await expect(page.locator('.en-logo')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Language' })).toBeVisible();
   await semSobraNaLargura(page);
   await semOTime(page);
@@ -208,6 +209,37 @@ test('as cinco telas do menu, as tabelas da Home e a tela de todos os mapas', as
   if (celular()) await page.locator('.g-jog-home .cab label').click();
   await expect(page.locator('.mini-jog li').first()).toBeVisible();
   await semSobraNaLargura(page);
+
+  // o winrate com OPK e com OPD, no total e por mapa
+  if (celular()) await page.locator('.g-opkd .cab label').click();
+  await expect(page.locator('.du-topo h3')).toHaveText([/^With OPK/, /^With OPD/]);
+  await expect(page.locator('.du-blocos > li').first().locator('li')).toHaveText([/^ATK\s*\d+%$/, /^DEF\s*\d+%$/]);
+  await page.getByRole('button', { name: 'By map' }).click();
+  const porMapa = page.locator('.du-mapas table');
+  await expect(porMapa.locator('thead th')).toHaveText(['Map', 'With OPK', 'With OPD']);
+  await porMapa.getByRole('button', { name: 'With OPK' }).click();
+  const comOpk = (await porMapa.locator('tbody tr td:nth-child(2) b').allTextContents()).map((x) => parseFloat(x));
+  expect(comOpk).toEqual([...comOpk].sort((a, b) => b - a));
+  await semSobraNaLargura(page);
+  await page.getByRole('button', { name: 'Hide maps' }).click();
+  await expect(porMapa).toHaveCount(0);
+
+  // o gráfico no tempo: por semana sem período; por dia nos últimos 30 dias e em datas de até 6 semanas
+  const pontos = page.locator('.g-graf .ponto.atk');
+  await expect(pontos.first()).toHaveAttribute('aria-label', /^Week of \d\d\/\d\d\/\d\d: Attack/);
+  const dia = (n) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+  for (const [filtro, titulo, dica] of [
+    ['p=30', 'Round winrate by day', /^\d\d\/\d\d\/\d\d: Attack/],
+    [`de=${dia(35)}&ate=${dia(1)}`, 'Round winrate by day', /^\d\d\/\d\d\/\d\d: Attack/],
+    [`de=${dia(50)}&ate=${dia(1)}`, 'Round winrate by week', /^Week of/],
+  ]) {
+    await page.goto(`/maps/all?${filtro}`);
+    await expect(page.getByRole('heading', { name: titulo })).toBeAttached();
+    await expect(pontos.first()).toHaveAttribute('aria-label', dica);
+    await page.goto(`/?${filtro}`);
+    if (celular()) await page.locator('.g-tempo-home .cab label').click();
+    await expect(page.locator('.g-tempo-home .ponto').first()).toHaveAttribute('aria-label', titulo.endsWith('day') ? /^\d\d\// : /^Week of/);
+  }
 
   // página de administrador não existe para quem não é
   await page.goto('/people');
@@ -567,6 +599,11 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   }
   await expect(page.locator('.g-strats table')).toBeVisible();
   await semSobraNaLargura(page);
+  // o melhor e o pior bomb de cada lado: o ataque à esquerda e a defesa à direita, em cima das colunas da lista
+  await expect(page.locator('.destaques > .atk .dq-rot')).toHaveText(['Best on attack', 'Worst on attack']);
+  await expect(page.locator('.destaques > .def .dq-rot')).toHaveText(['Best on defense', 'Worst on defense']);
+  const [ataque, defesa] = await Promise.all(['atk', 'def'].map((lado) => page.locator(`.destaques > .${lado}`).boundingBox()));
+  expect(ataque.x + ataque.width).toBeLessThanOrEqual(defesa.x);
   // os bans: quatro listas lado a lado (no celular, duas a duas), o top 5 de cada, do mais para o menos banido
   if (celular()) await page.locator('.g-bans .cab label').click();
   await expect(page.locator('.ban-coluna h3')).toHaveText(['Attack', 'Defense']);
@@ -671,6 +708,41 @@ async function abrirDeAdministrador(browser, login = 'chefe') {
 }
 
 const membro = (pagina, login) => pagina.locator('.pe-membro').filter({ has: pagina.locator('summary small', { hasText: login }) });
+
+test('avisos sobre a planilha só aparecem para o administrador; a data da última atualização, para todos', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const chefe = await abrirDeAdministrador(browser);
+  // o que só o administrador vê em cada tela; "todas" é o que o pé de qualquer uma mostra a ele
+  const todas = ['Source: team sheet', 'Sheet warnings'];
+  const telas = [
+    ['/', ['Not counted:']],
+    ['/maps/all', ['Not counted:']],
+    ['/maps?mapa=Villa', ['rounds without bombsite', 'rounds without strat name']],
+    ['/strats', ['rounds without strat name']],
+    ['/players?jogador=Pipoca', ['Rounds not counted', 'Last alive unknown']],
+    ['/rounds', []],
+    ['/rounds/duels', []],
+    ['/rounds/table', []],
+  ];
+  const aviso = /team sheet|sheet warnings|not counted|without strat|without bomb|last alive unknown|in the sheet|no sheet update/i;
+  for (const [tela, dele] of telas) {
+    for (const p of [page, chefe.pagina]) {
+      await p.goto(tela);
+      await expect(p.locator('.rodape-pagina')).toBeAttached();
+    }
+    // os cartões e listas que o celular traz fechados também contam: vale o texto da página inteira
+    for (const texto of [...todas, ...dele]) await expect(chefe.pagina.locator('main'), `${tela}: ${texto}`).toContainText(texto);
+    await expect(page.locator('main'), tela).not.toContainText(aviso);
+    await expect(page.getByText(/^Updated /).filter({ visible: true }), tela).toHaveCount(1);
+  }
+  await semSobraNaLargura(page);
+  expect(erros).toEqual([]);
+  expect(chefe.erros).toEqual([]);
+  await chefe.contexto.close();
+});
 
 test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador, abrir um round, remover', async ({ page, browser }) => {
   const erros = vigiar(page);

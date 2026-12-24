@@ -1,14 +1,12 @@
 /**
- * As duas molduras de antes de entrar. Nada do time aparece aqui, nem o nome nem a logo (pedido do analista): só a arte
- * fixa do site.
+ * As duas molduras de antes de entrar. Nada do time aparece aqui, nem o nome nem a logo (pedido do analista): só a logo
+ * do jogo.
  */
 import { type ReactNode, useEffect } from 'react';
 import { Idioma } from '../../componentes/Idioma';
-import { Miniatura } from '../../componentes/Miniatura';
+import { LogoR6 } from '../../componentes/LogoR6';
 import { useT } from '../../nucleo/lingua';
 import { entrada as E } from '../../textos/entrada';
-
-const ARTE = ['Bank', 'Chalet', 'Fortress', 'Club', 'Villa', 'Labs'] as const;
 
 function useTelaDeEntrada(classe: 'pg-entrar' | 'pg-espera', titulo: string) {
   useEffect(() => {
@@ -20,7 +18,7 @@ function useTelaDeEntrada(classe: 'pg-entrar' | 'pg-espera', titulo: string) {
   }, [titulo]);
 }
 
-/** Entrar, pedir acesso e o primeiro administrador: a arte de um lado e o formulário do outro. */
+/** Entrar, pedir acesso e o primeiro administrador: a logo do jogo de um lado e o formulário do outro. */
 export function TelaDividida({ titulo, children }: { titulo: string; children: ReactNode }) {
   const t = useT();
   useTelaDeEntrada('pg-entrar', titulo);
@@ -28,17 +26,8 @@ export function TelaDividida({ titulo, children }: { titulo: string; children: R
     <main id="conteudo">
       <div className="entrar">
         <section className="principal en-arte">
-          <div className="en-meio">
-            <h1>{t(E.chamada)}</h1>
-          </div>
-          <ul className="arte" aria-hidden="true">
-            {ARTE.map((nome) => (
-              <li key={nome}>
-                <Miniatura mapa={nome} tamanho="arte-mapa" />
-                <span>{nome}</span>
-              </li>
-            ))}
-          </ul>
+          <LogoR6 className="en-logo" />
+          <h1>{t(E.chamada)}</h1>
         </section>
         <section className="en-form">
           <div className="en-topo">

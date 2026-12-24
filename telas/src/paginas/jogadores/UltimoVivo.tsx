@@ -4,6 +4,7 @@ import { Dobra } from '../../componentes/Dobra';
 import { IconePessoa } from '../../componentes/Icones';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useVeAvisos } from '../../nucleo/sessao';
 import { jogadores as T } from '../../textos/jogadores';
 import type { ContasDoJogador } from './contas';
 
@@ -17,6 +18,7 @@ const MINIMO_PARA_A_PARTE = 10;
 export function UltimoVivo({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
+  const veAvisos = useVeAvisos();
   const { meu, painel } = contas.ultimo;
   const completo = painel.semSaber === 0;
   const sozinho = meu.killsSozinho;
@@ -76,7 +78,7 @@ export function UltimoVivo({ contas }: { contas: ContasDoJogador }) {
           {t(T.doTime, { w: painel.ganhos, n: painel.comUmOuNenhum, p: porCento(painel.ganhos / painel.comUmOuNenhum, 0, lingua) })}
         </p>
       )}
-      {painel.semSaber > 0 && <p className="nota">{t(T.semSaber, { n: painel.semSaber })}</p>}
+      {veAvisos && painel.semSaber > 0 && <p className="nota">{t(T.semSaber, { n: painel.semSaber })}</p>}
     </Dobra>
   );
 }

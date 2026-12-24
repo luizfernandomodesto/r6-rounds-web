@@ -79,7 +79,7 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
         <KillsEMortes dados={dados} i={i} />
         <DadosDoRound dados={dados} r={r} />
       </div>
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape semSelo conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

@@ -98,3 +98,9 @@ export function useEu(): RespostaEu {
   if (sessao.fase !== 'dentro') throw new Error('useEu sem sessão');
   return sessao.eu;
 }
+
+/**
+ * O que é sobre a planilha e não sobre o jogo (o que ficou fora das contas, o que está sem nome, envio parado) só aparece para
+ * o administrador, que é quem pode arrumar.
+ */
+export const useVeAvisos = (): boolean => useEu().pessoa.papel === 'admin';

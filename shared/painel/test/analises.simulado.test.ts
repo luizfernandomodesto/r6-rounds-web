@@ -14,6 +14,7 @@ import {
   painelUltimoVivo,
   perfilDoJogador,
   rankingDeMapas,
+  roundsPorDuelo,
   serieDaHomepage,
 } from '../src/analises/index.ts';
 import { painelHomepage, painelIndividualStats } from '../src/index.ts';
@@ -201,6 +202,27 @@ describe('os números que também saem da planilha batem com os painéis', () =>
       expect(soma((p) => p.opk)).toBe(linhas((l) => l.duelos.geral.opk));
       expect(soma((p) => p.opd)).toBe(linhas((l) => l.duelos.geral.opd));
     }
+  });
+
+  it('os rounds por primeiro duelo batem com a verdade, por mapa e por lado', () => {
+    const primeiro = (v: RoundDeVerdade): 'opk' | 'opd' | null => {
+      const l = duelos(v)[0];
+      return l ? (l.tipo === 'kill' ? 'opk' : 'opd') : null;
+    };
+    const lista = roundsPorDuelo(sim.dados, { mapas: [...new Set(sim.dados.rounds.map((r) => r.mapa))] });
+    expect(lista.length).toBeGreaterThan(1);
+    for (const m of lista)
+      for (const duelo of ['opk', 'opd'] as const)
+        for (const lado of ['atk', 'def'] as const) {
+          // sim.verdade está na mesma ordem dos rounds
+          const quais = sim.verdade.filter((v, i) => sim.dados.rounds[i]!.mapa === m.mapa && sim.dados.rounds[i]!.lado === lado && primeiro(v) === duelo);
+          expect(m[duelo][lado]).toEqual({ w: quais.filter((v) => v.ganhou).length, l: quais.filter((v) => !v.ganhou).length });
+        }
+    // o time todo é o mesmo do painel de aberturas
+    const a = painelAberturas(sim.dados).time;
+    const soma = (duelo: 'opk' | 'opd', f: 'w' | 'l') => lista.reduce((s, m) => s + m[duelo].atk[f] + m[duelo].def[f], 0);
+    expect({ w: soma('opk', 'w'), l: soma('opk', 'l') }).toEqual(a.comOpk);
+    expect({ w: soma('opd', 'w'), l: soma('opd', 'l') }).toEqual(a.comOpd);
   });
 
   it('o perfil usa os números da Individual Stats, com o mapa e o lado escolhidos', () => {

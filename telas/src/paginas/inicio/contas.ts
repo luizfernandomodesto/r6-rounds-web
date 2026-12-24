@@ -2,10 +2,11 @@
  * O que a primeira tela mostra, tirado das contas dos painéis (os mesmos números da planilha). Nada aqui inventa
  * uma conta: cada número vem do motor; aqui só se escolhe, ordena e soma o que ele deu.
  */
-import { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
+import { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
-import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
+import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
+import { comecoDosUltimos } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
 
 export const NA_TIRA = 10;
@@ -20,8 +21,8 @@ export interface Taxa {
 }
 const taxa = (w: number, n: number): Taxa => ({ w, n, valor: n ? w / n : 0 });
 
-export interface Semana {
-  /** A segunda-feira (dia do motor). */
+export interface PontoNoTempo {
+  /** O dia, ou a segunda-feira da semana (dia do motor). */
   dia: number;
   atk: Taxa;
   def: Taxa;
@@ -49,6 +50,15 @@ export interface MapaNoRanking {
   poucos: boolean;
 }
 
+/** O winrate dos rounds depois de um primeiro duelo, no total e em cada lado. */
+export type TaxaPorLado = Record<Lado, Taxa>;
+
+/** O winrate com OPK (o primeiro duelo foi nosso) e com OPD (foi deles). */
+export interface PorDuelo {
+  opk: TaxaPorLado;
+  opd: TaxaPorLado;
+}
+
 export interface JogadorNoInicio {
   nome: string;
   indice: number;
@@ -64,9 +74,13 @@ export interface ContasDoInicio {
   atk: Taxa;
   def: Taxa;
   duelos: Taxa;
-  semanas: Semana[];
-  /** O winrate de mapas semana a semana (a linha de tendência do número principal). */
-  winratePorSemana: (Taxa & { dia: number })[];
+  /** O winrate de rounds com OPK e com OPD: no total e em cada mapa com algum desses rounds. */
+  porDuelo: PorDuelo & { mapas: ({ mapa: string } & PorDuelo)[] };
+  /** Os gráficos no tempo têm um ponto por dia (período de até 6 semanas) ou um por semana. */
+  porDia: boolean;
+  noTempo: PontoNoTempo[];
+  /** O winrate de mapas no tempo (o "Winrate Over Time" da planilha, que é por semana). */
+  winrateNoTempo: (Taxa & { dia: number })[];
   mapas: MapaNaLista[];
   /** Do mais antigo para o mais novo, no máximo 10. */
   tira: MapaJogado[];
@@ -116,18 +130,29 @@ export function jogosDoInicio(dados: Dados, filtro: FiltroBase, painel: PainelHo
   return maisNovosPrimeiro(dados.mapas.filter((m) => peso(m) > 0 && naLista.has(m.mapa.toLowerCase()) && m.resultado !== null));
 }
 
-/** Mapas ganhos sobre mapas jogados em cada semana com scrim. Mapa sem data fica de fora. */
-export function winrateSemanal(jogos: readonly { dia: number | null; resultado: MapaJogado['resultado'] }[]): (Taxa & { dia: number })[] {
-  const semanas = new Map<number, { w: number; n: number }>();
+/** Seis semanas: até este intervalo os gráficos no tempo são por dia; acima dele, por semana. */
+export const DIAS_NO_GRAFICO_POR_DIA = 42;
+
+/** Sem período escolhido é por semana. Com uma data só, o intervalo vai do primeiro scrim ou até hoje. */
+export function graficoPorDia(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()): boolean {
+  const [de, ate] = [lerDia(filtro.inicio), lerDia(filtro.fim)];
+  if (de === null && ate === null) return false;
+  const comeco = de ?? periodoDos(dados.mapas)?.inicio ?? ate!;
+  return (ate ?? lerDia(comecoDosUltimos(1, hoje))!) - comeco <= DIAS_NO_GRAFICO_POR_DIA;
+}
+
+/** Mapas ganhos sobre mapas jogados em cada semana (ou dia) com scrim. Mapa sem data fica de fora. */
+export function winrateNoTempo(jogos: readonly { dia: number | null; resultado: MapaJogado['resultado'] }[], porDia: boolean): (Taxa & { dia: number })[] {
+  const pontos = new Map<number, { w: number; n: number }>();
   for (const j of jogos) {
     if (j.dia === null) continue;
-    const segunda = segundaDaSemana(j.dia);
-    const s = semanas.get(segunda) ?? { w: 0, n: 0 };
+    const quando = porDia ? j.dia : segundaDaSemana(j.dia);
+    const s = pontos.get(quando) ?? { w: 0, n: 0 };
     s.n += 1;
     if (j.resultado === 'W') s.w += 1;
-    semanas.set(segunda, s);
+    pontos.set(quando, s);
   }
-  return [...semanas].sort(([a], [b]) => a - b).map(([dia, s]) => ({ dia, ...taxa(s.w, s.n) }));
+  return [...pontos].sort(([a], [b]) => a - b).map(([dia, s]) => ({ dia, ...taxa(s.w, s.n) }));
 }
 
 /** O primeiro e o último dia de uma lista de mapas jogados. */
@@ -136,7 +161,21 @@ export function periodoDos(jogos: readonly { dia: number | null }[]): { inicio: 
   return dias.length ? { inicio: Math.min(...dias), fim: Math.max(...dias) } : null;
 }
 
-export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio {
+function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>[1]): ContasDoInicio['porDuelo'] {
+  const linhas = roundsPorDuelo(dados, filtro);
+  const taxas = (quais: typeof linhas, duelo: 'opk' | 'opd'): TaxaPorLado => {
+    const doLado = (lado: 'atk' | 'def'): Taxa => {
+      const soma = (f: 'w' | 'l') => quais.reduce((s, m) => s + m[duelo][lado][f], 0);
+      return taxa(soma('w'), soma('w') + soma('l'));
+    };
+    const [atk, def] = [doLado('atk'), doLado('def')];
+    return { atk, def, geral: taxa(atk.w + def.w, atk.n + def.n) };
+  };
+  const de = (quais: typeof linhas): PorDuelo => ({ opk: taxas(quais, 'opk'), opd: taxas(quais, 'opd') });
+  return { ...de(linhas), mapas: linhas.map((m) => ({ mapa: m.mapa, ...de([m]) })) };
+}
+
+export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()): ContasDoInicio {
   const comMapas = { ...filtro, mapas: mapasDosNumeros(dados) };
   const painel = painelHomepage(dados, comMapas);
   const mapas: MapaNaLista[] = painel.mapas
@@ -154,7 +193,8 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio
   const soma = (f: (m: PainelHomepage['mapas'][number]) => number) => painel.mapas.reduce((s, m) => s + f(m), 0);
   const opk = soma((m) => m.duelos.geral.opk);
   const opd = soma((m) => m.duelos.geral.opd);
-  const semanas = serieDaHomepage(dados, comMapas)
+  const porDia = graficoPorDia(dados, filtro, hoje);
+  const noTempo = serieDaHomepage(dados, comMapas, { porDia })
     .filter((p) => p.dia !== null)
     .map((p) => ({ dia: p.dia!, atk: taxa(p.atk.w, p.atk.w + p.atk.l), def: taxa(p.def.w, p.def.w + p.def.l), duelos: taxa(p.opk, p.opk + p.opd) }));
   const jogos = jogosDoInicio(dados, filtro, painel);
@@ -173,8 +213,10 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio
     atk: taxa(soma((m) => m.atk.w), soma((m) => m.atk.w + m.atk.l)),
     def: taxa(soma((m) => m.def.w), soma((m) => m.def.w + m.def.l)),
     duelos: taxa(opk, opk + opd),
-    semanas,
-    winratePorSemana: winrateSemanal(jogos),
+    porDuelo: porDuelo(dados, comMapas),
+    porDia,
+    noTempo,
+    winrateNoTempo: winrateNoTempo(jogos, porDia),
     mapas,
     tira: jogos.slice(0, NA_TIRA).reverse(),
     jogadores,

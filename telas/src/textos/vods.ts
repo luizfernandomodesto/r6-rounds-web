@@ -23,7 +23,7 @@ export const vods = {
   naDefesa: { en: 'Defense half', pt: 'Metade na defesa' },
   bansDoTime: { en: 'Team bans', pt: 'Bans do time' },
   bansDoAdversario: { en: 'Opponent bans', pt: 'Bans do adversário' },
-  semBans: { en: 'No bans in the sheet', pt: 'Sem bans na planilha' },
+  semBans: { en: 'No bans', pt: 'Nenhum ban' },
   verRounds: { en: 'Rounds of this scrim', pt: 'Rounds deste scrim' },
   bansDoTimeCurto: { en: '100T bans', pt: 'Bans 100T' },
   bansDoAdversarioCurto: { en: 'Enemy bans', pt: 'Bans inimigos' },

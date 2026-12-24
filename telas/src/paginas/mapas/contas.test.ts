@@ -47,7 +47,7 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
     }
   });
 
-  it('o melhor e o pior bomb são os de maior e menor parte ganha, entre os que têm o mínimo de rounds', () => {
+  it('o melhor e o pior bomb de cada lado são os de maior e menor parte ganha, entre os que têm o mínimo de rounds', () => {
     let comDestaque = 0;
     for (const mapa of MAPAS) {
       const c = contasDoMapa(dados, filtro, mapa);
@@ -61,22 +61,26 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
       }
       // os bombs que a própria planilha deixa de fora da conta não concorrem
       const naTela = new Set(c.bombs.flatMap((b) => [b.atk, b.def]).filter((x) => x.linha.rounds > 0).map((x) => `${x.lado}|${x.linha.bomb}`));
-      const candidatos = [...porBomb].filter(([k, x]) => naTela.has(k) && x.w + x.l >= MINIMO_DE_ROUNDS_DO_BOMB);
-      const partes = candidatos.map(([, x]) => x.w / (x.w + x.l));
-      const { melhor, pior } = c.destaques;
-      if (!candidatos.length) {
-        expect([mapa, melhor, pior]).toEqual([mapa, null, null]);
-        continue;
-      }
-      comDestaque++;
-      expect(melhor!.linha.winPct).toBeCloseTo(Math.max(...partes), 10);
-      if (candidatos.length === 1) expect(pior).toBeNull();
-      else expect(pior!.linha.winPct).toBeCloseTo(Math.min(...partes), 10);
-      for (const x of [melhor!, ...(pior ? [pior] : [])]) {
-        const conta = porBomb.get(`${x.lado}|${x.linha.bomb}`)!;
-        // um quadradinho por round
-        expect(x.resultados).toHaveLength(conta.w + conta.l);
-        expect(x.resultados.filter((r) => r === 'W')).toHaveLength(conta.w);
+      // cada lado tem o seu melhor e o seu pior: a defesa não disputa com o ataque
+      for (const lado of ['atk', 'def'] as const) {
+        const candidatos = [...porBomb].filter(([k, x]) => k.startsWith(`${lado}|`) && naTela.has(k) && x.w + x.l >= MINIMO_DE_ROUNDS_DO_BOMB);
+        const partes = candidatos.map(([, x]) => x.w / (x.w + x.l));
+        const { melhor, pior } = c.destaques[lado];
+        if (!candidatos.length) {
+          expect([mapa, lado, melhor, pior]).toEqual([mapa, lado, null, null]);
+          continue;
+        }
+        comDestaque++;
+        expect(melhor!.linha.winPct).toBeCloseTo(Math.max(...partes), 10);
+        if (candidatos.length === 1) expect(pior).toBeNull();
+        else expect(pior!.linha.winPct).toBeCloseTo(Math.min(...partes), 10);
+        for (const x of [melhor!, ...(pior ? [pior] : [])]) {
+          expect(x.lado).toBe(lado);
+          const conta = porBomb.get(`${x.lado}|${x.linha.bomb}`)!;
+          // um quadradinho por round
+          expect(x.resultados).toHaveLength(conta.w + conta.l);
+          expect(x.resultados.filter((r) => r === 'W')).toHaveLength(conta.w);
+        }
       }
     }
     expect(comDestaque).toBeGreaterThan(0);

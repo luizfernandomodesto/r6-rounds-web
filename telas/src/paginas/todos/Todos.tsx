@@ -19,8 +19,9 @@ import { SeletorDeMapa } from '../mapas/SeletorDeMapa';
 import { Heroi } from './Heroi';
 import { Jogadores } from './Jogadores';
 import { Numeros } from './Numeros';
+import { PorDuelo } from './PorDuelo';
 import { Ranking } from './Ranking';
-import { Semanas } from './Semanas';
+import { NoTempo } from './NoTempo';
 
 export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
@@ -49,8 +50,9 @@ export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
         <div className="g-geral">
           <Heroi contas={contas} />
           <Numeros contas={contas} />
-          <Semanas contas={contas} />
+          <NoTempo contas={contas} />
           <Ranking contas={contas} />
+          <PorDuelo contas={contas} />
           <Jogadores contas={contas} />
         </div>
       )}

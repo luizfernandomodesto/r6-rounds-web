@@ -6,21 +6,21 @@ import { Quadrados } from '../../componentes/Quadrados';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useVeAvisos } from '../../nucleo/sessao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { Grande } from '../inicio/Grande';
 import { type BombDoLado, type ContasDoMapa, MINIMO_DE_ROUNDS_DO_BOMB } from './contas';
+
+const ROTULO = { atk: { bom: T.melhorAtk, ruim: T.piorAtk }, def: { bom: T.melhorDef, ruim: T.piorDef } } as const;
 
 function Destaque({ tipo, bomb }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado }) {
   const t = useT();
   const { linha, lado, resultados } = bomb;
   return (
     <div className={`dq ${tipo}`}>
-      <span className="dq-rot">{t(tipo === 'bom' ? T.melhorBomb : T.piorBomb)}</span>
-      {/* o lado vai no nome: o melhor e o pior podem ser o mesmo bomb, um de cada lado */}
-      <strong>
-        {linha.nome}, {t(lado === 'atk' ? I.atq : I.def)}
-      </strong>
+      <span className="dq-rot">{t(ROTULO[lado][tipo])}</span>
+      <strong>{linha.nome}</strong>
       <span className="dq-lado">{t(I.deRounds, { w: linha.w, n: linha.rounds })}</span>
       <b>
         <Grande valor={linha.winPct} />
@@ -46,13 +46,21 @@ function Barra({ bomb }: { bomb: BombDoLado }) {
   );
 }
 
-/** Melhor e pior bomb com um quadradinho por round; todos os bombs (e os jogadores de cada um) a um toque. */
+/**
+ * O melhor e o pior bomb de cada lado, com um quadradinho por round: o ataque à esquerda e a defesa à direita, em cima das colunas
+ * deles. Todos os bombs (e os jogadores de cada um) a um toque.
+ */
 export function Bombs({ contas }: { contas: ContasDoMapa }) {
   const t = useT();
   const id = `bombs${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const { bombs, destaques, semBomb } = contas;
+  const veAvisos = useVeAvisos();
+  const { destaques, semBomb } = contas;
+  const foraDasContas = (b: ContasDoMapa['bombs'][number]) => (b.atk.linha.naoContados ?? 0) + (b.def.linha.naoContados ?? 0);
+  const roundsDe = (b: ContasDoMapa['bombs'][number]) => b.atk.linha.rounds + b.def.linha.rounds;
+  // o bomb que a planilha deixa zerado só faz sentido com o aviso ao lado, que é do administrador
+  const bombs = contas.bombs.filter((b) => veAvisos || roundsDe(b) > 0 || foraDasContas(b) === 0);
   const [aberto, setAberto] = useState('');
-  const comRounds = bombs.some((b) => b.atk.linha.rounds + b.def.linha.rounds > 0);
+  const comRounds = bombs.some((b) => roundsDe(b) > 0);
   return (
     <section className="cartao g-bombs">
       <div className="cab">
@@ -66,10 +74,14 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
         <p className="sem-grafico">{t(T.semBombs)}</p>
       ) : (
         <>
-          {destaques.melhor ? (
+          {destaques.atk.melhor || destaques.def.melhor ? (
             <div className="destaques">
-              <Destaque tipo="bom" bomb={destaques.melhor} />
-              {destaques.pior && <Destaque tipo="ruim" bomb={destaques.pior} />}
+              {(['atk', 'def'] as const).map((lado) => (
+                <div key={lado} className={lado}>
+                  {destaques[lado].melhor ? <Destaque tipo="bom" bomb={destaques[lado].melhor} /> : <p className="sem-grafico">{t(T.poucosNoBomb, { n: MINIMO_DE_ROUNDS_DO_BOMB })}</p>}
+                  {destaques[lado].pior && <Destaque tipo="ruim" bomb={destaques[lado].pior} />}
+                </div>
+              ))}
             </div>
           ) : (
             <p className="sem-grafico">{t(T.poucosNoBomb, { n: MINIMO_DE_ROUNDS_DO_BOMB })}</p>
@@ -87,8 +99,8 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                 <span>{t(I.defesa)}</span>
               </li>
               {bombs.map((b) => {
-                const rounds = b.atk.linha.rounds + b.def.linha.rounds;
-                const fora = (b.atk.linha.naoContados ?? 0) + (b.def.linha.naoContados ?? 0);
+                const rounds = roundsDe(b);
+                const fora = foraDasContas(b);
                 return (
                   <li key={b.bomb}>
                     <span className="b-nome">
@@ -103,7 +115,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                     </span>
                     <Barra bomb={b.atk} />
                     <Barra bomb={b.def} />
-                    {fora > 0 && <span className="nota b-nota">{t(T.foraDaPlanilha, { n: fora })}</span>}
+                    {veAvisos && fora > 0 && <span className="nota b-nota">{t(T.foraDaPlanilha, { n: fora })}</span>}
                     {aberto === b.bomb && (
                       <div className="b-mais">
                         {[b.atk, b.def]
@@ -121,7 +133,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                 );
               })}
             </ul>
-            {semBomb > 0 && <p className="nota">{t(T.semBomb, { n: semBomb })}</p>}
+            {veAvisos && semBomb > 0 && <p className="nota">{t(T.semBomb, { n: semBomb })}</p>}
           </div>
         </>
       )}

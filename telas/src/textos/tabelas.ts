@@ -8,6 +8,7 @@ export const tabelas = {
   opensCurto: { en: 'Opens', pt: 'Opens' },
   noTempo: { en: 'Winrate over time', pt: 'Winrate no tempo' },
   dicaDaSemana: { en: 'Week of {dia}: {pct} ({w} of {n} maps)', pt: 'Semana de {dia}: {pct} ({w} de {n} mapas)' },
+  dicaDoDia: { en: '{dia}: {pct} ({w} of {n} maps)', pt: '{dia}: {pct} ({w} de {n} mapas)' },
   mapa: { en: 'Map', pt: 'Mapa' },
   scrims: { en: 'Scrims', pt: 'Scrims' },
   pctScrims: { en: 'Scrims %', pt: '% scrims' },

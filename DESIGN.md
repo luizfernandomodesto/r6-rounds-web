@@ -53,8 +53,8 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `Par` | Ganhos e perdidos lado a lado; todo par de números assim passa por ele |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
-| `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
-| `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
+| `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
+| `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `Dobra` | Cartão que no celular abre com um toque |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
@@ -69,7 +69,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
 - **Home:** a Homepage da planilha. No alto, lado a lado e sempre abertos, **Map winrate** (o anel com V, E, D e a tabela
   de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
-  Depois a busca de VODs, a winrate por semana e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
+  Depois a busca de VODs, a winrate no tempo e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
   botões do alto pulam para cada parte. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); tocar na linha mostra as duas metades com os bans e o atalho para os rounds. **Cada coluna tem o filtro
@@ -77,8 +77,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
   ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
-- **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; melhor
-  e pior bomb com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
+- **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
+  e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
   endereço, abre o mais jogado.
 - **Strats** (`/strats`): todas as strats num lugar só. No alto a de melhor winrate, a de pior (as duas com 5 vezes ou mais) e
@@ -86,7 +86,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   nela e os rounds em que foi feita, com o vídeo. Filtros próprios: lado, bomb e vezes feita. O cartão Strats de Maps mostra
   as 7 mais feitas e leva para cá, já no mapa.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
-  duelos com tendência, winrate dos rounds por semana, mapas por winrate e jogadores por K/D.
+  duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
+  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e
+  jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
   kills, mortes e primeiros duelos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
@@ -122,12 +124,17 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - Ranking com amostra mínima e a contagem à vista: mapa e primeiros duelos com menos de 12 rounds vão para o fim,
   marcados; jogador só entra com 12 rounds de kills.
 - Número que depende de coluna mal preenchida diz de quantos rounds saiu ("From 1056 rounds with kills").
-- "Updated" mostra a hora do último envio da planilha; sem envio há mais de 1 hora, aparece um aviso. Os avisos do motor
-  (linha sem tier, coluna repetida) só aparecem para administrador.
+- **Ataque sempre antes de defesa** (pedido do analista): à esquerda ou em cima, em cartão, coluna, filtro e legenda.
+- **Aviso sobre a planilha é só para o administrador** (pedido do analista; `useVeAvisos`): de onde vêm os números, o que ficou
+  fora das contas (scrims, rounds sem relógio, último vivo desconhecido), rounds sem strat ou sem bomb, envio parado há mais de 1 hora e os avisos do motor (linha sem tier,
+  coluna repetida). Todos veem "Updated", com a hora do último envio.
+- **Gráfico no tempo** (pedido do analista): um ponto por dia quando o período escolhido tem até 6 semanas (7 dias, 30 dias ou
+  datas); acima disso, e sem período, um ponto por semana, como na planilha. Só com a data final, o começo é o primeiro
+  scrim dos mapas escolhidos.
 - Não existe winrate por jogador: a planilha não diz quem jogou cada round.
 - Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais; jogadores só com 12 rounds com kills; a cor do
   winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
-  e a tela diz quantos rounds são.
+  e a tela diz quantos rounds são ao administrador (para os outros, o bomb todo de fora não aparece).
 - Tela do jogador: melhor mapa com 12 rounds com kills; melhor e pior partida com 6; tendência é 5 mapas contra os 5
   antes. A hora média do primeiro duelo
   junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST, sobrevivência e primeiros duelos "do time" são a
@@ -141,17 +148,17 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
   a tela só para eles e vale só naquela aba; em Maps é um mapa por vez, pelos botões com foto. O corte é feito antes das
   contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da
   aba Individual Stats com "All maps".
-- O pé da Home e de Overview diz numa linha o que está na busca de VODs e não entra nos números ("Not counted:
+- O pé da Home e de Overview diz ao administrador, numa linha, o que está na busca de VODs e não entra nos números ("Not counted:
   no tier (2)"), e a soma fecha.
 
 ## Onde o site difere ou vai além do desenho
 
 - O quarto destino do menu é "Players", como no desenho (e não "Me").
-- Os três números do alto (ataque, defesa, primeiros duelos) têm linha de tendência por semana. O winrate não tem
+- Os três números do alto (ataque, defesa, primeiros duelos) têm linha de tendência no tempo. O winrate não tem
   (não estava no desenho e a linha sem nome confundia).
 - A tela de todos os mapas mostra o pior mapa (com amostra) logo abaixo dos três primeiros, quando ele ficaria escondido.
 - "Best game" e "Worst game" são de uma partida; "Best map" é a soma do mapa (antes os dois se chamavam "Best map").
-- No mapa, o melhor e o pior bomb trazem o lado no nome ("Basement, DEF").
+- No mapa, o melhor e o pior bomb são por lado ("Best on attack"): misturados, a defesa quase sempre era o melhor.
 - Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
   não repete o que já está em cima.
 - Cada scrim da busca de VODs leva à lista de rounds dele.
@@ -184,6 +191,8 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
   computador os cinco aparecem.
 - O retrato do jogador é a foto do time (`telas/public/jogadores/`); jogador novo, sem foto, fica com um desenho na cor
   dele.
+- A entrada tem só a logo do Rainbow Six (o "6", marca da Ubisoft, em `componentes/LogoR6.tsx`) e "Rainbow Six Stats", nas duas
+  línguas (pedido do analista); nada do time.
 - As logos dos operadores vêm do pacote `r6operators` (`telas/public/operadores/`, licença na pasta).
 - Mapa de duelos: tocar na área escolhe a bolinha mais perto (as setas passam uma a uma); as palavras "Advantage" e
   "Disadvantage" têm fundo claro para não sumirem nas bolinhas. Com muitos duelos as bolinhas se sobrepõem: os botões

@@ -6,21 +6,25 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
 import type { ContasDoInicio } from '../inicio/contas';
 
-/** O winrate de rounds por semana, no ataque e na defesa. No computador fica aberto; no celular, um toque. */
-export function Semanas({ contas }: { contas: ContasDoInicio }) {
+/** O winrate de rounds por semana (num período curto, por dia), no ataque e na defesa. No computador fica aberto; no celular, um toque. */
+export function NoTempo({ contas }: { contas: ContasDoInicio }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { atk, def, semanas } = contas;
+  const { atk, def, porDia } = contas;
+  // dia só com scrim sem placar não tem o que desenhar
+  const noTempo = contas.noTempo.filter((s) => s.atk.n + s.def.n > 0);
+  const titulo = t(porDia ? I.porDia : I.porSemana);
+  const quando = (dia: number) => (porDia ? formatarDia(dia) : t(I.semanaDe, { dia: formatarDia(dia) }));
   const serie = (lado: 'atk' | 'def', nome: string): Serie => ({
     cor: lado,
     nome,
-    valores: semanas.map((s) => (s[lado].n > 0 ? s[lado].valor : null)),
-    dicas: semanas.map((s) => t(I.dicaDaSemana, { semana: t(I.semanaDe, { dia: formatarDia(s.dia) }), lado: nome, pct: porCento(s[lado].valor, 0, lingua), w: s[lado].w, n: s[lado].n })),
+    valores: noTempo.map((s) => (s[lado].n > 0 ? s[lado].valor : null)),
+    dicas: noTempo.map((s) => t(I.dicaDoTempo, { quando: quando(s.dia), lado: nome, pct: porCento(s[lado].valor, 0, lingua), w: s[lado].w, n: s[lado].n })),
   });
   const total = atk.n + def.n;
   return (
     <Dobra
-      titulo={t(I.porSemana)}
+      titulo={titulo}
       classe="g-graf"
       aberto
       extra={
@@ -34,16 +38,16 @@ export function Semanas({ contas }: { contas: ContasDoInicio }) {
         </p>
       }
     >
-      {semanas.length > 1 ? (
+      {noTempo.length > 1 ? (
         <Grafico
           series={[serie('atk', t(I.ataque)), serie('def', t(I.defesa))]}
-          xs={semanas.map((s) => formatarDia(s.dia))}
-          rotulo={t(I.porSemana)}
+          xs={noTempo.map((s) => formatarDia(s.dia))}
+          rotulo={titulo}
           formatarY={(v) => porCento(v, 0, lingua)}
           classe="semanas"
         />
       ) : (
-        <p className="sem-grafico">{t(I.semSemanas)}</p>
+        <p className="sem-grafico">{t(porDia ? I.semDias : I.semSemanas)}</p>
       )}
       <dl className="graf-pe">
         {(

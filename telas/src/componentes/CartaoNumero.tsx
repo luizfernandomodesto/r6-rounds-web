@@ -8,7 +8,7 @@ interface Props {
   titulo: string;
   /** O número grande, já formatado (com o % pequeno). */
   valor: ReactNode;
-  /** A tendência por semana (de 0 a 1). Menos de 2 pontos: sem linha. */
+  /** A tendência no tempo (de 0 a 1). Menos de 2 pontos: sem linha. */
   tendencia: readonly number[];
   rotuloDaTendencia: string;
   /** De quantos rounds saiu. */

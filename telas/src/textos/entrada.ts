@@ -2,7 +2,7 @@ import type { Texto } from './tipos';
 
 /** Entrar, pedir acesso, esperar, senha nova e o primeiro administrador. */
 export const entrada = {
-  chamada: { en: 'Team scrim stats', pt: 'Números dos scrims do time' },
+  chamada: { en: 'Rainbow Six Stats', pt: 'Rainbow Six Stats' },
   entrar: { en: 'Sign in', pt: 'Entrar' },
   pedirAcesso: { en: 'Request access', pt: 'Pedir acesso' },
   usuario: { en: 'Username', pt: 'Usuário' },

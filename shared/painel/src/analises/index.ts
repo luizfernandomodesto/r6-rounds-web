@@ -37,10 +37,12 @@ export { painelOperadores, type LinhaDeOperador, type OperadoresDoLado, type Pai
 export {
   MINIMO_DE_ROUNDS_DO_MAPA,
   rankingDeMapas,
+  roundsPorDuelo,
   serieDaHomepage,
   type MapaNoRanking,
   type PontoDaSerie,
   type RankingDeMapas,
+  type RoundsPorDuelo,
 } from './inicio.ts';
 export {
   MINIMO_DE_ROUNDS_DO_JOGADOR,

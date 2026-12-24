@@ -159,7 +159,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
           </div>
         )}
       </section>
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape semSelo conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

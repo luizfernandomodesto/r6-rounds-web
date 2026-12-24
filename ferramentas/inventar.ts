@@ -40,7 +40,8 @@ export interface OpcoesDeInventar {
   semente?: number;
   /** De quantos em quantos dias há treino (3 mapas por dia de treino). */
   folga?: number;
-  /** Liga umas coisas estranhas, para as telas mostrarem os avisos: 2 mapas sem tier e 1 placar que não bate. */
+  /** Liga umas coisas estranhas, para as telas mostrarem os avisos: 2 mapas sem tier, 1 placar que não bate e, em 1 de cada 5
+   *  mapas, um round sem strat e um sem bomb. */
   estranhezas?: boolean;
   /** O primeiro dia de treino (padrão: uma data inventada no futuro, para os testes não dependerem de hoje). */
   inicio?: Date;
@@ -194,6 +195,7 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
     const mapa = doDia[m % 3]!;
     const sorteado = String(1 + Math.floor(r() * 3));
     const tier = estranhezas && (m === 4 || m === 17) ? '' : sorteado;
+    const semNomes = estranhezas && m % 5 === 3;
     const comecaAtacando = r() < 0.5;
     const bans = { Attack: [varios(DEFESA, 3), varios(ATAQUE, 3)], Defense: [varios(ATAQUE, 3), varios(DEFESA, 3)] };
     const placar = { Attack: [0, 0], Defense: [0, 0] };
@@ -205,15 +207,17 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
       const lado = n <= 6 === comecaAtacando ? 'Attack' : 'Defense';
       const ganhou = r() < 0.52;
       placar[lado][ganhou ? 0 : 1]!++;
-      const bomb = `(${mapa}) ${um(MAPAS[mapa]!)}`;
+      const sorteada = `(${mapa}) ${um(MAPAS[mapa]!)}`;
+      const bomb = semNomes && n === 7 ? '' : sorteada;
       const inicioDoRound = n * 300;
       const link = `${video}?t=${inicioDoRound}`;
       const x = sortearRound(r, lado === 'Attack', ganhou, forca);
       const primeiro = x.abertura;
       const duelo = primeiro ? (primeiro.tipo === 'Kill' ? 'OPK' : 'OPD') : '';
       const ops = JOGADORES.map((_, i) => (m < semHora ? '' : um(PREFERIDOS[i]![lado === 'Attack' ? 'atk' : 'def'])));
+      const strat = um(ESTRATEGIAS);
       rounds.push([
-        time, '', link, String(n), ...bans[lado].flat(), tier, mapa, bomb, lado, um(ESTRATEGIAS), ganhou ? 'W' : 'L', data, duelo, primeiro ? JOGADORES[primeiro.jogador]! : '', '',
+        time, '', link, String(n), ...bans[lado].flat(), tier, mapa, bomb, lado, semNomes && n === 4 ? '' : strat, ganhou ? 'W' : 'L', data, duelo, primeiro ? JOGADORES[primeiro.jogador]! : '', '',
         ...JOGADORES.flatMap((_, i) => [String(x.kills[i]), x.morreu[i] ? '1' : '', x.objetivo[i] ? '1' : '']),
         '',
         ...ops,

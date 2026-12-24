@@ -9,8 +9,10 @@ export const mapas = {
   semNoMapa: { en: 'No scrims on this map with these filters', pt: 'Nenhum scrim no mapa com estes filtros' },
 
   bombs: { en: 'Bombsites', pt: 'Bombs' },
-  melhorBomb: { en: 'Best bombsite', pt: 'Melhor bomb' },
-  piorBomb: { en: 'Worst bombsite', pt: 'Pior bomb' },
+  melhorAtk: { en: 'Best on attack', pt: 'Melhor no ataque' },
+  piorAtk: { en: 'Worst on attack', pt: 'Pior no ataque' },
+  melhorDef: { en: 'Best on defense', pt: 'Melhor na defesa' },
+  piorDef: { en: 'Worst on defense', pt: 'Pior na defesa' },
   todosOsBombs: { en: 'All bombsites', pt: 'Todos os bombs' },
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   rounds: { en: '{n} rounds', pt: '{n} rounds' },
@@ -41,14 +43,14 @@ export const mapas = {
   vezes: { en: 'Played', pt: 'Vezes' },
   winrate: { en: 'Winrate', pt: 'Winrate' },
   todasAsStrats: { en: 'All {n} strats', pt: 'As {n} strats' },
-  semStrats: { en: 'No strat names in the sheet', pt: 'Sem nomes de strat na planilha' },
+  semStrats: { en: 'No strats', pt: 'Nenhuma strat' },
   semNomeDeStrat: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
 
   bans: { en: 'Bans', pt: 'Bans' },
   nVezes: { en: '{op}, {n} of {total}', pt: '{op}, {n} de {total}' },
   todosOsBans: { en: 'Show all', pt: 'Ver todos' },
   soOsPrimeiros: { en: 'Show top {n}', pt: 'Ver só o top {n}' },
-  semBans: { en: 'No bans in the sheet', pt: 'Sem bans na planilha' },
+  semBans: { en: 'No bans', pt: 'Nenhum ban' },
 
   operadores: { en: 'Operators', pt: 'Operadores' },
 

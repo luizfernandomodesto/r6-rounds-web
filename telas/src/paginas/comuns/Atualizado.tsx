@@ -1,10 +1,10 @@
-/** Quando a planilha mandou pela última vez, o aviso de envio parado e os avisos da leitura (só o administrador). */
+/** Quando a planilha mandou pela última vez (todos veem) e os avisos sobre a planilha (só o administrador). */
 import { useEffect, useState } from 'react';
 import type { Aviso as AvisoDaLeitura } from '../../../../shared/painel/src/index.ts';
 import { Aviso } from '../../componentes/Estados';
 import { diaEHora, planilhaParou } from '../../nucleo/atualizado';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { useEu } from '../../nucleo/sessao';
+import { useVeAvisos } from '../../nucleo/sessao';
 import { comum } from '../../textos/comum';
 
 const ABA = { rounds: comum.abaRounds, mapas: comum.abaMapas, eventos: comum.abaEventos } as const;
@@ -27,35 +27,46 @@ export function textoDoAtualizado(t: ReturnType<typeof useT>, conferidaEm: numbe
 export function Selo({ conferidaEm }: { conferidaEm: number | null }) {
   const t = useT();
   const agora = useAgora();
+  const veAvisos = useVeAvisos();
   if (conferidaEm === null) return null;
-  return <span className={planilhaParou(conferidaEm, agora) ? 'atual velho' : 'atual'}>{textoDoAtualizado(t, conferidaEm, agora)}</span>;
+  return <span className={veAvisos && planilhaParou(conferidaEm, agora) ? 'atual velho' : 'atual'}>{textoDoAtualizado(t, conferidaEm, agora)}</span>;
 }
 
 export function EnvioParado({ conferidaEm }: { conferidaEm: number | null }) {
   const t = useT();
   const agora = useAgora();
-  if (!planilhaParou(conferidaEm, agora)) return null;
+  const veAvisos = useVeAvisos();
+  if (!veAvisos || !planilhaParou(conferidaEm, agora)) return null;
   return <Aviso>{t(comum.planilhaParou, diaEHora(conferidaEm!))}</Aviso>;
 }
 
-/** O pé de toda tela de números: de onde vêm, quando chegaram (no celular) e o que mais a tela precisar dizer. */
-export function Rodape({ conferidaEm, linhas = [], avisos = [] }: { conferidaEm: number | null; linhas?: readonly string[]; avisos?: readonly AvisoDaLeitura[] }) {
+interface PropsDoRodape {
+  conferidaEm: number | null;
+  linhas?: readonly string[];
+  avisos?: readonly AvisoDaLeitura[];
+  /** A tela não tem o `Selo` no alto: a data aparece aqui também no computador. */
+  semSelo?: boolean;
+}
+
+/** O pé de toda tela de números: quando chegaram (no celular) e, para o administrador, de onde vêm e o que ficou de fora. */
+export function Rodape({ conferidaEm, linhas = [], avisos = [], semSelo = false }: PropsDoRodape) {
   const t = useT();
   const agora = useAgora();
   const { lingua } = useLingua();
-  const { pessoa } = useEu();
+  const veAvisos = useVeAvisos();
   return (
     <footer className="rodape-pagina">
       <p className="rodape">
-        <span>{t(comum.fonte)}</span>
-        {conferidaEm !== null && <span className="rodape-atual">{textoDoAtualizado(t, conferidaEm, agora)}</span>}
+        {veAvisos && <span>{t(comum.fonte)}</span>}
+        {conferidaEm !== null && <span className={semSelo ? undefined : 'rodape-atual'}>{textoDoAtualizado(t, conferidaEm, agora)}</span>}
       </p>
-      {linhas.map((l) => (
-        <p key={l} className="rodape">
-          {l}
-        </p>
-      ))}
-      {pessoa.papel === 'admin' && avisos.length > 0 && (
+      {veAvisos &&
+        linhas.map((l) => (
+          <p key={l} className="rodape">
+            {l}
+          </p>
+        ))}
+      {veAvisos && avisos.length > 0 && (
         <details className="avisos">
           <summary>{t(comum.avisos, { n: avisos.length })}</summary>
           <p className="nota">{t(comum.avisosSoAdmin)}</p>

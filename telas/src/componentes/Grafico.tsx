@@ -6,7 +6,7 @@ import { Dica, useDica } from './Dica';
 export interface Serie {
   cor: 'atk' | 'def' | 'acao';
   nome: string;
-  /** null = semana sem rounds desse lado (a linha pula). */
+  /** null = semana ou dia sem rounds desse lado (a linha pula). */
   valores: readonly (number | null)[];
   dicas: readonly string[];
 }

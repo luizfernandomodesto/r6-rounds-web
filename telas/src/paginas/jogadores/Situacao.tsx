@@ -2,6 +2,7 @@ import { Dobra } from '../../componentes/Dobra';
 import { IconeEscudo } from '../../componentes/Icones';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useVeAvisos } from '../../nucleo/sessao';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 
@@ -15,6 +16,7 @@ const PARTES = [
 export function Situacao({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
+  const veAvisos = useVeAvisos();
   const { meu, painel } = contas.situacao;
   const kills = PARTES.reduce((s, [, k]) => s + meu[k].kills, 0);
   const mortes = PARTES.reduce((s, [, k]) => s + meu[k].mortes, 0);
@@ -58,7 +60,7 @@ export function Situacao({ contas }: { contas: ContasDoJogador }) {
             ))}
           </ul>
           <p className="nota">{t(T.deRoundsComRelogio, { n: painel.cobertura.usados })}</p>
-          {fora > 0 && <p className="nota">{t(T.roundsDeFora, { n: fora })}</p>}
+          {veAvisos && fora > 0 && <p className="nota">{t(T.roundsDeFora, { n: fora })}</p>}
         </>
       )}
     </Dobra>

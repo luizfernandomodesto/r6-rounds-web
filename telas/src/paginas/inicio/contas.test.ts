@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
-import { contasDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
+import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
 import { scrimsDaLista } from './vods';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
@@ -34,11 +35,71 @@ describe('os números da primeira tela', () => {
     expect(c.duelos.w).toBe(soma(painel.mapas.map((m) => m.duelos.geral.opk)));
     expect(c.duelos.n - c.duelos.w).toBe(soma(painel.mapas.map((m) => m.duelos.geral.opd)));
     // a linha de tendência do winrate soma os mesmos mapas do número grande
-    expect(soma(c.winratePorSemana.map((s) => s.w))).toBe(c.totais.vitorias);
-    expect(soma(c.winratePorSemana.map((s) => s.n))).toBe(c.totais.total);
-    // somando as semanas, dá o total dos cartões (os mapas inventados têm todos data)
-    expect(soma(c.semanas.map((s) => s.atk.w))).toBe(c.atk.w);
-    expect(soma(c.semanas.map((s) => s.def.n))).toBe(c.def.n);
+    expect(soma(c.winrateNoTempo.map((s) => s.w))).toBe(c.totais.vitorias);
+    expect(soma(c.winrateNoTempo.map((s) => s.n))).toBe(c.totais.total);
+    // somando os pontos do gráfico, dá o total dos cartões (os mapas inventados têm todos data)
+    expect(soma(c.noTempo.map((s) => s.atk.w))).toBe(c.atk.w);
+    expect(soma(c.noTempo.map((s) => s.def.n))).toBe(c.def.n);
+  });
+
+  it.each(filtros)('%s: o winrate com OPK e com OPD é o dos mesmos rounds dos primeiros duelos', (_nome, filtro) => {
+    const { porDuelo, duelos } = contasDoInicio(dados, filtro);
+    // contado round a round, com as mesmas condições escritas à mão
+    const nomes = (filtro.adversarios ?? []).map((n) => n.toLowerCase());
+    const dia = (iso: string | null | undefined) => (iso ? Date.parse(iso) / 86_400_000 + 25_569 : null);
+    const [de, ate] = [dia(filtro.inicio as string | null), dia(filtro.fim as string | null)];
+    const entra = dados.rounds.filter(
+      (r) =>
+        (filtro.porAdversario ? nomes.includes(r.adversario.toLowerCase()) : r.tier !== null && Boolean(filtro.tiers?.[r.tier] ?? true)) &&
+        (de === null || (r.dia ?? 0) >= de) &&
+        (ate === null || (r.dia ?? 0) <= ate) &&
+        r.situacao === 'normal' &&
+        r.lado !== null,
+    );
+    const contar = (duelo: string, lado: string | null, mapa: string | null) => {
+      const quais = entra.filter((r) => r.duelo === duelo && (lado === null || r.lado === lado) && (mapa === null || r.mapa === mapa));
+      const w = quais.filter((r) => r.resultado === 'W').length;
+      return { w, n: w + quais.filter((r) => r.resultado === 'L').length };
+    };
+    expect(porDuelo.opk.geral.n).toBeGreaterThan(0);
+    for (const [duelo, taxas] of [['OPK', porDuelo.opk], ['OPD', porDuelo.opd]] as const) {
+      expect(taxas.geral).toMatchObject(contar(duelo, null, null));
+      expect(taxas.atk).toMatchObject(contar(duelo, 'atk', null));
+      expect(taxas.def).toMatchObject(contar(duelo, 'def', null));
+      expect(taxas.geral.valor).toBeCloseTo(taxas.geral.w / taxas.geral.n, 12);
+      for (const m of porDuelo.mapas) expect(m[duelo === 'OPK' ? 'opk' : 'opd'].geral).toMatchObject(contar(duelo, null, m.mapa));
+    }
+    // o cartão "First duels won" conta também o round sem W nem L
+    expect(porDuelo.opk.geral.n).toBeLessThanOrEqual(duelos.w);
+    expect(porDuelo.opd.geral.n).toBeLessThanOrEqual(duelos.n - duelos.w);
+    expect(soma(porDuelo.mapas.map((m) => m.opk.geral.n))).toBe(porDuelo.opk.geral.n);
+  });
+
+  describe('o gráfico no tempo', () => {
+    const hoje = new Date(2031, 0, 20, 9);
+    const do_ = (parte: Partial<typeof SEM_FILTRO>) => paraAsContas({ ...SEM_FILTRO, ...parte }, hoje);
+    it.each([
+      ['sem período', {}, false],
+      ['7 dias', { periodo: '7' }, true],
+      ['30 dias', { periodo: '30' }, true],
+      ['datas de 6 semanas', { inicio: '2030-12-02', fim: '2031-01-13' }, true],
+      ['datas de 6 semanas e 1 dia', { inicio: '2030-12-01', fim: '2031-01-13' }, false],
+      ['só o começo, há 6 semanas', { inicio: '2030-12-09' }, true],
+      ['só o começo, há mais de 6 semanas', { inicio: '2030-12-08' }, false],
+    ] as const)('%s: por dia = %s', (_nome, parte, porDia) => {
+      const c = contasDoInicio(dados, do_(parte), hoje);
+      expect(c.porDia).toBe(porDia);
+      const chaves = new Set(jogosDoInicio(dados, do_(parte), c.painel).map((j) => (porDia ? j.dia! : segundaDaSemana(j.dia!))));
+      expect(c.winrateNoTempo.map((x) => x.dia)).toEqual([...chaves].sort((a, b) => a - b));
+      expect(c.noTempo.map((x) => x.dia)).toEqual([...chaves].sort((a, b) => a - b));
+      expect(soma(c.winrateNoTempo.map((x) => x.n))).toBe(c.totais.total);
+      expect(soma(c.noTempo.map((x) => x.atk.n + x.def.n))).toBe(c.atk.n + c.def.n);
+    });
+    it('só o fim: conta do primeiro scrim', () => {
+      const primeiro = Math.min(...dados.mapas.map((m) => m.dia!));
+      expect(graficoPorDia(dados, { fim: primeiro + 42 }, hoje)).toBe(true);
+      expect(graficoPorDia(dados, { fim: primeiro + 43 }, hoje)).toBe(false);
+    });
   });
 
   it('a tira vai do mais antigo ao mais novo e acaba no último jogado', () => {
@@ -104,8 +165,8 @@ describe('com os mapas de fora do pool ligados', () => {
     expect(com.totais.vitorias).toBe(sem.totais.vitorias + dele.wins);
     expect(com.atk.w).toBe(sem.atk.w + dele.atk.w);
     expect(com.duelos.w).toBe(sem.duelos.w + dele.duelos.geral.opk);
-    expect(soma(com.winratePorSemana.map((s) => s.n))).toBe(com.totais.total);
-    expect(soma(com.semanas.map((s) => s.def.n))).toBe(com.def.n);
+    expect(soma(com.winrateNoTempo.map((s) => s.n))).toBe(com.totais.total);
+    expect(soma(com.noTempo.map((s) => s.def.n))).toBe(com.def.n);
   });
 });
 

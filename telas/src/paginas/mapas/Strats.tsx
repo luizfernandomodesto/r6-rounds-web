@@ -11,6 +11,7 @@ import { enderecoCom } from '../../nucleo/filtros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
+import { useVeAvisos } from '../../nucleo/sessao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import type { ContasDoMapa } from './contas';
@@ -24,6 +25,7 @@ export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string })
   const { busca } = useEndereco();
   const [aberta, setAberta] = useState('');
   const { strats, semStrat } = contas;
+  const veAvisos = useVeAvisos();
   return (
     <Dobra classe="g-strats" titulo={t(T.strats)} resumo={t(T.nStrats, { n: strats.length })} icone={<IconeStrats />}>
       {strats.length === 0 ? (
@@ -86,7 +88,7 @@ export function Strats({ contas, mapa }: { contas: ContasDoMapa; mapa: string })
           <IconeSeta />
         </Link>
       )}
-      {semStrat > 0 && <p className="nota">{t(T.semNomeDeStrat, { n: semStrat })}</p>}
+      {veAvisos && semStrat > 0 && <p className="nota">{t(T.semNomeDeStrat, { n: semStrat })}</p>}
     </Dobra>
   );
 }
