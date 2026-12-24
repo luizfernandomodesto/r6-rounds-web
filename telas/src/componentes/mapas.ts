@@ -2,8 +2,15 @@
 const COM_FOTO = new Set(['bank', 'border', 'chalet', 'club', 'consulate', 'fortress', 'kafe', 'labs', 'lair', 'villa']);
 const APELIDOS: Readonly<Record<string, string>> = { clubhouse: 'club', 'nighthaven labs': 'labs', 'kafe dostoyevsky': 'kafe' };
 
-export function arteDoMapa(mapa: string, grande = false): string {
+const chaveDoMapa = (mapa: string): string => {
   const chave = mapa.trim().toLowerCase();
-  const nome = APELIDOS[chave] ?? chave;
+  return APELIDOS[chave] ?? chave;
+};
+
+export function arteDoMapa(mapa: string, grande = false): string {
+  const nome = chaveDoMapa(mapa);
   return COM_FOTO.has(nome) ? `/mapas/${nome}${grande ? '' : '-p'}.webp` : '/mapas/outro.svg';
 }
+
+/** Os outros nomes do mesmo mapa ("Club" também é "clubhouse"), para a busca. */
+export const outrosNomesDoMapa = (mapa: string): string[] => Object.entries(APELIDOS).flatMap(([apelido, nome]) => (nome === chaveDoMapa(mapa) ? [apelido] : []));

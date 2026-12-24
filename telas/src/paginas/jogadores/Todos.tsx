@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Escolha } from '../../componentes/Campo';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeJogadores } from '../../componentes/Icones';
@@ -54,7 +54,7 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
       valor: (l) => l.jogador,
       celula: (l) => (
         <Link className="nome-do-mapa" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: l.jogador, lado })}>
-          <Avatar nome={l.jogador} indice={l.indice} tamanho="mini" />
+          <AvatarDoJogador nome={l.jogador} indice={l.indice} tamanho="mini" />
           <span>{l.jogador}</span>
         </Link>
       ),

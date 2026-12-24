@@ -40,7 +40,6 @@ export const comum = {
   abaMapas: { en: 'Homepage', pt: 'Homepage' },
   abaEventos: { en: 'Kill Timings', pt: 'Kill Timings' },
 
-  visaoGeral: { en: 'Overview', pt: 'Visão geral' },
   naoAchei: { en: 'Page not found', pt: 'Página não encontrada' },
 
   cancelar: { en: 'Cancel', pt: 'Cancelar' },

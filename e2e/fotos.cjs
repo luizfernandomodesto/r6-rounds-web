@@ -163,9 +163,7 @@ async function principal() {
           await pagina.locator('.folha .escolha-bt').click();
           await foto(pagina, 'filtros-adversario-390_tela');
           await pagina.locator('.folha-topo button').click();
-          await pagina.locator('.g-jog-home .cab label').click();
-          await pagina.locator('.g-duelos-mapa .cab label').click();
-          await pagina.locator('.g-jog-home').scrollIntoViewIfNeeded();
+          await abrirTudo(pagina);
           await inteira(pagina, 'home-390-abertos_inteira');
           await pagina.evaluate(() => window.scrollTo(0, 0));
           await pagina.locator('.conta').click();
@@ -175,25 +173,20 @@ async function principal() {
           await pagina.locator('.f-pc .escolha-bt').click();
           await foto(pagina, 'filtros-adversario-1440_tela');
           await pagina.keyboard.press('Escape');
-          await pagina.locator('.g-graf .ponto').nth(4).hover();
+          await pagina.locator('.g-tempo-home .ponto').nth(4).hover();
           await foto(pagina, 'home-1440-dica_tela');
         }
-        await pagina.goto('/maps/table');
-        await pagina.locator('.g-tab-topo').waitFor();
-        await duas(pagina, `tabela-${largura}`);
-        if (largura === 390) {
-          await pagina.locator('.tab-cel summary').first().click();
-          await foto(pagina, 'tabela-390-aberta_tela');
-        }
-        await pagina.goto('/scrims');
-        await pagina.locator('.lista-scrims').waitFor();
-        await duas(pagina, `scrims-${largura}`);
-        await pagina.locator('.s-bans summary').first().click();
-        await foto(pagina, `scrims-bans-${largura}_tela`);
+        await pagina.goto('/?q=ba');
+        await pagina.locator('.vod-abre').first().click();
+        await pagina.locator('.g-vods').scrollIntoViewIfNeeded();
+        await foto(pagina, `home-busca-${largura}_tela`);
+        await pagina.goto('/maps/all');
+        await pagina.locator('.g-geral').waitFor();
+        await duas(pagina, `todos-os-mapas-${largura}`);
         await mapaEJogador(pagina, largura);
         await rounds(pagina, largura);
         await pagina.goto('/?tiers=0');
-        await pagina.locator('.vazio').waitFor();
+        await pagina.locator('.vod-nada').waitFor();
         await foto(pagina, `sem-nada-${largura}_tela`);
         await contexto.close();
       }
@@ -209,11 +202,6 @@ async function principal() {
         await pagina.locator('nav.seletor.jogadores a').nth(0).click();
         await pagina.locator('.g-jogador').waitFor();
         await duas(pagina, `jogador-pt-${largura}`);
-        if (largura === 390) {
-          await pagina.goto('/maps/table');
-          await pagina.locator('.g-tab-topo').waitFor();
-          await foto(pagina, 'tabela-pt-390_tela');
-        }
         await rounds(pagina, largura, '-pt');
         await contexto.close();
       }

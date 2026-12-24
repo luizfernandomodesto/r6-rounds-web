@@ -6,17 +6,11 @@ import { operadores as T } from '../textos/operadores';
 import { Trilho } from './Barras';
 import { Botao } from './Botao';
 import { classes } from './classes';
+import { Operador } from './Operador';
 
 /** Para o winrate de um operador ganhar cor, tem que ter pelo menos estes rounds. */
 export const MINIMO_PARA_A_COR = 6;
 const ANTES = 5;
-
-/** O quadradinho com a sigla (não usamos o ícone oficial de ninguém). */
-export const Sigla = ({ operador, lado }: { operador: string; lado?: 'atk' | 'def' }) => (
-  <span className={classes('op-ic', lado)} aria-hidden="true">
-    {operador.slice(0, 2).toUpperCase()}
-  </span>
-);
 
 /** Operadores usados no ataque e na defesa, do mais usado ao menos. Sem a coluna OP, diz que não há dados. */
 export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 'atk' | 'def' | '' }) {
@@ -70,8 +64,7 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                           <th scope="row">
                             {/* no celular as colunas OPK e OPD somem: o toque no operador as mostra */}
                             <button type="button" className="op-bt" aria-expanded={comDetalhe} onClick={() => setAberto(comDetalhe ? '' : chave)}>
-                              <Sigla operador={x.operador} lado={l} />
-                              {x.operador.toUpperCase()}
+                              <Operador operador={x.operador} lado={l} />
                             </button>
                           </th>
                           <td className="n">{x.rounds}</td>

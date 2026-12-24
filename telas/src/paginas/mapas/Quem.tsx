@@ -1,5 +1,5 @@
 import { MINIMO_DE_ROUNDS_DO_JOGADOR } from '../../../../shared/painel/src/analises/index.ts';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Diferenca } from '../../componentes/Barras';
 import { classes } from '../../componentes/classes';
 import { IconeSeta } from '../../componentes/Icones';
@@ -31,7 +31,7 @@ export function Quem({ contas }: { contas: ContasDoMapa }) {
             {jogadores.map((j, k) => (
               <li key={j.nome} className={classes(k >= 3 && 'extra-cel')}>
                 <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome })}>
-                  <Avatar nome={j.nome} indice={j.indice} />
+                  <AvatarDoJogador nome={j.nome} indice={j.indice} />
                   <span className="mj-nome">
                     <strong>{j.nome}</strong>
                     <span>{t(T.killsEMortes, { k: j.kills, m: j.mortes })}</span>

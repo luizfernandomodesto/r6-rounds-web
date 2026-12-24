@@ -1,8 +1,7 @@
 import type { Texto } from './tipos';
 
-/** A primeira tela: situação do time. */
+/** Os números do time: a Home e a tela de todos os mapas. */
 export const inicio = {
-  titulo: { en: 'Overview', pt: 'Visão geral' },
   periodo: { en: '{inicio} to {fim}', pt: '{inicio} a {fim}' },
   winrate: { en: 'Winrate', pt: 'Winrate' },
   scrims: { en: '{n} scrims', pt: '{n} scrims' },
@@ -32,29 +31,19 @@ export const inicio = {
   defesa: { en: 'Defense', pt: 'Defesa' },
   total: { en: 'Total', pt: 'Total' },
   geral: { en: 'Overall', pt: 'Geral' },
-  nRounds: { en: '{n} rounds', pt: '{n} rounds' },
   palavraRounds: { en: 'rounds', pt: 'rounds' },
   tendencia: { en: 'Trend by week', pt: 'Tendência por semana' },
   semSemanas: { en: 'Not enough weeks for a chart', pt: 'Semanas insuficientes para o gráfico' },
 
-  duelosPorMapa: { en: 'First duels by map', pt: 'Primeiros duelos por mapa' },
-  ladoDosDuelos: { en: 'Side of the first duels', pt: 'Lado dos primeiros duelos' },
-  duelosDoTime: { en: 'OPK {opk}, OPD {opd}', pt: 'OPK {opk}, OPD {opd}' },
-  semDuelos: { en: 'No first duels marked', pt: 'Sem primeiros duelos marcados' },
-  abaixoDoMinimoDeDuelos: { en: 'Under {n} duels', pt: 'Menos de {n} duelos' },
 
   mapasPorWinrate: { en: 'Maps by winrate', pt: 'Mapas por winrate' },
   todosOsMapas: { en: 'All {n} maps', pt: 'Os {n} mapas' },
   menosMapas: { en: 'Fewer maps', pt: 'Menos mapas' },
-  tabelaDeMapas: { en: 'Map table', pt: 'Tabela de mapas' },
   abaixoDoMinimo: { en: 'Under {n} rounds', pt: 'Menos de {n} rounds' },
   ved: { en: '{w} W, {d} D, {l} L', pt: '{w} V, {d} E, {l} D' },
   atq: { en: 'ATK', pt: 'ATQ' },
   def: { en: 'DEF', pt: 'DEF' },
 
-  scrimsRecentes: { en: 'Recent scrims', pt: 'Scrims recentes' },
-  todosOsScrims: { en: 'All scrims', pt: 'Todos os scrims' },
-  contra: { en: 'vs {nome}, {dia}', pt: 'vs {nome}, {dia}' },
   semAdversario: { en: 'No opponent name', pt: 'Sem nome do adversário' },
 
   jogadores: { en: 'Players', pt: 'Jogadores' },

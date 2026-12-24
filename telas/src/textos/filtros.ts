@@ -19,7 +19,7 @@ export const filtros = {
   aZ: { en: 'A to Z', pt: 'A a Z' },
   nenhumAchado: { en: 'No opponent found', pt: 'Nenhum adversário encontrado' },
   periodo: { en: 'Period', pt: 'Período' },
-  temporada: { en: 'Full season', pt: 'Temporada toda' },
+  todoOPeriodo: { en: 'All time', pt: 'Todo o período' },
   ultimos30: { en: 'Last 30 days', pt: 'Últimos 30 dias' },
   ultimos7: { en: 'Last 7 days', pt: 'Últimos 7 dias' },
   outrasDatas: { en: 'Custom dates', pt: 'Outras datas' },

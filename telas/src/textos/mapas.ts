@@ -4,6 +4,7 @@ import type { Texto } from './tipos';
 export const mapas = {
   titulo: { en: 'Maps', pt: 'Mapas' },
   mapa: { en: 'Map', pt: 'Mapa' },
+  todosOsMapas: { en: 'All maps', pt: 'Todos os mapas' },
   porTreino: { en: 'By scrim', pt: 'Por scrim' },
   semNoMapa: { en: 'No scrims on this map with these filters', pt: 'Nenhum scrim no mapa com estes filtros' },
 

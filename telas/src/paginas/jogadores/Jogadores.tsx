@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { adversariosDoPeriodo, formatarDia, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
@@ -98,7 +98,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
       <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
         {dados.jogadores.map((j, n) => (
           <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado })} aria-current={n === p ? 'page' : undefined}>
-            <Avatar nome={j.nome} indice={n} tamanho="mini" />
+            <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
             <span>{j.nome}</span>
           </Link>
         ))}

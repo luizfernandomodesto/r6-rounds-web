@@ -4,7 +4,7 @@ import { curva, type Ponto, xDe } from './curva';
 import { Dica, useDica } from './Dica';
 
 export interface Serie {
-  cor: 'atk' | 'def';
+  cor: 'atk' | 'def' | 'acao';
   nome: string;
   /** null = semana sem rounds desse lado (a linha pula). */
   valores: readonly (number | null)[];
@@ -18,20 +18,24 @@ interface Props {
   /** Marcas do eixo y, de 0 a 1. */
   marcas?: readonly number[];
   formatarY: (v: number) => string;
+  /** Quantas datas cabem no eixo, no máximo (sempre com a última). */
+  datas?: number;
   classe?: string;
 }
 
+/** Com mais pontos que isto, as bolinhas ficam menores para não se encostarem. */
+const MUITOS = 20;
+
 /** Linhas com área, de 0 a 100%. O desenho estica com a tela; os pontos e os rótulos são HTML. */
-export function Grafico({ series, xs, rotulo, marcas = [0, 0.25, 0.5, 0.75, 1], formatarY, classe }: Props) {
+export function Grafico({ series, xs, rotulo, marcas = [0, 0.25, 0.5, 0.75, 1], formatarY, datas = 8, classe }: Props) {
   const base = `gr${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { dica, abrir, fechar } = useDica();
   const n = xs.length;
   const y = (v: number) => 1000 - v * 1000;
   const px = (i: number) => xDe(i, n);
-  // mostra no máximo 8 datas no eixo, sempre com a última
-  const cada = Math.max(1, Math.ceil(n / 8));
+  const cada = Math.max(1, Math.ceil(n / datas));
   return (
-    <figure className={classes('graf', classe)} aria-label={rotulo}>
+    <figure className={classes('graf', n > MUITOS && 'denso', classe)} aria-label={rotulo}>
       <div className="graf-y" aria-hidden="true">
         {marcas.map((t) => (
           <span key={t} style={{ top: `${y(t) / 10}%` }}>

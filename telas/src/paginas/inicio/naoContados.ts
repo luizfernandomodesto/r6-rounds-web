@@ -1,4 +1,4 @@
-/** A linha do pé: o que está em "All scrims" e não entra nos números ("Not counted: Consulate (9), no tier (2)"). */
+/** A linha do pé: o que está em na busca de VODs e não entra nos números ("Not counted: Consulate (9), no tier (2)"). */
 import { useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
 import type { ContasDoInicio } from './contas';

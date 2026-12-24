@@ -1,9 +1,8 @@
 /** Os endereços do site. Os quatro destinos do menu e as telas que ficam dentro deles. */
 export const CAMINHOS = {
   inicio: '/',
-  scrims: '/scrims',
   mapas: '/maps',
-  tabela: '/maps/table',
+  todosOsMapas: '/maps/all',
   jogadores: '/players',
   rounds: '/rounds',
   duelos: '/rounds/duels',

@@ -1,0 +1,31 @@
+import type { Texto } from './tipos';
+
+/** A busca de VODs da Home: um mapa jogado por linha, com o link do vídeo. */
+export const vods = {
+  titulo: { en: 'VOD lookup', pt: 'Busca de VODs' },
+  buscar: { en: 'Opponent, map or date', pt: 'Adversário, mapa ou data' },
+  limparBusca: { en: 'Clear search', pt: 'Limpar busca' },
+  todosOsMapas: { en: 'All maps', pt: 'Todos os mapas' },
+  nenhum: { en: 'No scrims found', pt: 'Nenhum scrim encontrado' },
+  mapa: { en: 'Map', pt: 'Mapa' },
+  adversario: { en: 'Opponent', pt: 'Adversário' },
+  data: { en: 'Date', pt: 'Data' },
+  tier: { en: 'Tier', pt: 'Tier' },
+  ataque: { en: 'Attack', pt: 'Ataque' },
+  defesa: { en: 'Defense', pt: 'Defesa' },
+  resultado: { en: 'Result', pt: 'Resultado' },
+  vod: { en: 'VOD', pt: 'VOD' },
+  assistir: { en: 'Watch', pt: 'Assistir' },
+  abrirVideo: { en: 'VOD of {mapa}, {dia}', pt: 'VOD de {mapa}, {dia}' },
+  semVideo: { en: 'No link', pt: 'Sem link' },
+  semData: { en: 'No date', pt: 'Sem data' },
+  semMapa: { en: 'No map name', pt: 'Sem nome do mapa' },
+  noAtaque: { en: 'Attack half', pt: 'Metade no ataque' },
+  naDefesa: { en: 'Defense half', pt: 'Metade na defesa' },
+  bansDoTime: { en: 'Team bans', pt: 'Bans do time' },
+  bansDoAdversario: { en: 'Opponent bans', pt: 'Bans do adversário' },
+  semBans: { en: 'No bans in the sheet', pt: 'Sem bans na planilha' },
+  verRounds: { en: 'Rounds of this scrim', pt: 'Rounds deste scrim' },
+  mais: { en: 'Show more', pt: 'Ver mais' },
+  mostrando: { en: '{a} of {b}', pt: '{a} de {b}' },
+} satisfies Record<string, Texto>;

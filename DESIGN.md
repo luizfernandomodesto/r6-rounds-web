@@ -9,7 +9,7 @@ instrução.
 1. **Uma tela, uma pergunta.** A Home responde "como o time está". A resposta fica no bloco índigo; o resto é apoio, em
    cartões brancos. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
    linha que já diz o resultado.
-2. **Texto seco.** Só rótulo que diz o que é o número ("Overview", "Recent scrims", "Maps by winrate"). Sem frase de
+2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VOD lookup", "Maps by winrate"). Sem frase de
    efeito, sem conversa, sem exclamação ou pergunta, sem dica fofa, sem travessão. Nada de "we / our / you / your" nem
    "nós / nosso / você / seu". Vale também para erro, aviso e estado vazio. `testes/textos.test.ts` reprova o texto que
    quebrar a regra, inclusive os avisos do motor e as mensagens do servidor; exceção só entra na lista `EXCECOES` dele,
@@ -54,7 +54,9 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
 | `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `Dobra` | Cartão que no celular abre com um toque |
-| `Seg`, `Placar`, `Barras`, `Miniatura`, `Avatar` | Geral / Ataque / Defesa, placar com V E D, barras finas, foto do mapa, iniciais |
+| `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
+| `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
+| `Operador` | Logo do operador com a sigla; sigla sem logo fica com as letras |
 | `Tabela` | Primeira coluna fixa, tocar no título ordena |
 | `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
 | `Estados` | Carregando, vazio, erro e aviso |
@@ -63,15 +65,18 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 - **Entrada** (antes de entrar não há nenhum dado do time): entrar, pedir acesso na mesma tela, esperando aprovação (a
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
-- **Home:** winrate com V, E, D e os últimos 10; ataque, defesa e primeiros duelos com tendência; scrims recentes;
-  winrate dos rounds por semana; mapas por winrate; jogadores por K/D; primeiros duelos por mapa. No celular os dois
-  últimos começam fechados.
-- **Map table** (`/maps/table`): a tabela inteira da planilha; no celular, um mapa por linha que abre os números.
-- **All scrims** (`/scrims`): todos, com metades, placar, bans e link do VOD; 30 por vez.
+- **Home:** a Homepage da planilha. Winrate com V, E, D; ataque e defesa; winrate de mapas por semana; a busca de VODs; e
+  as três tabelas por mapa (winrate, lados e OPK / OPD), com as colunas da planilha, de A a Z, com o total. No celular o
+  gráfico e as tabelas começam fechados. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
+  palavras têm que casar), tem um botão com foto por mapa e um botão grande que abre o vídeo no começo do mapa; tocar na
+  linha mostra as duas metades com os bans e o atalho para os rounds. 8 linhas, depois mais 20 por vez. O texto e o mapa
+  ficam no endereço (`q`, `mapa`).
 - **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; melhor
   e pior bomb com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
   endereço, abre o mais jogado.
+- **All maps** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
+  duelos com tendência, winrate dos rounds por semana, mapas por winrate e jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
   kills, mortes e primeiros duelos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
@@ -118,7 +123,7 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
   o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
   sobrevivente, o 1vX da planilha) e o número do time. Com todos os rounds sabidos, a porcentagem sai a partir de 10
   vezes (antes disso, "x of y").
-- O pé da Home e da tabela de mapas diz numa linha o que está em "All scrims" e não entra nos números ("Not counted:
+- O pé da Home e de All maps diz numa linha o que está na busca de VODs e não entra nos números ("Not counted:
   Consulate (9), no tier (2)"), e a soma fecha.
 
 ## Onde o site difere ou vai além do desenho
@@ -126,12 +131,12 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - O quarto destino do menu é "Players", como no desenho (e não "Me").
 - Os três números do alto (ataque, defesa, primeiros duelos) têm linha de tendência por semana. O winrate não tem
   (não estava no desenho e a linha sem nome confundia).
-- A primeira tela mostra o pior mapa (com amostra) logo abaixo dos três primeiros, quando ele ficaria escondido.
+- A tela de todos os mapas mostra o pior mapa (com amostra) logo abaixo dos três primeiros, quando ele ficaria escondido.
 - "Best game" e "Worst game" são de uma partida; "Best map" é a soma do mapa (antes os dois se chamavam "Best map").
 - No mapa, o melhor e o pior bomb trazem o lado no nome ("Basement, DEF").
 - Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
   não repete o que já está em cima.
-- Scrims (os recentes e a lista) abrem a lista de rounds daquele scrim.
+- Cada scrim da busca de VODs leva à lista de rounds dele.
 - Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
   Disadvantage; no celular, tocar no operador mostra OPK e OPD.
 - No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".
@@ -156,7 +161,9 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). No celular o cartão grande mostra kills,
   mortes e primeiros duelos, como no desenho; KOST e sobrevivência ficam na comparação com o time e na tabela. No
   computador os cinco aparecem.
-- O retrato do jogador é um desenho próprio, na cor do jogador (não há foto).
+- O retrato do jogador é a foto do time (`telas/public/jogadores/`); jogador novo, sem foto, fica com um desenho na cor
+  dele.
+- As logos dos operadores vêm do pacote `r6operators` (`telas/public/operadores/`, licença na pasta).
 - Mapa de duelos: tocar na área escolhe a bolinha mais perto (as setas passam uma a uma); as palavras "Advantage" e
   "Disadvantage" têm fundo claro para não sumirem nas bolinhas. Com muitos duelos as bolinhas se sobrepõem: os botões
   Kills, Deaths, First duels, After plant, Traded, Trade kills e Disadvantage reduzem.

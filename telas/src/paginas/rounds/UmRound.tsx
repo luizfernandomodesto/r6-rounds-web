@@ -4,13 +4,14 @@ import { linkSeguro } from '../../../../shared/colunas';
 import { lanceDaAbertura } from '../../../../shared/painel/src/analises/duelos.ts';
 import { type LanceDoRound, linhaDoTempo } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type Dados, formatarDia, type Round } from '../../../../shared/painel/src/index.ts';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { IconeAnterior, IconePlay, IconeProximo, IconeVolta } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
+import { Operador } from '../../componentes/Operador';
 import { useT } from '../../nucleo/lingua';
 import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { inicio as I } from '../../textos/inicio';
@@ -164,7 +165,7 @@ function KillsEMortes({ dados, i }: { dados: Dados; i: number }) {
                     <span className={classes('evento', l.tipo === 'kill' && 'bom', l.tipo === 'morte' && 'ruim', l.tipo === 'plant' && 'plant')}>{t(tipo)}</span>
                   </span>
                   <span className="c-jog">
-                    {l.jogador !== null && <Avatar nome={quem} indice={l.jogador} tamanho="mini" />}
+                    {l.jogador !== null && <AvatarDoJogador nome={quem} indice={l.jogador} tamanho="mini" />}
                     <span className="nome-jog">
                       {quem}
                       {l.oponente && l.tipo !== 'plant' && <small>{t(l.tipo === 'kill' ? T.matou : T.morreuPara, { x: l.oponente })}</small>}
@@ -235,7 +236,7 @@ function DadosDoRound({ dados, r }: { dados: Dados; r: Round }) {
                 <td className="n">{r.mortes[p] ? t(T.sim) : SEM}</td>
                 <td className="n">{r.objetivos[p] || SEM}</td>
                 <td className="n">{r.umContraX[p] || SEM}</td>
-                {operadorAqui && <td>{texto(r.operadores[p] === '?' ? '' : (r.operadores[p] ?? '').toUpperCase())}</td>}
+                {operadorAqui && <td>{r.operadores[p] && r.operadores[p] !== '?' ? r.lado ? <Operador operador={r.operadores[p]} lado={r.lado} /> : r.operadores[p].toUpperCase() : SEM}</td>}
               </tr>
             ))}
           </tbody>

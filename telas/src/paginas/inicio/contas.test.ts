@@ -1,11 +1,11 @@
 /** A primeira tela não faz conta nova: cada número tem que sair igual ao dos painéis (os mesmos da planilha). */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
-import { lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+import { diaISO, lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
-import { scrimsDaLista } from '../scrims/Scrims';
-import { contasDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ordenarDuelos, ranking, RECENTES, temAmostraDeJogadores, type MapaNaLista } from './contas';
+import { contasDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
+import { buscarVods, casaComABusca, mapasDaLista, scrimsDaLista } from './vods';
 
 const dados = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 const soma = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
@@ -36,13 +36,11 @@ describe('os números da primeira tela', () => {
     expect(soma(c.semanas.map((s) => s.def.n))).toBe(c.def.n);
   });
 
-  it('a tira vai do mais antigo ao mais novo e os recentes do mais novo ao mais antigo', () => {
+  it('a tira vai do mais antigo ao mais novo e acaba no último jogado', () => {
     const c = contasDoInicio(dados, paraAsContas(SEM_FILTRO));
     expect(c.tira).toHaveLength(NA_TIRA);
-    expect(c.recentes).toHaveLength(RECENTES);
     expect(c.tira.map((j) => j.dia!)).toEqual([...c.tira.map((j) => j.dia!)].sort((a, b) => a - b));
-    expect(c.recentes.map((j) => j.dia!)).toEqual([...c.recentes.map((j) => j.dia!)].sort((a, b) => b - a));
-    expect(c.tira.at(-1)!.linha).toBe(c.recentes[0]!.linha);
+    expect(c.tira.at(-1)!.dia).toBe(Math.max(...tabelaDeMapas(dados, paraAsContas(SEM_FILTRO)).map((j) => j.dia ?? 0)));
     expect(c.periodo).not.toBeNull();
     expect(c.periodo!.inicio).toBeLessThanOrEqual(c.periodo!.fim);
   });
@@ -86,23 +84,9 @@ describe('o que entra em ranking', () => {
     const r = ranking([mapa('Curto', 2, 0, 20), mapa('Zero', 0, 0, 0)], 'atk');
     expect(r.map((x) => [x.mapa.mapa, x.poucos])).toEqual([['Curto', true]]);
   });
-
-  it('primeiros duelos por mapa: amostra pequena no fim, mapa sem duelo fora', () => {
-    const r = ordenarDuelos([
-      { mapa: 'Tres', opk: 3, opd: 0 },
-      { mapa: 'Muitos', opk: 10, opd: 20 },
-      { mapa: 'Nada', opk: 0, opd: 0 },
-      { mapa: 'Bons', opk: 20, opd: 10 },
-    ]);
-    expect(r.map((x) => [x.mapa, x.poucos])).toEqual([
-      ['Bons', false],
-      ['Muitos', false],
-      ['Tres', true],
-    ]);
-  });
 });
 
-describe('a lista de todos os scrims', () => {
+describe('a lista da busca de VODs', () => {
   it('sem escolha de tier nem de adversário mostra também os mapas sem tier, do mais novo para o mais antigo', () => {
     const lista = scrimsDaLista(dados, SEM_FILTRO);
     expect(lista).toHaveLength(dados.mapas.length);
@@ -117,12 +101,43 @@ describe('a lista de todos os scrims', () => {
   });
 });
 
+describe('a busca de VODs', () => {
+  const lista = scrimsDaLista(dados, SEM_FILTRO);
+  const jogo = { ...lista.find((j) => j.mapa === 'Club' && j.dia !== null)!, adversario: 'Leões do Norte' };
+  const [ano, mes, d] = diaISO(jogo.dia).split('-') as [string, string, string];
+
+  it('acha pelo adversário, pelo mapa, pelo outro nome do mapa e pela data, sem olhar acento nem maiúscula', () => {
+    for (const texto of ['', '  ', 'leoes', 'LEÕES norte', 'club', 'clubhouse', 'vs leoes', `${mes}/${d}`, `${mes}/${d}/${ano.slice(2)}`, `${Number(mes)}/${Number(d)}/${ano}`, `${ano}-${mes}`, `club leoes ${mes}/${d}`]) {
+      expect(casaComABusca(jogo, texto), texto).toBe(true);
+    }
+  });
+
+  it('todas as palavras têm que casar', () => {
+    for (const texto of ['leoes bank', 'zzz', `${mes}/${d} zzz`, `/${d}/`]) expect(casaComABusca(jogo, texto), texto).toBe(false);
+  });
+
+  it('o mapa escolhido corta a lista, na mesma ordem, e linha sem data não quebra', () => {
+    const bank = buscarVods(lista, '', 'bank');
+    expect(bank.length).toBeGreaterThan(0);
+    expect(bank).toEqual(lista.filter((j) => j.mapa === 'Bank'));
+    expect(buscarVods(lista, '', '')).toEqual(lista);
+    expect(casaComABusca({ ...jogo, dia: null }, `${mes}/${d}`)).toBe(false);
+  });
+
+  it('os botões são os mapas da lista, de A a Z, e o escolhido não some', () => {
+    const nomes = mapasDaLista(lista, '');
+    expect(nomes).toEqual([...new Set(lista.map((j) => j.mapa).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+    expect(mapasDaLista([], 'Bank')).toEqual(['Bank']);
+    expect(mapasDaLista(lista, 'bank')).toEqual(nomes);
+  });
+});
+
 describe('o que o pé diz que ficou de fora', () => {
   it.each([
     ['sem filtro', SEM_FILTRO],
     ['só o tier 2', { ...SEM_FILTRO, tiers: [false, true, false] as const }],
     ['um período', { ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-16' }],
-  ] as const)('%s: "All scrims" = os números + os de fora', (_nome, f) => {
+  ] as const)('%s: a busca de VODs = os números + os de fora', (_nome, f) => {
     const c = contasDoInicio(dados, paraAsContas(f));
     const fora = soma(c.foraDaLista.map((x) => x.scrims)) + c.naoContados.semTier + c.naoContados.semPlacar + c.naoContados.semMapa;
     expect(scrimsDaLista(dados, f).length).toBe(c.totais.total + fora);

@@ -1,11 +1,18 @@
 import { useId } from 'react';
 import { corDe } from './iniciais';
+import { fotoDoJogador } from './jogadores';
 
 /** As cores dos avatares, na mesma ordem das classes av-0..av-4. */
 const CORES = ['#7C3AED', '#C2540A', '#C01872', '#0E7490', '#08805A'];
 
-/** Retrato próprio, sem foto: um busto com fone na cor do jogador. Decorativo (o nome vem ao lado). */
+/** A foto do jogador; sem foto, o desenho. Decorativo (o nome vem ao lado). */
 export function Retrato({ nome, indice }: { nome: string; indice: number }) {
+  const foto = fotoDoJogador(nome, true);
+  return foto ? <img className="retrato" src={foto} alt="" width={136} height={160} decoding="async" /> : <Desenho nome={nome} indice={indice} />;
+}
+
+/** Um busto com fone na cor do jogador. */
+function Desenho({ nome, indice }: { nome: string; indice: number }) {
   const id = `rt${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const cor = CORES[corDe(nome, indice)]!;
   return (

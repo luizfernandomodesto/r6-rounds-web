@@ -5,7 +5,7 @@ import { ENTRE_PLACARES } from '../../nucleo/formatos';
 import { useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
 import { Grande } from '../inicio/Grande';
-import { useItensDaTira } from '../inicio/Heroi';
+import { useItensDaTira } from '../todos/Heroi';
 import type { ContasDoMapa } from './contas';
 
 const LETRA = { W: I.letraW, L: I.letraL, T: I.letraT } as const;

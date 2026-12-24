@@ -19,8 +19,7 @@ import { Duelos } from './paginas/rounds/Duelos';
 import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
-import { Scrims } from './paginas/scrims/Scrims';
-import { TabelaDeMapas } from './paginas/tabela/TabelaDeMapas';
+import { TodosOsMapas } from './paginas/todos/Todos';
 import { MARCA } from './planilha/nomes';
 import { comum } from './textos/comum';
 import { conta } from './textos/conta';
@@ -28,8 +27,6 @@ import { jogadores } from './textos/jogadores';
 import { mapas } from './textos/mapas';
 import { pessoas } from './textos/pessoas';
 import { rounds } from './textos/rounds';
-import { scrims } from './textos/scrims';
-import { tabela } from './textos/tabela';
 import type { Texto } from './textos/tipos';
 
 export function App() {
@@ -71,9 +68,8 @@ interface Rota {
 }
 
 const ROTAS: Record<string, Rota> = {
-  [CAMINHOS.inicio]: { destino: 'inicio', titulo: comum.visaoGeral, classe: 'pg-home', comDados: (p) => <Inicio {...p} /> },
-  [CAMINHOS.scrims]: { destino: 'inicio', titulo: scrims.titulo, classe: 'pg-scrims', comDados: (p) => <Scrims {...p} /> },
-  [CAMINHOS.tabela]: { destino: 'mapas', titulo: tabela.titulo, classe: 'pg-tabela', comDados: (p) => <TabelaDeMapas {...p} /> },
+  [CAMINHOS.inicio]: { destino: 'inicio', titulo: comum.inicio, classe: 'pg-home', comDados: (p) => <Inicio {...p} /> },
+  [CAMINHOS.todosOsMapas]: { destino: 'mapas', titulo: mapas.todosOsMapas, classe: 'pg-todos', comDados: (p) => <TodosOsMapas {...p} /> },
   [CAMINHOS.mapas]: { destino: 'mapas', titulo: mapas.titulo, classe: 'pg-mapa', comDados: (p) => <Mapas {...p} /> },
   [CAMINHOS.jogadores]: { destino: 'jogadores', titulo: jogadores.titulo, classe: 'pg-jogador', comDados: (p) => <Jogadores {...p} /> },
   [CAMINHOS.rounds]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-lista', comDados: (p) => <Rounds {...p} /> },
@@ -119,7 +115,7 @@ function NaoAchada() {
       titulo={t(comum.naoAchei)}
       acao={
         <Link className="link" para={CAMINHOS.inicio + soComuns(busca)}>
-          {t(comum.visaoGeral)}
+          {t(comum.inicio)}
         </Link>
       }
     />

@@ -59,7 +59,7 @@ async function escolherAdversario(page) {
   return nome;
 }
 
-const contagemDeScrims = (page) => page.locator('.g-hero header > span:last-child').textContent();
+const contagemDeScrims = (page) => page.locator('.g-total header > span:last-child').textContent();
 
 test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a língua', async ({ page }) => {
   const erros = vigiar(page);
@@ -84,22 +84,22 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   // o administrador aceita e a página entra sozinha (olha a cada 15 s)
   await (await comoChefe()).aceitar(login);
   await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
-  await expect(page.locator('.g-hero .anel')).toBeInViewport();
-  for (const titulo of ['Attack winrate', 'Defense winrate', 'First duels won', 'Maps by winrate', 'Recent scrims', 'Round winrate by week']) {
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.locator('.g-total .anel')).toBeInViewport();
+  for (const titulo of ['Attack winrate', 'Defense winrate', 'Winrate over time', 'VOD lookup', 'Map winrate', 'Side winrate', 'Opens (OPK / OPD)']) {
     await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   }
-  await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
+  await expect(page.locator('.g-vods input[type="search"]')).toBeInViewport();
   await semSobraNaLargura(page);
   const tudo = await contagemDeScrims(page);
 
   // o filtro vai para o endereço e continua depois de recarregar
   await escolherTier(page, '1');
   await expect(page).toHaveURL(/[?&]tiers=1(&|$)/);
-  await expect(page.locator('.g-hero header > span:last-child')).not.toHaveText(tudo);
+  await expect(page.locator('.g-total header > span:last-child')).not.toHaveText(tudo);
   const comTier = await contagemDeScrims(page);
   await page.reload();
-  await expect(page.locator('.g-hero header > span:last-child')).toHaveText(comTier);
+  await expect(page.locator('.g-total header > span:last-child')).toHaveText(comTier);
   await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent tier')).toHaveValue('1');
 
   const nome = await escolherAdversario(page);
@@ -107,18 +107,18 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   expect(new URL(page.url()).searchParams.get('nome')).toBe(nome);
 
   // o filtro acompanha a pessoa para a outra tela
-  await page.getByRole('link', { name: 'All scrims' }).click();
-  await expect(page).toHaveURL(/\/scrims\?.*adv=1/);
-  await expect(page.locator('.lista-scrims li .u-nome span').first()).toContainText(`vs ${nome}`);
+  await expect(page.locator('.vod .vod-adv').first()).toHaveText(nome);
+  await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Maps', exact: true }).click();
+  await expect(page).toHaveURL(/\/maps\?.*adv=1/);
 
   // EN | PT à vista, e a escolha fica no aparelho
   await page.getByRole('button', { name: 'PT', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Todos os scrims' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mapas' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Todos os scrims' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Mapas' })).toBeVisible();
   await page.getByRole('button', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'All scrims' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Maps' })).toBeVisible();
 
   // um link com filtros abre com os mesmos filtros
   await page.goto('/?tiers=2&p=30');
@@ -133,7 +133,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   expect(erros).toEqual([]);
 });
 
-test('as quatro telas do menu, a tabela de mapas e a lista de scrims', async ({ page }) => {
+test('as quatro telas do menu, as tabelas da Home e a tela de todos os mapas', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -145,48 +145,99 @@ test('as quatro telas do menu, a tabela de mapas e a lista de scrims', async ({ 
     ['Maps', 'Maps'],
     ['Players', 'Players'],
     ['Rounds', 'Rounds'],
-    ['Home', 'Overview'],
+    ['Home', 'Home'],
   ]) {
     await menu.getByRole('link', { name: link, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
     await semSobraNaLargura(page);
   }
 
-  // no celular os cartões fechados abrem com um toque
+  // no celular as tabelas ficam fechadas e abrem com um toque
+  const tabela = page.locator('.g-t-mapas table');
   if (celular()) {
-    await expect(page.locator('.mini-jog')).toBeHidden();
-    await page.locator('.g-jog-home .cab label').click();
+    await expect(tabela).toBeHidden();
+    await page.locator('.g-t-mapas .cab label').click();
   }
-  await expect(page.locator('.mini-jog li').first()).toBeVisible();
-
-  await page.getByRole('link', { name: 'Map table' }).click();
-  await expect(page).toHaveURL(/\/maps\/table/);
-  if (celular()) {
-    await page.locator('.tab-cel summary').first().click();
-    await expect(page.locator('.tab-cel .tc-nums').first()).toBeVisible();
-  } else {
-    const primeira = page.locator('table tbody tr th').first();
-    const antes = await primeira.textContent();
-    await page.getByRole('button', { name: 'Map', exact: true }).click();
-    await expect(page.locator('th[aria-sort="ascending"]')).toContainText('Map');
-    await expect(primeira).not.toHaveText(antes);
-  }
+  await expect(tabela).toBeVisible();
+  // os mapas vêm de A a Z, como na planilha; tocar no título ordena
+  const nomes = () => page.locator('.g-t-mapas tbody th').allTextContents();
+  const deAaZ = await nomes();
+  expect(deAaZ).toEqual([...deAaZ].sort((a, b) => a.localeCompare(b)));
+  await tabela.getByRole('button', { name: 'Win %', exact: true }).click();
+  await expect(tabela.locator('th[aria-sort="descending"]')).toContainText('Win %');
+  const pcts = (await tabela.locator('tbody td b').allTextContents()).map((x) => parseFloat(x));
+  expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   await semSobraNaLargura(page);
 
-  await page.goto('/scrims');
-  await expect(page.locator('.lista-scrims li')).toHaveCount(30);
-  await page.getByRole('button', { name: 'Show more' }).click();
-  await expect(page.locator('.lista-scrims li')).toHaveCount(60);
-  const video = page.locator('.lista-scrims a.ver').first();
-  await expect(video).toHaveAttribute('href', /^https:\/\//);
-  await expect(video).toHaveAttribute('rel', /noopener/);
-  await page.locator('.s-bans summary').first().click();
-  await expect(page.locator('.s-detalhes').first()).toBeVisible();
+  // o que era da primeira tela antiga: últimos 10, tendência e jogadores
+  await page.goto('/maps');
+  await page.getByRole('link', { name: 'All maps', exact: true }).click();
+  await expect(page).toHaveURL(/\/maps\/all/);
+  await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
+  for (const titulo of ['First duels won', 'Maps by winrate', 'Round winrate by week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
+  if (celular()) await page.locator('.g-jog-home .cab label').click();
+  await expect(page.locator('.mini-jog li').first()).toBeVisible();
   await semSobraNaLargura(page);
 
   // página de administrador não existe para quem não é
   await page.goto('/people');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  expect(erros).toEqual([]);
+});
+
+test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const lista = page.locator('.vod-lista > li');
+  await expect(lista).toHaveCount(8);
+  const total = await page.locator('.vod-quantos').textContent();
+  await page.getByRole('button', { name: 'Show more' }).click();
+  await expect(lista).toHaveCount(28);
+
+  // o vídeo abre em outra aba, no começo do mapa
+  const video = lista.locator('a.vod-ver').first();
+  await expect(video).toHaveAttribute('href', /^https:\/\//);
+  await expect(video).toHaveAttribute('target', '_blank');
+  await expect(video).toHaveAttribute('rel', /noopener/);
+
+  // digitar o adversário corta a lista na hora e o texto vai para o endereço
+  const campo = page.getByRole('searchbox', { name: 'Opponent, map or date' });
+  const adversario = await lista.first().locator('.vod-adv').textContent();
+  await campo.fill(adversario.toLowerCase());
+  await expect(page.locator('.vod-quantos')).not.toHaveText(total);
+  for (const nome of await lista.locator('.vod-adv').allTextContents()) expect(nome).toBe(adversario);
+  await expect(page).toHaveURL(/[?&]q=/);
+
+  // com o mapa junto, e depois de recarregar continua igual
+  const mapa = await lista.first().locator('.vod-abre strong').textContent();
+  await page.locator('.vod-mapas').getByRole('button', { name: mapa, exact: true }).click();
+  await expect(page).toHaveURL(/[?&]mapa=/);
+  for (const nome of await lista.locator('.vod-abre strong').allTextContents()) expect(nome).toBe(mapa);
+  const achados = await page.locator('.vod-quantos').textContent();
+  await page.reload();
+  await expect(page.locator('.vod-quantos')).toHaveText(achados);
+  await expect(campo).toHaveValue(adversario.toLowerCase());
+
+  // tocar na linha abre os bans e o atalho para os rounds
+  await lista.first().locator('.vod-abre').click();
+  await expect(lista.first().locator('.bans-metade')).toHaveCount(2);
+  await semSobraNaLargura(page);
+
+  // pela data, e nada encontrado
+  await page.locator('.vod-mapas').getByRole('button', { name: 'All maps' }).click();
+  const dia = await lista.first().locator('.vod-dia').textContent();
+  await campo.fill(dia);
+  await expect(lista.first().locator('.vod-dia')).toHaveText(dia);
+  await campo.fill('zzzz');
+  await expect(page.getByText('No scrims found')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(page.locator('.vod-quantos')).toHaveText(total);
+  await expect(page).not.toHaveURL(/[?&]q=/);
+
+  await lista.first().locator('.vod-abre').click();
+  await page.getByRole('link', { name: 'Rounds of this scrim' }).first().click();
+  await expect(page.locator('.lista.rounds')).toBeVisible();
   expect(erros).toEqual([]);
 });
 

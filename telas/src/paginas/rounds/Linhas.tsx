@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { linkSeguro } from '../../../../shared/colunas';
 import type { Duelo } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type Dados, formatarDia, formatarRelogio, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { classes } from '../../componentes/classes';
 import { IconePlay } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
@@ -179,7 +179,7 @@ export function LinhaDeDuelo({ dados, d, para, aoAbrir }: { dados: Dados; d: Due
         <span className={classes('evento', kill ? 'bom' : 'ruim')}>{t(kill ? T.kill : T.morte)}</span>
       </span>
       <span className="c-jog">
-        {d.jogador !== null && <Avatar nome={jogador} indice={d.jogador} tamanho="mini" />}
+        {d.jogador !== null && <AvatarDoJogador nome={jogador} indice={d.jogador} tamanho="mini" />}
         <span className="nome-jog">
           {jogador || SEM}
           {d.oponente && <small>{t(kill ? T.matou : T.morreuPara, { x: d.oponente })}</small>}

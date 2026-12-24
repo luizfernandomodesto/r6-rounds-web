@@ -1,6 +1,7 @@
 import { formatarDia, formatarRelogio } from '../../../../shared/painel/src/index.ts';
 import { IconeCalendario, IconeLocal, IconePessoa, IconeRelogio } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
+import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
@@ -33,12 +34,21 @@ export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
   const { p, nome, linha, perfil, kdDoTime, medias, relogioDoDuelo, roundsComKills, rounds } = contas;
   const dif = linha.kd - (kdDoTime ?? linha.kd);
   const duelos = linha.opk + linha.opd;
-  const ops = [perfil.operadorAtk, perfil.operadorDef].flatMap((o) => (o ? [o.operador.toUpperCase()] : []));
+  const { operadorAtk, operadorDef } = perfil;
   const info = [
     perfil.ultimoDia !== null && { icone: <IconeCalendario />, titulo: t(T.ultimoTreino), valor: formatarDia(perfil.ultimoDia) },
     perfil.melhorMapa && { icone: <IconeLocal />, titulo: t(T.melhorMapa), valor: perfil.melhorMapa.mapa },
     relogioDoDuelo && { icone: <IconeRelogio />, titulo: t(T.relogioDoDuelo), valor: t(T.relogioDeRounds, { hora: formatarRelogio(relogioDoDuelo.media), n: relogioDoDuelo.rounds }) },
-    ops.length > 0 && { icone: <IconePessoa />, titulo: t(T.operadores), valor: ops.join(', ') },
+    (operadorAtk || operadorDef) && {
+      icone: <IconePessoa />,
+      titulo: t(T.operadores),
+      valor: (
+        <span className="jh-ops">
+          {operadorAtk && <Operador operador={operadorAtk.operador} lado="atk" />}
+          {operadorDef && <Operador operador={operadorDef.operador} lado="def" />}
+        </span>
+      ),
+    },
   ].filter((x) => !!x);
   return (
     <section className="principal g-jhero">

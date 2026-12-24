@@ -7,7 +7,6 @@ import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts
 import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
 
-export const RECENTES = 6;
 export const NA_TIRA = 10;
 
 export type Lado = 'geral' | 'atk' | 'def';
@@ -70,14 +69,12 @@ export interface ContasDoInicio {
   mapas: MapaNaLista[];
   /** Do mais antigo para o mais novo, no máximo 10. */
   tira: MapaJogado[];
-  /** Do mais novo para o mais antigo, no máximo 6. */
-  recentes: MapaJogado[];
   jogadores: JogadorNoInicio[];
   /** Média do time: todas as kills / todas as mortes. */
   kdDoTime: number;
   roundsComKills: number;
   foraDaLista: PainelHomepage['foraDaLista'];
-  /** Scrims do período que estão em "All scrims" mas não nos números daqui, além dos mapas de fora da lista. */
+  /** Scrims do período que estão na busca de VODs mas não nos números daqui, além dos mapas de fora da lista. */
   naoContados: NaoContados;
   /** O primeiro e o último dia dos scrims que estão nos números (null = nenhum com data). */
   periodo: { inicio: number; fim: number } | null;
@@ -90,7 +87,7 @@ export interface NaoContados {
 }
 
 /**
- * Sem escolha de tier nem de adversário, "All scrims" mostra até a linha ainda sem tier; os números (como na planilha)
+ * Sem escolha de tier nem de adversário, a busca de VODs mostra até a linha ainda sem tier; os números (como na planilha)
  * não contam essa, nem o mapa sem placar, nem a linha sem o nome do mapa. Aqui sai quantas são, para a tela dizer.
  */
 export function naoContados(dados: Dados, filtro: FiltroBase): NaoContados {
@@ -179,7 +176,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio
     winratePorSemana: winrateSemanal(jogos),
     mapas,
     tira: jogos.slice(0, NA_TIRA).reverse(),
-    recentes: jogos.slice(0, RECENTES),
     jogadores,
     kdDoTime: todasAsMortes ? todasAsKills / todasAsMortes : todasAsKills,
     roundsComKills: ind.roundsComKills,
@@ -206,17 +202,6 @@ export function ranking(mapas: readonly MapaNaLista[], lado: Lado, minimo = MINI
         a.mapa.mapa.localeCompare(b.mapa.mapa),
     )
     .map(({ mapa, valor, poucos }) => ({ mapa, valor, poucos }));
-}
-
-/**
- * Os primeiros duelos por mapa, do melhor para o pior. A mesma amostra mínima do ranking de mapas (um primeiro duelo
- * por round): quem tem menos vai para o fim, marcado. Mapa sem nenhum duelo marcado não aparece.
- */
-export function ordenarDuelos<T extends { opk: number; opd: number }>(lista: readonly T[], minimo = MINIMO_DE_ROUNDS_DO_MAPA): (T & { poucos: boolean })[] {
-  return lista
-    .filter((m) => m.opk + m.opd > 0)
-    .map((m) => ({ ...m, poucos: m.opk + m.opd < minimo }))
-    .sort((a, b) => Number(a.poucos) - Number(b.poucos) || b.opk / (b.opk + b.opd) - a.opk / (a.opk + a.opd) || b.opk + b.opd - (a.opk + a.opd));
 }
 
 /** O K/D só entra no ranking de jogadores com este mínimo de rounds com kills (o mesmo do "melhor mapa"). */
