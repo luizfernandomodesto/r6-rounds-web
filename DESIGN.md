@@ -17,7 +17,7 @@ instrução.
 3. **Nada de fachada.** Botão, filtro ou link que aparece funciona. O que os dados não têm vira uma frase curta no lugar
    do gráfico, nunca um número inventado.
 
-Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | PT, à
+Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras), à
 vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/src/textos/`, um arquivo por área.
 
 ## Medidas (`telas/src/estilo/tokens.css`)
@@ -48,8 +48,8 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`), menu (Home, Maps, Players, Rounds), EN &#124; PT e conta; barra de baixo no celular; título da tela |
-| `Filtros`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e três seletores no computador; adversário com busca, "Recent" e A a Z |
+| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`), menu (Home, Maps, Players, Rounds), EN &#124; BR e conta; barra de baixo no celular; título da tela |
+| `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversário com busca, "Recent" e A a Z |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
 | `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
@@ -65,17 +65,21 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 - **Entrada** (antes de entrar não há nenhum dado do time): entrar, pedir acesso na mesma tela, esperando aprovação (a
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
-- **Home:** a Homepage da planilha. Winrate com V, E, D; ataque e defesa; winrate de mapas por semana; a busca de VODs; e
-  as três tabelas por mapa (winrate, lados e OPK / OPD), com as colunas da planilha, de A a Z, com o total. No celular o
-  gráfico e as tabelas começam fechados. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
-  palavras têm que casar), tem um botão com foto por mapa e um botão grande que abre o vídeo no começo do mapa; tocar na
-  linha mostra as duas metades com os bans e o atalho para os rounds. 8 linhas, depois mais 20 por vez. O texto e o mapa
-  ficam no endereço (`q`, `mapa`).
+- **Home:** a Homepage da planilha. No alto, lado a lado e sempre abertos, **Map winrate** (o anel com V, E, D e a tabela
+  de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
+  Depois a busca de VODs, a winrate por semana e OPK / OPD por mapa (estes dois fechados no celular). No celular, os
+  botões do alto pulam para cada parte. A **busca de VODs** acha pelo adversário, pelo mapa ou pela data (todas as
+  palavras têm que casar), tem um botão com foto por mapa (dá para marcar vários) e um botão grande que abre o vídeo no
+  começo do mapa; tocar na linha mostra as duas metades com os bans e o atalho para os rounds. **Cada coluna tem o filtro
+  da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
+  caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). Com menos de 1280 px, as
+  colunas de bans somem da linha e tudo isso fica em "Filter and sort". 8 linhas, depois mais 20 por vez. O texto, a
+  ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...).
 - **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; melhor
   e pior bomb com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
   endereço, abre o mais jogado.
-- **All maps** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
+- **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds por semana, mapas por winrate e jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
   kills, mortes e primeiros duelos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
@@ -101,6 +105,9 @@ diante é computador (menu no topo, grade, tudo aberto).
 - **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
   deste aparelho ou de todos; idioma.
 
+A página ocupa a tela toda, com uma margem pequena dos lados (`--margem`), até 2200 px (`--pagina`); de 1600 px para cima
+a letra cresce um pouco. Números enchem a tela; formulários (entrada, conta) não esticam.
+
 Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela.
 
 ## Regras de dados
@@ -123,8 +130,13 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
   o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
   sobrevivente, o 1vX da planilha) e o número do time. Com todos os rounds sabidos, a porcentagem sai a partir de 10
   vezes (antes disso, "x of y").
-- O pé da Home e de All maps diz numa linha o que está na busca de VODs e não entra nos números ("Not counted:
-  Consulate (9), no tier (2)"), e a soma fecha.
+- **Mapas:** o padrão de todas as telas é o pool competitivo (os mapas da Homepage; hoje, tudo menos o Consulate). "All
+  maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta
+  a tela só para eles e vale só naquela aba; em Maps é um mapa por vez, pelos botões com foto. O corte é feito antes das
+  contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da
+  aba Individual Stats com "All maps".
+- O pé da Home e de Overview diz numa linha o que está na busca de VODs e não entra nos números ("Not counted:
+  no tier (2)"), e a soma fecha.
 
 ## Onde o site difere ou vai além do desenho
 
@@ -148,6 +160,8 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 - People e Account não estavam desenhadas: cartões, linhas, botões e janelas do mesmo jeito das outras.
 - Quem é removido ou bloqueado perde o acesso no servidor na mesma hora; a tela aberta cai no primeiro toque que troca
   de página, ao voltar para a aba ou, parada, em até 2 minutos.
+- Os bans do mapa vêm em duas colunas, ataque e defesa, com todo operador banido pelo menos uma vez: a barra e a
+  porcentagem são dos scrims com ban marcado naquela metade.
 - Maps ganhou o botão de filtros (o desenho não tinha), os blocos de bans e operadores e, nos rounds perdidos, o link
   "All rounds" (a lista já filtrada no mapa).
 - Rounds: além dos filtros do desenho (mapa, lado, resultado, bomb, adversário), ficam à vista os de tier e período,

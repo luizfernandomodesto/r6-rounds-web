@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react';
-import { type FiltrosComuns, NOMES_COMUNS } from '../nucleo/filtros';
+import { type RefObject, useId, useRef, useState } from 'react';
+import type { FiltrosComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
+import { semFiltros } from '../nucleo/pool';
 import { navegar, useEndereco } from '../nucleo/rota';
 import { useFiltrosComuns } from '../nucleo/useFiltros';
 import { filtros as F } from '../textos/filtros';
@@ -9,7 +10,9 @@ import { Botao } from './Botao';
 import { Escolha, type Opcao } from './Campo';
 import { classes } from './classes';
 import { Datas } from './Datas';
+import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
 import { IconeChevron, IconeFechar, IconeFiltro } from './Icones';
+import { useBalao } from './useBalao';
 
 /** O que muda no endereço quando a pessoa escolhe cada coisa. */
 export function mudancaDeTier(valor: string): Partial<FiltrosComuns> | null {
@@ -47,6 +50,7 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
   const t = useT();
   const { filtros: f, mudar, limpar } = useFiltrosComuns();
   const { caminho } = useEndereco();
+  const mapas = useMapasEmPalavras();
   const [querDatas, setQuerDatas] = useState(false);
   const tier = valorDoTier(f.tiers);
   const opcoesDeTier: Opcao[] = [
@@ -76,16 +80,16 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     setQuerDatas(false);
     if (!extras.length) return limpar();
     const p = new URLSearchParams(window.location.search);
-    for (const nome of [...NOMES_COMUNS, ...extras.map((e) => e.id)]) p.delete(nome);
-    const texto = p.toString();
-    navegar(caminho + (texto ? `?${texto}` : ''), { trocar: true });
+    for (const e of extras) p.delete(e.id);
+    navegar(caminho + semFiltros(caminho, p.toString()), { trocar: true });
   };
   return {
     f,
     atual,
     adversarios,
     extras,
-    quantos: quantosFiltros(f) + extras.filter((e) => e.valor !== '').length,
+    mapas,
+    quantos: quantosFiltros(f) + Number(!mapas.padrao) + extras.filter((e) => e.valor !== '').length,
     tier,
     opcoesDeTier,
     periodo,
@@ -106,29 +110,10 @@ type Controles = ReturnType<typeof useControles>;
 /** No computador: o adversário abre um balão com busca, recentes e A a Z. */
 function EscolhaDeAdversario({ c }: { c: Controles }) {
   const t = useT();
-  const [aberto, setAberto] = useState(false);
-  const caixa = useRef<HTMLSpanElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!aberto) return;
-    const aoTocar = (e: PointerEvent) => {
-      if (e.target instanceof Node && !caixa.current?.contains(e.target)) setAberto(false);
-    };
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setAberto(false);
-      botao.current?.focus();
-    };
-    document.addEventListener('pointerdown', aoTocar);
-    document.addEventListener('keydown', aoTeclar);
-    return () => {
-      document.removeEventListener('pointerdown', aoTocar);
-      document.removeEventListener('keydown', aoTeclar);
-    };
-  }, [aberto]);
+  const { aberto, alternar, fechar, caixa, botao } = useBalao<HTMLSpanElement>();
   return (
     <span className="escolha adv-escolha" ref={caixa}>
-      <button type="button" ref={botao} className={classes('escolha-bt', c.atual && 'ligado')} aria-expanded={aberto} aria-label={`${t(F.adversario)}: ${c.atual || t(F.todos)}`} onClick={() => setAberto((a) => !a)}>
+      <button type="button" ref={botao} className={classes('escolha-bt', c.atual && 'ligado')} aria-expanded={aberto} aria-label={`${t(F.adversario)}: ${c.atual || t(F.todos)}`} onClick={alternar}>
         <span>{c.atual || t(F.todos)}</span>
         <IconeChevron />
       </button>
@@ -139,8 +124,7 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
             atual={c.atual}
             aoEscolher={(nome) => {
               c.mudar(mudancaDeAdversario(nome));
-              setAberto(false);
-              botao.current?.focus();
+              fechar();
             }}
           />
         </div>
@@ -152,6 +136,7 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
 /** O que está escolhido agora, em palavras, para o celular (onde os filtros ficam atrás do botão). */
 function escolhidos(c: Controles): string[] {
   const lista: string[] = [];
+  if (!c.mapas.padrao) lista.push(c.mapas.texto);
   if (c.atual) lista.push(c.atual);
   else if (c.tier !== '') lista.push(c.opcoesDeTier.find((o) => o.valor === c.tier)?.nome ?? '');
   if (c.f.periodo) lista.push(c.opcoesDePeriodo.find((o) => o.valor === c.f.periodo)?.nome ?? '');
@@ -164,6 +149,7 @@ function escolhidos(c: Controles): string[] {
 function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialogElement | null> }) {
   const t = useT();
   const [lista, setLista] = useState(false);
+  const [listaDeMapas, setListaDeMapas] = useState(false);
   const titulo = `folha${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const n = c.quantos;
   const ativos = escolhidos(c);
@@ -182,7 +168,10 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
         ref={folha}
         className="folha"
         aria-labelledby={titulo}
-        onClose={() => setLista(false)}
+        onClose={() => {
+          setLista(false);
+          setListaDeMapas(false);
+        }}
         onClick={(e) => {
           if (e.target === folha.current) fechar();
         }}
@@ -193,6 +182,16 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
             <button type="button" aria-label={t(F.fechar)} onClick={fechar}>
               <IconeFechar />
             </button>
+          </div>
+          <div className="campo">
+            <span className="rot">{t(F.mapas)}</span>
+            <span className="escolha">
+              <button type="button" className={classes('escolha-bt', !c.mapas.padrao && 'ligado')} aria-expanded={listaDeMapas} aria-label={`${t(F.mapas)}: ${c.mapas.texto}`} onClick={() => setListaDeMapas((a) => !a)}>
+                <span>{c.mapas.texto}</span>
+                <IconeChevron />
+              </button>
+            </span>
+            {listaDeMapas && <ListaDeMapas />}
           </div>
           {c.extras.map((e) => (
             <div className="campo" key={e.id}>
@@ -244,7 +243,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
 }
 
 /**
- * Os três filtros, que ficam no endereço: em fila no computador, num botão só no celular. Uma tela com muitos diz em
+ * Os mapas e os três filtros de sempre, que ficam no endereço: em fila no computador, num botão só no celular. Uma tela com muitos diz em
  * "principais" os que ficam à vista no computador; o resto (e os três de sempre) vai para o "mais filtros".
  */
 export function Filtros({ adversarios, extras = [], principais }: { adversarios: readonly string[]; extras?: readonly FiltroExtra[]; principais?: readonly string[] }) {
@@ -261,6 +260,7 @@ export function Filtros({ adversarios, extras = [], principais }: { adversarios:
             {t(F.limpar)}
           </button>
         )}
+        <EscolhaDeMapas />
         {aVista.map((e) => (
           <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} />
         ))}

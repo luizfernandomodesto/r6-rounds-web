@@ -5,7 +5,7 @@ import { guardar, lerGuardado } from './guardado';
 const CHAVE = 'lingua';
 
 /**
- * Inglês é o padrão de todo mundo; português só para quem escolheu no botão EN | PT (a escolha fica no aparelho).
+ * Inglês é o padrão de todo mundo; português só para quem escolheu no botão EN | BR (a escolha fica no aparelho).
  * A língua do navegador não conta.
  */
 export const qualLingua = (guardada: string | null): Lingua => (guardada === 'pt' ? 'pt' : 'en');

@@ -5,6 +5,8 @@ import { IconeChevron } from './Icones';
 interface Props {
   titulo: string;
   classe?: string;
+  /** Para um atalho da página rolar até aqui. */
+  id?: string;
   children: ReactNode;
   /** Ao lado do título (a legenda do gráfico, por exemplo). */
   extra?: ReactNode;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** Cartão que no celular abre com um toque. */
-export function Dobra({ titulo, classe, children, extra, aberto = false, resumo, icone, abrirCom }: Props) {
+export function Dobra({ titulo, classe, id: ancora, children, extra, aberto = false, resumo, icone, abrirCom }: Props) {
   const id = `dobra${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [ligado, setLigado] = useState(aberto);
   // ajusta o estado durante a própria renderização (jeito do React para reagir a uma mudança de propriedade)
@@ -28,7 +30,7 @@ export function Dobra({ titulo, classe, children, extra, aberto = false, resumo,
     if (abrirCom) setLigado(true);
   }
   return (
-    <section className={classes('cartao', 'dobra', classe)}>
+    <section className={classes('cartao', 'dobra', classe)} id={ancora}>
       <input type="checkbox" className="dobra-cx" id={id} checked={ligado} onChange={(e) => setLigado(e.target.checked)} />
       <div className="cab">
         <h2>

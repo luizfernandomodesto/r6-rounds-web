@@ -16,6 +16,7 @@ import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
@@ -43,6 +44,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const { busca } = useEndereco();
   const { pessoa } = useEu();
   const { filtros } = useFiltrosComuns();
+  const { escolhidos } = usePool();
   const [pedido] = useFiltroDaPagina('jogador');
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const lado = lerLado(ladoPedido);
@@ -97,7 +99,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
       <EnvioParado conferidaEm={conferidaEm} />
       <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
         {dados.jogadores.map((j, n) => (
-          <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado })} aria-current={n === p ? 'page' : undefined}>
+          <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
             <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
             <span>{j.nome}</span>
           </Link>

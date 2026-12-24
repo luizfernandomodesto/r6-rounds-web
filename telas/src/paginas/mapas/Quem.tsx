@@ -54,7 +54,7 @@ export function Quem({ contas }: { contas: ContasDoMapa }) {
           </p>
         </>
       )}
-      <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { tmapa: mapa }) + '#todos'}>
+      <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { mapa }) + '#todos'}>
         {t(T.todosOsJogadores)}
         <IconeSeta />
       </Link>

@@ -12,16 +12,17 @@ import { type ScrimEscolhido, scrimDoEndereco } from '../../nucleo/scrim';
 import { useT } from '../../nucleo/lingua';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { Selo } from '../comuns/Atualizado';
 import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela } from './contas';
 
-/** Os filtros de mapa, lado, resultado e bomb (no endereço), com as opções que existem nos dados. */
+/** Os filtros de lado, resultado e bomb (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
 export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
-  const [mapaPedido, mudarMapa] = useFiltroDaPagina('mapa');
+  const [, mudarMapa] = useFiltroDaPagina('mapa');
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
   const [bomb, mudarBomb] = useFiltroDaPagina('bomb');
@@ -29,25 +30,15 @@ export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTel
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
   const mapas = useMemo(() => mapasEBombsDosDados(dados), [dados]);
-  // o nome do endereço pode vir de outra tela com outra caixa de letra ("lair")
-  const mapa = [...mapas.keys()].find((m) => m.toLowerCase() === mapaPedido.toLowerCase()) ?? mapaPedido;
+  const { escolhidos } = usePool();
+  // os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele
+  const mapa = escolhidos.length === 1 ? escolhidos[0]! : '';
   const lado = ladoDaTela(ladoPedido);
   const res = resultadoDaTela(resPedido);
   const opcoesDeBomb = mapa
     ? (mapas.get(mapa) ?? []).map((b) => ({ valor: b, nome: bombCurto(b) }))
     : [...mapas].flatMap(([m, bombs]) => bombs.map((b) => ({ valor: `${m}|${b}`, nome: `${m} / ${bombCurto(b)}` })));
   const extras: FiltroExtra[] = [
-    {
-      id: 'mapa',
-      rotulo: t(T.mapa),
-      valor: mapa,
-      opcoes: [{ valor: '', nome: t(T.todosOsMapas) }, ...[...mapas.keys()].map((m) => ({ valor: m, nome: m }))],
-      aoMudar: (v) => {
-        mudarBomb(''); // o bomb é de um mapa: trocou o mapa, sai o bomb
-        mudarScrim(''); // o scrim também
-        mudarMapa(v);
-      },
-    },
     {
       id: 'lado',
       rotulo: t(T.lado),

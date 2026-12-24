@@ -9,6 +9,7 @@ import { soComuns } from './nucleo/filtros';
 import { ComLingua, useT } from './nucleo/lingua';
 import { Link, navegar, useEndereco } from './nucleo/rota';
 import { ComSessao, useEu, useSessao } from './nucleo/sessao';
+import { ComPool } from './nucleo/usePool';
 import { Conta } from './paginas/conta/Conta';
 import { Entrada } from './paginas/entrada/Entrada';
 import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
@@ -138,5 +139,10 @@ function ComNumeros({ pagina, titulo }: { pagina: (p: PaginaDeDados) => ReactNod
       </>
     );
   }
-  return <>{pagina({ dados: estado.dados, tabelas: estado.tabelas, conferidaEm: estado.conferidaEm })}</>;
+  const { dados, tabelas, conferidaEm } = estado;
+  return (
+    <ComPool dados={dados} tabelas={tabelas}>
+      {(doPool) => pagina({ ...doPool, conferidaEm })}
+    </ComPool>
+  );
 }

@@ -6,6 +6,7 @@ import { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA, serieDaHomepage 
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
+import { mapasDosNumeros } from '../../nucleo/pool';
 
 export const NA_TIRA = 10;
 
@@ -73,8 +74,7 @@ export interface ContasDoInicio {
   /** Média do time: todas as kills / todas as mortes. */
   kdDoTime: number;
   roundsComKills: number;
-  foraDaLista: PainelHomepage['foraDaLista'];
-  /** Scrims do período que estão na busca de VODs mas não nos números daqui, além dos mapas de fora da lista. */
+  /** Scrims do período que estão na busca de VODs mas não nos números daqui. */
   naoContados: NaoContados;
   /** O primeiro e o último dia dos scrims que estão nos números (null = nenhum com data). */
   periodo: { inicio: number; fim: number } | null;
@@ -137,7 +137,8 @@ export function periodoDos(jogos: readonly { dia: number | null }[]): { inicio: 
 }
 
 export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio {
-  const painel = painelHomepage(dados, filtro);
+  const comMapas = { ...filtro, mapas: mapasDosNumeros(dados) };
+  const painel = painelHomepage(dados, comMapas);
   const mapas: MapaNaLista[] = painel.mapas
     .filter((m) => m.scrims > 0)
     .map((m) => ({
@@ -153,7 +154,7 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio
   const soma = (f: (m: PainelHomepage['mapas'][number]) => number) => painel.mapas.reduce((s, m) => s + f(m), 0);
   const opk = soma((m) => m.duelos.geral.opk);
   const opd = soma((m) => m.duelos.geral.opd);
-  const semanas = serieDaHomepage(dados, filtro)
+  const semanas = serieDaHomepage(dados, comMapas)
     .filter((p) => p.dia !== null)
     .map((p) => ({ dia: p.dia!, atk: taxa(p.atk.w, p.atk.w + p.atk.l), def: taxa(p.def.w, p.def.w + p.def.l), duelos: taxa(p.opk, p.opk + p.opd) }));
   const jogos = jogosDoInicio(dados, filtro, painel);
@@ -179,7 +180,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase): ContasDoInicio
     jogadores,
     kdDoTime: todasAsMortes ? todasAsKills / todasAsMortes : todasAsKills,
     roundsComKills: ind.roundsComKills,
-    foraDaLista: painel.foraDaLista,
     naoContados: naoContados(dados, filtro),
     periodo: periodoDos(jogos),
   };

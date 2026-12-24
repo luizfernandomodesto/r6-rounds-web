@@ -1,10 +1,12 @@
 import { useCallback, useMemo } from 'react';
-import { escreverFiltros, type FiltrosComuns, lerFiltros, SEM_FILTRO, temFiltro } from './filtros';
+import { escreverFiltros, type FiltrosComuns, lerFiltros, temFiltro } from './filtros';
+import { semFiltros } from './pool';
 import { navegar, useEndereco } from './rota';
 
 export interface FiltrosDaPagina {
   filtros: FiltrosComuns;
   mudar: (parte: Partial<FiltrosComuns>) => void;
+  /** Tira os filtros comuns e os mapas escolhidos. */
   limpar: () => void;
   tem: boolean;
 }
@@ -17,7 +19,7 @@ export function useFiltrosComuns(): FiltrosDaPagina {
     (parte: Partial<FiltrosComuns>) => navegar(caminho + escreverFiltros({ ...lerFiltros(window.location.search), ...parte }, window.location.search), { trocar: true }),
     [caminho],
   );
-  const limpar = useCallback(() => navegar(caminho + escreverFiltros(SEM_FILTRO, window.location.search), { trocar: true }), [caminho]);
+  const limpar = useCallback(() => navegar(caminho + semFiltros(caminho, window.location.search), { trocar: true }), [caminho]);
   return { filtros, mudar, limpar, tem: temFiltro(filtros) };
 }
 

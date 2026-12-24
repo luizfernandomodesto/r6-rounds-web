@@ -51,7 +51,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <SeletorDeMapa dados={dados} mapa={mapa} />
+      <SeletorDeMapa mapa={mapa} />
       {!contas || contas.linha.scrims === 0 ? (
         <Vazio titulo={t(contas ? T.semNoMapa : I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
       ) : (

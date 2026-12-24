@@ -6,8 +6,6 @@ import { ordenarLinhas, proximoSentido, type Sentido } from './ordem';
 export interface Coluna<L> {
   id: string;
   titulo: string;
-  /** Colunas seguidas do mesmo grupo ganham um título em cima. */
-  grupo?: { id: string; nome: string };
   valor: (l: L) => number | string;
   celula: (l: L) => ReactNode;
   /** A célula da linha de total. */
@@ -31,32 +29,14 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: P
   const [ordem, setOrdem] = useState(inicial);
   const coluna = colunas.find((c) => c.id === ordem.id) ?? colunas[0]!;
   const ordenadas = ordenarLinhas(linhas, coluna.valor, ordem.sentido);
-  const temGrupos = colunas.some((c) => c.grupo);
   const temPe = colunas.some((c) => c.pe !== undefined);
-  const grupos: { id: string; nome: string; n: number }[] = [];
-  for (const c of colunas.slice(1)) {
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.id === c.grupo?.id) ultimo.n++;
-    else grupos.push({ id: c.grupo?.id ?? '', nome: c.grupo?.nome ?? '', n: 1 });
-  }
-  const classeDa = (c: Coluna<L>) => classes(c.grupo && `g-${c.grupo.id}`, c.classe) || undefined;
   return (
     <div className="rolagem" tabIndex={0} role="region" aria-label={rotulo}>
       <table className={classes(classe ?? 'mapas')}>
         <thead>
-          {temGrupos && (
-            <tr className="grupos">
-              <td />
-              {grupos.map((g, i) => (
-                <th key={`${g.id}-${i}`} scope="colgroup" colSpan={g.n}>
-                  {g.nome}
-                </th>
-              ))}
-            </tr>
-          )}
           <tr>
             {colunas.map((c, i) => (
-              <th key={c.id} scope="col" className={i === 0 ? 'c-mapa' : classeDa(c)} aria-sort={ordem.id === c.id ? ordem.sentido : undefined}>
+              <th key={c.id} scope="col" className={i === 0 ? 'c-mapa' : c.classe} aria-sort={ordem.id === c.id ? ordem.sentido : undefined}>
                 <button type="button" onClick={() => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, i === 0) })}>
                   {c.titulo}
                   <IconeChevron />
@@ -74,7 +54,7 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: P
                     {c.celula(l)}
                   </th>
                 ) : (
-                  <td key={c.id} className={classeDa(c)}>
+                  <td key={c.id} className={c.classe}>
                     {c.celula(l)}
                   </td>
                 ),
@@ -91,7 +71,7 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, classe }: P
                     {c.pe}
                   </th>
                 ) : (
-                  <td key={c.id} className={classeDa(c)}>
+                  <td key={c.id} className={c.classe}>
                     {c.pe}
                   </td>
                 ),

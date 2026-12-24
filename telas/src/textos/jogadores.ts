@@ -156,7 +156,6 @@ export const jogadores = {
   // tabela de todos
   todosOsJogadores: { en: 'All players', pt: 'Todos os jogadores' },
   mapa: { en: 'Map', pt: 'Mapa' },
-  todosOsMapasNaTabela: { en: 'All maps', pt: 'Todos os mapas' },
   kpr: { en: 'KPR', pt: 'KPR' },
   srv: { en: 'SRV', pt: 'SRV' },
   opk: { en: 'OPK', pt: 'OPK' },

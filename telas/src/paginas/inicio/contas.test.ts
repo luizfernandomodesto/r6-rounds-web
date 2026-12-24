@@ -1,13 +1,16 @@
 /** A primeira tela não faz conta nova: cada número tem que sair igual ao dos painéis (os mesmos da planilha). */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
-import { diaISO, lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+import { lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
+import { mapasDeFora, soDoPool } from '../../nucleo/pool';
 import { contasDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
-import { buscarVods, casaComABusca, mapasDaLista, scrimsDaLista } from './vods';
+import { scrimsDaLista } from './vods';
 
-const dados = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
+const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
+// o que a tela recebe por padrão: só os mapas do pool
+const dados = soDoPool(tudo);
 const soma = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
 
 describe('os números da primeira tela', () => {
@@ -20,7 +23,8 @@ describe('os números da primeira tela', () => {
 
   it.each(filtros)('%s: totais, ataque, defesa e primeiros duelos saem do painel da Homepage', (_nome, filtro) => {
     const c = contasDoInicio(dados, filtro);
-    const painel = painelHomepage(dados, filtro);
+    // o painel da planilha, com a planilha inteira: ele mesmo deixa o Consulate de fora
+    const painel = painelHomepage(tudo, filtro);
     expect(c.totais.total).toBeGreaterThan(0);
     expect(c.totais).toMatchObject({ vitorias: painel.totais.wins, empates: painel.totais.draws, derrotas: painel.totais.losses, total: painel.totais.total });
     expect(c.totais.winrate).toBeCloseTo(painel.totais.wins / painel.totais.total, 12);
@@ -86,49 +90,21 @@ describe('o que entra em ranking', () => {
   });
 });
 
-describe('a lista da busca de VODs', () => {
-  it('sem escolha de tier nem de adversário mostra também os mapas sem tier, do mais novo para o mais antigo', () => {
-    const lista = scrimsDaLista(dados, SEM_FILTRO);
-    expect(lista).toHaveLength(dados.mapas.length);
-    expect(lista.some((j) => j.tier === null)).toBe(true);
-    expect(lista.map((j) => j.dia!)).toEqual([...lista.map((j) => j.dia!)].sort((a, b) => b - a));
-  });
-
-  it('com filtro, é a mesma seleção da tabela de mapas da Homepage', () => {
-    const f = { ...SEM_FILTRO, tiers: [false, true, false] as const };
-    expect(scrimsDaLista(dados, f).length).toBe(tabelaDeMapas(dados, paraAsContas(f)).length);
-    expect(scrimsDaLista(dados, f).length).toBeGreaterThan(0);
-  });
-});
-
-describe('a busca de VODs', () => {
-  const lista = scrimsDaLista(dados, SEM_FILTRO);
-  const jogo = { ...lista.find((j) => j.mapa === 'Club' && j.dia !== null)!, adversario: 'Leões do Norte' };
-  const [ano, mes, d] = diaISO(jogo.dia).split('-') as [string, string, string];
-
-  it('acha pelo adversário, pelo mapa, pelo outro nome do mapa e pela data, sem olhar acento nem maiúscula', () => {
-    for (const texto of ['', '  ', 'leoes', 'LEÕES norte', 'club', 'clubhouse', 'vs leoes', `${mes}/${d}`, `${mes}/${d}/${ano.slice(2)}`, `${Number(mes)}/${Number(d)}/${ano}`, `${ano}-${mes}`, `club leoes ${mes}/${d}`]) {
-      expect(casaComABusca(jogo, texto), texto).toBe(true);
-    }
-  });
-
-  it('todas as palavras têm que casar', () => {
-    for (const texto of ['leoes bank', 'zzz', `${mes}/${d} zzz`, `/${d}/`]) expect(casaComABusca(jogo, texto), texto).toBe(false);
-  });
-
-  it('o mapa escolhido corta a lista, na mesma ordem, e linha sem data não quebra', () => {
-    const bank = buscarVods(lista, '', 'bank');
-    expect(bank.length).toBeGreaterThan(0);
-    expect(bank).toEqual(lista.filter((j) => j.mapa === 'Bank'));
-    expect(buscarVods(lista, '', '')).toEqual(lista);
-    expect(casaComABusca({ ...jogo, dia: null }, `${mes}/${d}`)).toBe(false);
-  });
-
-  it('os botões são os mapas da lista, de A a Z, e o escolhido não some', () => {
-    const nomes = mapasDaLista(lista, '');
-    expect(nomes).toEqual([...new Set(lista.map((j) => j.mapa).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
-    expect(mapasDaLista([], 'Bank')).toEqual(['Bank']);
-    expect(mapasDaLista(lista, 'bank')).toEqual(nomes);
+describe('com os mapas de fora do pool ligados', () => {
+  const filtro = paraAsContas(SEM_FILTRO);
+  it('o mapa entra nas tabelas e em todos os totais', () => {
+    const [sem, com] = [contasDoInicio(dados, filtro), contasDoInicio(tudo, filtro)];
+    const [mapa = ''] = mapasDeFora(tudo);
+    const dele = painelHomepage(tudo, { ...filtro, mapas: [mapa] }).mapas[0]!;
+    expect(dele.scrims).toBeGreaterThan(0);
+    expect(sem.painel.mapas.map((m) => m.mapa)).not.toContain(mapa);
+    expect(com.painel.mapas.map((m) => m.mapa)).toContain(mapa);
+    expect(com.totais.total).toBe(sem.totais.total + dele.scrims);
+    expect(com.totais.vitorias).toBe(sem.totais.vitorias + dele.wins);
+    expect(com.atk.w).toBe(sem.atk.w + dele.atk.w);
+    expect(com.duelos.w).toBe(sem.duelos.w + dele.duelos.geral.opk);
+    expect(soma(com.winratePorSemana.map((s) => s.n))).toBe(com.totais.total);
+    expect(soma(com.semanas.map((s) => s.def.n))).toBe(com.def.n);
   });
 });
 
@@ -139,7 +115,7 @@ describe('o que o pé diz que ficou de fora', () => {
     ['um período', { ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-16' }],
   ] as const)('%s: a busca de VODs = os números + os de fora', (_nome, f) => {
     const c = contasDoInicio(dados, paraAsContas(f));
-    const fora = soma(c.foraDaLista.map((x) => x.scrims)) + c.naoContados.semTier + c.naoContados.semPlacar + c.naoContados.semMapa;
+    const fora = c.naoContados.semTier + c.naoContados.semPlacar + c.naoContados.semMapa;
     expect(scrimsDaLista(dados, f).length).toBe(c.totais.total + fora);
   });
 });

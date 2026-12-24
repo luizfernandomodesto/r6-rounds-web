@@ -81,7 +81,7 @@ function Conta() {
 }
 
 /**
- * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | PT e conta), o conteúdo e o menu
+ * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | BR e conta), o conteúdo e o menu
  * embaixo no celular. Os filtros comuns acompanham a pessoa de tela em tela.
  */
 export function Moldura({ ativo, classe, children }: { ativo: Destino | null; classe?: string | undefined; children: ReactNode }) {

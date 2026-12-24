@@ -6,6 +6,7 @@ import type { FiltroBase } from '../../../shared/painel/src/index.ts';
  *
  *   ?adv=1&nome=Capivaras&tiers=13&p=30          (p = os últimos 7 ou 30 dias, contados de hoje)
  *   ?de=2031-01-05&ate=2031-02-01                 (datas escolhidas à mão)
+ *   ?fora=1                                       (os mapas de fora do pool competitivo também: ver pool.ts)
  */
 export interface FiltrosComuns {
   /** A caixinha "Specify opponent". Ligada, o tier não conta, como na planilha. */
@@ -18,14 +19,16 @@ export interface FiltrosComuns {
   fim: string;
   /** "7" ou "30": os últimos N dias, contados de hoje (um link guardado continua valendo). Com isto, de/ate não contam. */
   periodo: Periodo;
+  /** Mostra também os mapas de fora do pool competitivo. */
+  foraDoPool: boolean;
 }
 
 export type Periodo = '' | '7' | '30';
 
-export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversario: '', tiers: [true, true, true], inicio: '', fim: '', periodo: '' };
+export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversario: '', tiers: [true, true, true], inicio: '', fim: '', periodo: '', foraDoPool: false };
 
 /** Os nomes no endereço. Os filtros próprios de uma página usam outros nomes e não passam de uma aba para a outra. */
-export const NOMES_COMUNS = ['adv', 'nome', 'tiers', 'de', 'ate', 'p'] as const;
+export const NOMES_COMUNS = ['adv', 'nome', 'tiers', 'de', 'ate', 'p', 'fora'] as const;
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -47,6 +50,7 @@ export function lerFiltros(busca: string): FiltrosComuns {
     inicio: periodo ? '' : diaValido(p.get('de')),
     fim: periodo ? '' : diaValido(p.get('ate')),
     periodo,
+    foraDoPool: p.get('fora') === '1',
   };
 }
 
@@ -62,6 +66,7 @@ export function escreverFiltros(f: FiltrosComuns, busca = ''): string {
     if (f.inicio) p.set('de', f.inicio);
     if (f.fim) p.set('ate', f.fim);
   }
+  if (f.foraDoPool) p.set('fora', '1');
   const texto = p.toString();
   return texto ? `?${texto}` : '';
 }

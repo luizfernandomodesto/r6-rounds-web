@@ -9,7 +9,6 @@ export const rounds = {
 
   // filtros
   mapa: { en: 'Map', pt: 'Mapa' },
-  todosOsMapas: { en: 'All maps', pt: 'Todos os mapas' },
   lado: { en: 'Side', pt: 'Lado' },
   scrim: { en: 'Scrim', pt: 'Scrim' },
   todosOsScrims: { en: 'All scrims', pt: 'Todos os scrims' },

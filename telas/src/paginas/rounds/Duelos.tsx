@@ -16,7 +16,7 @@ import { CabecalhoDosDuelos, LinhaDeDuelo, SEM } from './Linhas';
 import { useLinhasDaLista } from './memoria';
 
 /** Os filtros à vista no computador (os do desenho); o resto fica em "mais filtros". */
-const PRINCIPAIS = ['sd', 'j', 'tipo', 'mapa', 'lado', 'pri'];
+const PRINCIPAIS = ['sd', 'j', 'tipo', 'lado', 'pri'];
 
 export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();

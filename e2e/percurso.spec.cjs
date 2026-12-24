@@ -86,10 +86,10 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
   await expect(page.locator('.g-total .anel')).toBeInViewport();
-  for (const titulo of ['Attack winrate', 'Defense winrate', 'Winrate over time', 'VOD lookup', 'Map winrate', 'Side winrate', 'Opens (OPK / OPD)']) {
+  for (const titulo of ['Map winrate', 'Side winrate', 'Attack', 'Defense', 'VOD lookup', 'Winrate over time', 'Opens (OPK / OPD)']) {
     await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   }
-  await expect(page.locator('.g-vods input[type="search"]')).toBeInViewport();
+  await expect(page.locator('.g-vods input[type="search"]')).toBeVisible();
   await semSobraNaLargura(page);
   const tudo = await contagemDeScrims(page);
 
@@ -111,8 +111,8 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Maps', exact: true }).click();
   await expect(page).toHaveURL(/\/maps\?.*adv=1/);
 
-  // EN | PT à vista, e a escolha fica no aparelho
-  await page.getByRole('button', { name: 'PT', exact: true }).click();
+  // EN | BR à vista, e a escolha fica no aparelho
+  await page.getByRole('button', { name: 'BR', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Mapas' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await page.reload();
@@ -152,15 +152,21 @@ test('as quatro telas do menu, as tabelas da Home e a tela de todos os mapas', a
     await semSobraNaLargura(page);
   }
 
-  // no celular as tabelas ficam fechadas e abrem com um toque
-  const tabela = page.locator('.g-t-mapas table');
-  if (celular()) {
-    await expect(tabela).toBeHidden();
-    await page.locator('.g-t-mapas .cab label').click();
-  }
+  // os dois winrates vêm primeiro, abertos também no celular, e o resto depois
+  const tabela = page.locator('.g-mapas table');
+  await expect(page.locator('.g-home > section h2')).toHaveText(['Map winrate', 'Side winrate', 'VOD lookup', /./, /./]);
   await expect(tabela).toBeVisible();
+  await expect(page.locator('.g-lados table')).toBeVisible();
+  for (const topo of ['.g-mapas .g-total', '.g-lados .kpi.def']) {
+    if (celular()) await page.locator(topo).scrollIntoViewIfNeeded();
+    await expect(page.locator(topo)).toBeInViewport({ ratio: 1 });
+  }
+  if (celular()) {
+    await page.locator('.atalhos').getByRole('button', { name: 'VOD lookup' }).click();
+    await expect(page.locator('.g-vods h2')).toBeInViewport();
+  }
   // os mapas vêm de A a Z, como na planilha; tocar no título ordena
-  const nomes = () => page.locator('.g-t-mapas tbody th').allTextContents();
+  const nomes = () => page.locator('.g-mapas tbody th').allTextContents();
   const deAaZ = await nomes();
   expect(deAaZ).toEqual([...deAaZ].sort((a, b) => a.localeCompare(b)));
   await tabela.getByRole('button', { name: 'Win %', exact: true }).click();
@@ -171,7 +177,7 @@ test('as quatro telas do menu, as tabelas da Home e a tela de todos os mapas', a
 
   // o que era da primeira tela antiga: últimos 10, tendência e jogadores
   await page.goto('/maps');
-  await page.getByRole('link', { name: 'All maps', exact: true }).click();
+  await page.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page).toHaveURL(/\/maps\/all/);
   await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
   for (const titulo of ['First duels won', 'Maps by winrate', 'Round winrate by week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
@@ -212,7 +218,7 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   // com o mapa junto, e depois de recarregar continua igual
   const mapa = await lista.first().locator('.vod-abre strong').textContent();
   await page.locator('.vod-mapas').getByRole('button', { name: mapa, exact: true }).click();
-  await expect(page).toHaveURL(/[?&]mapa=/);
+  await expect(page).toHaveURL(/[?&]vmapa=/);
   for (const nome of await lista.locator('.vod-abre strong').allTextContents()) expect(nome).toBe(mapa);
   const achados = await page.locator('.vod-quantos').textContent();
   await page.reload();
@@ -225,7 +231,7 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   await semSobraNaLargura(page);
 
   // pela data, e nada encontrado
-  await page.locator('.vod-mapas').getByRole('button', { name: 'All maps' }).click();
+  await page.locator('.vod-mapas').getByRole('button', { name: 'All', exact: true }).click();
   const dia = await lista.first().locator('.vod-dia').textContent();
   await campo.fill(dia);
   await expect(lista.first().locator('.vod-dia')).toHaveText(dia);
@@ -239,6 +245,135 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   await page.getByRole('link', { name: 'Rounds of this scrim' }).first().click();
   await expect(page.locator('.lista.rounds')).toBeVisible();
   expect(erros).toEqual([]);
+});
+
+test('filtrar e ordenar os VODs por coluna, como na planilha', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const lista = page.locator('.vod-lista > li');
+  await expect(lista).toHaveCount(8);
+  const quantos = page.locator('.vod-quantos');
+  const total = await quantos.textContent();
+  const doTexto = async (seletor) => lista.locator(seletor).allTextContents();
+  const dia = (x) => x.slice(6) + x.slice(0, 2) + x.slice(3, 5);
+
+  // no computador cada título abre o filtro dele; no celular, uma folha com todas as colunas
+  const abrir = async (coluna) => {
+    if (!celular()) return page.locator('.vod-topo').getByRole('button', { name: new RegExp(`^${coluna}`) }).click();
+    await page.getByRole('button', { name: /^Filter and sort/ }).click();
+    return page.locator('dialog[open] .folha-coluna', { hasText: coluna }).click();
+  };
+  const fechar = () => (celular() ? page.getByRole('button', { name: /^Show \d+ scrim/ }).click() : page.keyboard.press('Escape'));
+
+  // o dia, do mais antigo para o mais novo e de volta
+  if (celular()) {
+    await page.getByRole('button', { name: /^Filter and sort/ }).click();
+    await page.getByLabel('Sort', { exact: true }).selectOption({ label: 'Date: Oldest first' });
+  } else {
+    await abrir('Date');
+    await page.getByRole('button', { name: 'Oldest first' }).click();
+  }
+  await fechar();
+  await expect(page).toHaveURL(/[?&]ord=data\.asc/);
+  const dias = (await doTexto('.vod-dia')).map(dia);
+  expect(dias).toEqual([...dias].sort());
+
+  // só vitórias
+  await abrir('Result');
+  await page.locator('.col-lista').getByRole('checkbox', { name: /^Win\b/ }).check();
+  await semSobraNaLargura(page);
+  await fechar();
+  await expect(quantos).not.toHaveText(total);
+  for (const linha of await lista.all()) await expect(linha.locator('.res-W')).toHaveCount(1);
+  const vitorias = await quantos.textContent();
+
+  // dois mapas ao mesmo tempo, junto com o resultado; recarregar guarda tudo
+  const doisMapas = [];
+  for (const n of [1, 2]) {
+    const chip = page.locator('.vod-mapas button').nth(n);
+    doisMapas.push((await chip.textContent()).trim());
+    await chip.click();
+  }
+  await expect(page).toHaveURL(/[?&]vmapa=[^&]*(,|%2C)/);
+  for (const nome of await doTexto('.vod-abre strong')) expect(doisMapas).toContain(nome);
+  const achados = await quantos.textContent();
+  await page.reload();
+  await expect(quantos).toHaveText(achados);
+  await expect(page.locator('.vod-filtrados')).toContainText('Win');
+
+  // tirar um filtro pela etiqueta, e depois todos
+  await page.locator('.vod-filtrados button', { hasText: doisMapas[0] }).click();
+  await expect(quantos).toHaveText(vitorias);
+  await page.locator('.vod-filtrados').getByRole('button', { name: 'Clear all' }).click();
+  await expect(quantos).toHaveText(total);
+  expect(erros).toEqual([]);
+});
+
+test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e dá para marcar vários', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const titulos = page.locator('.g-mapas tbody th');
+  await expect(titulos.first()).toBeVisible();
+  const doPool = await titulos.allTextContents();
+  expect(doPool).not.toContain('Consulate');
+  const scrims = await contagemDeScrims(page);
+
+  const abrir = async () => {
+    if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+    await page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: /^Maps:/ }).click();
+  };
+  const fechar = () => (celular() ? page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click() : page.keyboard.press('Escape'));
+
+  await abrir();
+  await expect(page.getByRole('button', { name: 'Competitive pool', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'All maps', exact: true }).click();
+  if (celular()) await fechar();
+  await expect(page).toHaveURL(/[?&]fora=1/);
+  await expect(titulos).toHaveText([...doPool, 'Consulate'].sort((a, b) => a.localeCompare(b)));
+  expect(await contagemDeScrims(page)).not.toBe(scrims);
+
+  // vai junto para as outras telas, e voltar para o pool tira
+  await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Maps', exact: true }).click();
+  await expect(page.locator('nav.seletor')).toContainText('Consulate');
+  await page.goto('/maps');
+  await expect(page.locator('nav.seletor')).not.toContainText('Consulate');
+  await page.goto('/maps?mapa=Consulate');
+  await expect(page.locator('.g-mhero h2')).toHaveText('Consulate');
+
+  // dois mapas escolhidos na lista de rounds: só rounds deles
+  await page.goto('/rounds');
+  await expect(page.locator('.lista.rounds li').first()).toBeVisible();
+  await abrir();
+  const [a, b] = [doPool[0], doPool[1]];
+  await page.getByRole('checkbox', { name: a, exact: true }).check();
+  await page.getByRole('checkbox', { name: b, exact: true }).check();
+  await semSobraNaLargura(page);
+  await fechar();
+  await expect(page).toHaveURL(new RegExp(`[?&]mapa=${a}(,|%2C)${b}`));
+  await page.reload();
+  for (const texto of await page.locator('.lista.rounds li').allTextContents()) expect(texto.includes(a) || texto.includes(b)).toBe(true);
+  await page.goto(`/?mapa=${a},${b}`);
+  await expect(titulos).toHaveText([a, b]);
+  expect(erros).toEqual([]);
+});
+
+test('placar com dois dígitos fica numa linha só', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const linhas = (alvo) => alvo.evaluate((e) => {
+    e.textContent = '12\u201310';
+    const trecho = document.createRange();
+    trecho.selectNodeContents(e);
+    return new Set([...trecho.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+  expect(await linhas(page.locator('.vod-res .u-placar').first())).toBe(1);
+  await semSobraNaLargura(page);
+  await page.goto('/maps');
+  await expect(page.locator('.g-mhero')).toBeVisible();
+  if (!celular()) expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
 });
 
 test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page }) => {
@@ -260,8 +395,19 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   }
   await expect(page.locator('.g-strats table')).toBeVisible();
   await semSobraNaLargura(page);
+  // os bans: ataque e defesa lado a lado, todo operador banido, do mais para o menos banido
+  if (celular()) await page.locator('.g-bans .cab label').click();
+  await expect(page.locator('.ban-coluna h3')).toHaveText(['Attack', 'Defense']);
+  const [ataque, defesa] = await Promise.all([0, 1].map((n) => page.locator('.ban-coluna').nth(n).boundingBox()));
+  expect(ataque.y).toBe(defesa.y);
+  expect(defesa.x).toBeGreaterThan(ataque.x + ataque.width - 1);
+  const pcts = (await page.locator('.ban-lista').first().locator('li b').allTextContents()).map((x) => parseFloat(x));
+  expect(pcts.length).toBeGreaterThan(4);
+  expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
+  expect(Math.min(...pcts)).toBeGreaterThan(0);
+  await semSobraNaLargura(page);
   await page.locator('.g-quem a.link').click();
-  await expect(page).toHaveURL(new RegExp(`/players\\?.*tmapa=${mapa}`));
+  await expect(page).toHaveURL(new RegExp(`/players\\?.*mapa=${mapa}`));
   await expect(page.locator('#todos table')).toBeVisible();
 
   // sem jogador ligado à conta nem escolhido antes, a tela pede para escolher

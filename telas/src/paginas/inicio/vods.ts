@@ -1,6 +1,7 @@
-/** A busca de VODs: quais scrims a lista mostra e o que casa com o texto digitado. */
-import { type Dados, diaISO, type MapaJogado, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+/** A busca de VODs: quais scrims a lista mostra, o que casa com o texto digitado e o filtro e a ordem de cada coluna. */
+import { type Dados, diaISO, type MapaJogado, type Placar, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { outrosNomesDoMapa } from '../../componentes/mapas';
+import type { Sentido } from '../../componentes/ordem';
 import { type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
 import { maisNovosPrimeiro } from './contas';
 
@@ -36,15 +37,304 @@ export function casaComABusca(jogo: MapaJogado, texto: string): boolean {
   return palavras.every((p) => nomes.includes(p) || dias.some((d) => d.startsWith(p)));
 }
 
-export function buscarVods(lista: readonly MapaJogado[], texto: string, mapa: string): MapaJogado[] {
-  const escolhido = mapa.toLowerCase();
-  return lista.filter((j) => (escolhido === '' || j.mapa.toLowerCase() === escolhido) && casaComABusca(j, texto));
+/* ---------------------------------------------------------------- filtro e ordem por coluna, como na planilha */
+
+/** As colunas na ordem da Homepage da planilha. */
+export const COLUNAS = ['data', 'adv', 'mapa', 'tier', 'atk', 'atkNossos', 'atkDeles', 'def', 'defNossos', 'defDeles', 'res'] as const;
+export type ColunaDeVod = (typeof COLUNAS)[number];
+
+export interface Ordem {
+  coluna: ColunaDeVod;
+  sentido: Sentido;
 }
 
-/** Os mapas da lista, de A a Z (os botões com foto). O escolhido fica, mesmo que o filtro o tenha tirado da lista. */
-export function mapasDaLista(lista: readonly MapaJogado[], escolhido: string): string[] {
-  const nomes = new Map<string, string>();
-  for (const j of lista) if (j.mapa) nomes.set(j.mapa.toLowerCase(), j.mapa);
-  if (escolhido && !nomes.has(escolhido.toLowerCase())) nomes.set(escolhido.toLowerCase(), escolhido);
-  return [...nomes.values()].sort((a, b) => a.localeCompare(b));
+export interface EscolhaDeVods {
+  /** O texto da busca, como foi digitado. */
+  texto: string;
+  ordem: Ordem;
+  /** As chaves marcadas em cada coluna; coluna que não está aqui = todas. */
+  filtros: Readonly<Partial<Record<ColunaDeVod, readonly string[]>>>;
+}
+
+/** O mais novo em cima, como na planilha. */
+export const ORDEM_PADRAO: Ordem = { coluna: 'data', sentido: 'descending' };
+export const SEM_ESCOLHA: EscolhaDeVods = { texto: '', ordem: ORDEM_PADRAO, filtros: {} };
+/** A chave da célula vazia. */
+export const VAZIA = '-';
+
+const RESULTADOS = ['W', 'T', 'L'] as const;
+type Resultado = (typeof RESULTADOS)[number];
+
+const daMetade = (m: Placar | null): string => (m ? `${m.nos}-${m.eles}` : VAZIA);
+
+/** O placar do mapa: as duas metades somadas. */
+export const placarDoMapa = (j: MapaJogado): Placar | null => (j.atk && j.def ? { nos: j.atk.nos + j.def.nos, eles: j.atk.eles + j.def.eles } : null);
+
+/** Os quatro blocos de bans da planilha. */
+export function bansDaColuna(j: MapaJogado, coluna: ColunaDeVod): string[] {
+  const lista = coluna === 'atkNossos' ? j.bansAtk.nossos : coluna === 'atkDeles' ? j.bansAtk.deles : coluna === 'defNossos' ? j.bansDef.nossos : j.bansDef.deles;
+  return lista.filter(Boolean);
+}
+
+export const ehDeBans = (coluna: ColunaDeVod): boolean => coluna.endsWith('Nossos') || coluna.endsWith('Deles');
+
+const comVazia = (lista: readonly string[]): string[] => (lista.length ? [...lista] : [VAZIA]);
+
+/**
+ * As chaves de um scrim numa coluna. A data tem o mês e o dia ("2031-01" e "2031-01-05"); o resultado, a letra e a letra
+ * com o placar ("W" e "W 8-4"); os bans, um operador por chave. Marcar qualquer uma delas mostra o scrim.
+ */
+export function chavesDe(coluna: ColunaDeVod, j: MapaJogado): string[] {
+  switch (coluna) {
+    case 'data': {
+      if (j.dia === null) return [VAZIA];
+      const iso = diaISO(j.dia);
+      return [iso.slice(0, 7), iso];
+    }
+    case 'adv':
+      return [j.adversario.toLowerCase() || VAZIA];
+    case 'mapa':
+      return [j.mapa.toLowerCase() || VAZIA];
+    case 'tier':
+      return [j.tier === null ? VAZIA : String(j.tier)];
+    case 'atk':
+      return [daMetade(j.atk)];
+    case 'def':
+      return [daMetade(j.def)];
+    case 'res':
+      return j.resultado === null ? [VAZIA] : [j.resultado, `${j.resultado} ${daMetade(placarDoMapa(j))}`];
+    default:
+      return comVazia([...new Set(bansDaColuna(j, coluna).map((b) => b.toUpperCase()))]);
+  }
+}
+
+function passaNasColunas(j: MapaJogado, filtros: EscolhaDeVods['filtros'], menos?: ColunaDeVod): boolean {
+  return COLUNAS.every((coluna) => {
+    const marcadas = filtros[coluna];
+    if (!marcadas?.length || coluna === menos) return true;
+    return chavesDe(coluna, j).some((c) => marcadas.includes(c));
+  });
+}
+
+const comparar = (a: number | string, b: number | string): number => (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b);
+
+/** Por que valor a coluna ordena; null = célula vazia, que fica sempre no fim. */
+function valorDaOrdem(coluna: ColunaDeVod, j: MapaJogado): number[] | string | null {
+  const doPlacar = (p: Placar | null): number[] | null => (p ? [p.nos - p.eles, p.nos] : null);
+  switch (coluna) {
+    case 'data':
+      return j.dia === null ? null : [j.dia];
+    case 'adv':
+      return j.adversario || null;
+    case 'mapa':
+      return j.mapa || null;
+    case 'tier':
+      return j.tier === null ? null : [j.tier];
+    case 'atk':
+      return doPlacar(j.atk);
+    case 'def':
+      return doPlacar(j.def);
+    case 'res':
+      return doPlacar(placarDoMapa(j));
+    default:
+      return bansDaColuna(j, coluna).join(' ') || null;
+  }
+}
+
+/** Ordena pela coluna. O empate fica do mais novo para o mais antigo (a ordem em que a lista chega). */
+export function ordenarVods(lista: readonly MapaJogado[], { coluna, sentido }: Ordem): MapaJogado[] {
+  const s = sentido === 'ascending' ? 1 : -1;
+  return lista
+    .map((j) => ({ j, v: valorDaOrdem(coluna, j) }))
+    .sort((a, b) => {
+      if (a.v === null || b.v === null) return Number(a.v === null) - Number(b.v === null);
+      if (typeof a.v === 'string' || typeof b.v === 'string') return s * comparar(String(a.v), String(b.v));
+      const [x, y] = [a.v, b.v];
+      const i = x.findIndex((n, k) => n !== y[k]);
+      return i < 0 ? 0 : s * (x[i]! - y[i]!);
+    })
+    .map(({ j }) => j);
+}
+
+/** A lista que a tela mostra: o texto, o que está marcado em cada coluna e a ordem. */
+export function buscarVods(lista: readonly MapaJogado[], escolha: EscolhaDeVods): MapaJogado[] {
+  return ordenarVods(
+    lista.filter((j) => passaNasColunas(j, escolha.filtros) && casaComABusca(j, escolha.texto)),
+    escolha.ordem,
+  );
+}
+
+/** Os nomes de adversário e de mapa como estão na planilha (as chaves são em minúsculas). */
+export type NomesDasChaves = Readonly<Record<'adv' | 'mapa', ReadonlyMap<string, string>>>;
+
+/** `todosOsMapas`: os nomes de todos os mapas da planilha, para o que está marcado e não está nestes dados. */
+export function nomesDasChaves(mapas: readonly MapaJogado[], todosOsMapas: readonly string[] = []): NomesDasChaves {
+  const adv = new Map<string, string>();
+  const mapa = new Map(todosOsMapas.map((m) => [m.toLowerCase(), m]));
+  for (const j of mapas) {
+    if (!adv.has(j.adversario.toLowerCase())) adv.set(j.adversario.toLowerCase(), j.adversario);
+    if (!mapa.has(j.mapa.toLowerCase())) mapa.set(j.mapa.toLowerCase(), j.mapa);
+  }
+  return { adv, mapa };
+}
+
+export const nomeDaChave = (nomes: NomesDasChaves, coluna: ColunaDeVod, chave: string): string => (coluna === 'adv' || coluna === 'mapa' ? (nomes[coluna].get(chave) ?? chave) : chave);
+
+export interface OpcaoDaColuna {
+  chave: string;
+  /** Como está na planilha (o nome do adversário, do mapa); nas outras colunas a tela escreve a chave. */
+  nome: string;
+  /** Quantos scrims têm esta chave, contando os outros filtros. */
+  n: number;
+  /** Os dias do mês; os placares da vitória. */
+  filhos: OpcaoDaColuna[];
+}
+
+function ordemDasOpcoes(coluna: ColunaDeVod): (a: OpcaoDaColuna, b: OpcaoDaColuna) => number {
+  const placar = (chave: string): [number, number] => {
+    const [nos = 0, eles = 0] = (chave.split(' ').at(-1) ?? '').split('-').map(Number);
+    return [nos - eles, nos];
+  };
+  const doPlacar = (a: OpcaoDaColuna, b: OpcaoDaColuna): number => {
+    const [x, y] = [placar(a.chave), placar(b.chave)];
+    return y[0] - x[0] || y[1] - x[1];
+  };
+  if (coluna === 'data') return (a, b) => b.chave.localeCompare(a.chave);
+  if (coluna === 'atk' || coluna === 'def') return doPlacar;
+  if (coluna === 'res')
+    return (a, b) => (a.chave.includes(' ') ? doPlacar(a, b) : RESULTADOS.indexOf(a.chave as Resultado) - RESULTADOS.indexOf(b.chave as Resultado));
+  return (a, b) => a.nome.localeCompare(b.nome);
+}
+
+/**
+ * O que dá para marcar numa coluna: só o que existe com os outros filtros ligados, como na planilha. O que já está
+ * marcado fica na lista mesmo sem nenhum scrim, para poder ser desmarcado. A célula vazia vai para o fim.
+ */
+export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeVods, coluna: ColunaDeVod, nomes: NomesDasChaves): OpcaoDaColuna[] {
+  const todas = new Map<string, OpcaoDaColuna>();
+  const pegar = (chave: string): OpcaoDaColuna => {
+    let o = todas.get(chave);
+    if (!o) todas.set(chave, (o = { chave, nome: nomeDaChave(nomes, coluna, chave), n: 0, filhos: [] }));
+    return o;
+  };
+  const comGrupo = coluna === 'data' || coluna === 'res';
+  const raizes = new Set<OpcaoDaColuna>();
+  const contar = (chaves: readonly string[], quanto: number): void => {
+    if (!comGrupo) {
+      for (const c of chaves) {
+        const o = pegar(c);
+        o.n += quanto;
+        raizes.add(o);
+      }
+      return;
+    }
+    const [grupo = VAZIA, filho] = chaves;
+    const pai = pegar(grupo);
+    pai.n += quanto;
+    raizes.add(pai);
+    if (!filho) return;
+    const novo = !todas.has(filho);
+    const o = pegar(filho);
+    o.n += quanto;
+    if (novo) pai.filhos.push(o);
+  };
+  for (const j of lista) if (passaNasColunas(j, escolha.filtros, coluna) && casaComABusca(j, escolha.texto)) contar(chavesDe(coluna, j), 1);
+
+  for (const c of (escolha.filtros[coluna] ?? []).filter((x) => !todas.has(x))) {
+    const grupo = coluna === 'data' ? c.slice(0, 7) : coluna === 'res' ? c.slice(0, 1) : c;
+    contar(comGrupo && grupo !== c ? [grupo, c] : [c], 0);
+  }
+  const ordem = ordemDasOpcoes(coluna);
+  const vaziaNoFim = (a: OpcaoDaColuna, b: OpcaoDaColuna): number => Number(a.chave === VAZIA) - Number(b.chave === VAZIA) || ordem(a, b);
+  for (const o of raizes) o.filhos.sort(ordem);
+  return [...raizes].sort(vaziaNoFim);
+}
+
+/** Um mês com todos os dias dele, ou um resultado com todos os placares. */
+export interface GrupoDeOpcoes {
+  chave: string;
+  filhos: readonly string[];
+}
+
+/** O grupo inteiro, com o que os outros filtros estão escondendo. */
+export function grupoInteiro(mapas: readonly MapaJogado[], coluna: ColunaDeVod, chave: string): GrupoDeOpcoes {
+  const filhos = new Set<string>();
+  for (const j of mapas) {
+    const [grupo, filho] = chavesDe(coluna, j);
+    if (grupo === chave && filho) filhos.add(filho);
+  }
+  return { chave, filhos: [...filhos] };
+}
+
+/**
+ * Marca ou desmarca uma opção; `grupo` é o dela (ou ela mesma, no mês). Marcar o mês solta os dias dele, que já estão
+ * dentro; tirar um dia do mês marcado deixa os outros, até os que não estão à vista. Desmarcar a última volta para "todas".
+ */
+export function marcar(marcadas: readonly string[], chave: string, grupo?: GrupoDeOpcoes): string[] {
+  const estava = marcadas.includes(chave);
+  if (grupo?.chave === chave) {
+    const fora = marcadas.filter((c) => c !== chave && !grupo.filhos.includes(c));
+    return estava ? fora : [...fora, chave];
+  }
+  if (grupo && marcadas.includes(grupo.chave)) return [...marcadas.filter((c) => c !== grupo.chave), ...grupo.filhos.filter((f) => f !== chave)];
+  return estava ? marcadas.filter((c) => c !== chave) : [...marcadas, chave];
+}
+
+/* ---------------------------------------------------------------- no endereço */
+
+/** O nome de cada coluna no endereço. Vários valores vão com vírgula. */
+const NO_ENDERECO: Readonly<Record<ColunaDeVod, string>> = {
+  data: 'vdia',
+  adv: 'vadv',
+  mapa: 'vmapa',
+  tier: 'vtier',
+  atk: 'vatk',
+  atkNossos: 'vbanatk',
+  atkDeles: 'vbanatkeles',
+  def: 'vdef',
+  defNossos: 'vbandef',
+  defDeles: 'vbandefeles',
+  res: 'vres',
+};
+const ORDEM_NO_ENDERECO = 'ord';
+const TEXTO_NO_ENDERECO = 'q';
+
+const juntar = (valores: readonly string[]): string => valores.map((v) => v.replaceAll('%', '%25').replaceAll(',', '%2C')).join(',');
+const separar = (texto: string): string[] => [...new Set(texto.split(',').map((v) => v.replaceAll('%2C', ',').replaceAll('%25', '%').trim()).filter(Boolean))];
+
+export function lerEscolha(busca: string): EscolhaDeVods {
+  const p = new URLSearchParams(busca);
+  const filtros: Partial<Record<ColunaDeVod, string[]>> = {};
+  for (const coluna of COLUNAS) {
+    const valores = separar(p.get(NO_ENDERECO[coluna]) ?? '').map((v) => (coluna === 'adv' || coluna === 'mapa' ? v.toLowerCase() : v));
+    if (valores.length) filtros[coluna] = valores;
+  }
+  const [coluna, sentido] = (p.get(ORDEM_NO_ENDERECO) ?? '').split('.');
+  const conhecida = COLUNAS.find((c) => c === coluna);
+  const ordem: Ordem = conhecida ? { coluna: conhecida, sentido: sentido === 'desc' ? 'descending' : 'ascending' } : ORDEM_PADRAO;
+  return { texto: (p.get(TEXTO_NO_ENDERECO) ?? '').trim(), ordem, filtros };
+}
+
+/** Escreve a escolha numa busca, sem mexer no resto dela. O que é padrão não aparece. */
+export function escreverEscolha(e: EscolhaDeVods, busca = ''): string {
+  const p = new URLSearchParams(busca);
+  const por = (nome: string, valor: string): void => {
+    if (valor) p.set(nome, valor);
+    else p.delete(nome);
+  };
+  por(TEXTO_NO_ENDERECO, e.texto.trim());
+  for (const coluna of COLUNAS) por(NO_ENDERECO[coluna], juntar(e.filtros[coluna] ?? []));
+  const padrao = e.ordem.coluna === ORDEM_PADRAO.coluna && e.ordem.sentido === ORDEM_PADRAO.sentido;
+  por(ORDEM_NO_ENDERECO, padrao ? '' : `${e.ordem.coluna}.${e.ordem.sentido === 'descending' ? 'desc' : 'asc'}`);
+  const texto = p.toString();
+  return texto ? `?${texto}` : '';
+}
+
+/** Os mapas da lista, de A a Z (os botões com foto). Os escolhidos ficam, mesmo que o filtro os tenha tirado da lista. */
+export function mapasDaLista(lista: readonly MapaJogado[], escolhidos: readonly string[], nomes: NomesDasChaves): string[] {
+  const daLista = new Set([...lista.map((j) => j.mapa.toLowerCase()), ...escolhidos]);
+  return [...daLista]
+    .filter((m) => m && m !== VAZIA)
+    .map((m) => nomeDaChave(nomes, 'mapa', m))
+    .sort((a, b) => a.localeCompare(b));
 }

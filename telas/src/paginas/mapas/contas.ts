@@ -121,7 +121,7 @@ export function contasDoMapa(dados: Dados, filtro: FiltroBase, mapa: string) {
     strats,
     semStrat: painelStrats.semStrat.atk + painelStrats.semStrat.def,
     bans: bansDoMapa(jogos),
-    perdidos: derrotasRecentes(dados, mapa, filtro, 4),
+    perdidos: derrotasRecentes(dados, mapa, filtro, 7),
     operadores: painelOperadores(dados, { ...filtro, mapa }),
   };
 }

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
-import { Escolha } from '../../componentes/Campo';
 import { Dobra } from '../../componentes/Dobra';
+import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
 import { IconeJogadores } from '../../componentes/Icones';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -10,22 +10,20 @@ import { enderecoCom } from '../../nucleo/filtros';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
-import { useFiltroDaPagina } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
 import { jogadores as T } from '../../textos/jogadores';
 import type { LadoDaTela } from './contas';
 
 type Linha = LinhaIndividual & { indice: number };
 
-/** A aba Individual Stats: os cinco jogadores lado a lado, no total ou num mapa. Os nomes abrem a tela de cada um. */
+/** A aba Individual Stats: os cinco jogadores lado a lado, nos mapas do filtro. Os nomes abrem a tela de cada um. */
 export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: LadoDaTela }) {
   const t = useT();
   const { lingua } = useLingua();
   const { busca } = useEndereco();
-  const [mapa, mudarMapa] = useFiltroDaPagina('tmapa');
-  const nomesDosMapas = painel.mapas.filter((m) => m.geral.rounds > 0).map((m) => m.mapa ?? '');
-  const escolhido = nomesDosMapas.find((m) => m.toLowerCase() === mapa.toLowerCase()) ?? '';
-  const bloco = escolhido ? painel.mapas.find((m) => m.mapa === escolhido)! : painel.total;
-  const grupo = bloco[lado || 'geral'];
+  const { escolhidos } = usePool();
+  const { texto } = useMapasEmPalavras();
+  const grupo = painel.total[lado || 'geral'];
   const linhas: Linha[] = grupo.jogadores.map((l, indice) => ({ ...l, indice }));
   const soma = (f: (l: Linha) => number) => linhas.reduce((s, l) => s + f(l), 0);
   const mortes = soma((l) => l.mortes);
@@ -53,7 +51,7 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
       titulo: t(T.jogador),
       valor: (l) => l.jogador,
       celula: (l) => (
-        <Link className="nome-do-mapa" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: l.jogador, lado })}>
+        <Link className="nome-do-mapa" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: l.jogador, lado, mapa: escolhidos.join(',') })}>
           <AvatarDoJogador nome={l.jogador} indice={l.indice} tamanho="mini" />
           <span>{l.jogador}</span>
         </Link>
@@ -74,14 +72,9 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
   ];
   return (
     <div id="todos" className="g-todos">
-      <Dobra classe="todos-caixa" titulo={t(T.todosOsJogadores)} icone={<IconeJogadores />} resumo={t(T.resumoDaTabela)} aberto={mapa !== ''}>
+      <Dobra classe="todos-caixa" titulo={t(T.todosOsJogadores)} icone={<IconeJogadores />} resumo={t(T.resumoDaTabela)} aberto={escolhidos.length > 0}>
         <div className="todos-filtro">
-          <Escolha
-            rotulo={t(T.mapa)}
-            valor={escolhido}
-            opcoes={[{ valor: '', nome: t(T.todosOsMapasNaTabela) }, ...nomesDosMapas.map((m) => ({ valor: m, nome: m }))]}
-            aoMudar={mudarMapa}
-          />
+          <strong>{texto}</strong>
           <p className="nota">{t(T.roundsNaTabela, { n: grupo.rounds, k: grupo.roundsComKills })}</p>
         </div>
         <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.todosOsJogadores)} inicial={{ id: 'kd', sentido: 'descending' }} />

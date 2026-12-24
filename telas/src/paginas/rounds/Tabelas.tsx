@@ -17,6 +17,7 @@ import { paraAsContas, semEscolhaDeTime, temFiltro } from '../../nucleo/filtros'
 import { useT } from '../../nucleo/lingua';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
 import { filtros as F } from '../../textos/filtros';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
@@ -38,6 +39,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   const { filtros } = useFiltrosComuns();
   const { valores, extras, scrim } = useFiltrosDeRounds(dados);
   const [abaPedida, mudarAba] = useFiltroDaPagina('aba');
+  const { escolhidos: mapasEscolhidos } = usePool();
   const [strat, mudarStrat] = useFiltroDaPagina('strat');
   const aba: Aba = ABAS.find((a) => a === abaPedida) ?? 'tracker';
   const { linhas, mais } = useLinhasDaLista();
@@ -66,7 +68,8 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
     () => comResultado(dados, roundsDosFiltros(dados, filtros, { mapa, lado, bomb }, scrim?.rounds ?? null), res),
     [dados, filtros, mapa, lado, res, bomb, scrim],
   );
-  const semFiltro = !mapa && !lado && !res && !bomb && !scrim && !temFiltro(filtros);
+  // os mapas não contam: os dados e as abas já chegam só com os escolhidos
+  const semFiltro = !lado && !res && !bomb && !scrim && !temFiltro({ ...filtros, foraDoPool: false });
 
   const tracker = useMemo(() => {
     if (aba !== 'tracker') return [];
@@ -126,7 +129,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
         {total === 0 ? (
           <div className="sem-nada">
             <p>{t(T.semLinhas)}</p>
-            {!semFiltro && <Botao onClick={() => navegar(CAMINHOS.tabelaDeRounds + (abaPedida ? `?aba=${abaPedida}` : ''), { trocar: true })}>{t(F.limpar)}</Botao>}
+            {(!semFiltro || mapasEscolhidos.length > 0) && <Botao onClick={() => navegar(CAMINHOS.tabelaDeRounds + (abaPedida ? `?aba=${abaPedida}` : ''), { trocar: true })}>{t(F.limpar)}</Botao>}
           </div>
         ) : aba === 'tracker' ? (
           <Grade

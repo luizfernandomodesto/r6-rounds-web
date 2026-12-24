@@ -1,26 +1,28 @@
-import { Fragment, useEffect, useId, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useRef, useState } from 'react';
 import { linkSeguro } from '../../../../shared/colunas';
 import { type BansDaMetade, type Dados, formatarDia, type MapaJogado, type Placar as Metade } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeBusca, IconeChevron, IconeFechar, IconePlay, IconeSeta } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
-import { Operador } from '../../componentes/Operador';
+import { LogoDoOperador, Operador } from '../../componentes/Operador';
 import { type FiltrosComuns, temFiltro } from '../../nucleo/filtros';
 import { ENTRE_PLACARES, placar } from '../../nucleo/formatos';
 import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
+import { usePool } from '../../nucleo/usePool';
 import { enderecoDoScrim } from '../../nucleo/scrim';
-import { useFiltroDaPagina } from '../../nucleo/useFiltros';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
-import { buscarVods, mapasDaLista, scrimsDaLista } from './vods';
+import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
+import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
+import { useEscolhaDeVods } from './useEscolhaDeVods';
+import { bansDaColuna, buscarVods, COLUNAS, type ColunaDeVod, ehDeBans, type EscolhaDeVods, mapasDaLista, nomesDasChaves, scrimsDaLista, SEM_ESCOLHA } from './vods';
 
 export const NO_COMECO = 8;
 export const POR_VEZ = 20;
-/** O texto só vai para o endereço quando a pessoa para de digitar: cada endereço novo pergunta ao servidor. */
-const ESPERA_DA_BUSCA = 500;
+const SEM_MAPA: readonly string[] = [];
 
 const LETRA = { W: I.letraW, L: I.letraL, T: I.letraT } as const;
 const NOME = { W: I.vitoria, L: I.derrota, T: I.empate } as const;
@@ -65,6 +67,19 @@ function Bans({ titulo, lado, bans, metade }: { titulo: string; lado: 'atk' | 'd
   );
 }
 
+/** Os bans de um bloco, só com as logos; os nomes estão na linha aberta (e aqui, para leitor de tela). */
+function BansDaLinha({ jogo, coluna }: { jogo: MapaJogado; coluna: ColunaDeVod }) {
+  const lista = bansDaColuna(jogo, coluna);
+  return (
+    <span className="vod-bans so-larga">
+      {lista.length ? <span className="so-leitor">{lista.join(', ')}</span> : '-'}
+      {lista.map((b, i) => (
+        <LogoDoOperador key={`${b}-${i}`} operador={b} lado={ladoDosBans(coluna)} />
+      ))}
+    </span>
+  );
+}
+
 /** Uma linha: tocar nela abre os bans e o atalho para os rounds; o botão da direita abre o vídeo. */
 function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
   const t = useT();
@@ -78,16 +93,20 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
   return (
     <li className={classes('vod', aberto && 'aberto')}>
       <div className="vod-linha">
+        <span className="vod-dia">{dia}</span>
+        <span className="vod-adv">{jogo.adversario || semNome}</span>
         <Miniatura mapa={jogo.mapa} />
         <button type="button" className="vod-abre" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
           <strong>{mapa}</strong>
           <IconeChevron />
         </button>
-        <span className="vod-adv">{jogo.adversario || semNome}</span>
-        <span className="vod-dia">{dia}</span>
         <span className="vod-tier">{jogo.tier ?? '-'}</span>
         <span className="vod-atk">{atk ? placar(atk.nos, atk.eles) : '-'}</span>
+        <BansDaLinha jogo={jogo} coluna="atkNossos" />
+        <BansDaLinha jogo={jogo} coluna="atkDeles" />
         <span className="vod-def">{def ? placar(def.nos, def.eles) : '-'}</span>
+        <BansDaLinha jogo={jogo} coluna="defNossos" />
+        <BansDaLinha jogo={jogo} coluna="defDeles" />
         <span className="vod-res">
           {atk && def && (
             <span className="u-placar">
@@ -132,76 +151,139 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
   );
 }
 
-/** A parte de baixo da Homepage da planilha: achar um mapa jogado e abrir o vídeo dele. */
+/** O que está filtrado nas colunas, em etiquetas que saem com um toque. */
+function Filtrados({ controle, aoTirar }: { controle: ControleDeVods; aoTirar: () => void }) {
+  const t = useT();
+  const tituloDe = useTituloDaColuna();
+  const resumoDe = useResumoDaColuna(controle);
+  const { escolha } = controle;
+  // o botão tocado some: o foco vai para o título da busca
+  const mudar = (filtros: EscolhaDeVods['filtros']) => {
+    controle.mudar({ filtros });
+    aoTirar();
+  };
+  const ligadas = COLUNAS.filter((c) => escolha.filtros[c]?.length);
+  if (!ligadas.length) return null;
+  return (
+    <ul className="vod-filtrados">
+      {ligadas.map((c) => {
+        const nome = tituloDe(c, true);
+        return (
+          <li key={c}>
+            <button type="button" aria-label={t(V.tirarFiltro, { nome: `${nome}, ${resumoDe(c)}` })} onClick={() => mudar({ ...escolha.filtros, [c]: [] })}>
+              <span>
+                {nome}: <b>{resumoDe(c)}</b>
+              </span>
+              <IconeFechar />
+            </button>
+          </li>
+        );
+      })}
+      <li>
+        <button type="button" className="link" onClick={() => mudar(SEM_ESCOLHA.filtros)}>
+          {t(V.limparTudo)}
+        </button>
+      </li>
+    </ul>
+  );
+}
+
+/** A parte de baixo da Homepage da planilha: achar um mapa jogado e abrir o vídeo dele. Cada coluna filtra e ordena. */
 export function Vods({ dados, filtros, limparFiltros }: { dados: Dados; filtros: FiltrosComuns; limparFiltros: () => void }) {
   const t = useT();
   const { busca } = useEndereco();
-  const [mapa, setMapa] = useFiltroDaPagina('mapa');
-  const [noEndereco, setNoEndereco] = useFiltroDaPagina('q');
-  const [texto, setTexto] = useState(noEndereco);
+  const [escolha, mudar] = useEscolhaDeVods();
   const [quantos, setQuantos] = useState(NO_COMECO);
-  useEffect(() => {
-    if (texto.trim() === noEndereco) return;
-    const relogio = window.setTimeout(() => setNoEndereco(texto.trim()), ESPERA_DA_BUSCA);
-    return () => window.clearTimeout(relogio);
-  }, [texto, noEndereco, setNoEndereco]);
+  const { mapas: todosOsMapas } = usePool();
 
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const focarNoTitulo = () => titulo.current?.focus({ preventScroll: true });
+
+  const nomes = useMemo(() => nomesDasChaves(dados.mapas, todosOsMapas), [dados, todosOsMapas]);
   const lista = useMemo(() => scrimsDaLista(dados, filtros), [dados, filtros]);
-  const achados = useMemo(() => buscarVods(lista, texto, mapa), [lista, texto, mapa]);
-  const mapas = useMemo(() => mapasDaLista(lista, mapa), [lista, mapa]);
+  const achados = useMemo(() => buscarVods(lista, escolha), [lista, escolha]);
+  const marcados = escolha.filtros.mapa ?? SEM_MAPA;
+  const mapas = useMemo(() => mapasDaLista(lista, marcados, nomes), [lista, marcados, nomes]);
+  const controle: ControleDeVods = { lista, todos: dados.mapas, nomes, escolha, mudar };
+  const temEscolha = COLUNAS.some((c) => escolha.filtros[c]?.length);
   // escolha nova: volta para o começo da lista
-  const chave = JSON.stringify([filtros, texto.trim(), mapa]);
+  const chave = JSON.stringify([filtros, escolha.texto.trim(), escolha.ordem, escolha.filtros]);
   const [vista, setVista] = useState(chave);
   if (vista !== chave) {
     setVista(chave);
     setQuantos(NO_COMECO);
   }
 
-  const opcao = (nome: string, rotulo: string) => (
-    <button key={nome || 'todos'} type="button" aria-pressed={nome.toLowerCase() === mapa.toLowerCase()} onClick={() => setMapa(nome)}>
-      {nome && <Miniatura mapa={nome} tamanho="mini" />}
-      <span>{rotulo}</span>
-    </button>
-  );
+  const mudarMapas = (novos: readonly string[]) => mudar({ filtros: { ...escolha.filtros, mapa: novos } });
+  const { texto } = escolha;
 
   return (
-    <section className="cartao g-vods" aria-label={t(V.titulo)}>
+    <section className="cartao g-vods" id="vods" aria-label={t(V.titulo)}>
       <div className="cab">
-        <h2>{t(V.titulo)}</h2>
+        <h2 ref={titulo} tabIndex={-1}>
+          {t(V.titulo)}
+        </h2>
         <span className="nota vod-quantos" role="status">
           {achados.length === 1 ? t(I.umScrim) : t(I.scrims, { n: achados.length })}
         </span>
       </div>
-      <div className="vod-busca entrada">
-        <IconeBusca />
-        <input type="search" value={texto} placeholder={t(V.buscar)} aria-label={t(V.buscar)} maxLength={80} autoComplete="off" onChange={(e) => setTexto(e.target.value)} />
-        {texto && (
-          <button type="button" aria-label={t(V.limparBusca)} onClick={() => setTexto('')}>
-            <IconeFechar />
-          </button>
-        )}
+      <div className="vod-barra">
+        <div className="vod-busca entrada">
+          <IconeBusca />
+          <input type="search" value={texto} placeholder={t(V.buscar)} aria-label={t(V.buscar)} maxLength={80} autoComplete="off" onChange={(e) => mudar({ texto: e.target.value })} />
+          {texto && (
+            <button type="button" aria-label={t(V.limparBusca)} onClick={() => mudar({ texto: '' })}>
+              <IconeFechar />
+            </button>
+          )}
+        </div>
+        <FolhaDeVods controle={controle} quantos={achados.length} />
       </div>
       <div className="seletor vod-mapas" role="group" aria-label={t(V.mapa)}>
-        {opcao('', t(V.todosOsMapas))}
-        {mapas.map((m) => opcao(m, m))}
+        <button type="button" aria-pressed={marcados.length === 0} onClick={() => mudarMapas([])}>
+          <span>{t(V.todosOsMapas)}</span>
+        </button>
+        {mapas.map((m) => {
+          const chaveDoMapa = m.toLowerCase();
+          const marcado = marcados.includes(chaveDoMapa);
+          return (
+            <button key={m} type="button" aria-pressed={marcado} onClick={() => mudarMapas(marcado ? marcados.filter((x) => x !== chaveDoMapa) : [...marcados, chaveDoMapa])}>
+              <Miniatura mapa={m} tamanho="mini" />
+              <span>{m}</span>
+            </button>
+          );
+        })}
       </div>
+      {lista.length > 0 && (
+        <div className="vod-linha vod-topo" role="group" aria-label={t(V.filtrarEOrdenar)}>
+          {COLUNAS.map((c, i) => (
+            <TituloDaColuna key={c} coluna={c} controle={controle} aDireita={i > COLUNAS.length / 2} {...(ehDeBans(c) && { classe: 'so-larga' })} />
+          ))}
+          <span className="vod-t-ver" aria-hidden="true">
+            {t(V.vod)}
+          </span>
+        </div>
+      )}
+      {/* embaixo dos títulos: marcar a primeira caixinha não empurra o balão que está aberto */}
+      <Filtrados controle={controle} aoTirar={focarNoTitulo} />
       {achados.length === 0 ? (
         <div className="sem-grafico vod-nada">
           <p>{t(V.nenhum)}</p>
-          {lista.length === 0 && temFiltro(filtros) && <Botao onClick={limparFiltros}>{t(F.limpar)}</Botao>}
+          {temEscolha ? (
+            <Botao
+              onClick={() => {
+                mudar({ filtros: SEM_ESCOLHA.filtros, texto: '' });
+                focarNoTitulo();
+              }}
+            >
+              {t(V.limparTudo)}
+            </Botao>
+          ) : (
+            lista.length === 0 && temFiltro(filtros) && <Botao onClick={limparFiltros}>{t(F.limpar)}</Botao>
+          )}
         </div>
       ) : (
         <>
-          <div className="vod-linha vod-topo" aria-hidden="true">
-            <span className="vod-t-mapa">{t(V.mapa)}</span>
-            <span>{t(V.adversario)}</span>
-            <span>{t(V.data)}</span>
-            <span>{t(V.tier)}</span>
-            <span className="atk">{t(V.ataque)}</span>
-            <span className="def">{t(V.defesa)}</span>
-            <span className="vod-t-res">{t(V.resultado)}</span>
-            <span className="vod-t-ver">{t(V.vod)}</span>
-          </div>
           <ol className="vod-lista">
             {achados.slice(0, quantos).map((j) => (
               <UmVod key={j.linha} jogo={j} rounds={enderecoDoScrim(dados, busca, j)} />

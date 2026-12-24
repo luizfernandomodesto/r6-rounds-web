@@ -53,6 +53,17 @@ export const IconeVolta = () => (
     <path d="M19 12H5M11 18l-6-6 6-6" />
   </Ic>
 );
+export const IconeCerto = () => (
+  <Ic traco={2.4}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Ic>
+);
+/** O funil da planilha: na coluna que está filtrada. */
+export const IconeFunil = () => (
+  <Ic>
+    <path d="M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z" fill="currentColor" />
+  </Ic>
+);
 export const IconeChevron = () => (
   <Ic classe="ic chev" traco={2.2}>
     <path d="m7 10 5 5 5-5" />

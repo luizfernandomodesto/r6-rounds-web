@@ -7,6 +7,7 @@ import { enderecoCom } from '../../nucleo/filtros';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
+import { usePool } from '../../nucleo/usePool';
 import { inicio as I } from '../../textos/inicio';
 import { type ContasDoInicio, MINIMO_DE_ROUNDS_DO_JOGADOR, temAmostraDeJogadores } from '../inicio/contas';
 
@@ -16,6 +17,7 @@ export function Jogadores({ contas }: { contas: ContasDoInicio }) {
   const { lingua } = useLingua();
   const { jogadores, kdDoTime, roundsComKills } = contas;
   const { busca } = useEndereco();
+  const { escolhidos } = usePool();
   const vale = temAmostraDeJogadores(roundsComKills) && jogadores.length > 0;
   const primeiro = jogadores[0];
   const resumo = vale && primeiro ? t(I.melhor, { nome: primeiro.nome, kd: numero(primeiro.kd, 2, lingua) }) : t(I.semKills);
@@ -26,7 +28,7 @@ export function Jogadores({ contas }: { contas: ContasDoInicio }) {
           <ol className="mini-jog">
             {jogadores.map((j) => (
               <li key={j.indice}>
-                <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome })}>
+                <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, mapa: escolhidos.join(',') })}>
                   <AvatarDoJogador nome={j.nome} indice={j.indice} />
                   <span className="mj-nome">
                     <strong>{j.nome}</strong>

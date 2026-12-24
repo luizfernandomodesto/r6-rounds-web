@@ -4,7 +4,7 @@ import type { Texto } from './tipos';
 export const mapas = {
   titulo: { en: 'Maps', pt: 'Mapas' },
   mapa: { en: 'Map', pt: 'Mapa' },
-  todosOsMapas: { en: 'All maps', pt: 'Todos os mapas' },
+  todosOsMapas: { en: 'Overview', pt: 'Visão geral' },
   porTreino: { en: 'By scrim', pt: 'Por scrim' },
   semNoMapa: { en: 'No scrims on this map with these filters', pt: 'Nenhum scrim no mapa com estes filtros' },
 
@@ -46,10 +46,6 @@ export const mapas = {
   semNomeDeStrat: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
 
   bans: { en: 'Bans', pt: 'Bans' },
-  metadeAtaque: { en: 'Attack half', pt: 'Metade no ataque' },
-  metadeDefesa: { en: 'Defense half', pt: 'Metade na defesa' },
-  banidosPeloTime: { en: 'Team', pt: 'Time' },
-  banidosPeloAdversario: { en: 'Opponent', pt: 'Adversário' },
   nVezes: { en: '{op}, {n} of {total}', pt: '{op}, {n} de {total}' },
   semBans: { en: 'No bans in the sheet', pt: 'Sem bans na planilha' },
 

@@ -1,4 +1,4 @@
-/** "All maps", dentro de Maps: a tendência do time juntando todos os mapas. */
+/** "Overview", dentro de Maps: a tendência do time juntando todos os mapas. */
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, formatarDia } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
@@ -42,7 +42,7 @@ export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
         lado={<Filtros adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <SeletorDeMapa dados={dados} mapa={null} />
+      <SeletorDeMapa mapa={null} />
       {totais.total === 0 ? (
         <Vazio titulo={t(I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
       ) : (

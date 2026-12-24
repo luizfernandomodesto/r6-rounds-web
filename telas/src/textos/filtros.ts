@@ -27,5 +27,9 @@ export const filtros = {
   ate: { en: 'End date', pt: 'Até' },
   formatoDaData: { en: 'mm/dd/yy', pt: 'mm/dd/aa' },
   dataErrada: { en: 'Date format: mm/dd/yy', pt: 'Formato da data: mm/dd/aa' },
+  mapas: { en: 'Maps', pt: 'Mapas' },
+  poolCompetitivo: { en: 'Competitive pool', pt: 'Pool competitivo' },
+  todosOsMapas: { en: 'All maps', pt: 'Todos os mapas' },
+  nMapas: { en: '{n} maps', pt: '{n} mapas' },
   limpar: { en: 'Clear filters', pt: 'Limpar filtros' },
 } satisfies Record<string, Texto>;

@@ -9,9 +9,9 @@ describe('os filtros comuns no endereço', () => {
   });
 
   it('vai e volta sem perder nada', () => {
-    const f = { porAdversario: true, adversario: 'Time Azul & Cia', tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01', periodo: '' as const };
+    const f = { porAdversario: true, adversario: 'Time Azul & Cia', tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01', periodo: '' as const, foraDoPool: true };
     const busca = escreverFiltros(f);
-    expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&tiers=13&de=2031-01-05&ate=2031-02-01');
+    expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&tiers=13&de=2031-01-05&ate=2031-02-01&fora=1');
     expect(lerFiltros(busca)).toEqual(f);
     expect(temFiltro(f)).toBe(true);
   });
