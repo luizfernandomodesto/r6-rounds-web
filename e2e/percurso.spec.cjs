@@ -493,6 +493,10 @@ test('a aba Strats: achar uma strat, ver os jogadores e os rounds dela, e voltar
   await expect(page.locator('.strat-dentro .numeros tbody tr')).toHaveCount(5);
   await expect(page).toHaveURL(/[?&]ver=/);
   await semSobraNaLargura(page);
+  // nem a lista nem a tabela dos jogadores da strat aberta rolam para o lado
+  const sobras = await page.locator('.lista-de-strats .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
+  expect(sobras.length).toBeGreaterThan(1);
+  expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
   const nome = (await page.locator('.strat-bt[aria-expanded="true"] b').textContent()).trim();
   await page.locator('.strat-rounds a:not(.ver)').first().click();
   await expect(page.locator('.um-destaque')).toBeVisible();

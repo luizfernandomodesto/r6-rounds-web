@@ -65,6 +65,13 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     },
   ];
 
+  // abrir uma strat fecha a outra: a linha tocada fica onde estava na tela (o Safari não segura sozinho)
+  const tocar = (botao: HTMLElement, s: Strat) => {
+    const antes = botao.getBoundingClientRect().top;
+    abrir(aberta === s.chave ? '' : s.chave);
+    window.requestAnimationFrame(() => window.scrollBy(0, botao.getBoundingClientRect().top - antes));
+  };
+
   const mostrar = (s: Strat) => {
     setTexto('');
     abrir(s.chave);
@@ -82,7 +89,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       titulo: t(T.strat),
       valor: (s) => s.strat,
       celula: (s) => (
-        <button type="button" className="strat-bt" id={aberta === s.chave ? 'strat-aberta' : undefined} aria-expanded={aberta === s.chave} onClick={() => abrir(aberta === s.chave ? '' : s.chave)}>
+        <button type="button" className="strat-bt" id={aberta === s.chave ? 'strat-aberta' : undefined} aria-expanded={aberta === s.chave} onClick={(e) => tocar(e.currentTarget, s)}>
           <Miniatura mapa={s.mapa} />
           <span>
             <b>{s.strat}</b>
@@ -114,7 +121,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       },
       classe: 'p',
     },
-    { id: 'kd', titulo: t(T.kd), valor: (s) => s.geral.kd, celula: (s) => numero(s.geral.kd, 2, lingua), classe: 'so-larga-strats' },
+    { id: 'kd', titulo: t(T.kd), valor: (s) => s.geral.kd, celula: (s) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats' },
     { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} />, classe: 'so-larga-strats' },
   ];
 

@@ -21,7 +21,7 @@ export function Destaques({ strats, aoAbrir }: { strats: readonly Strat[]; aoAbr
   const t = useT();
   const { melhor, pior, maisFeita } = destaquesDasStrats(strats);
   const minimo = t(T.noMinimo, { n: MINIMO_DO_DESTAQUE });
-  const conta = (s: Strat) => t(T.deRounds, { w: s.w, n: s.vezes });
+  const conta = (s: Strat) => t(T.deRounds, { w: s.w, n: s.w + s.l });
   return (
     <div className="g-destaques">
       {melhor && (
@@ -32,7 +32,7 @@ export function Destaques({ strats, aoAbrir }: { strats: readonly Strat[]; aoAbr
               {t(T.melhor)} <small>{minimo}</small>
             </span>
             <b className="num">
-              <Grande valor={melhor.winPct} />
+              <Grande valor={melhor.winPctDecididos} />
             </b>
             <span>{conta(melhor)}</span>
           </span>
@@ -45,12 +45,12 @@ export function Destaques({ strats, aoAbrir }: { strats: readonly Strat[]; aoAbr
         </button>
       )}
       {pior && (
-        <button type="button" className={classes('cartao d-lado', pior.winPct < 0.5 && 'd-pior')} onClick={() => aoAbrir(pior)}>
+        <button type="button" className={classes('cartao d-lado', pior.winPctDecididos < 0.5 && 'd-pior')} onClick={() => aoAbrir(pior)}>
           <span className="d-rot">
             {t(T.pior)} <small>{minimo}</small>
           </span>
           <b className="num">
-            <Grande valor={pior.winPct} />
+            <Grande valor={pior.winPctDecididos} />
           </b>
           <span className="d-quem">
             <strong>{pior.strat}</strong>

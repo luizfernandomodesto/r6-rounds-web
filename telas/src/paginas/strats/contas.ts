@@ -4,10 +4,11 @@
  */
 import { passa } from '../../../../shared/painel/src/filtros.ts';
 import { bombCurto, type Dados, type FiltroBase, type Lado, type LinhaDeStrat, painelStratsStats } from '../../../../shared/painel/src/index.ts';
+import { MINIMO_PARA_A_COR } from '../../componentes/Operadores';
 import { mapasDosDados } from '../../nucleo/pool';
 
-/** Para ser a melhor ou a pior, a strat tem que ter pelo menos estes rounds já com W ou L. */
-export const MINIMO_DO_DESTAQUE = 5;
+/** Para ser a melhor ou a pior, a strat tem que ter pelo menos estes rounds já com W ou L (o mesmo mínimo da cor na lista). */
+export const MINIMO_DO_DESTAQUE = MINIMO_PARA_A_COR;
 
 export interface Strat extends LinhaDeStrat {
   chave: string;
@@ -57,13 +58,13 @@ export interface Destaques {
   pior: Strat | null;
 }
 
-/** A mais feita, a melhor e a pior. Com uma strat só para comparar, não há "pior". */
+/** A mais feita, a melhor e a pior (só pelos rounds com vitória ou derrota na planilha). Com uma strat só para comparar, não há "pior". */
 export function destaquesDasStrats(strats: readonly Strat[]): Destaques {
   const comRounds = strats.filter((s) => s.w + s.l >= MINIMO_DO_DESTAQUE);
   // no empate, a que tem mais rounds diz mais
-  const ordem = [...comRounds].sort((a, b) => b.winPct - a.winPct || b.vezes - a.vezes);
+  const ordem = [...comRounds].sort((a, b) => b.winPctDecididos - a.winPctDecididos || b.vezes - a.vezes);
   const melhor = ordem[0] ?? null;
-  const pior = [...comRounds].sort((a, b) => a.winPct - b.winPct || b.vezes - a.vezes)[0] ?? null;
+  const pior = [...comRounds].sort((a, b) => a.winPctDecididos - b.winPctDecididos || b.vezes - a.vezes)[0] ?? null;
   return { maisFeita: strats.reduce<Strat | null>((m, s) => (!m || s.vezes > m.vezes ? s : m), null), melhor, pior: pior === melhor ? null : pior };
 }
 

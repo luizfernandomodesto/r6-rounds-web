@@ -82,6 +82,11 @@ describe('os destaques', () => {
     expect(destaquesDasStrats([semResultado, uma('boa', 9, 10), uma('ruim', 1, 6)])).toMatchObject({ melhor: { strat: 'boa' }, pior: { strat: 'ruim' } });
   });
 
+  it('os rounds sem W nem L não contam contra quem nunca perdeu', () => {
+    const invicta = { ...uma('invicta', MINIMO_DO_DESTAQUE, 20), l: 0, winPctDecididos: 1 };
+    expect(destaquesDasStrats([invicta, uma('outra', 2, MINIMO_DO_DESTAQUE)])).toMatchObject({ melhor: { strat: 'invicta' }, pior: { strat: 'outra' } });
+  });
+
   it('com uma só não há pior, e sem o mínimo só a mais feita aparece', () => {
     expect(destaquesDasStrats([uma('boa', 9, 10)]).pior).toBeNull();
     expect(destaquesDasStrats([uma('sorte', 2, 2)])).toMatchObject({ melhor: null, pior: null, maisFeita: { strat: 'sorte' } });

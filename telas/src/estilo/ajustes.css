@@ -187,7 +187,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .numeros th, .numeros td { white-space: nowrap; }
 .numeros tfoot th, .numeros tfoot td { font-weight: 800; border-top: 2px solid var(--linha); }
 .strats tr.detalhe > td { background: var(--suave); padding: 8px 10px; }
-.link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte); }
+.link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte); overflow-wrap: anywhere; }
 .link-linha small { display: block; font-weight: 500; font-size: var(--t-p); color: var(--tinta-3); }
 .abre-tudo { margin-top: 12px; align-self: flex-start; }
 .ops-dois.um { grid-template-columns: minmax(0, 1fr); }
@@ -466,6 +466,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .link::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
 /* o que está filtrado, embaixo do botão "Filters" do celular */
 .f-cel .f-ativos { margin-top: 4px; max-width: 180px; margin-left: auto; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); text-align: right; line-height: 1.3; }
+.barra-f .f-cel .f-ativos { margin-left: 0; text-align: left; }
 
 /* partida escolhida no gráfico: o ponto marcado, o atalho para o mapa de duelos e a etiqueta que tira o filtro */
 .graf.tempo .ponto.escolhido { outline: 3px solid var(--acao); outline-offset: 3px; border-radius: 50%; }
@@ -736,8 +737,10 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 @media (max-width: 359px) {
   .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
   .topo .marca { width: 42px; height: 34px; }
-  .topo .marca-nome, .espera .marca-nome { font-size: 15px; }
-  .topo .marca-nome > span:last-child, .espera .marca-nome > span:last-child { font-size: 13px; }
+  :is(.topo, .espera, .logo.claro) .marca-nome { font-size: 15px; }
+  :is(.topo, .espera, .logo.claro) .marca-nome > span:last-child { font-size: 13px; }
+  .logo.claro { gap: 9px; }
+  .logo.claro .marca { width: 50px; height: 44px; padding: 5px 6px; }
   .g-total { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
   .g-total .anel { width: 72px; }
   .g-total .anel-dentro b { font-size: 22px; }
@@ -788,7 +791,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .tab-strats td.c-txt { font-weight: 500; }
 .strat-bt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .strat-bt b { font-weight: 700; overflow-wrap: anywhere; }
-.strat-bt small { display: none; }
+.strat-bt { position: relative; }
+/* no computador lado, mapa e bomb têm coluna; aqui ficam só para o leitor de tela, que ouve o botão sozinho */
+.strat-bt small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tab-strats .strat-bt .thumb { width: 46px; height: 34px; border-radius: 9px; }
 .strat-bt .chev { width: 16px; height: 16px; flex: none; color: var(--tinta-3); transition: transform .16s; }
 .strat-bt[aria-expanded="true"] .chev { transform: rotate(180deg); }
@@ -825,15 +830,18 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
   .tab-strats > * > tr > .p { padding-right: 20px; }
   /* nome comprido quebra a linha em vez de empurrar a winrate para fora */
   .tab-strats .strat-bt { white-space: normal; }
-  .tab-strats th:first-child { min-width: 190px; }
   .g-destaques { grid-template-columns: 1fr 1fr; }
   .d-melhor { grid-column: 1 / -1; }
   .g-destaques > .d-lado:nth-child(2):last-child { grid-column: 1 / -1; }
   .strat-dentro { grid-template-columns: minmax(0, 1fr); }
 }
+/* só a lista, e só no computador: no celular o nome quebra, e a tabela de dentro não pode herdar este mínimo */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .tab-strats > * > tr > th:first-child { min-width: 190px; }
+}
 @media (max-width: 899px) {
   .tab-strats .so-pc { display: none; }
-  .strat-bt small { display: block; margin-top: 2px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
+  .strat-bt small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; margin-top: 2px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
   .strat-bt small .lado-tag { margin-right: 4px; }
   .lista-de-strats { padding: 14px 16px; }
   .lista-de-strats > .rolagem { margin: 0 -16px; }
@@ -846,18 +854,20 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
   .tab-strats { white-space: normal; }
   .pg-strats .cabeca-acoes { width: 100%; }
   .tab-strats > thead button { min-height: 40px; }
+  .tab-strats > thead .chev { display: none; }
+  .tab-strats > thead [aria-sort] .chev { display: block; }
   .strat-dentro .strats :is(th, td) { font-size: var(--t-p); padding-right: 4px; }
   .tab-strats .p b { min-width: 0; }
   .strat-bt { justify-content: space-between; min-height: 48px; }
   .strat-bt > span { min-width: 0; flex: 1; }
   .strat-dentro { padding: 12px; gap: 12px; }
   .strat-dentro > section { padding: 12px 14px; }
-  .strat-rounds li { grid-template-columns: 32px 36px minmax(0, 1fr) auto; grid-template-areas: "r n a v" "r n d v"; gap: 0 10px; padding: 9px 0; }
+  .strat-rounds li { grid-template-columns: 32px 40px minmax(0, 1fr) auto; grid-template-areas: "r n a v" "r n d v"; gap: 0 10px; padding: 9px 0; }
   .strat-rounds li > .res, .strat-rounds li > .vazio { grid-area: r; }
   .strat-rounds li > a:not(.ver) { grid-area: n; display: grid; align-items: center; min-height: 40px; }
   .strat-rounds .s-adv { grid-area: a; }
   .strat-rounds .s-dia { grid-area: d; font-size: var(--t-p); color: var(--tinta-3); }
-  .strat-rounds .ver { grid-area: v; }
+  .strat-rounds .ver { grid-area: v; height: 40px; }
   .g-destaques { gap: 12px; margin-bottom: 12px; }
 }
 @media (max-width: 699px) {

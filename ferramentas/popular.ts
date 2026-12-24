@@ -31,7 +31,8 @@ let cookie = '';
 async function pedir<T>(caminho: string, corpo?: object): Promise<T> {
   const r = await fetch(SITE + caminho, {
     method: corpo ? 'POST' : 'GET',
-    headers: { Origin: SITE, ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
+    // um endereço só destas contas: o limite de cadastros por hora de quem testa depois fica inteiro
+    headers: { Origin: SITE, 'CF-Connecting-IP': '203.0.113.9', ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
     ...(corpo && { body: JSON.stringify(corpo) }),
   });
   const vieram = r.headers.getSetCookie().map((c) => c.split(';')[0]!);
