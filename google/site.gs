@@ -276,7 +276,7 @@ const SITE_TEXTOS_ = {
   grande_demais: 'A planilha ficou grande demais para o site.',
   vazia: 'A tabela está vazia. O site continua com os dados de antes.',
   formato: 'O site não entendeu os dados. Ele continua com os de antes.',
-  muito_menor: 'Vieram muito menos dados que da última vez, então o site segurou e continua mostrando os de antes. Se é isso mesmo, o administrador confirma no site, em "Dados". Se não, confira se alguma aba foi apagada.',
+  muito_menor: 'Vieram muito menos dados que da última vez, então o site segurou e continua mostrando os de antes. Se é isso mesmo, o administrador confirma no site, em People > Sheet data (Pessoas > Dados da planilha). Se não, confira se alguma aba foi apagada.',
   muitas_tentativas: 'O site pediu para esperar um pouco. Tente de novo em alguns minutos.',
   sem_configuracao: 'O site ainda não terminou de ser instalado.',
   nao_instalado: 'O site ainda não tem administrador. Crie o primeiro no site e gere a senha da planilha.',

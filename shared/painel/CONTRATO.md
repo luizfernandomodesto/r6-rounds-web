@@ -47,8 +47,8 @@ O que falta ou está estranho nunca derruba o site: vira um item em `dados.aviso
     "codigo": "sem-tier",
     "aba": "rounds",
     "texto": {
-      "pt": "2 linhas sem tier: só contam quando você filtra por adversário.",
-      "en": "2 rows have no tier and count only when you filter by opponent."
+      "pt": "2 linhas sem tier: só contam no filtro por adversário.",
+      "en": "2 rows have no tier and count only in the opponent filter."
     },
     "quantos": 2,
     "linhas": [59, 203]

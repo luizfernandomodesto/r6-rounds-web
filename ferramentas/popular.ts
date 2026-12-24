@@ -55,7 +55,9 @@ if (instalado) {
     for (const acao of acoes) await pedir(`/api/admin/usuarios/${id}/${acao}`, {});
   }
   const { chave } = await pedir<{ chave: string }>('/api/admin/dados/chave', {});
-  const corpo = gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true })));
+  // os treinos inventados terminam hoje, para os filtros "últimos 7 e 30 dias" terem o que mostrar
+  const inicio = new Date(Date.now() - 29 * 2 * 24 * 60 * 60 * 1000);
+  const corpo = gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true, inicio })));
   const r = await fetch(`${SITE}/api/envio`, { method: 'POST', headers: assinar(chave, '/api/envio', corpo), body: corpo });
   if (!r.ok) throw new Error(`envio: ${r.status} ${await r.text()}`);
   console.log('Banco local pronto, com gente e treinos inventados (90 mapas).');

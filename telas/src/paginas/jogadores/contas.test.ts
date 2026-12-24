@@ -1,0 +1,109 @@
+/**
+ * A tela de um jogador: quem ela mostra, e se os números saem iguais aos da planilha e à contagem feita de novo, à mão,
+ * direto nas tabelas inventadas (texto por texto, sem usar o motor).
+ */
+import { describe, expect, it } from 'vitest';
+import { inventar } from '../../../../ferramentas/inventar';
+import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../../shared/painel/src/index.ts';
+import { contasDoJogador, escolherJogador, lerLado, type LadoDaTela } from './contas';
+
+const remessa = inventar({ mapas: 60, semente: 11 });
+const dados = lerPlanilha(remessa.tabelas);
+const nomes = dados.jogadores.map((j) => j.nome);
+
+const [titulos, ...linhas] = remessa.tabelas.rounds.linhas;
+const [, ...lances] = remessa.tabelas.eventos.linhas;
+const coluna = (nome: string) => {
+  const i = titulos!.indexOf(nome);
+  if (i < 0) throw new Error(`sem a coluna ${nome}`);
+  return i;
+};
+const C = { data: coluna('Date'), time: coluna('Team Name'), mapa: coluna('Map'), numero: coluna('Round \nNumber'), tier: coluna('Tier'), lado: coluna('Side'), duelo: coluna('OPK OR \nOPD'), quem: coluna('Player') };
+const dia = (mdy: string) => Number(`20${mdy.slice(6, 8)}${mdy.slice(0, 2)}${mdy.slice(3, 5)}`);
+const segundos = (relogio: string) => Number(relogio.split(':')[0]) * 60 + Number(relogio.split(':')[1]);
+const chaveDoRound = (l: string[]) => [l[C.data], l[C.time], l[C.mapa], l[C.numero]].join('|');
+const lancesDoRound = new Map<string, string[][]>();
+for (const e of lances) {
+  const k = [e[0], e[1], e[2], e[3]].join('|');
+  lancesDoRound.set(k, [...(lancesDoRound.get(k) ?? []), e]);
+}
+
+const FILTROS: [string, FiltroBase, (tier: string, data: string) => boolean][] = [
+  ['sem filtro', {}, (tier) => tier !== ''],
+  ['só tier 2', { tiers: { 1: false, 2: true, 3: false } }, (tier) => tier === '2'],
+  ['desde 01/15/31', { inicio: '2031-01-15' }, (tier, data) => tier !== '' && dia(data) >= 20310115],
+];
+const LADOS: [LadoDaTela, string | null][] = [
+  ['', null],
+  ['atk', 'Attack'],
+  ['def', 'Defense'],
+];
+
+describe('quem a tela de jogadores mostra', () => {
+  it('o do endereço, depois o ligado à conta, depois o lembrado; nome que não existe não vale', () => {
+    expect(escolherJogador(dados, nomes[3]!, nomes[1]!, nomes[2]!)).toBe(3);
+    expect(escolherJogador(dados, '', nomes[1]!, nomes[2]!)).toBe(1);
+    expect(escolherJogador(dados, '', null, nomes[2]!)).toBe(2);
+    expect(escolherJogador(dados, 'Ninguem', 'Fulano', nomes[4]!)).toBe(4);
+    expect(escolherJogador(dados, '', null, null)).toBeNull();
+    expect(escolherJogador(dados, 'Ninguem', null, null)).toBeNull();
+  });
+
+  it('o lado do endereço só aceita ataque ou defesa', () => {
+    expect([lerLado('atk'), lerLado('def'), lerLado(''), lerLado('x')]).toEqual(['atk', 'def', '', '']);
+  });
+});
+
+describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
+  const painel = painelIndividualStats(dados, filtro);
+
+  it.each(LADOS)('lado "%s": kills, mortes, K/D, média do time e primeiros duelos batem com a contagem na tabela', (lado, escrito) => {
+    const doFiltro = linhas.filter((l) => entra(l[C.tier]!, l[C.data]!) && (escrito === null || l[C.lado] === escrito));
+    expect(doFiltro.length).toBeGreaterThan(50);
+    const chaves = new Set(doFiltro.map(chaveDoRound));
+    const contar = (nome: string) => ({
+      kills: doFiltro.reduce((s, l) => s + Number(l[coluna(`${nome}\nKills`)]), 0),
+      mortes: doFiltro.filter((l) => l[coluna(`${nome}\nDied`)] === '1').length,
+    });
+    const time = nomes.map(contar).reduce((s, x) => ({ kills: s.kills + x.kills, mortes: s.mortes + x.mortes }));
+
+    nomes.forEach((nome, p) => {
+      const c = contasDoJogador(dados, filtro, lado, p, painel);
+      const meu = contar(nome);
+      expect([nome, c.nome, c.rounds]).toEqual([nome, nome, doFiltro.length]);
+      expect([nome, c.linha.kills, c.linha.mortes]).toEqual([nome, meu.kills, meu.mortes]);
+      expect(c.linha.kd).toBeCloseTo(meu.kills / meu.mortes, 10);
+      expect(c.kdDoTime).toBeCloseTo(time.kills / time.mortes, 10);
+      // a tela mostra a mesma linha da aba Individual Stats
+      expect(c.linha).toEqual(painel.total[lado || 'geral'].jogadores[p]);
+
+      const duelos = (tipo: string) => doFiltro.filter((l) => l[C.duelo] === tipo && l[C.quem] === nome);
+      expect([nome, c.aberturas.meu.opk, c.aberturas.meu.opd]).toEqual([nome, duelos('OPK').length, duelos('OPD').length]);
+
+      // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio
+      const horas = [...duelos('OPK'), ...duelos('OPD')]
+        .map((l) => lancesDoRound.get(chaveDoRound(l))!.find((e) => e[8] !== 'Plant')!)
+        .filter((e) => e[9] !== '')
+        .map((e) => segundos(e[9]!));
+      if (!horas.length) expect(c.relogioDoDuelo).toBeNull();
+      else {
+        expect([nome, c.relogioDoDuelo!.rounds]).toEqual([nome, horas.length]);
+        expect(c.relogioDoDuelo!.media).toBeCloseTo(horas.reduce((s, h) => s + h, 0) / horas.length, 8);
+      }
+
+      // o mapa de duelos tem uma bolinha para cada kill e cada morte dele
+      const dele = lances.filter((e) => e[7] === nome && e[8] !== 'Plant' && chaves.has([e[0], e[1], e[2], e[3]].join('|')));
+      expect([nome, c.duelos.length]).toEqual([nome, dele.length]);
+
+      // a lista por mapa: cada mapa com a contagem dele, do melhor K/D para o pior
+      for (const m of c.mapas) {
+        const noMapa = doFiltro.filter((l) => l[C.mapa] === m.mapa);
+        const kills = noMapa.reduce((s, l) => s + Number(l[coluna(`${nome}\nKills`)]), 0);
+        const mortes = noMapa.filter((l) => l[coluna(`${nome}\nDied`)] === '1').length;
+        expect([nome, m.mapa, m.kills, m.mortes]).toEqual([nome, m.mapa, kills, mortes]);
+      }
+      expect(c.mapas.map((m) => m.kd)).toEqual(c.mapas.map((m) => m.kd).toSorted((a, b) => b - a));
+      expect(c.mapas.reduce((s, m) => s + m.kills, 0)).toBe(meu.kills);
+    });
+  });
+});

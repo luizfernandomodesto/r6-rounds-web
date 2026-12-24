@@ -80,7 +80,7 @@ describe('contas', () => {
     expect((await chefe.post(`/api/admin/usuarios/${maria.id}/aceitar`)).corpo.erro).toBe('estado_errado');
 
     const entrou = await a.post<RespostaEu>('/api/entrar', { login: 'MARIA@time.exemplo', senha: SENHA });
-    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'usuario' } });
+    expect(entrou.corpo).toEqual({ pessoa: { id: maria.id, nome: 'Maria Silva', login: 'maria@time.exemplo', papel: 'usuario', jogador: null } });
     expect((await a.get('/api/eu')).status).toBe(200);
     expect((await a.get('/api/dados')).corpo.erro).toBe('sem_dados');
   });
@@ -352,7 +352,7 @@ describe('link de senha nova', () => {
     expect((await chefe.post(`/api/admin/usuarios/${a.id}/link-de-senha`)).corpo.erro).toBe('estado_errado');
   });
 
-  it('se o único administrador esquecer a senha, um código novo na hospedagem devolve a conta', async () => {
+  it('se o dono esquecer a senha, um código novo na hospedagem devolve a conta', async () => {
     // (o código é trocado na hospedagem; aqui, esquecendo que o atual foi usado)
     await s.sql('DELETE FROM codigos_usados');
     const a = s.aparelho('192.0.2.90');
@@ -360,5 +360,13 @@ describe('link de senha nova', () => {
     expect((await a.get('/api/admin/usuarios')).status).toBe(200);
     expect((await chefe.get('/api/eu')).status).toBe(401); // as sessões antigas dela caíram
     expect(await s.sql("SELECT COUNT(*) AS n FROM usuarios WHERE login = 'chefe'")).toEqual([{ n: 1 }]);
+    expect(await s.sql('SELECT login FROM usuarios WHERE dono = 1')).toEqual([{ login: 'chefe' }]);
+
+    // quem usa o código passa a ser o dono, mesmo com outro usuário; o anterior segue administrador, sem a proteção
+    await s.sql('DELETE FROM codigos_usados');
+    const b = s.aparelho('192.0.2.91');
+    expect((await b.post('/api/instalar', { codigo: CODIGO, nome: 'Outra Conta', login: 'chefe2', senha: nova })).status).toBe(201);
+    expect(await s.sql('SELECT login FROM usuarios WHERE dono = 1')).toEqual([{ login: 'chefe2' }]);
+    expect(await s.sql("SELECT papel, estado FROM usuarios WHERE login = 'chefe'")).toEqual([{ papel: 'admin', estado: 'aceito' }]);
   });
 });

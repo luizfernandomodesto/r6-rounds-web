@@ -9,6 +9,8 @@ escreve na planilha por aqui, e o site nem sabe o endereço dela.
 
 ## Colocar no ar (uma vez só, uns 20 minutos)
 
+O passo a passo para quem não programa está em [COLOCAR_NO_AR.md](COLOCAR_NO_AR.md).
+
 Você vai precisar de uma conta grátis na [Cloudflare](https://dash.cloudflare.com/sign-up), sem cartão. **Ligue a verificação
 em duas etapas nela**: quem entra nessa conta manda no site.
 
@@ -35,7 +37,8 @@ vale uma vez só.
 
 **4. Ligar a planilha**
 
-1. No site: **Dados > Gerar senha da planilha**. Copie: ela aparece uma vez só.
+1. No site: **People > Sheet data > Create new key** (em português: Pessoas > Dados da planilha > Gerar senha nova).
+   Copie: ela aparece uma vez só.
 2. Na planilha: **Extensões > Apps Script**. Se já houver código ali, crie um arquivo novo no **+**. Cole o conteúdo de
    [`google/site.gs`](google/site.gs) e salve.
    (Se o código que já estava lá tiver um `function onOpen`, apague o `onOpen` do arquivo novo e escreva `siteMenu_();`
@@ -59,6 +62,9 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | O site diz que segurou uma remessa | A planilha veio com muito menos dados que antes. Se foi de propósito, clique em usar. Se não, descarte e veja o que sumiu. |
 | Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
 | A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
+| Encheram a fila com pedidos falsos | **People > Delete all requests**: apaga quem está esperando e reabre os cadastros do dia. |
+| Removeu ou rebaixou um administrador | Se a senha da planilha foi gerada por ele, ela para sozinha: gere outra e cole na planilha. |
+| "Muitas tentativas" ao entrar, sem ser você errando | Alguém está chutando a senha do seu usuário: entre pelo celular ou computador de sempre (ele não é travado por isso) ou espere uma hora. |
 
 A senha da planilha fica guardada na sua conta do Google, não no código: as outras pessoas que editam a planilha não a veem.
 
@@ -71,13 +77,17 @@ npm install
 npm run dev        # site em http://localhost:5173, com gente e treinos inventados
 npm run conferir   # tipos, estilo, testes e montagem: o mesmo que o GitHub confere
 npm run previa     # o site montado, como vai para o ar, em http://127.0.0.1:8787
+npm run e2e        # o caminho de uma pessoa no navegador, em tamanho de computador e de celular
+npm run tudo       # os dois de cima num comando só
+npm run fotos -- /tmp/fotos   # fotos das telas com dados inventados (numa pasta fora do repositório)
 ```
 
 | Pasta | O que tem |
 | --- | --- |
 | `servidor/` | Contas, sessões, recebimento dos dados. `banco.ts` é o banco; `rotas.ts` lista as rotas |
 | `shared/` | O que servidor e telas combinam. `shared/painel/` é o lugar das contas dos painéis |
-| `telas/` | As telas (por enquanto uma página provisória) |
+| `telas/` | As telas. O visual e as regras de texto estão em [DESIGN.md](DESIGN.md) |
+| `e2e/` | O percurso no navegador e o tirador de fotos (precisa do Playwright instalado no computador) |
 | `google/site.gs` | O script da planilha |
 | `ferramentas/` | Rodar tudo, inventar dados |
 | `testes/` | Contra o servidor de verdade rodando na máquina |

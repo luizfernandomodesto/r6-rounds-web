@@ -1,0 +1,36 @@
+/* Tokens do desenho "mix" (claro): cores, cantos, sombra, tamanhos de letra e fontes. */
+:root {
+  --fundo: #F4F6FB;
+  --card: #FFFFFF;
+  --linha: #E5E9F2;
+  --linha-2: #EEF1F7;
+  --suave: #F5F7FB;
+  --tinta: #101729;
+  --tinta-2: #414C66;
+  --tinta-3: #5C6780;
+  --acao: #4527DA;
+  --acao-forte: #341AB4;
+  --acao-suave: #EFECFF;
+  --atk: #E8590C;
+  --atk-t: #A84300;
+  --atk-s: #FFF0E4;
+  --def: #1F62E8;
+  --def-t: #1649B8;
+  --def-s: #E8EFFF;
+  --bom: #0F9B6C;
+  --bom-t: #07704C;
+  --bom-s: #E3F6EE;
+  --ruim: #E0444E;
+  --ruim-t: #B82734;
+  --ruim-s: #FDEBED;
+  --empate: #99A2B7;
+  --r-card: 20px;
+  --r-in: 14px;
+  --r-bt: 12px;
+  --sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -20px rgba(16, 24, 40, .18);
+  --t-p: 13px;
+  --t-m: 14.5px;
+  --t-g: 17px;
+  --num: 'Bricolage', 'Figtree', system-ui, sans-serif;
+  --txt: 'Figtree', system-ui, sans-serif;
+}

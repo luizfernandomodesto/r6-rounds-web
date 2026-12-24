@@ -80,4 +80,21 @@ export const PASSOS: readonly string[] = [
   -- pares soltos: o sal da senha da planilha, a hora da última conferência, a última recusa
   CREATE TABLE ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
   `,
+  `
+  -- o jogador que esta conta é (o nome que está no título das colunas da planilha); NULL = nenhum (comissão)
+  ALTER TABLE usuarios ADD COLUMN jogador TEXT;
+  `,
+  `
+  -- O primeiro administrador é o dono do site: ninguém o bloqueia, remove, rebaixa nem desconecta. O banco também recusa,
+  -- caso uma rota um dia esqueça. Em site que já existe, é o administrador mais antigo.
+  ALTER TABLE usuarios ADD COLUMN dono INTEGER NOT NULL DEFAULT 0 CHECK (dono = 0 OR (papel = 'admin' AND estado = 'aceito'));
+  UPDATE usuarios SET dono = 1
+   WHERE id = (SELECT id FROM usuarios WHERE papel = 'admin' AND estado = 'aceito' ORDER BY criado_em, rowid LIMIT 1);
+  CREATE UNIQUE INDEX um_so_dono ON usuarios (dono) WHERE dono = 1;
+  CREATE TRIGGER dono_nao_sai BEFORE DELETE ON usuarios WHEN OLD.dono = 1 BEGIN SELECT RAISE(ABORT, 'dono'); END;
+  `,
+  `
+  -- quem gerou cada link de senha nova: quem perde o lugar de administrador leva os links junto
+  ALTER TABLE links_de_senha ADD COLUMN criado_por TEXT;
+  `,
 ];

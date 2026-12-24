@@ -12,6 +12,10 @@ export interface Pessoa {
   nome: string;
   login: string;
   papel: Papel;
+  /** O jogador que esta conta é, pelo nome do título das colunas da planilha; null = nenhum. Só o administrador muda. */
+  jogador: string | null;
+  /** Só vem (true) na conta do dono do site: a tela da conta mostra "Owner". */
+  dono?: true;
 }
 
 export interface RespostaSituacao {
@@ -105,6 +109,12 @@ export interface UsuarioNaLista {
   decididoPor: string | null;
   ultimoAcesso: number | null;
   sessoesAbertas: number;
+  /** O jogador ligado a esta conta; null = nenhum. */
+  jogador: string | null;
+  /** O primeiro administrador: ninguém o bloqueia, remove, rebaixa nem desconecta. */
+  dono: boolean;
+  /** Foi quem gerou a senha da planilha que vale agora: bloquear, remover ou rebaixar desliga essa senha. */
+  fezAChave: boolean;
 }
 
 export interface RespostaUsuarios {
@@ -132,6 +142,8 @@ export const TIPOS_DE_EVENTO = [
   'saiu',
   'saiu_de_todos',
   'derrubou_sessoes',
+  'ligou_jogador',
+  'desligou_jogador',
   'entrada_errada',
   'entrada_negada',
   'entrada_travada',
@@ -139,6 +151,8 @@ export const TIPOS_DE_EVENTO = [
   'senha_trocada',
   'senha_trocada_por_link',
   'gerou_chave_envio',
+  'chave_envio_desligada',
+  'pedidos_apagados',
   'dados_recebidos',
   'dados_segurados',
   'dados_recusados',
@@ -215,7 +229,7 @@ export const CODIGOS_DE_ERRO = {
   senha_comum: 400,
   senha_parecida: 400,
   link_invalido: 410,
-  ultimo_administrador: 409,
+  dono: 403,
   estado_errado: 409,
   // dos dados
   sem_dados: 404,
@@ -260,3 +274,4 @@ export const MINIMO_DA_SENHA = 10;
 export const MAXIMO_DA_SENHA = 128;
 export const FORMATO_DO_LOGIN = /^[a-z0-9][a-z0-9._+@-]{2,59}$/;
 export const MAXIMO_DO_NOME = 60;
+export const MAXIMO_DO_JOGADOR = 60;

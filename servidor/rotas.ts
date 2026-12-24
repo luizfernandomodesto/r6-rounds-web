@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { agir, ehAcao, gerarLinkDeSenha, lerRegistro, listarUsuarios } from './administracao';
+import { agir, apagarPedidos, ehAcao, gerarLinkDeSenha, lerRegistro, ligarJogador, listarUsuarios } from './administracao';
 import { type Ambiente, configurado } from './ambiente';
 import type { Banco } from './banco';
 import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
@@ -50,7 +50,9 @@ export function criarRotas(b: Banco) {
     await next();
   });
   app.get('/api/admin/usuarios', (c) => c.json(listarUsuarios(b)));
+  app.post('/api/admin/pedidos/apagar', (c) => apagarPedidos(b, c));
   app.post('/api/admin/usuarios/:id/link-de-senha', (c) => gerarLinkDeSenha(b, c, c.req.param('id')));
+  app.post('/api/admin/usuarios/:id/jogador', (c) => ligarJogador(b, c, c.req.param('id')));
   app.post('/api/admin/usuarios/:id/:acao', (c) => {
     const acao = c.req.param('acao');
     if (!ehAcao(acao)) throw new Recusa('nao_existe');

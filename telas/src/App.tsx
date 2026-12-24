@@ -1,0 +1,143 @@
+import { type ReactNode, useEffect } from 'react';
+import { Botao } from './componentes/Botao';
+import { Carregando, Erro, Vazio } from './componentes/Estados';
+import { Moldura } from './componentes/Moldura';
+import { CAMINHOS, type Destino, semBarraNoFim } from './nucleo/destinos';
+import { ComDados, useDados } from './nucleo/dados';
+import { soComuns } from './nucleo/filtros';
+import { ComLingua, useT } from './nucleo/lingua';
+import { Link, navegar, useEndereco } from './nucleo/rota';
+import { ComSessao, useEu, useSessao } from './nucleo/sessao';
+import { Conta } from './paginas/conta/Conta';
+import { Entrada } from './paginas/entrada/Entrada';
+import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
+import { Jogadores } from './paginas/jogadores/Jogadores';
+import { Mapas } from './paginas/mapas/Mapas';
+import { Pessoas } from './paginas/pessoas/Pessoas';
+import { Duelos } from './paginas/rounds/Duelos';
+import { Rounds } from './paginas/rounds/Rounds';
+import { Tabelas } from './paginas/rounds/Tabelas';
+import { UmRound } from './paginas/rounds/UmRound';
+import { Scrims } from './paginas/scrims/Scrims';
+import { TabelaDeMapas } from './paginas/tabela/TabelaDeMapas';
+import { MARCA } from './planilha/nomes';
+import { comum } from './textos/comum';
+import { conta } from './textos/conta';
+import { jogadores } from './textos/jogadores';
+import { mapas } from './textos/mapas';
+import { pessoas } from './textos/pessoas';
+import { rounds } from './textos/rounds';
+import { scrims } from './textos/scrims';
+import { tabela } from './textos/tabela';
+import type { Texto } from './textos/tipos';
+
+export function App() {
+  return (
+    <ComLingua>
+      <ComSessao>
+        <Porta />
+      </ComSessao>
+    </ComLingua>
+  );
+}
+
+/** Antes de entrar, só as páginas de entrada. Os dados do time só são pedidos depois que o servidor diz quem a pessoa é. */
+function Porta() {
+  const { sessao } = useSessao();
+  const { caminho } = useEndereco();
+  const limpo = semBarraNoFim(caminho);
+  // o primeiro administrador e a senha nova abrem sempre, mesmo para quem já está dentro
+  const sempreAbre = limpo === CAMINHOS.instalar || limpo === CAMINHOS.novaSenha;
+  if (sessao.fase !== 'dentro') return <Entrada sessao={sessao} />;
+  if (sempreAbre) return <Entrada sessao={{ fase: 'deslogado' }} />;
+  return (
+    <ComDados>
+      <Site />
+    </ComDados>
+  );
+}
+
+interface Rota {
+  destino: Destino | null;
+  titulo: Texto;
+  classe: string;
+  soAdmin?: boolean;
+  /** Página que usa os números: espera os dados. */
+  comDados?: (p: PaginaDeDados) => ReactNode;
+  semDados?: () => ReactNode;
+}
+
+const ROTAS: Record<string, Rota> = {
+  [CAMINHOS.inicio]: { destino: 'inicio', titulo: comum.visaoGeral, classe: 'pg-home', comDados: (p) => <Inicio {...p} /> },
+  [CAMINHOS.scrims]: { destino: 'inicio', titulo: scrims.titulo, classe: 'pg-scrims', comDados: (p) => <Scrims {...p} /> },
+  [CAMINHOS.tabela]: { destino: 'mapas', titulo: tabela.titulo, classe: 'pg-tabela', comDados: (p) => <TabelaDeMapas {...p} /> },
+  [CAMINHOS.mapas]: { destino: 'mapas', titulo: mapas.titulo, classe: 'pg-mapa', comDados: (p) => <Mapas {...p} /> },
+  [CAMINHOS.jogadores]: { destino: 'jogadores', titulo: jogadores.titulo, classe: 'pg-jogador', comDados: (p) => <Jogadores {...p} /> },
+  [CAMINHOS.rounds]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-lista', comDados: (p) => <Rounds {...p} /> },
+  [CAMINHOS.duelos]: { destino: 'rounds', titulo: rounds.duelos, classe: 'pg-rounds pg-lista', comDados: (p) => <Duelos {...p} /> },
+  [CAMINHOS.round]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-um-round', comDados: (p) => <UmRound {...p} /> },
+  [CAMINHOS.tabelaDeRounds]: { destino: 'rounds', titulo: rounds.tabelaCompleta, classe: 'pg-rounds pg-tabela-rounds', comDados: (p) => <Tabelas {...p} /> },
+  [CAMINHOS.pessoas]: { destino: null, titulo: pessoas.titulo, classe: 'pg-pessoas', soAdmin: true, semDados: () => <Pessoas /> },
+  [CAMINHOS.conta]: { destino: null, titulo: conta.titulo, classe: 'pg-conta', semDados: () => <Conta /> },
+};
+
+function Site() {
+  const t = useT();
+  const { caminho } = useEndereco();
+  const limpo = semBarraNoFim(caminho);
+  const { pessoa } = useEu();
+
+  // quem acabou de entrar e ainda está em /entrar ou /criar-conta vai para a primeira tela
+  const deEntrada = limpo === CAMINHOS.entrar || limpo === CAMINHOS.criarConta;
+  useEffect(() => {
+    if (deEntrada) navegar(CAMINHOS.inicio, { trocar: true });
+  }, [deEntrada]);
+
+  const achada = Object.hasOwn(ROTAS, limpo) ? ROTAS[limpo] : undefined;
+  const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;
+  const titulo = t(rota?.titulo ?? comum.naoAchei);
+  useEffect(() => {
+    document.title = `${titulo} · ${MARCA}`;
+  }, [titulo]);
+
+  if (deEntrada) return null;
+  return (
+    <Moldura ativo={rota?.destino ?? null} classe={rota?.classe}>
+      {!rota ? <NaoAchada /> : rota.comDados ? <ComNumeros pagina={rota.comDados} titulo={titulo} /> : rota.semDados?.()}
+    </Moldura>
+  );
+}
+
+function NaoAchada() {
+  const t = useT();
+  const { busca } = useEndereco();
+  return (
+    <Vazio
+      titulo={t(comum.naoAchei)}
+      acao={
+        <Link className="link" para={CAMINHOS.inicio + soComuns(busca)}>
+          {t(comum.visaoGeral)}
+        </Link>
+      }
+    />
+  );
+}
+
+/** Espera os dados da planilha e mostra a página. */
+function ComNumeros({ pagina, titulo }: { pagina: (p: PaginaDeDados) => ReactNode; titulo: string }) {
+  const t = useT();
+  const { estado, tentarDeNovo } = useDados();
+  if (estado.fase !== 'pronto') {
+    return (
+      <>
+        <h1 className="so-leitor">{titulo}</h1>
+        {estado.fase === 'carregando' && <Carregando texto={t(comum.carregandoOsDados)} />}
+        {estado.fase === 'vazio' && (
+          <Vazio titulo={t(comum.semDadosTitulo)} acao={<Botao onClick={tentarDeNovo}>{t(comum.tentarDeNovo)}</Botao>} />
+        )}
+        {estado.fase === 'erro' && <Erro titulo={t(comum.naoCarregou)} erro={estado.erro} aoTentar={tentarDeNovo} />}
+      </>
+    );
+  }
+  return <>{pagina({ dados: estado.dados, tabelas: estado.tabelas, conferidaEm: estado.conferidaEm })}</>;
+}

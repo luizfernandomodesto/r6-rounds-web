@@ -1,0 +1,188 @@
+import type { ReactNode } from 'react';
+
+/** Os ícones do desenho: traço de 1,9 px, cantos redondos, na cor do texto. */
+function Ic({ children, classe = 'ic', traco = 1.9 }: { children: ReactNode; classe?: string; traco?: number }) {
+  return (
+    <svg className={classe} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={traco} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {children}
+    </svg>
+  );
+}
+
+export const IconeInicio = () => (
+  <Ic>
+    <rect x="3.5" y="3.5" width="7" height="9" rx="2" />
+    <rect x="13.5" y="3.5" width="7" height="5.5" rx="2" />
+    <rect x="13.5" y="12.5" width="7" height="8" rx="2" />
+    <rect x="3.5" y="16" width="7" height="4.5" rx="2" />
+  </Ic>
+);
+export const IconeMapas = () => (
+  <Ic>
+    <path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2z" />
+    <path d="M9 4.5v13M15 6.5v13" />
+  </Ic>
+);
+export const IconeJogadores = () => (
+  <Ic>
+    <circle cx="9" cy="8.5" r="3.6" />
+    <path d="M2.8 19.5c.8-3.4 3.3-5 6.2-5s5.4 1.6 6.2 5" />
+    <path d="M15.5 5.3a3.4 3.4 0 0 1 0 6.5M17.5 14.8c2 .6 3.3 2.2 3.8 4.7" />
+  </Ic>
+);
+export const IconeRounds = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m10.2 8.6 5.4 3.4-5.4 3.4z" />
+  </Ic>
+);
+export const IconeFiltro = () => (
+  <Ic>
+    <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+    <circle cx="16" cy="7" r="2.4" />
+    <circle cx="8" cy="17" r="2.4" />
+  </Ic>
+);
+export const IconeSeta = () => (
+  <Ic>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Ic>
+);
+export const IconeVolta = () => (
+  <Ic>
+    <path d="M19 12H5M11 18l-6-6 6-6" />
+  </Ic>
+);
+export const IconeChevron = () => (
+  <Ic classe="ic chev" traco={2.2}>
+    <path d="m7 10 5 5 5-5" />
+  </Ic>
+);
+export const IconeFechar = () => (
+  <Ic>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Ic>
+);
+export const IconeBusca = () => (
+  <Ic>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.5 15.5 4.5 4.5" />
+  </Ic>
+);
+export const IconeAtaque = () => (
+  <Ic>
+    <path d="M3.5 3.5h3.2L17 13.8M3.5 3.5v3.2L13.8 17M20.5 3.5h-3.2L14 6.8M20.5 3.5v3.2L17.2 10M10 14l-3.2 3.2M12.8 18.2l5.4-5.4M11.2 18.2 5.8 12.8M17 17l3.5 3.5M7 17l-3.5 3.5" />
+  </Ic>
+);
+export const IconeDefesa = () => (
+  <Ic>
+    <path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" />
+    <path d="m9 12 2.2 2.2 4.3-4.2" />
+  </Ic>
+);
+export const IconeAlvo = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="7.5" />
+    <circle cx="12" cy="12" r="2.2" />
+    <path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5" />
+  </Ic>
+);
+export const IconeEscudo = () => (
+  <Ic>
+    <path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" />
+  </Ic>
+);
+export const IconeRelogio = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Ic>
+);
+export const IconeCadeado = () => (
+  <Ic>
+    <rect x="5" y="10.5" width="14" height="10" rx="3" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2" />
+  </Ic>
+);
+export const IconeAviso = () => (
+  <Ic>
+    <path d="M12 4 2.8 19.5h18.4z" />
+    <path d="M12 10v4.2M12 17h.01" />
+  </Ic>
+);
+export const IconeAlerta = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 8v4.5M12 15.8h.01" />
+  </Ic>
+);
+export const IconeSair = () => (
+  <Ic>
+    <path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5" />
+  </Ic>
+);
+export const IconeSemDados = () => (
+  <Ic>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+    <path d="M3.5 10h17M9 14.5h6" />
+  </Ic>
+);
+export const IconePlay = () => (
+  <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M8 5.4v13.2a1 1 0 0 0 1.53.85l10.2-6.6a1 1 0 0 0 0-1.7L9.53 4.55A1 1 0 0 0 8 5.4z" fill="currentColor" />
+  </svg>
+);
+
+/** A marca: um anel de round com o ponto que fecha a volta, num quadrado azul. */
+export const IconeCalendario = () => (
+  <Ic>
+    <rect x="4" y="5.5" width="16" height="15" rx="3" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Ic>
+);
+export const IconeLocal = () => (
+  <Ic>
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+    <circle cx="12" cy="10" r="2.4" />
+  </Ic>
+);
+export const IconePessoa = () => (
+  <Ic>
+    <circle cx="12" cy="8" r="3.8" />
+    <path d="M5 20c.9-4 3.7-6 7-6s6.1 2 7 6" />
+  </Ic>
+);
+export const IconeGrafico = () => (
+  <Ic>
+    <path d="M4 4.5v15h16" />
+    <path d="m7.5 14.5 3.5-4 3 2.5 4.5-6" />
+  </Ic>
+);
+export const IconeRaio = () => (
+  <Ic>
+    <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />
+  </Ic>
+);
+export const IconeTrofeu = () => (
+  <Ic>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0z" />
+    <path d="M8 6H4.5v1.5A3.5 3.5 0 0 0 8 11M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11M12 13v4M8.5 20h7M10 17h4v3h-4z" />
+  </Ic>
+);
+export const IconeAnterior = () => (
+  <Ic>
+    <path d="m14.5 6-6 6 6 6" />
+  </Ic>
+);
+export const IconeProximo = () => (
+  <Ic>
+    <path d="m9.5 6 6 6-6 6" />
+  </Ic>
+);
+export const Marca = () => (
+  <svg className="marca" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+    <rect width="36" height="36" rx="11" className="marca-fundo" />
+    <circle cx="18" cy="18" r="8.5" fill="none" stroke="#fff" strokeWidth="3.8" strokeLinecap="round" strokeDasharray="40 13.4" />
+    <circle cx="24" cy="12" r="2.4" fill="#fff" />
+  </svg>
+);

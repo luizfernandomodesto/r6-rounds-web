@@ -256,6 +256,7 @@ export function gerarChaveDeEnvio(b: Banco, c: Contexto): Response {
     const quem = exigirAdministrador(b, c).pessoa;
     b.gravarAjuste('chave_envio_sal', sal);
     b.gravarAjuste('chave_envio_em', String(criadaEm));
+    b.gravarAjuste('chave_envio_de', quem.id);
     b.anotar('gerou_chave_envio', { quem: quem.nome, pais: pais(c) });
   });
   const resposta: RespostaChaveDeEnvio = { chave: chaveDeEnvio(b, sal), criadaEm };

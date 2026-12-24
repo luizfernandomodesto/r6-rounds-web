@@ -1,0 +1,131 @@
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { CAMINHOS, type Destino, DESTINOS, semBarraNoFim } from '../nucleo/destinos';
+import { soComuns } from '../nucleo/filtros';
+import { useT } from '../nucleo/lingua';
+import { Link, useEndereco } from '../nucleo/rota';
+import { useEu, useSessao } from '../nucleo/sessao';
+import { MARCA } from '../planilha/nomes';
+import { comum } from '../textos/comum';
+import { Avatar } from './Avatar';
+import { classes } from './classes';
+import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, Marca } from './Icones';
+import { Idioma } from './Idioma';
+
+const ICONES = { inicio: IconeInicio, mapas: IconeMapas, jogadores: IconeJogadores, rounds: IconeRounds } as const;
+
+/** O menu da conta: pessoas (só administrador), dados da conta e sair. Fecha ao tocar fora, com Esc e ao trocar de tela. */
+function Conta() {
+  const t = useT();
+  const { caminho } = useEndereco();
+  const { pessoa, admin } = useEu();
+  const { sair } = useSessao();
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const ehAdmin = pessoa.papel === 'admin';
+  const esperando = admin?.esperando ?? 0;
+  const primeiroNome = pessoa.nome.trim().split(/\s+/)[0] || pessoa.login;
+
+  // trocou de tela: o menu fecha
+  const [onde, setOnde] = useState(caminho);
+  if (onde !== caminho) {
+    setOnde(caminho);
+    setAberto(false);
+  }
+  useEffect(() => {
+    if (!aberto) return;
+    const aoTocar = (e: PointerEvent) => {
+      if (e.target instanceof Node && !caixa.current?.contains(e.target)) setAberto(false);
+    };
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setAberto(false);
+      botao.current?.focus();
+    };
+    document.addEventListener('pointerdown', aoTocar);
+    document.addEventListener('keydown', aoTeclar);
+    return () => {
+      document.removeEventListener('pointerdown', aoTocar);
+      document.removeEventListener('keydown', aoTeclar);
+    };
+  }, [aberto]);
+
+  return (
+    <div className="conta-caixa" ref={caixa}>
+      <button type="button" ref={botao} className="conta" aria-expanded={aberto} aria-label={t(comum.contaDe, { nome: pessoa.nome })} onClick={() => setAberto((a) => !a)}>
+        <Avatar nome={pessoa.nome} />
+        <span className="conta-nome">{primeiroNome}</span>
+        {ehAdmin && esperando > 0 && <span className="conta-ponto" aria-hidden="true" />}
+      </button>
+      {aberto && (
+        <div className="conta-menu">
+          <p>
+            <strong>{pessoa.nome}</strong>
+            <span>{ehAdmin ? t(comum.administrador) : pessoa.login}</span>
+          </p>
+          {ehAdmin && (
+            <Link para={CAMINHOS.pessoas}>
+              {t(comum.pessoas)}
+              {esperando > 0 && <span className="conta-nota">{t(comum.esperandoNoMenu, { n: esperando })}</span>}
+            </Link>
+          )}
+          <Link para={CAMINHOS.conta}>{t(comum.dadosDaConta)}</Link>
+          <button type="button" onClick={() => void sair()}>
+            <IconeSair />
+            {t(comum.sair)}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | PT e conta), o conteúdo e o menu
+ * embaixo no celular. Os filtros comuns acompanham a pessoa de tela em tela.
+ */
+export function Moldura({ ativo, classe, children }: { ativo: Destino | null; classe?: string | undefined; children: ReactNode }) {
+  const t = useT();
+  const { caminho, busca } = useEndereco();
+  const filtros = soComuns(busca);
+  const atual = semBarraNoFim(caminho);
+  const links = DESTINOS.map(({ id, caminho: para }) => {
+    const Icone = ICONES[id];
+    return (
+      <Link key={id} para={para + filtros} aria-current={id === ativo ? (atual === para ? 'page' : 'true') : undefined}>
+        <span className="ic-caixa">
+          <Icone />
+        </span>
+        <span>{t(comum[id])}</span>
+      </Link>
+    );
+  });
+  return (
+    <>
+      <a className="pular" href="#conteudo">
+        {t(comum.pular)}
+      </a>
+      <header className="topo">
+        <div className="topo-dentro">
+          <Link className="logo" para={CAMINHOS.inicio + filtros}>
+            <Marca />
+            <span>{MARCA}</span>
+          </Link>
+          <nav className="menu" aria-label={t(comum.menu)}>
+            {links}
+          </nav>
+          <div className="direita">
+            <Idioma />
+            <Conta />
+          </div>
+        </div>
+      </header>
+      <main id="conteudo" className={classes(classe)} tabIndex={-1}>
+        {children}
+      </main>
+      <nav className="barra" aria-label={t(comum.menu)}>
+        {links}
+      </nav>
+    </>
+  );
+}

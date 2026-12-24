@@ -1,30 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { preencher, lacunas } from '../textos/tipos';
-import { abaDoCaminho, LISTA_DE_ABAS, semBarraNoFim } from './abas';
 import { ErroDaApi, textoDoErro } from './api';
 import { diaEHora, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
 import { arrumarLogin, problemaDoLogin, problemaDoNome } from './cadastro';
 import { lerDataDigitada, mostrarData } from './datas';
+import { DESTINOS, semBarraNoFim } from './destinos';
 import { PARAR_DEPOIS_DE, proximaOlhada, RAPIDO_ATE } from './espera';
 import { qualLingua } from './lingua';
-import { qualTema } from './tema';
 
-describe('língua e tema', () => {
-  it('a escolha guardada ganha; sem escolha, português só para navegador em português', () => {
-    expect(qualLingua('en', ['pt-BR'])).toBe('en');
-    expect(qualLingua('pt', ['en-US'])).toBe('pt');
-    expect(qualLingua(null, ['pt-BR', 'en'])).toBe('pt');
-    expect(qualLingua(null, ['pt'])).toBe('pt');
-    expect(qualLingua(null, ['en-US', 'pt-BR'])).toBe('en');
-    expect(qualLingua(null, ['es-AR'])).toBe('en');
-    expect(qualLingua('xx', [])).toBe('en');
+describe('língua', () => {
+  it('inglês é o padrão de todo mundo; português só para quem escolheu', () => {
+    expect(qualLingua(null)).toBe('en');
+    expect(qualLingua('xx')).toBe('en');
+    expect(qualLingua('en')).toBe('en');
+    expect(qualLingua('pt')).toBe('pt');
   });
 
-  it('o tema claro é o padrão', () => {
-    expect(qualTema(null)).toBe('claro');
-    expect(qualTema('qualquer')).toBe('claro');
-    expect(qualTema('escuro')).toBe('escuro');
-  });
 });
 
 describe('textos', () => {
@@ -35,7 +26,7 @@ describe('textos', () => {
   });
 
   it('erro vira frase, nunca código; muitas tentativas diz quanto falta', () => {
-    expect(textoDoErro(new ErroDaApi('rede'), 'pt')).toMatch(/internet/);
+    expect(textoDoErro(new ErroDaApi('rede'), 'pt')).toBe('Sem conexão');
     expect(textoDoErro(new ErroDaApi('login_ou_senha', 401), 'en')).not.toMatch(/_/);
     expect(textoDoErro(new ErroDaApi('muitas_tentativas', 429, { espera: 600 }), 'pt')).toMatch(/10 min/);
     expect(textoDoErro(new ErroDaApi('muitas_tentativas', 429, { espera: 20 }), 'en')).toMatch(/20 s/);
@@ -43,18 +34,16 @@ describe('textos', () => {
   });
 });
 
-describe('abas e endereços', () => {
-  it('as sete abas da planilha, na ordem da planilha', () => {
-    expect(LISTA_DE_ABAS.map((a) => a.nome)).toEqual(['Homepage', 'Bomb Stats', 'Strats Stats', 'Individual Stats', 'Round Tracker', 'Round Data', 'Kill Timings']);
+describe('destinos do menu', () => {
+  it('são quatro, na ordem do desenho', () => {
+    expect(DESTINOS.map((d) => d.id)).toEqual(['inicio', 'mapas', 'jogadores', 'rounds']);
+    expect(DESTINOS.map((d) => d.caminho)).toEqual(['/', '/maps', '/players', '/rounds']);
   });
 
-  it('acha a aba pelo caminho, com ou sem barra no fim', () => {
-    expect(abaDoCaminho('/')).toBe('homepage');
-    expect(abaDoCaminho('/round-tracker')).toBe('roundTracker');
-    expect(abaDoCaminho('/round-tracker/')).toBe('roundTracker');
-    expect(abaDoCaminho('/pessoas')).toBeNull();
-    expect(abaDoCaminho('/nada')).toBeNull();
+  it('com ou sem barra no fim é a mesma página', () => {
+    expect(semBarraNoFim('/maps/')).toBe('/maps');
     expect(semBarraNoFim('/')).toBe('/');
+    expect(semBarraNoFim('')).toBe('/');
   });
 });
 

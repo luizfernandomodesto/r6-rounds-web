@@ -26,9 +26,11 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 
 - `instalado: false` → mostrar a tela do primeiro administrador. `configurado: false` → faltam as variáveis secretas.
 - Essa mesma tela tem que abrir **sempre** em `/instalar`, mesmo com o site instalado (sem link para ela em lugar nenhum): é a
-  saída se o único administrador esquecer a senha. Cada código vale uma vez; trocado na hospedagem, vale de novo.
+  saída se o primeiro administrador (o dono do site) esquecer a senha. Cada código vale uma vez; trocado na hospedagem, vale
+  de novo, e quem entra por ele passa a ser o dono.
 - **Cadastro com usuário que já existe responde igual** a um cadastro novo. Não tente avisar "este usuário já existe": é de
-  propósito, para ninguém descobrir quem usa o site. O texto certo é "Pedido enviado. O administrador precisa aceitar."
+  propósito, para o cadastro não entregar quem usa o site. O texto certo é "Pedido enviado. O administrador precisa aceitar."
+  (Quem tentar entrar depois percebe a diferença; risco aceito, com limite de tentativas.)
 - `login` pode ser um apelido ou um e-mail: 3 a 60 letras, em minúsculas (o servidor converte), formato em
   `FORMATO_DO_LOGIN`. `nome`: 2 a 60 letras.
 - Senha: 10 a 128 letras. Use `problemaDaSenha(senha, login, nome)` de `shared/senha.ts` para avisar enquanto a pessoa
@@ -41,7 +43,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 
 | Rota | Corpo | Certo |
 | --- | --- | --- |
-| `GET /api/eu` | | `{pessoa: {id, nome, login, papel}, admin?: {esperando, remessaSegurada}}` |
+| `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono) |
 | `POST /api/sair` | | `{ok}` |
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
@@ -49,6 +51,8 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm}` |
 
 `admin` só vem para administrador: é o número da bolinha ("3 pedidos esperando") e o aviso de remessa segurada.
+`pessoa.jogador` é o nome do jogador ligado a esta conta (o do título das colunas na planilha) ou `null` (comissão, ou o
+administrador ainda não ligou). A tela de jogador abre nele; se o nome não existir nos dados, vale como `null`.
 
 ### Os dados
 
@@ -76,7 +80,9 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | --- | --- | --- |
 | `GET /api/admin/usuarios` | | `{usuarios: [...]}`, quem espera vem primeiro |
 | `POST /api/admin/usuarios/:id/:acao` | | `{ok}` |
+| `POST /api/admin/usuarios/:id/jogador` | `{jogador}` (1 a 60 letras) | `{ok}`: liga a conta a um jogador |
 | `POST /api/admin/usuarios/:id/link-de-senha` | | `201 {caminho, expiraEm}` |
+| `POST /api/admin/pedidos/apagar` | | `{ok, apagados}`: apaga todos os que esperam e zera o limite de cadastros do dia |
 | `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho |
 | `GET /api/admin/dados` | | `{atual, segurada, anteriores, conferidaEm, ultimaRecusa, chave}` |
 | `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
@@ -93,9 +99,18 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `remover` | qualquer um | cai na hora e a conta é apagada (pode se cadastrar de novo) |
 | `promover` / `rebaixar` | aceito / administrador | vira administrador / deixa de ser |
 | `desconectar` | aceito | cai de todos os aparelhos, mas pode entrar de novo |
+| `sem-jogador` | qualquer um | tira o jogador ligado à conta |
 
+- `usuarios[].jogador` é o jogador ligado (ou `null`). A lista para escolher sai dos dados (`dados.jogadores[].nome`): o
+  servidor não lê a planilha e aceita qualquer nome de 1 a 60 letras. Ligar e desligar entram no registro.
+- `bloquear`, `remover` e `rebaixar` também desligam o que a pessoa criou como administrador: os links de senha nova que
+  gerou e a senha da planilha, se foi ela quem gerou (`usuarios[].fezAChave`: avise na confirmação).
+- `recusar` apaga o link de senha da pessoa.
 - Situação errada para a ação (outra pessoa já resolveu): `409 estado_errado` → recarregar a lista.
-- `409 ultimo_administrador`: não dá para remover, bloquear nem rebaixar o único que sobrou, nem ele mesmo.
+- **Dono**: o primeiro administrador (`usuarios[].dono: true`, um só). `bloquear`, `remover`, `rebaixar` e `desconectar`
+  nele respondem `403 dono` para qualquer pessoa, inclusive outro administrador e ele mesmo; `link-de-senha` nele só ele
+  mesmo gera. Como o dono é sempre um administrador aceito, o site nunca fica sem quem mande. Ligar a um jogador pode.
+  A tela esconde esses botões na linha dele.
 - Peça confirmação em `bloquear`, `remover`, `promover`, `rebaixar`, `desconectar`, `chave`, `usar` e `voltar`.
 - Link de senha: mostre `location.origin + caminho` com um botão de copiar. **Aparece uma vez só**, vale um dia e uma vez.
 - `chave` é a senha da planilha: **aparece uma vez só**. Gerar outra desliga a anterior; se `chave.existe`, avise antes.

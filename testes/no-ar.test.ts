@@ -58,4 +58,5 @@ it('um custo de senha que a Cloudflare não aceita, ou sem sentido, vira o padr�
     expect([pedido, r.status, linha?.senha.slice(0, usado.length)]).toEqual([pedido, 201, usado]);
     await s.parar();
   }
-});
+  // sobe quatro servidores, um atrás do outro: numa máquina cheia passa dos 30 s de um teste comum
+}, 120_000);

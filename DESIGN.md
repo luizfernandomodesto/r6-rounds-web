@@ -1,0 +1,173 @@
+# Desenho do site
+
+O visual é o "mix" aprovado: painel claro e calmo, **um bloco índigo por tela com a resposta principal**, ataque em
+laranja cheio e defesa em azul cheio. Só tema claro. Quem abre a tela é jogador no celular: tem que entender sem ler
+instrução.
+
+## Três regras
+
+1. **Uma tela, uma pergunta.** A Home responde "como o time está". A resposta fica no bloco índigo; o resto é apoio, em
+   cartões brancos. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
+   linha que já diz o resultado.
+2. **Texto seco.** Só rótulo que diz o que é o número ("Overview", "Recent scrims", "Maps by winrate"). Sem frase de
+   efeito, sem conversa, sem exclamação ou pergunta, sem dica fofa, sem travessão. Nada de "we / our / you / your" nem
+   "nós / nosso / você / seu". Vale também para erro, aviso e estado vazio. `testes/textos.test.ts` reprova o texto que
+   quebrar a regra, inclusive os avisos do motor e as mensagens do servidor; exceção só entra na lista `EXCECOES` dele,
+   com o motivo.
+3. **Nada de fachada.** Botão, filtro ou link que aparece funciona. O que os dados não têm vira uma frase curta no lugar
+   do gráfico, nunca um número inventado.
+
+Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | PT, à
+vista em todas as telas. Datas em mm/dd/yy nas duas. Os textos ficam em `telas/src/textos/`, um arquivo por área.
+
+## Medidas (`telas/src/estilo/tokens.css`)
+
+| O quê | Valor |
+| --- | --- |
+| Fundo, cartão | `#F4F6FB`, `#FFFFFF` |
+| Linhas | `#E5E9F2`, `#EEF1F7` |
+| Texto (forte, médio, fraco) | `#101729`, `#414C66`, `#5C6780` |
+| Ação (menu ativo, botão, link) | `#4527DA` |
+| Ataque / texto | `#E8590C` / `#A84300` |
+| Defesa / texto | `#1F62E8` / `#1649B8` |
+| Bom / texto | `#0F9B6C` / `#07704C` |
+| Ruim / texto | `#E0444E` / `#B82734` |
+| Empate | `#99A2B7` |
+| Cantos | cartão 20 px, miolo 14 px, botão 12 px |
+| Corpo | 13, 14,5 e 17 px; nada menor que 13 px |
+
+Letras: **Figtree** no texto e **Bricolage Grotesque** nos títulos e números, servidas pelo próprio site
+(`telas/src/estilo/fontes/`, com as licenças). O site não pede nada a outro endereço (a política de segurança bloqueia).
+A arte dos mapas é nossa, em SVG (`telas/public/mapas/`). `mix.css` é o desenho; `ajustes.css` é o que o site precisou
+além dele.
+
+Larguras: até 899 px é celular (uma coluna, menu embaixo, filtros numa folha que sobe, cartões que abrem); de 900 px em
+diante é computador (menu no topo, grade, tudo aberto).
+
+## Componentes (`telas/src/componentes/`)
+
+| Componente | Para que |
+| --- | --- |
+| `Moldura`, `Idioma`, `Cabeca` | Topo com marca, menu (Home, Maps, Players, Rounds), EN &#124; PT e conta; barra de baixo no celular; título da tela |
+| `Filtros`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e três seletores no computador; adversário com busca, "Recent" e A a Z |
+| `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
+| `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência por semana |
+| `Grafico`, `Dica` | Linhas por semana em SVG próprio; o balão abre com mouse, teclado ou toque |
+| `Dobra` | Cartão que no celular abre com um toque |
+| `Seg`, `Placar`, `Barras`, `Miniatura`, `Avatar` | Geral / Ataque / Defesa, placar com V E D, barras finas, arte do mapa, iniciais |
+| `Tabela` | Primeira coluna fixa, tocar no título ordena |
+| `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
+| `Estados` | Carregando, vazio, erro e aviso |
+
+## Telas
+
+- **Entrada** (antes de entrar não há nenhum dado do time): entrar, pedir acesso na mesma tela, esperando aprovação (a
+  página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
+- **Home:** winrate com V, E, D e os últimos 10; ataque, defesa e primeiros duelos com tendência; scrims recentes;
+  winrate dos rounds por semana; mapas por winrate; jogadores por K/D; primeiros duelos por mapa. No celular os dois
+  últimos começam fechados.
+- **Map table** (`/maps/table`): a tabela inteira da planilha; no celular, um mapa por linha que abre os números.
+- **All scrims** (`/scrims`): todos, com metades, placar, bans e link do VOD; 30 por vez.
+- **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; melhor
+  e pior bomb com um quadradinho por round; jogadores no mapa; últimos rounds perdidos com o link. Em blocos que abrem:
+  todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), strats, bans e operadores. Sem mapa no
+  endereço, abre o mais jogado.
+- **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
+  kills, mortes e primeiros duelos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
+  cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
+  situação do round, relógio, último vivo e a tabela "All players" (as colunas da aba Individual Stats, por mapa).
+  Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, a tela pede.
+- **Rounds** (`/rounds?mapa=&lado=&res=&bomb=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
+  últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
+  botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.
+- **Duels** (`/rounds/duels`): K/D, duelos por situação, kills, mortes e primeiros; a lista de cada kill e morte, com o
+  vídeo no momento. No computador ficam à vista os filtros do desenho (jogador, tipo, mapa, lado, primeiro duelo) e os
+  outros em "More filters".
+- **Um round** (`/rounds/round?...`): ganho ou perdido, lado, bomb, strat, primeiro duelo, o botão do round, as kills
+  e mortes em ordem com o relógio e o link de cada uma, a linha da Round Data e anterior / próximo do mesmo jogo.
+- **Full table** (`/rounds/table?aba=`): Round Tracker como a planilha mostra, e a Round Data e a Kill Timings cruas,
+  com os mesmos filtros. 50 linhas por vez.
+- **People** (`/people`, só administrador): quem está esperando (aceitar ou recusar), quem tem acesso (tocar no nome
+  abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
+  remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, versões
+  anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
+  mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
+  confirmação.
+- **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
+  deste aparelho ou de todos; idioma.
+
+Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela.
+
+## Regras de dados
+
+- As contas são as dos painéis da planilha (`shared/painel/`). As telas não fazem conta nova de winrate, só juntam.
+- Ranking com amostra mínima e a contagem à vista: mapa e primeiros duelos com menos de 12 rounds vão para o fim,
+  marcados; jogador só entra com 12 rounds de kills.
+- Número que depende de coluna mal preenchida diz de quantos rounds saiu ("From 1056 rounds with kills").
+- "Updated" mostra a hora do último envio da planilha; sem envio há mais de 1 hora, aparece um aviso. Os avisos do motor
+  (linha sem tier, coluna repetida) só aparecem para administrador.
+- Não existe winrate por jogador: a planilha não diz quem jogou cada round.
+- Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais; jogadores só com 12 rounds com kills; a cor do
+  winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
+  e a tela diz quantos rounds são.
+- Tela do jogador: melhor mapa com 12 rounds com kills; melhor e pior partida com 6; tendência é 5 mapas contra os 5
+  antes. A hora média do primeiro duelo
+  junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST, sobrevivência e primeiros duelos "do time" são a
+  média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes.
+- Último vivo: enquanto há round de cinco mortes sem a hora de cada uma (não dá para saber quem ficou por último),
+  o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
+  sobrevivente, o 1vX da planilha) e o número do time. Com todos os rounds sabidos, a porcentagem sai a partir de 10
+  vezes (antes disso, "x of y").
+- O pé da Home e da tabela de mapas diz numa linha o que está em "All scrims" e não entra nos números ("Not counted:
+  Consulate (9), no tier (2)"), e a soma fecha.
+
+## Onde o site difere ou vai além do desenho
+
+- O quarto destino do menu é "Players", como no desenho (e não "Me").
+- Os três números do alto (ataque, defesa, primeiros duelos) têm linha de tendência por semana. O winrate não tem
+  (não estava no desenho e a linha sem nome confundia).
+- A primeira tela mostra o pior mapa (com amostra) logo abaixo dos três primeiros, quando ele ficaria escondido.
+- "Best game" e "Worst game" são de uma partida; "Best map" é a soma do mapa (antes os dois se chamavam "Best map").
+- No mapa, o melhor e o pior bomb trazem o lado no nome ("Basement, DEF").
+- Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
+  não repete o que já está em cima.
+- Scrims (os recentes e a lista) abrem a lista de rounds daquele scrim.
+- Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
+  Disadvantage; no celular, tocar no operador mostra OPK e OPD.
+- No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".
+- Não estavam desenhados e seguem o mesmo jeito: menu da conta, carregando / vazio / erro / aviso, os formulários de
+  entrada além de entrar e pedir acesso, a lista de todos os scrims e o cartão de primeiros duelos por mapa.
+- Textos do desenho que quebravam a regra foram trocados ("Latest scrims" virou "Recent scrims"; saíram as dicas de
+  ordenar e de arrastar).
+- Sem caixa de pergunta a IA, busca geral, metas ou notificações.
+- People e Account não estavam desenhadas: cartões, linhas, botões e janelas do mesmo jeito das outras.
+- Quem é removido ou bloqueado perde o acesso no servidor na mesma hora; a tela aberta cai no primeiro toque que troca
+  de página, ao voltar para a aba ou, parada, em até 2 minutos.
+- Maps ganhou o botão de filtros (o desenho não tinha), os blocos de bans e operadores e, nos rounds perdidos, o link
+  "All rounds" (a lista já filtrada no mapa).
+- Rounds: além dos filtros do desenho (mapa, lado, resultado, bomb, adversário), ficam à vista os de tier e período,
+  porque valem em todas as telas e acompanham a pessoa. A faixa conta W e L sem o filtro de resultado (senão daria
+  sempre 100% ou 0%); a faixa dos duelos conta sem o filtro de tipo (senão o K/D não faria sentido).
+- Rounds sem tier aparecem nas listas quando não há escolha de tier nem de adversário (nos números da Homepage, como na
+  planilha, eles ficam de fora).
+- As telas de um round e da tabela completa não estavam desenhadas: seguem as peças do desenho (bloco índigo, cartões,
+  linhas, etiquetas).
+- "Traded (estimate)" é conta do site pelo relógio; a planilha não tem essa coluna, e a etiqueta diz que é estimativa.
+- Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). No celular o cartão grande mostra kills,
+  mortes e primeiros duelos, como no desenho; KOST e sobrevivência ficam na comparação com o time e na tabela. No
+  computador os cinco aparecem.
+- O retrato do jogador é um desenho próprio, na cor do jogador (não há foto).
+- Mapa de duelos: tocar na área escolhe a bolinha mais perto (as setas passam uma a uma); as palavras "Advantage" e
+  "Disadvantage" têm fundo claro para não sumirem nas bolinhas. Com muitos duelos as bolinhas se sobrepõem: os botões
+  Kills, Deaths, First duels, After plant, Traded, Trade kills e Disadvantage reduzem.
+- Operadores só aparecem onde a planilha tiver as colunas preenchidas; sem isso o bloco diz só que não há dado.
+
+## Como conferir
+
+```bash
+npm run conferir                # tipos, estilo, testes (inclusive o da regra de texto) e montagem
+npm run e2e                     # o caminho de uma pessoa, em computador e celular
+npm run fotos -- /tmp/fotos     # fotos com dados inventados; acusa erro no console e rolagem de lado
+```
+
+Só foi conferido no Chromium. Falta celular de verdade, Safari e Firefox.

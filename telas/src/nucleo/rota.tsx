@@ -30,11 +30,11 @@ export const useEndereco = (): Endereco => useSyncExternalStore(ouvir, ler);
  * Vai para outro endereço do site sem recarregar. `trocar` não cria entrada no histórico: é o que os filtros usam,
  * para o "voltar" do navegador voltar de página, não desfazer caixinha por caixinha.
  */
-export function navegar(para: string, { trocar = false }: { trocar?: boolean } = {}): void {
+export function navegar(para: string, { trocar = false, estado = null }: { trocar?: boolean; estado?: unknown } = {}): void {
   const atual = window.location.pathname + window.location.search;
   if (para === atual) return;
-  if (trocar) window.history.replaceState(null, '', para);
-  else window.history.pushState(null, '', para);
+  if (trocar) window.history.replaceState(estado, '', para);
+  else window.history.pushState(estado, '', para);
   window.dispatchEvent(new Event(MUDOU));
   if (!trocar) window.scrollTo(0, 0);
 }

@@ -1,0 +1,31 @@
+import type { Texto } from './tipos';
+
+/** Os filtros: tier, adversário e período. */
+export const filtros = {
+  filtros: { en: 'Filters', pt: 'Filtros' },
+  verResultado: { en: 'Show results', pt: 'Ver resultado' },
+  fechar: { en: 'Close', pt: 'Fechar' },
+  maisFiltros: { en: 'More filters', pt: 'Mais filtros' },
+  tier: { en: 'Opponent tier', pt: 'Tier do adversário' },
+  todosOsTiers: { en: 'All tiers', pt: 'Todos os tiers' },
+  tierN: { en: 'Tier {n}', pt: 'Tier {n}' },
+  tiersVarios: { en: 'Tiers {lista}', pt: 'Tiers {lista}' },
+  nenhumTier: { en: 'No tier', pt: 'Nenhum tier' },
+  tierNaoConta: { en: 'Tier is off with one opponent selected', pt: 'Com um adversário escolhido, o tier não conta' },
+  adversario: { en: 'Opponent', pt: 'Adversário' },
+  todos: { en: 'All opponents', pt: 'Todos os adversários' },
+  buscar: { en: 'Search opponent', pt: 'Buscar adversário' },
+  recentes: { en: 'Recent', pt: 'Recentes' },
+  aZ: { en: 'A to Z', pt: 'A a Z' },
+  nenhumAchado: { en: 'No opponent found', pt: 'Nenhum adversário encontrado' },
+  periodo: { en: 'Period', pt: 'Período' },
+  temporada: { en: 'Full season', pt: 'Temporada toda' },
+  ultimos30: { en: 'Last 30 days', pt: 'Últimos 30 dias' },
+  ultimos7: { en: 'Last 7 days', pt: 'Últimos 7 dias' },
+  outrasDatas: { en: 'Custom dates', pt: 'Outras datas' },
+  de: { en: 'Start date', pt: 'De' },
+  ate: { en: 'End date', pt: 'Até' },
+  formatoDaData: { en: 'mm/dd/yy', pt: 'mm/dd/aa' },
+  dataErrada: { en: 'Date format: mm/dd/yy', pt: 'Formato da data: mm/dd/aa' },
+  limpar: { en: 'Clear filters', pt: 'Limpar filtros' },
+} satisfies Record<string, Texto>;

@@ -22,8 +22,8 @@ const MOLDES = {
   'titulos-faltando': {
     nivel: 'erro',
     texto: (_n, d) => ({
-      pt: `Não achei a linha dos títulos na aba "${d}".`,
-      en: `Could not find the header row in the "${d}" tab.`,
+      pt: `Linha dos títulos não achada na aba "${d}".`,
+      en: `Header row not found in the "${d}" tab.`,
     }),
   },
   'coluna-faltando': {
@@ -40,14 +40,14 @@ const MOLDES = {
   'coluna-repetida': {
     nivel: 'aviso',
     texto: (_n, d) => ({
-      pt: `Há duas colunas "${d}". Usei a primeira.`,
+      pt: `Há duas colunas "${d}". A primeira vale.`,
       en: `There are two "${d}" columns. The first one is used.`,
     }),
   },
   'sem-jogadores': {
     nivel: 'erro',
     texto: () => ({
-      pt: 'Não achei nenhuma coluna de kills. Sem ela não sei quem são os jogadores.',
+      pt: 'Nenhuma coluna de kills achada: jogadores desconhecidos.',
       en: 'No kills column was found, so the players are unknown.',
     }),
   },
@@ -89,8 +89,8 @@ const MOLDES = {
   'sem-tier': {
     nivel: 'aviso',
     texto: (n) => ({
-      pt: `${s(n, 'linha sem', 'linhas sem')} tier: só ${n === 1 ? 'conta' : 'contam'} quando você filtra por adversário.`,
-      en: `${s(n, 'row has', 'rows have')} no tier and ${n === 1 ? 'counts' : 'count'} only when you filter by opponent.`,
+      pt: `${s(n, 'linha sem', 'linhas sem')} tier: só ${n === 1 ? 'conta' : 'contam'} no filtro por adversário.`,
+      en: `${s(n, 'row has', 'rows have')} no tier and ${n === 1 ? 'counts' : 'count'} only in the opponent filter.`,
     }),
   },
   'nome-com-sobra': {
@@ -122,7 +122,7 @@ const MOLDES = {
   'evento-desconhecido': {
     nivel: 'aviso',
     texto: (n, d) => ({
-      pt: `${s(n, 'linha', 'linhas')} da Kill Timings com um evento que não conheço: "${d}".`,
+      pt: `${s(n, 'linha', 'linhas')} da Kill Timings com um evento desconhecido: "${d}".`,
       en: `${s(n, 'Kill Timings row', 'Kill Timings rows')} with an unknown event: "${d}".`,
     }),
   },
@@ -143,6 +143,9 @@ const MOLDES = {
 } satisfies Record<string, Molde>;
 
 export type CodigoDeAviso = keyof typeof MOLDES;
+
+/** Todos os códigos, para o teste dos textos passar por cada um. */
+export const CODIGOS_DE_AVISO = Object.keys(MOLDES) as CodigoDeAviso[];
 
 export class Coletor {
   private readonly lista: Aviso[] = [];

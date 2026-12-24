@@ -146,7 +146,8 @@ it('gerador: a mesma semente dá sempre os mesmos dados', () => {
   expect(marca(gerar({ semente: 5, mapas: 6 }))).not.toBe(marca(gerar({ semente: 6, mapas: 6 })));
 });
 
-it('com um volume grande de dados, cada painel responde na hora', () => {
+// teste de relógio: numa máquina cheia uma medida solta estoura sem nada ter mudado, então tem até três tentativas
+it('com um volume grande de dados, cada painel responde na hora', { retry: 2 }, () => {
   const grande = gerar({ semente: 9, mapas: 600, comRelogio: 1 }).abas;
   const cronometro = (f: () => unknown): number => {
     const ini = performance.now();

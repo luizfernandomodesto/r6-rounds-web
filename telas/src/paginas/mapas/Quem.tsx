@@ -1,0 +1,63 @@
+import { MINIMO_DE_ROUNDS_DO_JOGADOR } from '../../../../shared/painel/src/analises/index.ts';
+import { Avatar } from '../../componentes/Avatar';
+import { Diferenca } from '../../componentes/Barras';
+import { classes } from '../../componentes/classes';
+import { IconeSeta } from '../../componentes/Icones';
+import { CAMINHOS } from '../../nucleo/destinos';
+import { enderecoCom } from '../../nucleo/filtros';
+import { numero } from '../../nucleo/formatos';
+import { useLingua, useT } from '../../nucleo/lingua';
+import { Link, useEndereco } from '../../nucleo/rota';
+import { inicio as I } from '../../textos/inicio';
+import { mapas as T } from '../../textos/mapas';
+import type { ContasDoMapa } from './contas';
+
+/** Quem vai melhor no mapa, pelo K/D, com a diferença para o K/D do time no mapa. */
+export function Quem({ contas }: { contas: ContasDoMapa }) {
+  const t = useT();
+  const { lingua } = useLingua();
+  const { busca } = useEndereco();
+  const { jogadores, kdDoTime, mapa } = contas;
+  return (
+    <section className="cartao g-quem">
+      <div className="cab">
+        <h2>{t(T.jogadoresNoMapa)}</h2>
+      </div>
+      {jogadores.length === 0 ? (
+        <p className="sem-grafico">{t(T.menosDeRoundsComKills, { n: MINIMO_DE_ROUNDS_DO_JOGADOR })}</p>
+      ) : (
+        <>
+          <ol className="mini-jog">
+            {jogadores.map((j, k) => (
+              <li key={j.nome} className={classes(k >= 3 && 'extra-cel')}>
+                <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome })}>
+                  <Avatar nome={j.nome} indice={j.indice} />
+                  <span className="mj-nome">
+                    <strong>{j.nome}</strong>
+                    <span>{t(T.killsEMortes, { k: j.kills, m: j.mortes })}</span>
+                  </span>
+                  <Diferenca valor={j.kd} media={kdDoTime ?? j.kd} texto={(v) => numero(v, 2, lingua)} />
+                  <span className="mj-kd">
+                    <b>{numero(j.kd, 2, lingua)}</b>
+                    <small>{t(I.kd)}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <p className="media-time">
+            <span>
+              {t(I.mediaDoTime)}
+              <small>{t(I.deRoundsComKills, { n: contas.roundsComKills })}</small>
+            </span>
+            <b>{numero(kdDoTime ?? 0, 2, lingua)}</b>
+          </p>
+        </>
+      )}
+      <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { tmapa: mapa }) + '#todos'}>
+        {t(T.todosOsJogadores)}
+        <IconeSeta />
+      </Link>
+    </section>
+  );
+}

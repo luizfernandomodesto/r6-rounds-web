@@ -12,7 +12,7 @@ type LinhaDoBanco = Record<string, Valor>;
 
 /**
  * O banco e as regras. Existe um só no mundo, e ele atende um pedido de cada vez: entre dois "await" ninguém passa na
- * frente. Por isso toda regra delicada (último administrador, primeiro administrador, gravar a remessa) é escrita numa
+ * frente. Por isso toda regra delicada (a conta do dono, o primeiro administrador, gravar a remessa) é escrita numa
  * função sem "await", dentro de uma transação.
  */
 export class Banco extends DurableObject<Ambiente> {

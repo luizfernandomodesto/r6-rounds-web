@@ -59,8 +59,8 @@ function acharSessao(b: Banco, c: Contexto, renovar: boolean): Sessao | null {
   const id = lerCookie(c, COOKIE);
   if (!id || id.length !== 43) return null;
   const agora = b.agora();
-  const linha = b.um<{ hash: string; usada_em: number; limite_em: number; id: string; nome: string; login: string; papel: Papel }>(
-    `SELECT s.hash, s.usada_em, s.limite_em, u.id, u.nome, u.login, u.papel
+  const linha = b.um<{ hash: string; usada_em: number; limite_em: number; id: string; nome: string; login: string; papel: Papel; jogador: string | null; dono: number }>(
+    `SELECT s.hash, s.usada_em, s.limite_em, u.id, u.nome, u.login, u.papel, u.jogador, u.dono
        FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
       WHERE s.hash = ? AND s.expira_em > ? AND u.estado = 'aceito'`,
     hashDaSessao(id),
@@ -73,7 +73,7 @@ function acharSessao(b: Banco, c: Contexto, renovar: boolean): Sessao | null {
     b.rodar('UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?', agora, linha.id);
     porCookie(c, `${COOKIE}=${id}; ${comum}; Max-Age=${Math.floor((expira - agora) / 1000)}`);
   }
-  return { hash: linha.hash, pessoa: { id: linha.id, nome: linha.nome, login: linha.login, papel: linha.papel } };
+  return { hash: linha.hash, pessoa: { id: linha.id, nome: linha.nome, login: linha.login, papel: linha.papel, jogador: linha.jogador, ...(linha.dono ? { dono: true as const } : {}) } };
 }
 
 export function exigirSessao(b: Banco, c: Contexto, { renovar = true } = {}): Sessao {

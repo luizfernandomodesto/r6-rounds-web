@@ -4,7 +4,8 @@ import type { FiltroBase } from '../../../shared/painel/src/index.ts';
  * Os três filtros que todas as abas têm (adversário, tiers e datas). Ficam no endereço da página, então cada pessoa tem
  * os seus, o "voltar" funciona e um link mandado para outra pessoa abre com o mesmo recorte. Sem nada no endereço = tudo.
  *
- *   ?adv=1&nome=Capivaras&tiers=13&de=2031-01-05&ate=2031-02-01
+ *   ?adv=1&nome=Capivaras&tiers=13&p=30          (p = os últimos 7 ou 30 dias, contados de hoje)
+ *   ?de=2031-01-05&ate=2031-02-01                 (datas escolhidas à mão)
  */
 export interface FiltrosComuns {
   /** A caixinha "Specify opponent". Ligada, o tier não conta, como na planilha. */
@@ -15,12 +16,16 @@ export interface FiltrosComuns {
   /** "2031-01-05" ou "" (sem limite). */
   inicio: string;
   fim: string;
+  /** "7" ou "30": os últimos N dias, contados de hoje (um link guardado continua valendo). Com isto, de/ate não contam. */
+  periodo: Periodo;
 }
 
-export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversario: '', tiers: [true, true, true], inicio: '', fim: '' };
+export type Periodo = '' | '7' | '30';
+
+export const SEM_FILTRO: FiltrosComuns = { porAdversario: false, adversario: '', tiers: [true, true, true], inicio: '', fim: '', periodo: '' };
 
 /** Os nomes no endereço. Os filtros próprios de uma página usam outros nomes e não passam de uma aba para a outra. */
-export const NOMES_COMUNS = ['adv', 'nome', 'tiers', 'de', 'ate'] as const;
+export const NOMES_COMUNS = ['adv', 'nome', 'tiers', 'de', 'ate', 'p'] as const;
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -33,12 +38,15 @@ function diaValido(texto: string | null): string {
 export function lerFiltros(busca: string): FiltrosComuns {
   const p = new URLSearchParams(busca);
   const tiers = p.get('tiers');
+  const dias = p.get('p');
+  const periodo: Periodo = dias === '7' || dias === '30' ? dias : '';
   return {
     porAdversario: p.get('adv') === '1',
     adversario: (p.get('nome') ?? '').trim().slice(0, 100),
     tiers: tiers === null ? SEM_FILTRO.tiers : [tiers.includes('1'), tiers.includes('2'), tiers.includes('3')],
-    inicio: diaValido(p.get('de')),
-    fim: diaValido(p.get('ate')),
+    inicio: periodo ? '' : diaValido(p.get('de')),
+    fim: periodo ? '' : diaValido(p.get('ate')),
+    periodo,
   };
 }
 
@@ -49,8 +57,11 @@ export function escreverFiltros(f: FiltrosComuns, busca = ''): string {
   if (f.porAdversario) p.set('adv', '1');
   if (f.adversario) p.set('nome', f.adversario);
   if (!f.tiers.every(Boolean)) p.set('tiers', f.tiers.map((ligado, i) => (ligado ? String(i + 1) : '')).join('') || '0');
-  if (f.inicio) p.set('de', f.inicio);
-  if (f.fim) p.set('ate', f.fim);
+  if (f.periodo) p.set('p', f.periodo);
+  else {
+    if (f.inicio) p.set('de', f.inicio);
+    if (f.fim) p.set('ate', f.fim);
+  }
   const texto = p.toString();
   return texto ? `?${texto}` : '';
 }
@@ -58,13 +69,29 @@ export function escreverFiltros(f: FiltrosComuns, busca = ''): string {
 /** Só os filtros comuns de uma busca: é o que acompanha a pessoa quando ela troca de aba. */
 export const soComuns = (busca: string): string => escreverFiltros(lerFiltros(busca));
 
+/** Um endereço com os filtros comuns da busca atual e mais os nomes dados (o que for "" fica de fora). */
+export function enderecoCom(caminho: string, busca: string, extras: Readonly<Record<string, string>> = {}): string {
+  const p = new URLSearchParams(soComuns(busca));
+  for (const [nome, valor] of Object.entries(extras)) if (valor) p.set(nome, valor);
+  const texto = p.toString();
+  return texto ? `${caminho}?${texto}` : caminho;
+}
+
 export const temFiltro = (f: FiltrosComuns): boolean => escreverFiltros(f) !== '';
 
+const dois = (n: number): string => String(n).padStart(2, '0');
+
+/** O dia de N-1 dias antes de hoje (relógio de quem olha): o começo dos "últimos N dias", contando hoje. */
+export function comecoDosUltimos(dias: number, hoje: Date): string {
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (dias - 1));
+  return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
+}
+
 /** Do jeito que as contas pedem. */
-export function paraAsContas(f: FiltrosComuns): FiltroBase {
+export function paraAsContas(f: FiltrosComuns, hoje: Date = new Date()): FiltroBase {
   return {
-    inicio: f.inicio,
-    fim: f.fim,
+    inicio: f.periodo ? comecoDosUltimos(Number(f.periodo), hoje) : f.inicio,
+    fim: f.periodo ? '' : f.fim,
     porAdversario: f.porAdversario,
     adversario: f.adversario,
     tiers: { 1: f.tiers[0], 2: f.tiers[1], 3: f.tiers[2] },

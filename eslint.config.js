@@ -20,5 +20,7 @@ export default tseslint.config(
   },
   { files: ['telas/**/*.tsx', 'telas/**/*.ts'], plugins: { 'react-hooks': hooks }, rules: hooks.configs.recommended.rules },
   { files: ['ferramentas/**', 'testes/**'], rules: { 'no-console': 'off' } },
-  { files: ['**/*.js', '**/*.mjs'], ...tseslint.configs.disableTypeChecked },
+  { files: ['**/*.js', '**/*.mjs', '**/*.cjs'], ...tseslint.configs.disableTypeChecked },
+  // os testes do navegador e as fotos rodam com o Playwright da máquina (require), fora do TypeScript
+  { files: ['e2e/**/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off', 'no-console': 'off' } },
 );

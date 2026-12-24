@@ -1,8 +1,10 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Remessa, RespostaSituacaoDosDados } from '../../../shared/contrato';
+import { anexarOponentes } from '../../../shared/painel/src/analises/index.ts';
 import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
 import { buscar, comoErro, type ErroDaApi, pedir } from './api';
 import { PERGUNTAR_A_CADA } from './atualizado';
+import { useEndereco } from './rota';
 
 /**
  * Os dados da planilha, baixados uma vez e guardados só na memória (nunca no navegador: quem for removido não pode
@@ -12,7 +14,7 @@ export type EstadoDosDados =
   | { fase: 'carregando' }
   | { fase: 'vazio' }
   | { fase: 'erro'; erro: ErroDaApi }
-  | { fase: 'pronto'; dados: Dados; versao: string; recebidaEm: number | null; conferidaEm: number | null };
+  | ({ fase: 'pronto'; conferidaEm: number | null } & Baixado);
 
 interface Valor {
   estado: EstadoDosDados;
@@ -23,6 +25,8 @@ const Contexto = createContext<Valor | null>(null);
 
 interface Baixado {
   dados: Dados;
+  /** As abas como a planilha mandou (texto puro), para a tabela completa. Também só na memória. */
+  tabelas: Remessa['tabelas'];
   versao: string;
   recebidaEm: number | null;
 }
@@ -32,7 +36,9 @@ async function baixar(): Promise<Baixado> {
   const remessa = (await resposta.json()) as Remessa;
   const recebida = Number(resposta.headers.get('X-Recebida-Em'));
   return {
-    dados: lerPlanilha(remessa.tabelas),
+    // a coluna "Opponent" da Kill Timings (nome de quem matou ou morreu) entra quando a planilha passar a mandar
+    dados: anexarOponentes(lerPlanilha(remessa.tabelas), remessa.tabelas),
+    tabelas: remessa.tabelas,
     versao: (resposta.headers.get('ETag') ?? '').replace(/^W\//, '').replaceAll('"', ''),
     recebidaEm: Number.isFinite(recebida) && recebida > 0 ? recebida : null,
   };
@@ -56,6 +62,9 @@ export function ComDados({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoDosDados>({ fase: 'carregando' });
   const [vez, setVez] = useState(0);
   const versaoNaTela = useRef<string | null>(null);
+  const perguntarJa = useRef<() => void>(() => undefined);
+  const { caminho, busca } = useEndereco();
+  const telaAnterior = useRef(caminho + busca);
 
   useEffect(() => {
     let vale = true;
@@ -93,6 +102,7 @@ export function ComDados({ children }: { children: ReactNode }) {
         // sem rede agora: os números que estão na tela continuam; na próxima volta tenta de novo
       }
     };
+    perguntarJa.current = () => void perguntar();
     const relogio = window.setInterval(() => void perguntar(), PERGUNTAR_A_CADA);
     const aoVoltar = () => {
       if (document.visibilityState === 'visible' && Date.now() - ultima > PERGUNTAR_A_CADA / 4) void perguntar();
@@ -104,6 +114,13 @@ export function ComDados({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', aoVoltar);
     };
   }, []);
+
+  // Cada troca de tela ou de filtro também pergunta: quem foi removido ou bloqueado cai no próximo toque, sem esperar.
+  useEffect(() => {
+    if (telaAnterior.current === caminho + busca) return;
+    telaAnterior.current = caminho + busca;
+    perguntarJa.current();
+  }, [caminho, busca]);
 
   const tentarDeNovo = useCallback(() => {
     setEstado({ fase: 'carregando' });

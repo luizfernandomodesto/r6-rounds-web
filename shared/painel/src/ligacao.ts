@@ -17,7 +17,7 @@ export function roundsDeCadaMapa(dados: Dados): number[][] {
     blocos.set(k, lista);
     const atual = lista.at(-1);
     const anterior = atual === undefined ? undefined : dados.rounds[atual.at(-1) as number];
-    if (!atual || (r.numero !== null && anterior?.numero != null && r.numero <= anterior.numero)) lista.push([i]);
+    if (!atual || (r.numero !== null && anterior?.numero != null && r.numero < anterior.numero)) lista.push([i]);
     else atual.push(i);
   });
   return dados.mapas.map((m) => blocos.get(chave(m))?.pop() ?? []);

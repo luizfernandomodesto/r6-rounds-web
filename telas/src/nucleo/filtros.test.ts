@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, soComuns, temFiltro } from './filtros';
+import { comecoDosUltimos, escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, soComuns, temFiltro } from './filtros';
 
 describe('os filtros comuns no endereço', () => {
   it('sem nada no endereço = sem filtro, e sem filtro não escreve nada', () => {
@@ -9,7 +9,7 @@ describe('os filtros comuns no endereço', () => {
   });
 
   it('vai e volta sem perder nada', () => {
-    const f = { porAdversario: true, adversario: 'Time Azul & Cia', tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01' };
+    const f = { porAdversario: true, adversario: 'Time Azul & Cia', tiers: [true, false, true] as const, inicio: '2031-01-05', fim: '2031-02-01', periodo: '' as const };
     const busca = escreverFiltros(f);
     expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&tiers=13&de=2031-01-05&ate=2031-02-01');
     expect(lerFiltros(busca)).toEqual(f);
@@ -49,5 +49,14 @@ describe('os filtros comuns no endereço', () => {
     expect(semEscolhaDeTime({ ...SEM_FILTRO, inicio: '2031-01-05' })).toBe(true);
     expect(semEscolhaDeTime({ ...SEM_FILTRO, tiers: [true, true, false] })).toBe(false);
     expect(semEscolhaDeTime({ ...SEM_FILTRO, porAdversario: true })).toBe(false);
+  });
+
+  it('os últimos 7 ou 30 dias ficam no endereço como p e ganham de/até calculados na hora', () => {
+    const f = lerFiltros('?p=30&de=2031-01-01&ate=2031-01-02');
+    expect(f).toEqual({ ...SEM_FILTRO, periodo: '30' });
+    expect(escreverFiltros(f)).toBe('?p=30');
+    expect(paraAsContas(f, new Date(2031, 2, 1))).toMatchObject({ inicio: '2031-01-31', fim: '' });
+    expect(comecoDosUltimos(7, new Date(2031, 0, 3))).toBe('2030-12-28');
+    expect(lerFiltros('?p=90').periodo).toBe('');
   });
 });

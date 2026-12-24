@@ -1,20 +1,26 @@
 import type { Texto } from './tipos';
 
-/** Minha conta. Língua e tema já funcionam; trocar a senha e sair de todos os aparelhos entram aqui depois. */
+/** Textos da tela "Dados da conta". */
 export const conta = {
-  titulo: { pt: 'Minha conta', en: 'My account' },
-  resumo: { pt: '{nome}, usuário {login}.', en: '{nome}, username {login}.' },
-  lingua: { pt: 'Língua', en: 'Language' },
-  linguaTexto: {
-    pt: 'Os nomes das abas, dos blocos e das colunas ficam em inglês, como na planilha.',
-    en: 'Tab, block and column names stay in English, as in the spreadsheet.',
-  },
-  linguaDoSite: { pt: 'Língua do site', en: 'Site language' },
-  portugues: { pt: 'Português', en: 'Português' },
-  ingles: { pt: 'English', en: 'English' },
-  tema: { pt: 'Tema', en: 'Theme' },
-  temaTexto: { pt: 'Vale só neste aparelho.', en: 'Applies to this device only.' },
-  coresDoSite: { pt: 'Cores do site', en: 'Site colors' },
-  claro: { pt: 'Claro', en: 'Light' },
-  escuro: { pt: 'Escuro', en: 'Dark' },
+  titulo: { en: 'Account settings', pt: 'Dados da conta' },
+  perfil: { en: 'Profile', pt: 'Perfil' },
+  nome: { en: 'Name', pt: 'Nome' },
+  usuario: { en: 'Username', pt: 'Usuário' },
+  papel: { en: 'Role', pt: 'Função' },
+  membro: { en: 'Member', pt: 'Membro' },
+  admin: { en: 'Admin', pt: 'Administrador' },
+  dono: { en: 'Owner', pt: 'Dono' },
+  jogador: { en: 'Player', pt: 'Jogador' },
+  semJogador: { en: 'None', pt: 'Nenhum' },
+  senha: { en: 'Password', pt: 'Senha' },
+  senhaAtual: { en: 'Current password', pt: 'Senha atual' },
+  senhaNova: { en: 'New password', pt: 'Senha nova' },
+  trocar: { en: 'Change password', pt: 'Trocar senha' },
+  trocada: { en: 'Password changed. Other devices are signed out.', pt: 'Senha trocada. Os outros aparelhos saíram.' },
+  aparelhos: { en: 'Sign out', pt: 'Sair' },
+  sairDaqui: { en: 'This device', pt: 'Deste aparelho' },
+  sairDeTodos: { en: 'All devices', pt: 'De todos os aparelhos' },
+  sairDeTodosTitulo: { en: 'Sign out on all devices', pt: 'Sair de todos os aparelhos' },
+  sairDeTodosTexto: { en: 'This device is signed out too.', pt: 'Este aparelho também sai.' },
+  idioma: { en: 'Language', pt: 'Idioma' },
 } satisfies Record<string, Texto>;

@@ -1,39 +1,57 @@
-import type { Estado, EventoDoRegistro, Papel, RespostaLinkDeSenha, RespostaRegistro, RespostaUsuarios, TipoDeEvento, UsuarioNaLista } from '../shared/contrato';
+import { type Estado, type EventoDoRegistro, MAXIMO_DO_JOGADOR, type Papel, type RespostaLinkDeSenha, type RespostaRegistro, type RespostaUsuarios, type TipoDeEvento, type UsuarioNaLista } from '../shared/contrato';
 import type { Banco } from './banco';
 import { VALIDADE_DO_LINK } from './contas';
 import { sha256, sortear } from './cripto';
-import { type Contexto, pais, Recusa } from './pedido';
+import { type Contexto, lerCampos, pais, Recusa } from './pedido';
 import { derrubarSessoes, exigirAdministrador } from './sessoes';
 
-interface Alvo extends Record<string, string> {
+interface Alvo extends Record<string, string | number> {
   id: string;
   nome: string;
   estado: Estado;
   papel: Papel;
+  /** 1 = o primeiro administrador. */
+  dono: number;
 }
+
 
 export function listarUsuarios(b: Banco): RespostaUsuarios {
   const linhas = b.todos<{
     id: string; nome: string; login: string; estado: Estado; papel: Papel; criado_em: number;
-    decidido_em: number | null; decidido_por: string | null; ultimo_acesso: number | null; sessoes: number;
+    decidido_em: number | null; decidido_por: string | null; ultimo_acesso: number | null; sessoes: number; jogador: string | null; dono: number;
   }>(
-    `SELECT u.id, u.nome, u.login, u.estado, u.papel, u.criado_em, u.decidido_em, u.decidido_por, u.ultimo_acesso,
+    `SELECT u.id, u.nome, u.login, u.estado, u.papel, u.criado_em, u.decidido_em, u.decidido_por, u.ultimo_acesso, u.jogador, u.dono,
             (SELECT COUNT(*) FROM sessoes s WHERE s.usuario_id = u.id AND s.expira_em > ?) AS sessoes
        FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
     b.agora(),
   );
+  const autorDaChave = b.lerAjuste('chave_envio_de');
   const usuarios: UsuarioNaLista[] = linhas.map((l) => ({
     id: l.id, nome: l.nome, login: l.login, estado: l.estado, papel: l.papel, criadoEm: l.criado_em,
-    decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes,
+    decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes, jogador: l.jogador, dono: l.dono === 1,
+    fezAChave: l.id === autorDaChave,
   }));
   return { usuarios };
 }
 
-/** Não pode sobrar o site sem ninguém que mande nele. */
-function protegerUltimo(b: Banco, alvo: Alvo): void {
-  if (alvo.papel !== 'admin' || alvo.estado !== 'aceito') return;
-  const outros = b.um<{ n: number }>("SELECT COUNT(*) AS n FROM usuarios WHERE papel = 'admin' AND estado = 'aceito' AND id <> ?", alvo.id)!.n;
-  if (outros === 0) throw new Recusa('ultimo_administrador');
+/**
+ * A conta do primeiro administrador é protegida: ninguém a bloqueia, remove, rebaixa nem desconecta, nem ela mesma. Como
+ * ela é sempre de um administrador aceito, o site nunca fica sem quem mande. A saída, se esta pessoa esquecer a senha, é o
+ * código de instalação na hospedagem (contas.ts).
+ */
+function protegerDono(alvo: Alvo): void {
+  if (alvo.dono === 1) throw new Recusa('dono');
+}
+
+/**
+ * Quem perde o lugar de administrador (ou a entrada) leva embora o que criou e ainda abre portas: os links de senha
+ * nova que gerou e a senha da planilha, se foi ele quem gerou.
+ */
+function desligarOQueCriou(b: Banco, alvo: Alvo, quem: string): void {
+  b.rodar('DELETE FROM links_de_senha WHERE criado_por = ?', alvo.id);
+  if (b.lerAjuste('chave_envio_de') !== alvo.id) return;
+  for (const nome of ['chave_envio_sal', 'chave_envio_em', 'chave_envio_de']) b.gravarAjuste(nome, null);
+  b.anotar('chave_envio_desligada', { quem, alvo: alvo.nome });
 }
 
 interface Acao {
@@ -52,24 +70,33 @@ function mudarEstado(para: Estado): Acao['fazer'] {
 
 export const ACOES = {
   aceitar: { evento: 'aceitou', de: ['esperando', 'recusado'], fazer: mudarEstado('aceito') },
-  recusar: { evento: 'recusou', de: ['esperando'], fazer: mudarEstado('recusado') },
+  recusar: {
+    evento: 'recusou',
+    de: ['esperando'],
+    fazer: (b, alvo, quem) => {
+      mudarEstado('recusado')(b, alvo, quem);
+      b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', alvo.id);
+    },
+  },
   bloquear: {
     evento: 'bloqueou',
     de: ['aceito'],
     fazer: (b, alvo, quem) => {
-      protegerUltimo(b, alvo);
+      protegerDono(alvo);
       mudarEstado('bloqueado')(b, alvo, quem);
       b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', alvo.id);
+      desligarOQueCriou(b, alvo, quem);
     },
   },
   desbloquear: { evento: 'desbloqueou', de: ['bloqueado'], fazer: mudarEstado('aceito') },
   remover: {
     evento: 'removeu',
     de: ['esperando', 'aceito', 'bloqueado', 'recusado'],
-    fazer: (b, alvo) => {
-      protegerUltimo(b, alvo);
+    fazer: (b, alvo, quem) => {
+      protegerDono(alvo);
       derrubarSessoes(b, alvo.id);
       b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', alvo.id);
+      desligarOQueCriou(b, alvo, quem);
       b.rodar('DELETE FROM usuarios WHERE id = ?', alvo.id);
     },
   },
@@ -84,13 +111,22 @@ export const ACOES = {
   rebaixar: {
     evento: 'rebaixou',
     de: ['aceito', 'bloqueado'],
-    fazer: (b, alvo) => {
+    fazer: (b, alvo, quem) => {
       if (alvo.papel !== 'admin') throw new Recusa('estado_errado');
-      protegerUltimo(b, alvo);
+      protegerDono(alvo);
       b.rodar("UPDATE usuarios SET papel = 'usuario' WHERE id = ?", alvo.id);
+      desligarOQueCriou(b, alvo, quem);
     },
   },
-  desconectar: { evento: 'derrubou_sessoes', de: ['aceito'], fazer: (b, alvo) => derrubarSessoes(b, alvo.id) },
+  desconectar: {
+    evento: 'derrubou_sessoes',
+    de: ['aceito'],
+    fazer: (b, alvo) => {
+      protegerDono(alvo);
+      derrubarSessoes(b, alvo.id);
+    },
+  },
+  'sem-jogador': { evento: 'desligou_jogador', de: ['esperando', 'aceito', 'bloqueado', 'recusado'], fazer: (b, alvo) => b.rodar('UPDATE usuarios SET jogador = NULL WHERE id = ?', alvo.id) },
 } as const satisfies Record<string, Acao>;
 
 export type NomeDaAcao = keyof typeof ACOES;
@@ -109,10 +145,43 @@ export function agir(b: Banco, c: Contexto, nome: NomeDaAcao, id: string): Respo
 }
 
 function acharAlvo(b: Banco, id: string, de: readonly Estado[]): Alvo {
-  const alvo = b.um<Alvo>('SELECT id, nome, estado, papel FROM usuarios WHERE id = ?', id);
+  const alvo = b.um<Alvo>('SELECT id, nome, estado, papel, dono FROM usuarios WHERE id = ?', id);
   if (!alvo) throw new Recusa('nao_existe');
   if (!de.includes(alvo.estado)) throw new Recusa('estado_errado');
   return alvo;
+}
+
+/**
+ * Diz qual jogador a conta é, pelo nome do título das colunas da planilha (o servidor não lê a planilha para conferir:
+ * nome que não está nos dados a tela trata como sem jogador). Para tirar, a ação "sem-jogador".
+ */
+export async function ligarJogador(b: Banco, c: Contexto, id: string): Promise<Response> {
+  const { jogador } = await lerCampos(c, { jogador: MAXIMO_DO_JOGADOR * 2 });
+  const nome = jogador.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (nome === '' || nome.length > MAXIMO_DO_JOGADOR) throw new Recusa('campo_invalido', { campo: 'jogador' });
+  b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    const alvo = acharAlvo(b, id, ['esperando', 'aceito', 'bloqueado', 'recusado']);
+    b.rodar('UPDATE usuarios SET jogador = ? WHERE id = ?', nome, alvo.id);
+    b.anotar('ligou_jogador', { quem: quem.nome, alvo: alvo.nome, pais: pais(c), detalhe: { jogador: nome } });
+  });
+  return c.json({ ok: true });
+}
+
+/**
+ * Apaga de uma vez todos os pedidos que estão esperando e zera a conta de cadastros do dia. É a saída quando alguém
+ * enche a fila de pedidos falsos. A conta por lugar (IP) continua: quem encheu segue travado por até uma hora.
+ */
+export function apagarPedidos(b: Banco, c: Contexto): Response {
+  const apagados = b.transacao(() => {
+    const quem = exigirAdministrador(b, c).pessoa;
+    const n = b.um<{ n: number }>("SELECT COUNT(*) AS n FROM usuarios WHERE estado = 'esperando'")!.n;
+    b.rodar("DELETE FROM usuarios WHERE estado = 'esperando'");
+    b.rodar("DELETE FROM tentativas WHERE chave = 'cadastro:todos'");
+    b.anotar('pedidos_apagados', { quem: quem.nome, pais: pais(c), detalhe: { quantos: n } });
+    return n;
+  });
+  return c.json({ ok: true, apagados });
 }
 
 /** Um link para a pessoa criar uma senha nova: vale uma vez, por um dia. Gerar outro cancela o anterior. */
@@ -122,11 +191,15 @@ export function gerarLinkDeSenha(b: Banco, c: Contexto, id: string): Response {
   b.transacao(() => {
     const quem = exigirAdministrador(b, c).pessoa;
     const alvo = acharAlvo(b, id, ['aceito', 'esperando']);
+    // com o link dá para pôr outra senha e tomar a conta: o do dono, só ele mesmo gera
+    if (alvo.id !== quem.id) protegerDono(alvo);
     b.rodar(
-      'INSERT INTO links_de_senha (hash, usuario_id, expira_em) VALUES (?1, ?2, ?3) ON CONFLICT (usuario_id) DO UPDATE SET hash = ?1, expira_em = ?3',
+      `INSERT INTO links_de_senha (hash, usuario_id, expira_em, criado_por) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (usuario_id) DO UPDATE SET hash = ?1, expira_em = ?3, criado_por = ?4`,
       sha256(codigo).toString('base64url'),
       alvo.id,
       expiraEm,
+      quem.id,
     );
     b.anotar('gerou_link_senha', { quem: quem.nome, alvo: alvo.nome, pais: pais(c) });
   });

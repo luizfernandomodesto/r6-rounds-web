@@ -1,0 +1,7 @@
+// Exemplo errado de propósito: é o que testes/textos.test.ts tem que achar. Não é usado pelo site.
+export const errada = (
+  <p>Texto esquecido
+    <button aria-label="Fechar">{'Outro'}</button>
+    <Bloco titulo="Solto">{nada}</Bloco>
+  </p>
+);

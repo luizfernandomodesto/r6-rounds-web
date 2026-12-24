@@ -16,6 +16,10 @@ interface Valor {
   /** Chamar depois de entrar ou de criar o primeiro administrador. */
   entrou: (eu: RespostaEu) => void;
   sair: () => Promise<void>;
+  /** Depois de sair de todos os aparelhos (o servidor já derrubou a sessão). */
+  saiu: () => void;
+  /** Pede de novo quem está dentro, sem piscar a tela (o número de quem espera, o jogador da conta). */
+  atualizar: () => Promise<void>;
   /** Olha de novo no servidor (depois de erro, ou ao instalar). */
   olhar: () => void;
 }
@@ -64,12 +68,21 @@ export function ComSessao({ children }: { children: ReactNode }) {
     }
     setSessao({ fase: 'deslogado' });
   }, []);
+  const saiu = useCallback(() => setSessao({ fase: 'deslogado' }), []);
+  const atualizar = useCallback(async () => {
+    try {
+      const eu = await pedir<RespostaEu>('/api/eu');
+      setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'dentro', eu } : atual));
+    } catch {
+      // sem sessão já cai pela outra porta; sem rede, fica o que está na tela
+    }
+  }, []);
   const olhar = useCallback(() => {
     setSessao({ fase: 'olhando' });
     setVez((n) => n + 1);
   }, []);
 
-  const valor = useMemo(() => ({ sessao, entrou, sair, olhar }), [sessao, entrou, sair, olhar]);
+  const valor = useMemo(() => ({ sessao, entrou, sair, saiu, atualizar, olhar }), [sessao, entrou, sair, saiu, atualizar, olhar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

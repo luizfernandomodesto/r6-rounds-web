@@ -15,7 +15,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "conferir": "npm run typecheck && npm run lint && npm test && npm run build",
-    "contrato": "node --no-warnings shared/painel/fixtures/gerador/contrato.ts"
+    "contrato": "node --no-warnings shared/painel/fixtures/gerador/contrato.ts",
+    "e2e": "playwright test -c e2e/playwright.config.cjs --trace off",
+    "tudo": "npm run conferir && npm run e2e",
+    "fotos": "node e2e/fotos.cjs"
   },
   "dependencies": {
     "hono": "^5.0.5",

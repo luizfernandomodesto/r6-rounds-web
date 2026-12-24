@@ -4,21 +4,21 @@ import { guardar, lerGuardado } from './guardado';
 
 const CHAVE = 'lingua';
 
-/** A língua guardada, se a pessoa já escolheu; senão a do navegador: português para quem usa português, inglês para os outros. */
-export function qualLingua(guardada: string | null, doNavegador: readonly string[]): Lingua {
-  if (guardada === 'pt' || guardada === 'en') return guardada;
-  return (doNavegador[0] ?? '').toLowerCase().startsWith('pt') ? 'pt' : 'en';
-}
+/**
+ * Inglês é o padrão de todo mundo; português só para quem escolheu no botão EN | PT (a escolha fica no aparelho).
+ * A língua do navegador não conta.
+ */
+export const qualLingua = (guardada: string | null): Lingua => (guardada === 'pt' ? 'pt' : 'en');
 
 interface Valor {
   lingua: Lingua;
   trocar: (lingua: Lingua) => void;
 }
 
-const Contexto = createContext<Valor>({ lingua: 'pt', trocar: () => undefined });
+const Contexto = createContext<Valor>({ lingua: 'en', trocar: () => undefined });
 
 export function ComLingua({ children }: { children: ReactNode }) {
-  const [lingua, setLingua] = useState<Lingua>(() => qualLingua(lerGuardado(CHAVE), navigator.languages?.length ? navigator.languages : [navigator.language]));
+  const [lingua, setLingua] = useState<Lingua>(() => qualLingua(lerGuardado(CHAVE)));
   useEffect(() => {
     document.documentElement.lang = lingua === 'pt' ? 'pt-BR' : 'en';
   }, [lingua]);

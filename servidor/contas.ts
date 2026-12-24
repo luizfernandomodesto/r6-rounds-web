@@ -1,4 +1,4 @@
-import { FORMATO_DO_LOGIN, MAXIMO_DO_NOME, type Estado, type Papel, type RespostaEu, type RespostaSituacao } from '../shared/contrato';
+import { FORMATO_DO_LOGIN, MAXIMO_DO_NOME, type Estado, type Papel, type Pessoa, type RespostaEu, type RespostaSituacao } from '../shared/contrato';
 import { normalizarLogin } from '../shared/senha';
 import { configurado } from './ambiente';
 import type { Banco } from './banco';
@@ -19,6 +19,7 @@ interface UsuarioNoBanco extends Record<string, string | number | null> {
   senha: string;
   estado: Estado;
   papel: Papel;
+  jogador: string | null;
 }
 
 export const instalado = (b: Banco): boolean => b.um('SELECT 1 AS sim FROM codigos_usados LIMIT 1') !== null;
@@ -47,8 +48,9 @@ function exigirSenhaBoa(senha: string, login: string, nome: string): void {
 }
 
 /**
- * O primeiro administrador. O código vale uma vez: dois pedidos ao mesmo tempo com o código certo, só um passa. Trocar o
- * código na hospedagem abre a porta de novo, uma vez; é a saída se o único administrador esquecer a senha.
+ * O primeiro administrador, que fica como dono do site (administracao.ts protege a conta dele). O código vale uma vez: dois
+ * pedidos ao mesmo tempo com o código certo, só um passa. Trocar o código na hospedagem abre a porta de novo, uma vez; é a
+ * saída se o dono esquecer a senha, e quem entra por ela passa a ser o dono.
  */
 export async function instalar(b: Banco, c: Contexto): Promise<Response> {
   const limites: Limite[] = [
@@ -70,25 +72,32 @@ export async function instalar(b: Banco, c: Contexto): Promise<Response> {
   b.transacao(() => {
     if (jaUsado()) throw new Recusa('ja_instalado');
     const agora = b.agora();
-    const dono = b.um<{ id: string }>('SELECT id FROM usuarios WHERE login = ?', login);
-    if (dono) {
+    const conta = b.um<{ id: string }>('SELECT id FROM usuarios WHERE login = ?', login);
+    // o dono é um só: quem usou o código por último
+    b.rodar('UPDATE usuarios SET dono = 0 WHERE dono = 1');
+    if (conta) {
       // resgate: quem tem a hospedagem na mão retoma a própria conta
-      b.rodar("UPDATE usuarios SET nome = ?, senha = ?, estado = 'aceito', papel = 'admin' WHERE id = ?", nome, senha, dono.id);
-      derrubarSessoes(b, dono.id);
+      b.rodar("UPDATE usuarios SET nome = ?, senha = ?, estado = 'aceito', papel = 'admin', dono = 1 WHERE id = ?", nome, senha, conta.id);
+      derrubarSessoes(b, conta.id);
+      b.rodar('DELETE FROM links_de_senha WHERE usuario_id = ?', conta.id);
     } else {
       b.rodar(
-        "INSERT INTO usuarios (id, nome, login, senha, estado, papel, criado_em, decidido_em) VALUES (?1, ?2, ?3, ?4, 'aceito', 'admin', ?5, ?5)",
+        "INSERT INTO usuarios (id, nome, login, senha, estado, papel, criado_em, decidido_em, dono) VALUES (?1, ?2, ?3, ?4, 'aceito', 'admin', ?5, ?5, 1)",
         id, nome, login, senha, agora,
       );
     }
     b.rodar('INSERT INTO codigos_usados (hash, usado_em) VALUES (?, ?)', hashDoCodigo, agora);
     b.anotar('instalou', { quem: nome, pais: pais(c) });
-    entrarComo(b, c, dono?.id ?? id);
+    entrarComo(b, c, conta?.id ?? id);
   });
   return c.json({ ok: true }, 201);
 }
 
-/** Pede para entrar. A resposta é a mesma se o usuário já existe: daqui ninguém descobre quem usa o site. */
+/**
+ * Pede para entrar. A resposta é a mesma se o usuário já existe, para o cadastro não entregar quem usa o site. Não é
+ * sigilo completo: quem tentar entrar depois com a senha que mandou percebe a diferença (conta nova espera; conta que
+ * já existia recusa a senha). Risco aceito: o que se descobre é só um nome de usuário, e há limite de tentativas.
+ */
 export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
   if (!instalado(b)) throw new Recusa('nao_instalado');
   const { campos, nome, login } = await lerCadastro(c);
@@ -119,7 +128,7 @@ export async function cadastrar(b: Banco, c: Contexto): Promise<Response> {
 export async function entrar(b: Banco, c: Contexto): Promise<Response> {
   const campos = await lerCampos(c, { login: 200, senha: SENHA });
   const login = normalizarLogin(campos.login);
-  const achar = (): UsuarioNoBanco | null => b.um<UsuarioNoBanco>('SELECT id, nome, login, senha, estado, papel FROM usuarios WHERE login = ?', login);
+  const achar = (): UsuarioNoBanco | null => b.um<UsuarioNoBanco>('SELECT id, nome, login, senha, estado, papel, jogador FROM usuarios WHERE login = ?', login);
   const antes = achar();
 
   const ip = origemEmbaralhada(c);
@@ -164,8 +173,8 @@ function entrarComo(b: Banco, c: Contexto, id: string): void {
   b.rodar('UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?', b.agora(), id);
 }
 
-export function eu(b: Banco, p: { id: string; nome: string; login: string; papel: Papel }): RespostaEu {
-  const pessoa = { id: p.id, nome: p.nome, login: p.login, papel: p.papel };
+export function eu(b: Banco, p: Pessoa): RespostaEu {
+  const pessoa: Pessoa = { id: p.id, nome: p.nome, login: p.login, papel: p.papel, jogador: p.jogador, ...(p.dono ? { dono: true as const } : {}) };
   if (p.papel !== 'admin') return { pessoa };
   return {
     pessoa,
