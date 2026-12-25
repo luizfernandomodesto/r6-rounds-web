@@ -24,6 +24,8 @@ export interface LinhaDeStrat {
   lossPct: number;
   /** Vitórias / vezes que já têm W ou L. */
   winPctDecididos: number;
+  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV e KOST são divididos. */
+  roundsComKills: number;
   jogadores: JogadorENumeros[];
   geral: NumerosDoJogador;
 }
@@ -81,6 +83,7 @@ export function painelStratsStats(dados: Dados, filtro: FiltroDeStrats, opcoes: 
         winPct: parte(c.w, c.rounds),
         lossPct: parte(c.l, c.rounds),
         winPctDecididos: parte(c.w, c.w + c.l),
+        roundsComKills: c.comKills,
         jogadores: c.jogadores(dados),
         geral: c.geral(),
       }));

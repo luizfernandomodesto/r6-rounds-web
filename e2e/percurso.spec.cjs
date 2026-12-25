@@ -960,7 +960,10 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await melhor.click();
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(await melhor.locator('b').textContent());
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
-  await expect(page.locator('.strat-dentro .numeros tbody tr')).toHaveCount(5);
+  // todos os campos da tabela de "All"; no celular em duas partes, para nenhum ficar escondido para o lado
+  const partes = celular() ? 2 : 1;
+  await expect(page.locator('.strat-dentro .numeros tbody tr')).toHaveCount(5 * partes);
+  expect(await page.locator('.strat-dentro .numeros thead .n').allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', '1vX', 'Obj']);
   await expect(page).toHaveURL(/[?&]ver=/);
   await semSobraNaLargura(page);
   // nem a lista nem a tabela dos jogadores da strat aberta rolam para o lado

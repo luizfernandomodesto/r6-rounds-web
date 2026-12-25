@@ -977,6 +977,18 @@ a.vod-nome:hover { text-decoration: underline; }
   .tab-extremos > * > tr > :not(:first-child) { padding-left: 2px; padding-right: 2px; }
   .tab-extremos > * > tr > :last-child { padding-right: 12px; }
 }
+/* os números de cada jogador dentro de um bomb ou de uma strat: apertam para caber; no celular vão em duas partes */
+.numeros-area { container-type: inline-size; }
+.numeros-area + :is(.numeros-area, .nota) { margin-top: 12px; }
+.numeros-area .numeros thead th { vertical-align: bottom; line-height: 1.2; }
+@container (max-width: 590px) {
+  .numeros-area .numeros :is(th, td) { padding-right: 3px; padding-left: 3px; font-size: var(--t-p); }
+  .numeros-area .numeros th:first-child { padding-left: 0; }
+  .numeros-area .numeros thead .n { white-space: normal; }
+}
+@container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }
+@container (max-width: 270px) { .numeros-area .numeros :is(th, td) { font-size: 12px; } }
+@media (max-width: 339px) { .b-mais { padding: 10px 6px; } }
 /* seis itens no menu: entre celular e computador eles ficam mais juntos, e na faixa mais estreita sem os ícones */
 .menu a { white-space: nowrap; }
 .nome-curto { display: none; }

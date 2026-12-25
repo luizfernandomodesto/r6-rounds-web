@@ -113,12 +113,12 @@ describe('Bomb Stats', () => {
     const b = mapa('Bank');
     const ceo = b?.def.find((l) => l.nome === 'CEO');
     expect(ceo).toEqual({
-      bomb: '(Bank) CEO', nome: 'CEO', rounds: 3, w: 1, l: 1, winPct: 1 / 3, winPctDecididos: 1 / 2,
+      bomb: '(Bank) CEO', nome: 'CEO', rounds: 3, roundsComKills: 2, w: 1, l: 1, winPct: 1 / 3, winPctDecididos: 1 / 2,
       jogadores: [
-        { jogador: 'Brisa', opk: 1, opd: 0, kills: 2, mortes: 1, kd: 2, objetivos: 0 },
-        { jogador: 'LME', opk: 0, opd: 1, kills: 1, mortes: 2, kd: 0.5, objetivos: 1 },
+        { jogador: 'Brisa', opk: 1, opd: 0, opkConversao: 1, kills: 2, mortes: 1, kd: 2, kpr: 1, srv: 0.5, kost: 0.8, umContraX: 0, objetivos: 0 },
+        { jogador: 'LME', opk: 0, opd: 1, opkConversao: 0, kills: 1, mortes: 2, kd: 0.5, kpr: 0.5, srv: 0, kost: 0.2, umContraX: 0, objetivos: 1 },
       ],
-      geral: { opk: 1, opd: 1, kills: 3, mortes: 3, kd: 1, objetivos: 1 },
+      geral: { opk: 1, opd: 1, kills: 3, mortes: 3, kd: 1, umContraX: 0, objetivos: 1 },
     });
     expect(b?.atk.find((l) => l.nome === 'CEO')).toMatchObject({ rounds: 2, w: 2, geral: { kills: 1, objetivos: 1 } });
     expect(b?.semBomb).toEqual({ atk: 2, def: 0 });
@@ -161,6 +161,8 @@ describe('Strats Stats', () => {
     expect(p.atk[1]).toMatchObject({ winPct: 1 / 3, lossPct: 1 / 3, winPctDecididos: 1 / 2, geral: { opk: 1, opd: 0, kills: 2, mortes: 1 } });
     expect(p.def).toHaveLength(1);
     expect(p.semStrat).toEqual({ atk: 1, def: 0 });
+    // feita 3 vezes, só 1 com kills preenchidas: KPR, SRV e KOST dividem por 1
+    expect(p.atk[1]).toMatchObject({ vezes: 3, roundsComKills: 1, jogadores: [{ kills: 0, mortes: 1, kpr: 0, srv: 0, kost: 0 }, { kills: 2, mortes: 0, kpr: 2, srv: 1, kost: 1, opk: 1, opkConversao: 1 }] });
   });
   it('filtra o bomb; "All" e vazio são todos; sem mapa não há nada', () => {
     expect(painelStratsStats(d, { mapa: 'Bank', bomb: '(Bank) CEO' }).atk).toHaveLength(2);

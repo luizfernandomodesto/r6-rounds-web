@@ -17,6 +17,8 @@ export interface LinhaDeBomb {
   winPct: number;
   /** Vitórias / rounds que já têm W ou L. */
   winPctDecididos: number;
+  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV e KOST são divididos. */
+  roundsComKills: number;
   jogadores: JogadorENumeros[];
   geral: NumerosDoJogador;
   /** Rounds que existem mas que a planilha não conta nesta linha (rótulo escrito diferente lá). */
@@ -90,6 +92,7 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
       l: c.l,
       winPct: parte(c.w, c.rounds),
       winPctDecididos: parte(c.w, c.w + c.l),
+      roundsComKills: c.comKills,
       jogadores: c.jogadores(dados),
       geral: c.geral(),
       ...(perdida ? { naoContados: real.rounds } : {}),

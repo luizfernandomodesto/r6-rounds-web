@@ -163,8 +163,10 @@ export const jogadores = {
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
   conversao: { en: 'OPK Conversion', pt: 'Conversão Do OPK' },
+  conversaoCurta: { en: 'OPK Conv.', pt: 'Conv. Do OPK' },
   umContraXCurto: { en: '1vX', pt: '1vX' },
   objetivos: { en: 'Objectives', pt: 'Objetivos' },
+  objetivosCurto: { en: 'Obj', pt: 'Obj' },
   time: { en: 'Team', pt: 'Time' },
   roundsNaTabela: { en: '{n} rounds, {k} with kills', pt: '{n} rounds, {k} com kills' },
 } satisfies Record<string, Texto>;

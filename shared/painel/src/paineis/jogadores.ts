@@ -1,7 +1,8 @@
-/** A conta por jogador que as abas Bomb Stats e Strats Stats têm em comum. */
+/** A conta por jogador que as abas Individual Stats, Bomb Stats e Strats Stats têm em comum. */
 import type { Dados, Round } from '../tipos.ts';
-import { kd } from '../valores.ts';
+import { kd, parte } from '../valores.ts';
 
+/** O que se soma: serve para um jogador e para o time. */
 export interface NumerosDoJogador {
   /** Primeiros duelos ganhos (OPK) e perdidos (OPD). */
   opk: number;
@@ -10,27 +11,42 @@ export interface NumerosDoJogador {
   mortes: number;
   /** Kills por morte; sem mortes, é o número de kills. */
   kd: number;
-  /** Desativações na defesa, plants no ataque. */
+  umContraX: number;
+  /** Desativações na defesa, plants no ataque; nos dois lados juntos, a soma. */
   objetivos: number;
 }
 
 export interface JogadorENumeros extends NumerosDoJogador {
   jogador: string;
+  /** Kills por round com kills preenchidas. */
+  kpr: number;
+  /** Parte dos rounds com kills preenchidas em que saiu vivo, de 0 a 1. */
+  srv: number;
+  /** Estimativa da planilha: sobrevivência + KPR x 0,4 (x 0,3 se o KPR for 1 ou mais), no máximo 1. Não é o KOST do jogo. */
+  kost: number;
+  /** Dos primeiros duelos que ganhou, quantos viraram round ganho. */
+  opkConversao: number;
 }
 
-/** Contagem de um grupo de rounds (um bomb, uma strat...). */
+type Soma = Omit<NumerosDoJogador, 'kd'> & { opkGanho: number };
+const zero = (): Soma => ({ opk: 0, opd: 0, opkGanho: 0, kills: 0, mortes: 0, umContraX: 0, objetivos: 0 });
+
+/** Contagem de um grupo de rounds (um bomb, uma strat, um mapa...). */
 export class Contagem {
   rounds = 0;
+  /** Os que têm alguma célula de kills escrita (até "?") ou alguém morto: é por eles que KPR, SRV e KOST são divididos. */
+  comKills = 0;
   w = 0;
   l = 0;
-  private readonly porJogador: NumerosDoJogador[];
+  private readonly porJogador: Soma[];
 
   constructor(quantos: number) {
-    this.porJogador = Array.from({ length: quantos }, () => ({ opk: 0, opd: 0, kills: 0, mortes: 0, kd: 0, objetivos: 0 }));
+    this.porJogador = Array.from({ length: quantos }, zero);
   }
 
   somar(r: Round): void {
     this.rounds++;
+    if (r.kills.some((k) => k !== null) || r.mortes.some((d) => d === 1)) this.comKills++;
     if (r.resultado === 'W') this.w++;
     else if (r.resultado === 'L') this.l++;
     this.porJogador.forEach((j, n) => {
@@ -38,27 +54,35 @@ export class Contagem {
       if (typeof k === 'number') j.kills += k;
       j.mortes += r.mortes[n] ?? 0;
       j.objetivos += r.objetivos[n] ?? 0;
-      if (r.duelista === n) {
-        if (r.duelo === 'OPK') j.opk++;
-        else if (r.duelo === 'OPD') j.opd++;
-      }
+      j.umContraX += r.umContraX[n] ?? 0;
+      if (r.duelista !== n) return;
+      if (r.duelo === 'OPK') {
+        j.opk++;
+        if (r.resultado === 'W') j.opkGanho++;
+      } else if (r.duelo === 'OPD') j.opd++;
     });
   }
 
   jogadores(dados: Dados): JogadorENumeros[] {
-    return this.porJogador.map((j, n) => ({ jogador: dados.jogadores[n]?.nome ?? '', ...j, kd: kd(j.kills, j.mortes) }));
+    const t = this.comKills;
+    return this.porJogador.map(({ opkGanho, ...j }, n) => {
+      const kpr = parte(j.kills, t);
+      const srv = parte(t - j.mortes, t);
+      return {
+        jogador: dados.jogadores[n]?.nome ?? '',
+        ...j,
+        kd: kd(j.kills, j.mortes),
+        kpr,
+        srv,
+        kost: t === 0 ? 0 : Math.min(1, srv + (kpr * (kpr < 1 ? 4 : 3)) / 10),
+        opkConversao: parte(opkGanho, j.opk),
+      };
+    });
   }
 
   geral(): NumerosDoJogador {
-    const g: NumerosDoJogador = { opk: 0, opd: 0, kills: 0, mortes: 0, kd: 0, objetivos: 0 };
-    for (const j of this.porJogador) {
-      g.opk += j.opk;
-      g.opd += j.opd;
-      g.kills += j.kills;
-      g.mortes += j.mortes;
-      g.objetivos += j.objetivos;
-    }
-    g.kd = kd(g.kills, g.mortes);
-    return g;
+    const { opkGanho: _, ...g } = zero();
+    for (const j of this.porJogador) for (const campo of Object.keys(g) as (keyof typeof g)[]) g[campo] += j[campo];
+    return { ...g, kd: kd(g.kills, g.mortes) };
   }
 }

@@ -265,8 +265,25 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "l": 3,
           "winPct": 0.4,
           "winPctDecididos": 0.4,
-          "jogadores": [{"jogador": "Brisa", "opk": 0, "opd": 0, "kills": 1, "mortes": 2, "kd": 0.5, "objetivos": 0}, "... mais 4"],
-          "geral": {"opk": 3, "opd": 2, "kills": 12, "mortes": 8, "kd": 1.5, "objetivos": 0}
+          "roundsComKills": 5,
+          "jogadores": [
+            {
+              "jogador": "Brisa",
+              "opk": 0,
+              "opd": 0,
+              "kills": 1,
+              "mortes": 2,
+              "umContraX": 0,
+              "objetivos": 0,
+              "kd": 0.5,
+              "kpr": 0.2,
+              "srv": 0.6,
+              "kost": 0.68,
+              "opkConversao": 0
+            },
+            "... mais 4"
+          ],
+          "geral": {"opk": 3, "opd": 2, "kills": 12, "mortes": 8, "umContraX": 0, "objetivos": 0, "kd": 1.5}
         },
         "... mais 3"
       ],
@@ -279,8 +296,25 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "l": 2,
           "winPct": 0.5,
           "winPctDecididos": 0.5,
-          "jogadores": [{"jogador": "Brisa", "opk": 0, "opd": 1, "kills": 2, "mortes": 2, "kd": 1, "objetivos": 0}, "... mais 4"],
-          "geral": {"opk": 1, "opd": 2, "kills": 10, "mortes": 5, "kd": 2, "objetivos": 3}
+          "roundsComKills": 4,
+          "jogadores": [
+            {
+              "jogador": "Brisa",
+              "opk": 0,
+              "opd": 1,
+              "kills": 2,
+              "mortes": 2,
+              "umContraX": 0,
+              "objetivos": 0,
+              "kd": 1,
+              "kpr": 0.5,
+              "srv": 0.5,
+              "kost": 0.7,
+              "opkConversao": 0
+            },
+            "... mais 4"
+          ],
+          "geral": {"opk": 1, "opd": 2, "kills": 10, "mortes": 5, "umContraX": 0, "objetivos": 3, "kd": 2}
         },
         "... mais 3"
       ],
@@ -309,8 +343,25 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "winPct": 1,
       "lossPct": 0,
       "winPctDecididos": 1,
-      "jogadores": [{"jogador": "Brisa", "opk": 0, "opd": 0, "kills": 1, "mortes": 0, "kd": 1, "objetivos": 0}, "... mais 4"],
-      "geral": {"opk": 1, "opd": 1, "kills": 6, "mortes": 1, "kd": 6, "objetivos": 0}
+      "roundsComKills": 2,
+      "jogadores": [
+        {
+          "jogador": "Brisa",
+          "opk": 0,
+          "opd": 0,
+          "kills": 1,
+          "mortes": 0,
+          "umContraX": 0,
+          "objetivos": 0,
+          "kd": 1,
+          "kpr": 0.5,
+          "srv": 1,
+          "kost": 1,
+          "opkConversao": 0
+        },
+        "... mais 4"
+      ],
+      "geral": {"opk": 1, "opd": 1, "kills": 6, "mortes": 1, "umContraX": 0, "objetivos": 0, "kd": 6}
     },
     "... mais 13"
   ],
@@ -324,8 +375,25 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "winPct": 0.5,
       "lossPct": 0.5,
       "winPctDecididos": 0.5,
-      "jogadores": [{"jogador": "Brisa", "opk": 0, "opd": 1, "kills": 1, "mortes": 1, "kd": 1, "objetivos": 0}, "... mais 4"],
-      "geral": {"opk": 0, "opd": 2, "kills": 5, "mortes": 4, "kd": 1.25, "objetivos": 2}
+      "roundsComKills": 2,
+      "jogadores": [
+        {
+          "jogador": "Brisa",
+          "opk": 0,
+          "opd": 1,
+          "kills": 1,
+          "mortes": 1,
+          "umContraX": 0,
+          "objetivos": 0,
+          "kd": 1,
+          "kpr": 0.5,
+          "srv": 0.5,
+          "kost": 0.7,
+          "opkConversao": 0
+        },
+        "... mais 4"
+      ],
+      "geral": {"opk": 0, "opd": 2, "kills": 5, "mortes": 4, "umContraX": 0, "objetivos": 2, "kd": 1.25}
     },
     "... mais 15"
   ],
@@ -349,17 +417,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "jogadores": [
         {
           "jogador": "Brisa",
+          "opk": 18,
+          "opd": 22,
           "kills": 107,
           "mortes": 78,
+          "umContraX": 4,
+          "objetivos": 16,
           "kd": 1.3718,
           "kpr": 0.4421,
           "srv": 0.6777,
           "kost": 0.8545,
-          "opk": 18,
-          "opd": 22,
-          "opkConversao": 0.6667,
-          "umContraX": 4,
-          "objetivos": 16
+          "opkConversao": 0.6667
         },
         "... mais 4"
       ]
@@ -370,17 +438,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "jogadores": [
         {
           "jogador": "Brisa",
+          "opk": 10,
+          "opd": 18,
           "kills": 57,
           "mortes": 40,
+          "umContraX": 4,
+          "objetivos": 2,
           "kd": 1.425,
           "kpr": 0.4831,
           "srv": 0.661,
           "kost": 0.8542,
-          "opk": 10,
-          "opd": 18,
-          "opkConversao": 0.7,
-          "umContraX": 4,
-          "objetivos": 2
+          "opkConversao": 0.7
         },
         "... mais 4"
       ]
@@ -391,17 +459,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "jogadores": [
         {
           "jogador": "Brisa",
+          "opk": 8,
+          "opd": 4,
           "kills": 50,
           "mortes": 38,
+          "umContraX": 0,
+          "objetivos": 14,
           "kd": 1.3158,
           "kpr": 0.4032,
           "srv": 0.6935,
           "kost": 0.8548,
-          "opk": 8,
-          "opd": 4,
-          "opkConversao": 0.625,
-          "umContraX": 0,
-          "objetivos": 14
+          "opkConversao": 0.625
         },
         "... mais 4"
       ]
@@ -416,17 +484,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
         "jogadores": [
           {
             "jogador": "Brisa",
+            "opk": 2,
+            "opd": 1,
             "kills": 14,
             "mortes": 7,
+            "umContraX": 0,
+            "objetivos": 1,
             "kd": 2,
             "kpr": 0.6364,
             "srv": 0.6818,
             "kost": 0.9364,
-            "opk": 2,
-            "opd": 1,
-            "opkConversao": 0,
-            "umContraX": 0,
-            "objetivos": 1
+            "opkConversao": 0
           },
           "... mais 4"
         ]
@@ -437,17 +505,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
         "jogadores": [
           {
             "jogador": "Brisa",
+            "opk": 1,
+            "opd": 1,
             "kills": 6,
             "mortes": 3,
+            "umContraX": 0,
+            "objetivos": 1,
             "kd": 2,
             "kpr": 0.6,
             "srv": 0.7,
             "kost": 0.94,
-            "opk": 1,
-            "opd": 1,
-            "opkConversao": 0,
-            "umContraX": 0,
-            "objetivos": 1
+            "opkConversao": 0
           },
           "... mais 4"
         ]
@@ -458,17 +526,17 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
         "jogadores": [
           {
             "jogador": "Brisa",
+            "opk": 1,
+            "opd": 0,
             "kills": 8,
             "mortes": 4,
+            "umContraX": 0,
+            "objetivos": 0,
             "kd": 2,
             "kpr": 0.6667,
             "srv": 0.6667,
             "kost": 0.9333,
-            "opk": 1,
-            "opd": 0,
-            "opkConversao": 0,
-            "umContraX": 0,
-            "objetivos": 0
+            "opkConversao": 0
           },
           "... mais 4"
         ]

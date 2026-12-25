@@ -22,14 +22,9 @@ export const mapas = {
   semBomb: { en: '{n} rounds without bombsite', pt: '{n} rounds sem bomb' },
   porRound: { en: '{n} rounds: {w} won, {l} lost', pt: '{n} rounds: {w} ganhos, {l} perdidos' },
 
-  jogador: { en: 'Player', pt: 'Jogador' },
-  kills: { en: 'Kills', pt: 'Kills' },
-  mortes: { en: 'Deaths', pt: 'Mortes' },
   kd: { en: 'K/D', pt: 'K/D' },
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
-  objetivo: { en: 'Obj', pt: 'Obj' },
-  time: { en: 'Team', pt: 'Time' },
 
   jogadoresNoMapa: { en: 'Players On This Map', pt: 'Jogadores No Mapa' },
   todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },

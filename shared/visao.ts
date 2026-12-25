@@ -44,7 +44,7 @@ export const QUADRADOS = {
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
-  'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'mapas.jogadores': ['rounds', 'rounds.kills'],
   'mapas.duelos': ['rounds', 'rounds.duelo'],
   'mapas.perdidos': ['rounds', 'rounds.video'],
@@ -60,7 +60,7 @@ export const QUADRADOS = {
 
   'strats.destaques': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
-  'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos'],
+  'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
 
   'jogadores.resumo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],

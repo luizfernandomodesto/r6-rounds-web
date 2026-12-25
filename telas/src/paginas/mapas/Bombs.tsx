@@ -126,7 +126,7 @@ export function Bombs({ contas }: { contas: ContasDoMapa }) {
                             <div key={x.lado}>
                               <h3 className={`lado-tag ${x.lado}`}>{t(x.lado === 'atk' ? I.ataque : I.defesa)}</h3>
                               <Quadrados resultados={x.resultados} />
-                              <TabelaDeNumeros jogadores={x.linha.jogadores} geral={x.linha.geral} />
+                              <TabelaDeNumeros jogadores={x.linha.jogadores} rounds={x.linha.rounds} roundsComKills={x.linha.roundsComKills} />
                             </div>
                           ))}
                       </div>
