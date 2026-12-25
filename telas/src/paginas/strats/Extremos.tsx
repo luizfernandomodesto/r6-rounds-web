@@ -1,5 +1,5 @@
 /**
- * Os quadros de quando não há um mapa só: as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas.
+ * As melhores strats e as piores do filtro (de um mapa só ou de vários), com a winrate, os primeiros duelos e quantas vezes foram feitas.
  * Ataque e defesa nunca dividem um quadro: com os dois lados, ataque à esquerda e defesa à direita; com um lado só, melhores e piores lado a lado.
  * Tocar numa strat abre ela ali mesmo, com os jogadores e os rounds, como na lista.
  */
@@ -24,6 +24,8 @@ const NO_TOPO = { um: 10, dois: 5 };
 interface Comum {
   dados: Dados;
   filtro: FiltroBase;
+  /** O mapa da página; sem ele, cada linha diz o seu. */
+  mapa: string;
   /** A chave da strat aberta aqui. */
   aberta: string;
   /** Tocar numa strat; sem isto, ela não abre. */
@@ -41,7 +43,7 @@ interface PropsDaColuna extends Comum {
   minimo: number;
 }
 
-function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dados, filtro, aberta, aoTocar, abrirRound }: PropsDaColuna) {
+function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dados, filtro, mapa, aberta, aoTocar, abrirRound }: PropsDaColuna) {
   const t = useT();
   const id = useId();
   // de volta de um round, a strat aberta pode ser uma das que só aparecem em "Show All"
@@ -59,7 +61,8 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dado
             <span>
               <b>{s.strat}</b>
               <small>
-                {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
+                {!mapa && `${s.mapa}, `}
+                {bombCurto(s.bomb) || t(T.semBomb)}
               </small>
             </span>
           </>
@@ -88,7 +91,7 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dado
         <span className="nota">{t(T.feitasPeloMenos, { n: minimo })}</span>
       </div>
       {strats.length === 0 ? (
-        <p className="sem-grafico">{t(T.nada)}</p>
+        <p className="sem-grafico">{t(tom === 'bom' ? T.semMelhores : T.semPiores)}</p>
       ) : (
         <div id={id}>
           <Tabela
@@ -123,10 +126,11 @@ interface Props extends Comum {
 export function Extremos({ strats, lados, minimo, ...resto }: Props) {
   const t = useT();
   const noTopo = lados.length > 1 ? NO_TOPO.dois : NO_TOPO.um;
+  const dosLados = lados.map((lado) => ({ lado, e: extremosDasStrats(doLado(strats, lado), minimo) }));
+  if (dosLados.every(({ e }) => !e.melhores.length && !e.piores.length)) return <p className="cartao sem-extremos">{t(T.semExtremos, { n: dosLados[0]!.e.minimo })}</p>;
   return (
     <div className={classes('g-extremos', lados.length > 1 && 'dois')}>
-      {lados.map((lado) => {
-        const e = extremosDasStrats(doLado(strats, lado), minimo);
+      {dosLados.map(({ lado, e }) => {
         const comum = { ...resto, lado, noTopo, minimo: e.minimo };
         return (
           <div key={lado} className="um-lado">

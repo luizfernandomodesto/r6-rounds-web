@@ -61,12 +61,6 @@ export function ListaDeMapas({ aoFechar }: { aoFechar?: () => void }) {
           return (
             <li key={m}>
               <Caixinha marcada={marcado} texto={m} imagem={<Miniatura mapa={m} tamanho="mini" />} aoMudar={() => escolher(marcado ? escolhidos.filter((x) => x !== m) : mapas.filter((x) => x === m || escolhidos.includes(x)), todos)} />
-              {/* com outro mapa marcado: trocar para este de uma vez, sem desmarcar o outro */}
-              {escolhidos.some((x) => x !== m) && (
-                <button type="button" className="so-este" aria-label={t(F.soEsteMapa, { mapa: m })} onClick={() => escolherEFechar([m], todos)}>
-                  {t(F.soEste)}
-                </button>
-              )}
             </li>
           );
         })}

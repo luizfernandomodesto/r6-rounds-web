@@ -733,7 +733,6 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   const marcar = (nome) => lista.getByRole('checkbox', { name: nome, exact: true }).click();
   const lugar = async () => Object.values(await lista.boundingBox()).slice(0, 2).map(Math.round);
   const antes = await lugar();
-  await expect(lista.locator('.so-este')).toHaveCount(0);
   await marcar('Bank');
   await expect(page.locator('.g-mhero h2')).toHaveText('Bank');
   await expect(page).toHaveURL(/\/maps\?mapa=Bank$/);
@@ -750,11 +749,13 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
   await expect(lista).toBeVisible();
 
-  // "Only" troca de mapa de uma vez
-  await expect(lista.locator('.so-este')).toHaveCount(await lista.locator('li').count() - 1);
-  await lista.getByRole('button', { name: 'Only Club' }).click();
+  // trocar de mapa: marcar o outro e desmarcar o de antes; a linha de cada mapa só tem a caixinha
+  await expect(lista.locator('li button')).toHaveCount(0);
+  await marcar('Club');
+  await expect(page).toHaveURL(/\/maps\/all\?mapa=Club%2CKafe$/);
+  await marcar('Kafe');
   await expect(page.locator('.g-mhero h2')).toHaveText('Club');
-  if (celular()) await fecharMapas(page);
+  await fecharMapas(page);
   await expect(lista).toHaveCount(0);
   await expect(page).toHaveURL(/\/maps\?mapa=Club$/);
 
@@ -1303,13 +1304,38 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
   expect((await doQuadro('.extremo.bom.def')).slice(0, defesaAntes.length)).toEqual(defesaAntes);
 
-  // num mapa, só a lista dele; o lado escolhido fica, e tirar o mapa volta para todos
+  // num mapa só, as melhores, as piores e a lista dele, cada linha com a foto do mapa e o nome do bomb; o lado escolhido fica
   await marcarMapas(page, 'Bank');
   await expect(page).toHaveURL(/\/strats\?.*lado=def.*mapa=Bank/);
   await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
-  await expect(page.locator('.extremo')).toHaveCount(0);
+  await expect(page.locator('.extremo h2')).toHaveText(['Best Defense Strats', 'Worst Defense Strats']);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
+  for (const quadro of ['.extremo.bom.def', '.lista-do-lado.def']) {
+    const quantas = await page.locator(`${quadro} .strat-bt`).count();
+    expect(quantas).toBeGreaterThan(0);
+    const fotos = page.locator(`${quadro} .strat-bt .thumb`);
+    await expect(fotos).toHaveCount(quantas);
+    // no celular não há largura para a foto em nenhuma tabela de strats
+    await expect(fotos.first()).toBeVisible({ visible: !celular() });
+    expect((await page.locator(`${quadro} .strat-bt small`).allTextContents()).filter((x) => x.includes('Bank'))).toEqual([]);
+  }
   await semSobraNaLargura(page);
+  // uma das piores do mapa abre ali em cima, e não na lista
+  await page.locator('.extremo.ruim.def .strat-bt').first().click();
+  await expect(abertas).toHaveCount(1);
+  await expect(page.locator('.extremo.ruim.def .strat-dentro')).toHaveCount(1);
+  await page.locator('.extremo.ruim.def .strat-bt').first().click();
+  await expect(page.locator('.strat-dentro')).toHaveCount(0);
+  // nenhuma strat com rounds bastantes: uma linha no lugar dos quadros vazios, e a lista continua
+  for (const mapa of ['Bank', 'Border', 'Kafe']) {
+    await page.goto(`/strats?mapa=${mapa}&p=7`);
+    await page.locator('.strats-f').waitFor();
+    const comStrat = await page.locator('.extremo .strat-bt').count();
+    await expect(page.locator('.sem-extremos')).toHaveCount(comStrat || !(await page.locator('.lista-do-lado').count()) ? 0 : 1);
+    await expect(page.locator('.extremo')).toHaveCount(comStrat ? 4 : 0);
+  }
+  await page.goto('/strats?lado=def&mapa=Bank');
+  await expect(page.locator('.extremo')).toHaveCount(2);
   await marcarMapas(page, 'Bank');
   await expect(page.locator('.extremo')).toHaveCount(2);
   await expect(page.locator('.do-lado.atk')).toHaveCount(0);

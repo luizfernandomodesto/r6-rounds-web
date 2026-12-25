@@ -1,6 +1,6 @@
 /**
- * As strats. Com todos os mapas, ou com vários marcados no filtro, mostra as melhores e as piores e, embaixo, a lista para achar
- * qualquer uma; com um mapa só, a lista dele. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
+ * As strats: as melhores e as piores e, embaixo, a lista para achar qualquer uma; de todos os mapas, de vários ou de um só, como no
+ * filtro. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
  * Cada strat abre onde está, nas melhores e nas piores como na lista; uma por vez.
  */
 import { useMemo } from 'react';
@@ -73,8 +73,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     },
   ];
 
-  // num mapa, a lista já tem todas; sem ela na tela, as melhores e as piores dele
-  const extremos = ve('strats.destaques') && (!mapa || !ve('strats.lista'));
+  const extremos = ve('strats.destaques');
   const pedidaEmCima = pedida.startsWith(EM_CIMA);
   const chaveAberta = abre ? pedida.slice(pedidaEmCima ? EM_CIMA.length : 0) : '';
   const abreEmCima = extremos && (pedidaEmCima || !ve('strats.lista'));
@@ -120,6 +119,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
             <Extremos
               dados={dados}
               filtro={filtro}
+              mapa={mapa}
               strats={strats}
               lados={lados}
               minimo={Number(minimo || 0)}

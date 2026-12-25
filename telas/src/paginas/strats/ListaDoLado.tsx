@@ -26,7 +26,7 @@ interface Props {
   filtro: FiltroBase;
   lado: Lado;
   strats: readonly Strat[];
-  /** O mapa da página; sem ele, cada linha diz o seu. */
+  /** O mapa da página; sem ele, cada linha diz o seu (a foto do mapa aparece sempre). */
   mapa: string;
   /** Os dois lados na tela: cada tabela tem meia largura, e o mapa e o bomb vão para baixo do nome. */
   meia: boolean;
@@ -54,7 +54,7 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
       celula: (s) => {
         const nome = (
           <>
-            {!mapa && <Miniatura mapa={s.mapa} />}
+            <Miniatura mapa={s.mapa} />
             <span>
               <b>{s.strat}</b>
               <small>

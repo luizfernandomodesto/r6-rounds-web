@@ -43,5 +43,8 @@ export const strats = {
   maisRounds: { en: 'All {n} Rounds', pt: 'Todos Os {n} Rounds' },
   mostrando: { en: '{a} of {b}', pt: '{a} de {b}' },
   nada: { en: 'No Strats Found', pt: 'Nenhuma Strat Encontrada' },
+  semMelhores: { en: 'No Strats Above 50%', pt: 'Nenhuma Strat Acima De 50%' },
+  semPiores: { en: 'No Strats Below 50%', pt: 'Nenhuma Strat Abaixo De 50%' },
+  semExtremos: { en: 'Best and worst strats appear with {n}+ rounds of the same strat', pt: 'As melhores e as piores strats aparecem com {n}+ rounds da mesma strat' },
   semNome: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
 } satisfies Record<string, Texto>;

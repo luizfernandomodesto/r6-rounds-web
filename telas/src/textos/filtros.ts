@@ -31,8 +31,6 @@ export const filtros = {
   mapas: { en: 'Maps', pt: 'Mapas' },
   poolCompetitivo: { en: 'Competitive Pool', pt: 'Pool Competitivo' },
   todosOsMapas: { en: 'All Maps', pt: 'Todos Os Mapas' },
-  soEste: { en: 'Only', pt: 'Só Este' },
-  soEsteMapa: { en: 'Only {mapa}', pt: 'Só {mapa}' },
   nMapas: { en: '{n} Maps', pt: '{n} Mapas' },
   voltarAoTopo: { en: 'Back To Top', pt: 'Voltar Ao Topo' },
   limpar: { en: 'Clear Filters', pt: 'Limpar Filtros' },
