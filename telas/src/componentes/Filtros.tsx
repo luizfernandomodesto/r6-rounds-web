@@ -229,8 +229,15 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
   );
 }
 
-/** Sobe para o começo da página; o foco vai junto, porque o botão some. */
+/**
+ * Sobe para o começo da página; o foco vai junto, porque o botão some.
+ * Um filtro ligado com a fila presa pode dar mais uma linha ao topo quando ela se solta: sem a compensação do navegador, a subida não para antes dele.
+ */
 function subir(): void {
+  // no "body": na raiz o Chrome não obedece
+  const { style } = document.body;
+  style.setProperty('overflow-anchor', 'none');
+  window.addEventListener('scrollend', () => style.removeProperty('overflow-anchor'), { once: true });
   document.getElementById('conteudo')?.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
