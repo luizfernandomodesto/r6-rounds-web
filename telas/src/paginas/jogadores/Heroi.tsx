@@ -10,7 +10,7 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 
-/** A diferença para a média do time em pontos percentuais ("+2% vs time"). */
+/** A diferença para o time em pontos percentuais ("+2% vs time"). */
 function Pontos({ valor, media }: { valor: number; media: number }) {
   const t = useT();
   const n = Math.round(valor * 100) - Math.round(media * 100);
@@ -29,7 +29,7 @@ function Pontos({ valor, media }: { valor: number; media: number }) {
   );
 }
 
-/** Os primeiros duelos dele: quantos ganhou (OPK) e perdeu (OPD) e a parte ganha contra a média do time. */
+/** Os primeiros duelos dele: quantos ganhou (OPK) e perdeu (OPD) e a parte ganha contra a do time. */
 function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();

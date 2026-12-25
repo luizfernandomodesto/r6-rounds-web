@@ -97,7 +97,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
 | `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
-| `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que conta, um exemplo e a diferença para a outra). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
+| `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que conta, um exemplo e a diferença para a outra). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. Aberto pelo mouse ou pelo teclado, ele não recebe o clique: o botão que ficar embaixo dele continua funcionando. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
 | `Dobra` | Cartão que no celular abre com um toque |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
@@ -203,8 +203,8 @@ leva adiante: ela usa os das colunas dela).
   antes. A hora média do primeiro duelo
   junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST e sobrevivência "do time" são a
   média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes, e a
-  OPK Conversion do time é todos os OPK por todos os duelos iniciais (OPK + OPD), o mesmo número da linha "Team" de "All".
-  Só o desenho da comparação (Team Comparison) marca, em todas as medidas, a média entre os jogadores.
+  OPK Conversion do time é todos os OPK por todos os duelos iniciais (OPK + OPD), o mesmo número na linha "Team" de "All", no
+  "vs team" do cartão do jogador e na marca da comparação (Team Comparison). No K/D, a comparação ainda marca a média entre os jogadores.
 - **As duas contas do OPK** (pedido do analista) nunca trocam de nome, e os dois nomes são iguais nas duas línguas. **OPK Conversion**: dos
   duelos iniciais do jogador, a parte que ele ganhou, OPK / (OPK + OPD). **OPK Round Conversion**: dos rounds com o OPK dele, a
   parte que o time ganhou. Nas tabelas de jogadores ficam lado a lado, nessa ordem; sem nenhum duelo (ou sem OPK), "-". Na linha

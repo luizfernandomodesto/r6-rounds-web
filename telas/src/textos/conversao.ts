@@ -13,8 +13,8 @@ export const conversao = {
   deOpkCom: { en: 'OPK Conversion {pct} ({n})', pt: 'OPK Conversion {pct} ({n})' },
   deDuelos: { en: '{w} of {n} first duels won', pt: '{w} de {n} primeiros duelos ganhos' },
   deOpkConta: {
-    en: 'First duels won (OPK), divided by all first duels (OPK\u00a0+\u00a0OPD).',
-    pt: 'Primeiros duelos ganhos (OPK), divididos por todos os primeiros duelos (OPK\u00a0+\u00a0OPD).',
+    en: 'First duels won (OPK), divided by first duels won plus lost (OPK\u00a0+\u00a0OPD).',
+    pt: 'Primeiros duelos ganhos (OPK), divididos pelos ganhos mais os perdidos (OPK\u00a0+\u00a0OPD).',
   },
   deOpkExemplo: { en: 'Example: 6 OPK and 4 OPD, 6 of 10 = 60%.', pt: 'Exemplo: 6 OPK e 4 OPD, 6 de 10 = 60%.' },
   deOpkOutra: { en: 'It counts duels. OPK Round Conversion counts rounds.', pt: 'Conta duelos. A OPK Round Conversion conta rounds.' },

@@ -20,7 +20,7 @@ interface Pronto extends Eixo {
 }
 
 /** O desenho do radar: onde ele começa e o tamanho. */
-const QUADRO = { x: -20, y: 0, largura: 440, altura: 330 };
+const QUADRO = { x: -28, y: 0, largura: 456, altura: 330 };
 const parteDoQuadro = (n: number, total: number) => `${((n / total) * 100).toFixed(2)}%`;
 
 /** Os cinco eixos num radar (computador); no celular, as mesmas medidas em barras com a marca da média. */
@@ -42,10 +42,12 @@ function Radar({ eixos, rotulo }: { eixos: readonly Pronto[]; rotulo: string }) 
       )
       .join(' ');
   const rotulos = eixos.map((e, i) => {
-    const [x, y] = ponto(i, 1.2);
+    const [noEixo, y] = ponto(i, 1.2);
+    // o nome da OPK Conversion fica um pouco mais longe do desenho: entre os dois vai o sinal de ajuda
+    const x = e.medida === 'duelos' ? noEixo - 8 : noEixo;
     return { ...e, x, y: y + (y < cy - r * 0.8 ? -12 : y > cy + r * 0.5 ? 8 : -2), ancora: Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end' } as const;
   });
-  // o nome da OPK Conversion fica à esquerda e termina em x: a área do balão vai da borda do desenho até o sinal de ajuda, logo depois dele
+  // a área do balão cobre o número e o nome, que terminam em x: o balão abre em cima dos dois, e o sinal de ajuda fica logo depois do nome
   const daConta = rotulos.find((e) => e.medida === 'duelos');
   return (
     <div className="radar-cx">
@@ -73,7 +75,7 @@ function Radar({ eixos, rotulo }: { eixos: readonly Pronto[]; rotulo: string }) 
         ))}
       </svg>
       {daConta && (
-        <div className="radar-explica" style={{ width: parteDoQuadro(daConta.x + 18 - QUADRO.x, QUADRO.largura), top: parteDoQuadro(daConta.y + 3 - QUADRO.y, QUADRO.altura) }}>
+        <div className="radar-explica" style={{ width: parteDoQuadro(daConta.x + 5 - QUADRO.x, QUADRO.largura), top: parteDoQuadro(daConta.y - 14 - QUADRO.y, QUADRO.altura), height: parteDoQuadro(35, QUADRO.altura) }}>
           <TituloExplicado qual="opk" soAjuda />
         </div>
       )}

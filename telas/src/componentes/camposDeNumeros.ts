@@ -21,6 +21,9 @@ export interface CampoDeNumero {
   conta?: Conversao;
 }
 
+/** O valor de quem tem "-", só para ordenar: da maior para a menor, depois de quem tem 0%. */
+const SEM_CONTA = -1;
+
 /** Os números de cada jogador num grupo de rounds. São os mesmos em toda tabela de jogadores: a de "All", a de um bomb e a de uma strat. */
 export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsComKills: number, lingua: Lingua): CampoDeNumero[] {
   // sem nenhum round com kills preenchidas, 0,00 pareceria um número de verdade
@@ -49,8 +52,8 @@ export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsCom
     campo('kost', T.kost, (l) => l.kost, (l) => k(pct(l.kost))),
     campo('opk', T.opk, (l) => l.opk, (l) => l.opk, soma((l) => l.opk)),
     campo('opd', T.opd, (l) => l.opd, (l) => l.opd, soma((l) => l.opd)),
-    campo('conv', C.deOpk, (l) => conversaoDeOpk(l) ?? 0, (l) => duelos(conversaoDeOpk(l)), duelos(conversaoDeOpkDoTime(jogadores)), C.deOpkCurta, 'opk'),
-    campo('convRound', C.deRound, (l) => l.opkConversao, (l) => (l.opk ? pct(l.opkConversao) : '-'), '', C.deRoundCurta, 'round'),
+    campo('conv', C.deOpk, (l) => conversaoDeOpk(l) ?? SEM_CONTA, (l) => duelos(conversaoDeOpk(l)), duelos(conversaoDeOpkDoTime(jogadores)), C.deOpkCurta, 'opk'),
+    campo('convRound', C.deRound, (l) => (l.opk ? l.opkConversao : SEM_CONTA), (l) => (l.opk ? pct(l.opkConversao) : '-'), '', C.deRoundCurta, 'round'),
     campo('1vx', T.umContraXCurto, (l) => l.umContraX, (l) => l.umContraX, soma((l) => l.umContraX)),
     campo('obj', T.objetivos, (l) => l.objetivos, (l) => l.objetivos, soma((l) => l.objetivos), T.objetivosCurto),
   ];

@@ -72,8 +72,10 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
 
   const comparados = compararJogadores(grupo);
   const eu = comparados[p]!;
+  // com o que o jogador é comparado: a média entre os jogadores e, na OPK Conversion, a do time inteiro (a da tabela de "All")
+  const doTime = (medida: Medida) => (medida === 'duelos' ? conversaoDeOpkDoTime(grupo.jogadores) : mediaDe(comparados.map((c) => c.valores[medida])));
   const eixos: Eixo[] = MEDIDAS.map((medida) => {
-    const numeroDaMedia = mediaDe(comparados.map((c) => c.valores[medida]));
+    const numeroDaMedia = doTime(medida);
     const maior = Math.max(0, ...comparados.map((c) => c.valores[medida] ?? 0));
     return {
       medida,
@@ -108,12 +110,8 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     objetivosDoTime: grupo.jogadores.reduce((s, l) => s + l.objetivos, 0),
     perfil,
     kdDoTime: kdDoTime(grupo),
-    /** O time, para as setas do cartão grande: médias entre os jogadores e, na OPK Conversion, a do time (a da tabela de "All"). */
-    medias: {
-      kost: mediaDe(grupo.jogadores.map((l) => (grupo.roundsComKills ? l.kost : null))),
-      srv: mediaDe(grupo.jogadores.map((l) => (grupo.roundsComKills ? l.srv : null))),
-      duelos: conversaoDeOpkDoTime(grupo.jogadores),
-    },
+    /** O time, para as setas do cartão grande: o mesmo que a comparação marca. */
+    medias: { kost: doTime('kost'), srv: doTime('srv'), duelos: doTime('duelos') },
     tempo,
     eixos,
     aberturas: minhas,

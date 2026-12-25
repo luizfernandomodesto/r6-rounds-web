@@ -13,11 +13,18 @@ const CONTAS = {
 } as const;
 export type Conversao = keyof typeof CONTAS;
 
-/** O que abriu o balão: passar o mouse, chegar pelo teclado, ou tocar (o clique também o prende aberto). */
+/** O que abriu o balão: passar o mouse, chegar pelo teclado, ou tocar. Aberto pelo mouse ou pelo teclado, ele não recebe o clique, que vai para o botão que estiver embaixo dele. */
 type Como = 'mouse' | 'foco' | 'toque';
 
 /** Fecha o balão que está aberto: só um por vez na tela. */
 let fecharOAberto: (() => void) | null = null;
+
+/** O título ainda aparece: não saiu da tela nem está embaixo do menu do topo. */
+function naTela(titulo: HTMLElement): boolean {
+  const { left, top, width, height } = titulo.getBoundingClientRect();
+  const naFrente = document.elementFromPoint(left + width / 2, top + height / 2);
+  return !!naFrente && !naFrente.closest('.topo');
+}
 
 interface Props {
   qual: Conversao;
@@ -45,8 +52,8 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
     fecharOAberto = fechar;
     const encaixar = () => encaixarDica(balao.current!, caixa.current!.getBoundingClientRect());
     encaixar();
-    // chegar num título pelo teclado rola a tela até ele: o balão vai junto; nos outros casos, rolar tira o balão
-    const aoRolar = como === 'foco' ? encaixar : fechar;
+    // chegar num título pelo teclado rola a tela até ele: o balão vai junto, até o título sair da tela; nos outros casos, rolar tira o balão
+    const aoRolar = () => (como === 'foco' && naTela(caixa.current!) ? encaixar() : fechar());
     const aoTocar = (e: PointerEvent) => {
       if (e.target instanceof Node && !caixa.current?.contains(e.target) && !balao.current?.contains(e.target)) fechar();
     };
@@ -66,10 +73,9 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
     };
   }, [como]);
 
-  // o balão conta como dentro da caixa (é filho dela no React): dá para levar o mouse até ele e ler com calma
   const aoRedor = {
     onPointerEnter: (e: ToqueDoReact) => {
-      if (e.pointerType === 'mouse') setComo((c) => c ?? 'mouse');
+      if (e.pointerType === 'mouse') setComo('mouse');
     },
     onPointerLeave: (e: ToqueDoReact) => {
       if (e.pointerType === 'mouse') setComo(null);
@@ -79,7 +85,8 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
     },
     onBlur: () => setComo((c) => (c === 'mouse' ? c : null)),
   };
-  const alternar = () => setComo((c) => (c === 'toque' ? null : 'toque'));
+  // com o mouse em cima, o balão já está aberto e o clique não muda nada
+  const alternar = () => setComo((c) => (c === 'mouse' ? c : c === 'toque' ? null : 'toque'));
   const nome = t(curto ? conta.curto : conta.nome);
   return (
     <span className={classes('explica', qual, aoOrdenar && 'ordena')} ref={caixa} {...aoRedor}>
@@ -101,7 +108,7 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
         </button>
       )}
       {createPortal(
-        <div className="dica explica-dica" role="tooltip" id={id} ref={balao} hidden={!como}>
+        <div className={classes('dica explica-dica', como)} role="tooltip" id={id} ref={balao} hidden={!como}>
           <strong>{t(conta.nome)}</strong>
           {conta.linhas.map((linha) => (
             <p key={linha.en}>{t(linha)}</p>

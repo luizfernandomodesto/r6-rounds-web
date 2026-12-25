@@ -122,10 +122,12 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       expect(campos.slice(onde - 2, onde + 2).map((x) => x.titulo.en)).toEqual(['OPK', 'OPD', 'OPK Conversion', 'OPK Round Conversion']);
       expect([nome, campos[onde]!.celula(c.linha)]).toEqual([nome, parteGanha(opk, opk + opd)]);
       expect([nome, campos[onde + 1]!.celula(c.linha)]).toEqual([nome, parteGanha(duelos('OPK').filter((l) => l[C.wl] === 'W').length, opk)]);
-      expect(c.eixos.find((x) => x.medida === 'duelos')!.numero).toBe(opk + opd ? opk / (opk + opd) : null);
       const doTime = (tipo: string) => doFiltro.filter((l) => l[C.duelo] === tipo && nomes.includes(l[C.quem]!)).length;
       expect(campos[onde]!.time).toBe(parteGanha(doTime('OPK'), doTime('OPK') + doTime('OPD')));
       expect(c.medias.duelos).toBeCloseTo(doTime('OPK') / (doTime('OPK') + doTime('OPD')), 10);
+      // e a comparação usa o mesmo time do cartão grande: um não diz "acima" onde o outro diz "abaixo"
+      const eixo = c.eixos.find((x) => x.medida === 'duelos')!;
+      expect([eixo.numero, eixo.numeroDaMedia]).toEqual([opk + opd ? opk / (opk + opd) : null, c.medias.duelos]);
 
       // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio
       const horas = [...duelos('OPK'), ...duelos('OPD')]

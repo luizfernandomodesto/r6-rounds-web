@@ -1079,7 +1079,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
 
   const balao = page.locator('.explica-dica:visible');
   const EXPLICA = {
-    'OPK Conversion': ['First duels won (OPK), divided by all first duels (OPK + OPD).', '6 of 10 = 60%', 'OPK Round Conversion counts rounds.'],
+    'OPK Conversion': ['First duels won (OPK), divided by first duels won plus lost (OPK + OPD).', '6 of 10 = 60%', 'OPK Round Conversion counts rounds.'],
     'OPK Round Conversion': ['Rounds won when the player gets the OPK, divided by all rounds with an OPK by the player.', '3 of 6 = 50%', 'OPK Conversion counts duels.'],
   };
   /** Um balão só, com o nome por extenso, a explicação, o exemplo e a diferença para a outra, inteiro dentro da tela. */
@@ -1108,6 +1108,13 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
     }
     await page.locator('main h1').tap();
     await expect(balao).toHaveCount(0);
+    // errar o "i" por pouco, para o lado do nome, também explica em vez de ordenar
+    const sinal = await ajuda('OPK Round Conversion').locator('svg').boundingBox();
+    await page.touchscreen.tap(sinal.x - 6, sinal.y + sinal.height / 2);
+    await explica('OPK Round Conversion');
+    await ordenadaPor('K/D');
+    await page.locator('main h1').tap();
+    await expect(balao).toHaveCount(0);
     // tocar no nome ordena, sem balão na frente dos números
     await titulo('OPK Conversion').tap();
     await ordenadaPor('OPK Conversion');
@@ -1117,12 +1124,20 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
       await titulo(nome).hover();
       await explica(nome);
     }
-    // dá para levar o mouse até o balão e ler com calma; saindo, ele some
-    const { x, y, width, height } = await balao.boundingBox();
-    await page.mouse.move(x + width / 2, y + height / 2, { steps: 12 });
-    await explica('OPK Round Conversion');
-    await page.mouse.move(5, 5);
+    // o balão não atrapalha o clique: o mouse que sai do título e sobe até um botão que ele tampava abre esse botão
+    await titulo('OPK Conversion').hover();
+    await explica('OPK Conversion');
+    const area = await balao.evaluate((e) => e.getBoundingClientRect().toJSON());
+    const botoes = await page.locator('nav.seletor.jogadores a').evaluateAll((es) => es.map((e) => ({ ...e.getBoundingClientRect().toJSON(), nome: new URL(e.href).searchParams.get('jogador') })));
+    const tampado = botoes.find((b) => b.left > area.left && b.right < area.right && b.bottom > area.top + 4);
+    expect(tampado).toBeTruthy();
+    await page.mouse.move(tampado.x + tampado.width / 2, (area.top + tampado.bottom) / 2, { steps: 12 });
     await expect(balao).toHaveCount(0);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`jogador=${tampado.nome}`));
+    await page.goBack();
+    await expect(tabela).toBeVisible();
     // o clique no título continua ordenando, da maior para a menor
     await titulo('OPK Conversion').click();
     await ordenadaPor('OPK Conversion');
@@ -1143,6 +1158,15 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   }
   await page.keyboard.press('Escape');
   await expect(balao).toHaveCount(0);
+  // aberto pelo teclado, some quando a tela rola até o título sair dela
+  const tela = page.viewportSize();
+  await page.setViewportSize({ width: tela.width, height: 480 });
+  await page.keyboard.press('Shift+Tab');
+  await explica('OPK Conversion');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(titulo('OPK Conversion')).not.toBeInViewport();
+  await expect(balao).toHaveCount(0);
+  await page.setViewportSize(tela);
 
   // onde o nome é o título de um número, o mesmo balão: no cartão do jogador, nos mapas e em Rounds
   const abrir = async (alvo, nome) => {

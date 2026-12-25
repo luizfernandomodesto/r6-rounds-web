@@ -214,13 +214,14 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .ponto-mapa.thumb { width: 100%; height: 100%; }
 
 .dica { position: fixed; z-index: 60; left: 0; top: 0; width: max-content; max-width: 260px; padding: 8px 11px; border-radius: 10px; background: var(--dica); color: var(--dica-t); font-size: var(--t-p); font-weight: 600; pointer-events: none; box-shadow: var(--sombra-dica); }
-/* o balão que explica uma conta (`TituloExplicado`): algumas linhas, e o mouse pode ir até ele; as faixas de cima e de baixo cobrem a folga até o título */
-.explica-dica { max-width: min(360px, 100vw - 16px); padding: 11px 14px 12px; border-radius: 12px; font-weight: 500; line-height: 1.4; text-wrap: pretty; pointer-events: auto; }
+/* o balão que explica uma conta (`TituloExplicado`): algumas linhas. Só o aberto com o dedo recebe o toque; o do mouse não
+   atrapalha o clique no que está embaixo dele, e espera um instante para não piscar quando o mouse só passa pelo título */
+.explica-dica { max-width: min(360px, 100vw - 16px); padding: 11px 14px 12px; border-radius: 12px; font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.explica-dica.toque { pointer-events: auto; }
+.explica-dica.mouse { animation: surgir .1s .12s backwards; }
+@keyframes surgir { from { opacity: 0; } }
 .explica-dica strong { display: block; font-size: var(--t-m); font-weight: 750; }
 .explica-dica p { margin-top: 5px; }
-.explica-dica::before, .explica-dica::after { content: ''; position: absolute; left: 0; right: 0; height: 8px; }
-.explica-dica::before { bottom: 100%; }
-.explica-dica::after { top: 100%; }
 /* o título com explicação: o nome e, logo depois, o "i" */
 .explica { display: inline-block; }
 .explica > button { position: relative; border: 0; background: none; padding: 0 18px 0 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: inherit; }
@@ -460,10 +461,10 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
 .radar-cx { position: relative; max-width: 500px; margin: 0 auto; }
 .radar { width: 100%; height: auto; overflow: visible; }
-/* em cima do nome da OPK Conversion, que é do desenho: o "i" fica logo depois dele */
+/* em cima do número e do nome da OPK Conversion, que são do desenho e mudam de tamanho com ele: o "i" fica logo depois do nome, no meio da linha */
 .radar-explica { position: absolute; left: 0; }
-.radar-explica :is(.explica, button) { display: block; width: 100%; height: 22px; }
-.radar-explica .ajuda { bottom: 4px; }
+.radar-explica :is(.explica, button) { display: block; width: 100%; height: 100%; }
+.radar-explica .ajuda { right: auto; left: 100%; bottom: 27%; transform: translateY(50%); }
 .radar .r-grade { fill: none; stroke: var(--linha); stroke-width: 1; }
 .radar .r-media { fill: var(--area-media); stroke: var(--tinta-3); stroke-width: 1.4; stroke-dasharray: 4 4; }
 .radar .r-jog { fill: var(--area-jogador); stroke: var(--acao-t); stroke-width: 2.2; stroke-linejoin: round; }
