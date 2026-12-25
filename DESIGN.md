@@ -94,8 +94,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
   Strats. Sem mapa no endereço, abre o mais jogado.
 - **Strats** (`/strats`): a mesma faixa de mapas de Maps, com "Overview" na frente. Em "Overview" (todos os mapas, ou os
-  marcados no filtro), duas colunas: as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
-  vezes feita. Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
+  marcados no filtro), as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
+  vezes feita. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
+  esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
+  ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), só a lista dele. Tocar numa
   strat abre os números de cada jogador nela e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.

@@ -36,6 +36,9 @@ export function contasDasStrats(dados: Dados, filtro: FiltroBase, lado: Lado | '
   return { strats, semNome };
 }
 
+/** Só as de um lado, na mesma ordem: ataque e defesa nunca aparecem no mesmo quadro. */
+export const doLado = (strats: readonly Strat[], lado: Lado): Strat[] => strats.filter((s) => s.lado === lado);
+
 const semAcento = (x: string): string => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Todas as palavras têm que estar no nome da strat, do mapa ou do bomb. */

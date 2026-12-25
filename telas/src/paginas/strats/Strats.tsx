@@ -1,25 +1,19 @@
 /**
  * As strats, com a mesma faixa de mapas de Maps. "Overview" (todos os mapas, ou os marcados no filtro) mostra as melhores e as piores e,
- * embaixo, a lista para achar qualquer uma; num mapa, a lista dele.
+ * embaixo, a lista para achar qualquer uma; num mapa, a lista dele. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
  */
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, bombCurto } from '../../../../shared/painel/src/index.ts';
-import { Botao } from '../../componentes/Botao';
+import { adversariosDoPeriodo, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Cabeca } from '../../componentes/Cabeca';
+import { classes } from '../../componentes/classes';
 import { Escolha } from '../../componentes/Campo';
 import { FaixaDeMapas } from '../../componentes/FaixaDeMapas';
 import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
-import { IconeBusca, IconeChevron, IconeFechar } from '../../componentes/Icones';
-import { Miniatura } from '../../componentes/Miniatura';
-import { Par } from '../../componentes/Par';
+import { IconeBusca, IconeFechar } from '../../componentes/Icones';
 import { Seg } from '../../componentes/Seg';
-import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
-import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
-import { numero } from '../../nucleo/formatos';
-import { useLingua, useT } from '../../nucleo/lingua';
+import { useT } from '../../nucleo/lingua';
 import { useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
@@ -30,17 +24,14 @@ import type { PaginaDeDados } from '../inicio/Inicio';
 import { SemNada, useFiltroDeBomb } from '../rounds/Comum';
 import { useLinhasDaLista } from '../rounds/memoria';
 import { ladoDaTela } from '../rounds/contas';
-import { LadoTag } from '../rounds/Linhas';
-import { buscarStrats, contasDasStrats, diasDasStrats, type Strat } from './contas';
-import { DetalheDaStrat } from './Detalhe';
+import { buscarStrats, contasDasStrats, diasDasStrats, doLado, type Strat } from './contas';
 import { Extremos } from './Extremos';
+import { ListaDoLado } from './ListaDoLado';
 
 const MINIMOS = ['3', '5', '10'];
-const MAIS_FEITAS = { id: 'vezes', sentido: 'descending' } as const;
 
 export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
-  const { lingua } = useLingua();
   const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
@@ -50,8 +41,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   // um mapa só = a aba dele; nenhum ou vários = "Overview"
   const { bomb, mapa, extra: extraDoBomb } = useFiltroDeBomb(dados);
   const [texto, setTexto] = useTextoDaPagina('q');
-  const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
-  const { linhas, mais, abrir: abrirRound } = useLinhasDaLista('ver');
+  const { de, maisDe, abrir: abrirRound } = useLinhasDaLista('ver');
 
   const { ve } = useVisao();
   // uma strat só abre se há o que ver dentro dela
@@ -59,6 +49,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const aberta = abre ? pedida : '';
 
   const lado = ladoDaTela(ladoPedido);
+  // ataque e defesa nunca no mesmo quadro: com os dois na tela, um de cada, o ataque primeiro
+  const lados: readonly Lado[] = lado ? [lado] : ['atk', 'def'];
   const minimo = MINIMOS.includes(minimoPedido) ? minimoPedido : '';
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
@@ -102,57 +94,6 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     }, 60);
   };
 
-  const colunas: Coluna<Strat>[] = [
-    {
-      id: 'strat',
-      titulo: t(T.strat),
-      valor: (s) => s.strat,
-      celula: (s) => {
-        const id = aberta === s.chave ? 'strat-aberta' : undefined;
-        const nome = (
-          <>
-            {!mapa && <Miniatura mapa={s.mapa} />}
-            <span>
-              <b>{s.strat}</b>
-              <small>
-                <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {!mapa && `${s.mapa}, `}
-                {bombCurto(s.bomb) || t(T.semBomb)}
-              </small>
-            </span>
-          </>
-        );
-        return abre ? (
-          <button type="button" className="strat-bt" id={id} aria-expanded={aberta === s.chave} onClick={(e) => tocar(e.currentTarget, s)}>
-            {nome}
-            <IconeChevron />
-          </button>
-        ) : (
-          <span className="strat-bt linha-item" id={id} tabIndex={-1}>
-            {nome}
-          </span>
-        );
-      },
-    },
-    ...(mapa ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc', texto: true }]),
-    { id: 'bomb', titulo: t(T.bomb), valor: (s) => bombCurto(s.bomb), celula: (s) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc', texto: true },
-    { id: 'lado', titulo: t(T.lado), valor: (s) => s.lado, celula: (s) => <LadoTag lado={s.lado} />, classe: 'c-txt so-pc', texto: true },
-    { id: 'vezes', titulo: t(T.vezes), valor: (s) => s.vezes, celula: (s) => s.vezes, classe: 'c-vezes' },
-    { id: 'vd', titulo: t(T.ganhosEPerdidos), valor: (s) => s.w - s.l, celula: (s) => <Par ganhos={s.w} perdidos={s.l} />, classe: 'so-pc' },
-    {
-      id: 'winrate',
-      titulo: t(T.winrate),
-      // sem nenhum resultado, depois de todas
-      valor: (s) => (s.w + s.l === 0 ? -1 : s.winPctDecididos),
-      celula: (s) => <WinrateDaStrat s={s} />,
-      classe: 'p',
-    },
-    // o K/D sai das kills de cada jogador: some junto com os números deles
-    ...(ve('strats.jogadores')
-      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats' }]
-      : []),
-    { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} />, classe: 'so-larga-strats' },
-  ];
-
   return (
     <>
       <Cabeca
@@ -182,9 +123,9 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(T.nada)} />
       ) : (
         <>
-          {extremos && <Extremos strats={strats} minimo={Number(minimo || 0)} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
+          {extremos && <Extremos strats={strats} lados={lados} minimo={Number(minimo || 0)} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
           {ve('strats.lista') && (
-            <section className="cartao lista-de-strats">
+            <div className="lista-de-strats">
               <div className="strats-topo">
                 <h2>{mapa || t(T.todas)}</h2>
                 <div className="vod-busca entrada">
@@ -204,35 +145,26 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                     </button>
                   )}
                 </div>
-                <span className="nota" role="status">
-                  {achadas.length === 1 ? t(T.umaStrat) : t(T.nStrats, { n: achadas.length })}
-                </span>
               </div>
-              {achadas.length === 0 ? (
-                <p className="sem-grafico">{t(T.nada)}</p>
-              ) : (
-                <Tabela
-                  rotulo={t(T.titulo)}
-                  classe="mapas tab-strats"
-                  linhas={achadas}
-                  chave={(s) => s.chave}
-                  inicial={MAIS_FEITAS}
-                  ordem={lerOrdem(ordemPedida, colunas.map((c) => c.id), MAIS_FEITAS)}
-                  aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIS_FEITAS) ? '' : escreverOrdem(o))}
-                  colunas={colunas}
-                  ate={linhas}
-                  // a strat aberta aparece sempre: se está mais para baixo na lista, vem para o alto
-                  fixa={aberta}
-                  detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
-                />
-              )}
-              {achadas.length > linhas && (
-                <div className="pe-lista">
-                  <span>{t(T.mostrando, { a: linhas, b: achadas.length })}</span>
-                  <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>
-                </div>
-              )}
-            </section>
+              <div className={classes('g-listas', lados.length > 1 && 'dois')}>
+                {lados.map((l) => (
+                  <ListaDoLado
+                    key={l}
+                    dados={dados}
+                    filtro={filtro}
+                    lado={l}
+                    strats={doLado(achadas, l)}
+                    mapa={mapa}
+                    meia={lados.length > 1}
+                    aberta={aberta}
+                    aoTocar={abre ? tocar : undefined}
+                    linhas={de(l)}
+                    mais={() => maisDe(l)}
+                    abrirRound={abrirRound}
+                  />
+                ))}
+              </div>
+            </div>
           )}
         </>
       )}

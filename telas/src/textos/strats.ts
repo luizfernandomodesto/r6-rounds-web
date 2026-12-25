@@ -1,3 +1,4 @@
+import type { Lado } from '../../../shared/painel/src/index.ts';
 import type { Texto } from './tipos';
 
 /** A aba Strats. */
@@ -9,8 +10,19 @@ export const strats = {
   buscarNoMapa: { en: 'Strat or bombsite', pt: 'Strat ou bomb' },
   limparBusca: { en: 'Clear Search', pt: 'Limpar Busca' },
 
-  melhores: { en: 'Best Strats', pt: 'Melhores Strats' },
-  piores: { en: 'Worst Strats', pt: 'Piores Strats' },
+  // ataque e defesa nunca no mesmo quadro
+  melhores: {
+    atk: { en: 'Best Attack Strats', pt: 'Melhores Strats De Ataque' },
+    def: { en: 'Best Defense Strats', pt: 'Melhores Strats De Defesa' },
+  },
+  piores: {
+    atk: { en: 'Worst Attack Strats', pt: 'Piores Strats De Ataque' },
+    def: { en: 'Worst Defense Strats', pt: 'Piores Strats De Defesa' },
+  },
+  doLado: {
+    atk: { en: 'Attack Strats', pt: 'Strats De Ataque' },
+    def: { en: 'Defense Strats', pt: 'Strats De Defesa' },
+  },
   feitasPeloMenos: { en: 'Played {n}+ Times', pt: 'Feitas {n}+ Vezes' },
   verTodas: { en: 'Show All {n}', pt: 'Ver Todas As {n}' },
   soAsPrimeiras: { en: 'Show Only {n}', pt: 'Ver Só {n}' },
@@ -39,4 +51,4 @@ export const strats = {
   mostrando: { en: '{a} of {b}', pt: '{a} de {b}' },
   nada: { en: 'No Strats Found', pt: 'Nenhuma Strat Encontrada' },
   semNome: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
-} satisfies Record<string, Texto>;
+} satisfies Record<string, Texto | Record<Lado, Texto>>;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { type FiltroBase, lerPlanilha, painelStratsStats } from '../../../../shared/painel/src/index.ts';
-import { buscarStrats, contasDasStrats, diasDasStrats, extremosDasStrats, roundsDaStrat, type Strat } from './contas';
+import { buscarStrats, contasDasStrats, diasDasStrats, doLado, extremosDasStrats, roundsDaStrat, type Strat } from './contas';
 
 const remessa = inventar({ mapas: 90, semente: 23 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -107,6 +107,15 @@ describe('as melhores e as piores', () => {
     const invicta = { ...uma('invicta', 10, 30), l: 0, winPctDecididos: 1 };
     expect(extremosDasStrats([semResultado, invicta], 10)).toMatchObject({ melhores: [{ strat: 'invicta' }], piores: [] });
   });
+});
+
+it('cada lado só com as strats dele, na mesma ordem, e nenhuma fica de fora', () => {
+  const { strats } = contasDasStrats(dados, {});
+  const [atk, def] = [doLado(strats, 'atk'), doLado(strats, 'def')];
+  expect(atk).toEqual(contasDasStrats(dados, {}, 'atk').strats);
+  expect(def).toEqual(contasDasStrats(dados, {}, 'def').strats);
+  expect(atk.length + def.length).toBe(strats.length);
+  expect(Math.min(atk.length, def.length)).toBeGreaterThan(0);
 });
 
 describe('a busca', () => {

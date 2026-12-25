@@ -7,8 +7,11 @@ import { navegar, useEndereco } from '../../nucleo/rota';
 
 export const POR_VEZ = 25;
 
+/** Quantas linhas mostra cada lista da tela (a tela de uma lista só usa o nome ''). */
+type Linhas = Readonly<Record<string, number>>;
+
 interface Lugar {
-  linhas: number;
+  linhas: Linhas;
   y: number;
 }
 
@@ -21,16 +24,24 @@ const guardado = (): Guardado => (window.history.state as Guardado | null) ?? {}
 
 /**
  * Quantas linhas a lista mostra, e o "mostrar mais". Filtro novo volta para o começo; `semMexer` são os nomes do endereço
- * que não são filtro (a linha aberta).
+ * que não são filtro (a linha aberta). Com mais de uma lista na tela, `de` e `maisDe` recebem o nome de cada uma.
  */
-export function useLinhasDaLista(...semMexer: readonly string[]): { linhas: number; mais: () => void; abrir: (para: string) => void } {
+export function useLinhasDaLista(...semMexer: readonly string[]): {
+  linhas: number;
+  mais: () => void;
+  de: (lista: string) => number;
+  maisDe: (lista: string) => void;
+  abrir: (para: string) => void;
+} {
   const { caminho, busca } = useEndereco();
   const p = new URLSearchParams(busca);
   for (const nome of semMexer) p.delete(nome);
   const chave = `${caminho}?${p.toString()}`;
-  const [estado, setEstado] = useState(() => ({ chave, linhas: guardado().lista?.linhas ?? POR_VEZ }));
-  if (estado.chave !== chave) setEstado({ chave, linhas: POR_VEZ });
-  const linhas = estado.chave === chave ? estado.linhas : POR_VEZ;
+  const [estado, setEstado] = useState((): { chave: string; linhas: Linhas } => ({ chave, linhas: guardado().lista?.linhas ?? {} }));
+  if (estado.chave !== chave) setEstado({ chave, linhas: {} });
+  const linhas = estado.chave === chave ? estado.linhas : {};
+  const de = (lista: string): number => linhas[lista] ?? POR_VEZ;
+  const maisDe = (lista: string): void => setEstado({ chave, linhas: { ...linhas, [lista]: de(lista) + POR_VEZ } });
 
   useLayoutEffect(() => {
     const lugar = guardado().lista;
@@ -38,8 +49,10 @@ export function useLinhasDaLista(...semMexer: readonly string[]): { linhas: numb
   }, []);
 
   return {
-    linhas,
-    mais: () => setEstado({ chave, linhas: linhas + POR_VEZ }),
+    linhas: de(''),
+    mais: () => maisDe(''),
+    de,
+    maisDe,
     abrir: (para) => {
       window.history.replaceState({ lista: { linhas, y: window.scrollY } } satisfies Guardado, '');
       navegar(para, { estado: { daLista: true } satisfies Guardado });

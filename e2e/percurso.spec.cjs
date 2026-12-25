@@ -909,36 +909,54 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
 
   await page.goto('/strats');
   const linhas = page.locator('.lista-de-strats .strat-bt');
-  // em "Overview", as melhores à esquerda (a de maior winrate primeiro) e as piores à direita (a de menor primeiro)
+  // ataque e defesa nunca no mesmo quadro: em "Overview", as melhores e as piores de cada lado (o ataque à esquerda)
   const faixa = page.locator('nav.seletor');
   await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
-  await expect(page.locator('.extremo h2')).toHaveText(['Best Strats', 'Worst Strats']);
-  await expect(page.locator('.extremo.bom thead th')).toHaveText(['Strat', 'Winrate', 'OPK / OPD', 'Played']);
+  await expect(page.locator('.extremo h2')).toHaveText(['Best Attack Strats', 'Worst Attack Strats', 'Best Defense Strats', 'Worst Defense Strats']);
+  await expect(page.locator('.lista-do-lado h3')).toHaveText(['Attack Strats', 'Defense Strats']);
+  await expect(page.locator('.extremo.bom.atk thead th')).toHaveText(['Strat', 'Winrate', 'OPK / OPD', 'Played']);
   const dosExtremos = async (qual) => (await page.locator(`.extremo.${qual} td.p b`).allTextContents()).map((x) => parseFloat(x));
-  const [boas, ruins] = [await dosExtremos('bom'), await dosExtremos('ruim')];
-  expect(boas.length).toBeGreaterThan(2);
-  expect(ruins.length).toBeGreaterThan(2);
-  expect(boas).toEqual([...boas].sort((a, b) => b - a));
-  expect(ruins).toEqual([...ruins].sort((a, b) => a - b));
-  expect(boas.at(-1)).toBeGreaterThanOrEqual(50); // 50,4% aparece como 50%
-  expect(ruins.at(-1)).toBeLessThanOrEqual(50);
+  for (const lado of ['atk', 'def']) {
+    const [boas, ruins] = [await dosExtremos(`bom.${lado}`), await dosExtremos(`ruim.${lado}`)];
+    expect(boas.length).toBeGreaterThan(2);
+    expect(ruins.length).toBeGreaterThan(2);
+    expect(boas).toEqual([...boas].sort((a, b) => b - a));
+    expect(ruins).toEqual([...ruins].sort((a, b) => a - b));
+    expect(boas.at(-1)).toBeGreaterThanOrEqual(50); // 50,4% aparece como 50%
+    expect(ruins.at(-1)).toBeLessThanOrEqual(50);
+  }
+  const canto = async (alvo) => page.locator(alvo).evaluate((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().top].map(Math.round));
+  if (!celular()) {
+    for (const quadro of ['.extremo.bom', '.extremo.ruim', '.lista-do-lado']) {
+      const [atk, def] = [await canto(`${quadro}.atk`), await canto(`${quadro}.def`)];
+      expect(atk[0], quadro).toBeLessThan(def[0]);
+      expect(atk[1], quadro).toBe(def[1]);
+    }
+  }
   // as mais feitas primeiro; tocar em Winrate ordena por ele
-  const vezes = async () => (await page.locator('.lista-de-strats .tab-strats td.c-vezes').allTextContents()).map(Number);
-  const mais = await vezes();
-  expect(mais.length).toBeGreaterThan(5);
-  expect(mais).toEqual([...mais].sort((a, b) => b - a));
-  await page.locator('.lista-de-strats .tab-strats').getByRole('button', { name: 'Winrate', exact: true }).click();
-  const pcts = (await page.locator('.lista-de-strats .tab-strats > tbody > tr > td.p b').allTextContents()).map((x) => parseFloat(x));
+  const vezes = async (lado) => (await page.locator(`.lista-do-lado.${lado} td.c-vezes`).allTextContents()).map(Number);
+  for (const lado of ['atk', 'def']) {
+    const mais = await vezes(lado);
+    expect(mais.length).toBeGreaterThan(5);
+    expect(mais).toEqual([...mais].sort((a, b) => b - a));
+  }
+  // cada tabela tem a sua ordem, e "Show More" de uma não mexe na outra
+  await page.locator('.lista-do-lado.atk').getByRole('button', { name: 'Winrate', exact: true }).click();
+  const pcts = (await page.locator('.lista-do-lado.atk .tab-strats > tbody > tr > td.p b').allTextContents()).map((x) => parseFloat(x));
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
+  await expect(page.locator('.lista-do-lado.def th[aria-sort="descending"]')).toContainText('Played');
+  await page.locator('.lista-do-lado.def').getByRole('button', { name: 'Show More' }).click();
+  await expect(page.locator('.lista-do-lado.def .strat-bt')).toHaveCount(50);
+  await expect(page.locator('.lista-do-lado.atk .strat-bt')).toHaveCount(25);
   await semSobraNaLargura(page);
 
   // uma das melhores ou das piores abre na lista, com os jogadores e os rounds dela; a strat que está longe vem para o alto, sem desenhar as de antes
   await expect(page).toHaveURL(/[?&]ord=winrate\.desc/);
-  await page.locator('.extremo.ruim .strat-bt').first().click();
-  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
+  await page.locator('.extremo.ruim.atk .strat-bt').first().click();
+  await expect(page.locator('.lista-do-lado.atk .strat-bt[aria-expanded="true"]')).toBeInViewport();
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeFocused();
-  expect(await linhas.count()).toBeLessThanOrEqual(26);
-  const melhor = page.locator('.extremo.bom .strat-bt').first();
+  expect(await page.locator('.lista-do-lado.atk .strat-bt').count()).toBeLessThanOrEqual(26);
+  const melhor = page.locator('.extremo.bom.atk .strat-bt').first();
   await melhor.click();
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(await melhor.locator('b').textContent());
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
@@ -959,22 +977,27 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(nome);
   await expect(page.locator('.strat-rounds a:not(.ver)').first()).toBeInViewport();
   // a ordem escolhida continua
-  await expect(page.locator('.lista-de-strats .tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
+  await expect(page.locator('.lista-do-lado.atk th[aria-sort="descending"]')).toContainText('Winrate');
 
   // procurar, e o lado
   await page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]').click();
   await expect(page.locator('.strat-dentro')).toHaveCount(0);
   await page.getByRole('searchbox').fill(`${nome} bank`);
-  await expect(page.locator('.lista-de-strats .strat-bt b').first()).toHaveText(nome);
+  await expect(page.locator('.lista-do-lado.atk .strat-bt b').first()).toHaveText(nome);
   await page.getByRole('searchbox').fill('nada com este nome');
   await expect(linhas).toHaveCount(0);
   await expect(page).toHaveURL(/[?&]q=nada/);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('.lista-de-strats .tab-strats > thead th[aria-sort="descending"]')).toContainText('Winrate');
+  await expect(page.locator('.lista-do-lado.atk th[aria-sort="descending"]')).toContainText('Winrate');
+  // com um lado escolhido, só os quadros dele, com as mesmas strats que ele tinha ao lado do outro
+  const doQuadro = async (alvo) => (await page.locator(`${alvo} .strat-bt`).allTextContents()).map((x) => x.trim());
+  const [ataqueAntes, defesaAntes] = [await doQuadro('.extremo.bom.atk'), await doQuadro('.extremo.bom.def')];
+  expect(ataqueAntes).not.toEqual(defesaAntes);
   await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
-  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.atk')).toHaveCount(0);
-  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.def').first()).toBeAttached();
+  await expect(page.locator('.extremo h2')).toHaveText(['Best Defense Strats', 'Worst Defense Strats']);
+  await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
+  expect((await doQuadro('.extremo.bom.def')).slice(0, defesaAntes.length)).toEqual(defesaAntes);
 
   // a faixa de mapas: num mapa, só a lista dele; o lado escolhido vai junto, e "Overview" volta para todos
   await faixa.getByRole('link', { name: 'Bank' }).click();
@@ -982,16 +1005,16 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
   await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
   await expect(page.locator('.extremo')).toHaveCount(0);
-  await expect(page.locator('.lista-de-strats .tab-strats .lado-tag.atk')).toHaveCount(0);
+  await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
   await semSobraNaLargura(page);
   await faixa.getByRole('link', { name: 'Overview' }).click();
   await expect(page.locator('.extremo')).toHaveCount(2);
-  await expect(page.locator('.extremo .lado-tag.atk')).toHaveCount(0);
+  await expect(page.locator('.do-lado.atk')).toHaveCount(0);
   // mais de um mapa no filtro: as melhores e as piores só deles
   await page.goto('/strats?mapa=Bank,Kafe');
   await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
-  await expect(page.locator('.extremo')).toHaveCount(2);
-  const deQuais = (await page.locator('.extremo .strat-bt small').allTextContents()).map((x) => x.replace(/^(ATK|DEF)\s*/, '').split(',')[0]);
+  await expect(page.locator('.extremo')).toHaveCount(4);
+  const deQuais = (await page.locator('.extremo .strat-bt small').allTextContents()).map((x) => x.split(',')[0]);
   expect(deQuais.length).toBeGreaterThan(1);
   expect(deQuais.filter((m) => m !== 'Bank' && m !== 'Kafe')).toEqual([]);
 
@@ -1208,7 +1231,8 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
     ['/maps/all', ['Not counted:']],
     ['/maps?mapa=Villa', ['rounds without bombsite']],
     ['/strats', ['rounds without strat name']],
-    ['/players?jogador=Pipoca', ['Rounds not counted', 'Last alive unknown']],
+    ['/players?jogador=Pipoca', ['Rounds not counted']],
+    ['/players?jogador=todos', ['Last alive unknown']],
     ['/rounds', []],
     ['/rounds/duels', []],
     ['/rounds/table', []],

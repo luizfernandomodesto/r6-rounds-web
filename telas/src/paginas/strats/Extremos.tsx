@@ -1,6 +1,9 @@
-/** As duas colunas de "Overview": as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas. */
-import { type ReactNode, useId, useState } from 'react';
-import { bombCurto } from '../../../../shared/painel/src/index.ts';
+/**
+ * Os quadros de "Overview": as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas.
+ * Ataque e defesa nunca dividem um quadro: com os dois lados, ataque à esquerda e defesa à direita; com um lado só, melhores e piores lado a lado.
+ */
+import { Fragment, type ReactNode, useId, useState } from 'react';
+import { bombCurto, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeAviso, IconeTrofeu } from '../../componentes/Icones';
@@ -10,15 +13,16 @@ import { Par } from '../../componentes/Par';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
 import { useT } from '../../nucleo/lingua';
-import { inicio as I } from '../../textos/inicio';
 import { strats as T } from '../../textos/strats';
-import { extremosDasStrats, type Strat } from './contas';
+import { doLado, extremosDasStrats, type Strat } from './contas';
 
-/** Quantas aparecem antes de "Show All". */
-const NO_TOPO = 10;
+/** Quantas aparecem antes de "Show All": com quatro quadros, menos em cada um, para os quatro caberem na tela. */
+const NO_TOPO = { um: 10, dois: 5 };
 
 interface PropsDaColuna {
   tom: 'bom' | 'ruim';
+  lado: Lado;
+  noTopo: number;
   titulo: string;
   icone: ReactNode;
   strats: readonly Strat[];
@@ -26,7 +30,7 @@ interface PropsDaColuna {
   aoAbrir: ((s: Strat) => void) | undefined;
 }
 
-function ColunaDeStrats({ tom, titulo, icone, strats, minimo, aoAbrir }: PropsDaColuna) {
+function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, aoAbrir }: PropsDaColuna) {
   const t = useT();
   const id = useId();
   const [tudo, setTudo] = useState(false);
@@ -43,7 +47,7 @@ function ColunaDeStrats({ tom, titulo, icone, strats, minimo, aoAbrir }: PropsDa
             <span>
               <b>{s.strat}</b>
               <small>
-                <span className={`lado-tag ${s.lado}`}>{t(s.lado === 'atk' ? I.atq : I.def)}</span> {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
+                {s.mapa}, {bombCurto(s.bomb) || t(T.semBomb)}
               </small>
             </span>
           </>
@@ -62,7 +66,7 @@ function ColunaDeStrats({ tom, titulo, icone, strats, minimo, aoAbrir }: PropsDa
     { id: 'vezes', titulo: t(T.vezes), valor: (s) => s.vezes, celula: (s) => s.vezes, classe: 'c-vezes' },
   ];
   return (
-    <section className={classes('cartao', 'extremo', tom)}>
+    <section className={classes('cartao', 'extremo', 'do-lado', lado, tom)}>
       <div className="cab">
         <h2>
           {icone}
@@ -74,26 +78,43 @@ function ColunaDeStrats({ tom, titulo, icone, strats, minimo, aoAbrir }: PropsDa
         <p className="sem-grafico">{t(T.nada)}</p>
       ) : (
         <div id={id}>
-          <Tabela rotulo={titulo} classe="mapas tab-strats tab-extremos" linhas={strats} chave={(s) => s.chave} inicial={inicial} colunas={colunas} ate={tudo ? strats.length : NO_TOPO} />
+          <Tabela rotulo={titulo} classe="mapas tab-strats tab-extremos" linhas={strats} chave={(s) => s.chave} inicial={inicial} colunas={colunas} ate={tudo ? strats.length : noTopo} />
         </div>
       )}
-      {strats.length > NO_TOPO && (
+      {strats.length > noTopo && (
         <Botao aria-expanded={tudo} aria-controls={id} onClick={() => setTudo((v) => !v)}>
-          {tudo ? t(T.soAsPrimeiras, { n: NO_TOPO }) : t(T.verTodas, { n: strats.length })}
+          {tudo ? t(T.soAsPrimeiras, { n: noTopo }) : t(T.verTodas, { n: strats.length })}
         </Botao>
       )}
     </section>
   );
 }
 
-/** `minimo`: o que a pessoa escolheu no filtro (0 = o site escolhe). Com a lista na tela, tocar numa strat abre ela na lista. */
-export function Extremos({ strats, minimo, aoAbrir }: { strats: readonly Strat[]; minimo: number; aoAbrir: ((s: Strat) => void) | undefined }) {
+interface Props {
+  strats: readonly Strat[];
+  /** Os lados na tela, o ataque primeiro. */
+  lados: readonly Lado[];
+  /** O que a pessoa escolheu no filtro (0 = o site escolhe, para cada lado). */
+  minimo: number;
+  /** Com a lista na tela, tocar numa strat abre ela na lista. */
+  aoAbrir: ((s: Strat) => void) | undefined;
+}
+
+export function Extremos({ strats, lados, minimo, aoAbrir }: Props) {
   const t = useT();
-  const e = extremosDasStrats(strats, minimo);
+  const noTopo = lados.length > 1 ? NO_TOPO.dois : NO_TOPO.um;
   return (
-    <div className="g-extremos">
-      <ColunaDeStrats tom="bom" titulo={t(T.melhores)} icone={<IconeTrofeu />} strats={e.melhores} minimo={e.minimo} aoAbrir={aoAbrir} />
-      <ColunaDeStrats tom="ruim" titulo={t(T.piores)} icone={<IconeAviso />} strats={e.piores} minimo={e.minimo} aoAbrir={aoAbrir} />
+    <div className={classes('g-extremos', lados.length > 1 && 'dois')}>
+      {lados.map((lado) => {
+        const e = extremosDasStrats(doLado(strats, lado), minimo);
+        const comum = { lado, noTopo, minimo: e.minimo, aoAbrir };
+        return (
+          <Fragment key={lado}>
+            <ColunaDeStrats {...comum} tom="bom" titulo={t(T.melhores[lado])} icone={<IconeTrofeu />} strats={e.melhores} />
+            <ColunaDeStrats {...comum} tom="ruim" titulo={t(T.piores[lado])} icone={<IconeAviso />} strats={e.piores} />
+          </Fragment>
+        );
+      })}
     </div>
   );
 }
