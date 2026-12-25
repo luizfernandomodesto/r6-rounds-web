@@ -12,7 +12,7 @@ export function planilhaParou(conferidaEm: number | null, agora: number): boolea
 
 const dois = (n: number): string => String(n).padStart(2, '0');
 
-/** "01/05/31" (mês/dia, como a planilha) -> "05/01/31" em português. Só o alto das telas usa; no resto a data é a da planilha. */
+/** "01/05/31" (mês/dia, como a planilha) -> "05/01/31" em português. Só o alto das telas e o aviso de planilha parada usam; no resto a data é a da planilha. */
 export const diaNaLingua = (dia: string, lingua: Lingua): string => (lingua === 'pt' ? dia.replace(/^(\d+)\/(\d+)/, '$2/$1') : dia);
 
 /** Dia como na planilha (mm/dd/yy) e hora, pelo relógio e pelo fuso do aparelho de quem está olhando. */

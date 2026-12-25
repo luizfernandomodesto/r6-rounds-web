@@ -22,7 +22,7 @@ instrução.
 entra na conta); nome, data e texto, à esquerda. Na tabela completa, tudo no meio. O percurso do navegador mede isso.
 
 Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras; no topo, em telas de menos de 360 px, só as letras), à
-vista em todas as telas, com o botão claro / escuro ao lado. Datas em mm/dd/yy nas duas, como na planilha; só a linha do alto das telas (período e "Atualizado") muda para dd/mm/aa em português. A hora
+vista em todas as telas, com o botão claro / escuro ao lado. Datas em mm/dd/yy nas duas, como na planilha; só o alto das telas (período, "Atualizado" e o aviso de planilha sem envio) muda para dd/mm/aa em português. A hora
 do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `telas/src/textos/`, um arquivo por área.
 
 ## Medidas (`telas/src/estilo/tokens.css`)

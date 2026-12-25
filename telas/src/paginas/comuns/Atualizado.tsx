@@ -50,10 +50,12 @@ export function Selo({ conferidaEm }: { conferidaEm: number | null }) {
 
 export function EnvioParado({ conferidaEm }: { conferidaEm: number | null }) {
   const t = useT();
+  const { lingua } = useLingua();
   const agora = useAgora();
   const veAvisos = useVeAvisos();
   if (!veAvisos || !planilhaParou(conferidaEm, agora)) return null;
-  return <Aviso>{t(comum.planilhaParou, diaEHora(conferidaEm!))}</Aviso>;
+  const { dia, hora } = diaEHora(conferidaEm!);
+  return <Aviso>{t(comum.planilhaParou, { dia: diaNaLingua(dia, lingua), hora })}</Aviso>;
 }
 
 interface PropsDoRodape {

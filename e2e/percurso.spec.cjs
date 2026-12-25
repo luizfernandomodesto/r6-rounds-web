@@ -1396,6 +1396,23 @@ test('"Updated" segue o relógio do aparelho; em português só o alto da tela m
   expect(vistos[0]).not.toBe(vistos[1]);
 });
 
+test('o aviso de planilha parada: mês/dia em inglês, dia/mês em português, igual ao "Updated" de cima', async ({ page }) => {
+  const erros = vigiar(page);
+  // o relógio do aparelho duas horas na frente: a última notícia da planilha fica velha
+  await page.clock.install({ time: Date.now() + 2 * 60 * 60 * 1000 });
+  await page.goto('/');
+  await entrar(page, 'chefe');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const { conferidaEm } = await page.evaluate(() => fetch('/api/dados/situacao').then((r) => r.json()));
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(conferidaEm);
+  const { month, day, year, hour, minute } = Object.fromEntries(partes.map((x) => [x.type, x.value]));
+  await expect(page.getByText(`No sheet update since ${month}/${day}/${year} ${hour}:${minute}`)).toBeVisible();
+  await page.getByRole('button', { name: 'BR', exact: true }).click();
+  await expect(page.getByText(`Planilha sem envio desde ${day}/${month}/${year} às ${hour}:${minute}`)).toBeVisible();
+  await semSobraNaLargura(page);
+  expect(erros).toEqual([]);
+});
+
 test('avisos sobre a planilha só aparecem para o administrador; a data da última atualização, para todos', async ({ page, browser }) => {
   const erros = vigiar(page);
   await page.goto('/');
