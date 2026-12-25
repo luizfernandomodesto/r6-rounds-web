@@ -6,13 +6,12 @@ export const textoDaParte = (nome: string, parte: number, casas: number, lingua:
 
 /**
  * Qual parte de um anel está embaixo de um ponto. `x` e `y` vão do centro até o ponto, na medida do desenho; as partes começam em
- * cima e seguem o relógio. Fora da faixa colorida (com uma folga para o mouse), nenhuma. A conta é pelo ângulo porque os navegadores
+ * cima e seguem o relógio. Mais longe da linha do anel que `alcance`, nenhuma. A conta é pelo ângulo porque os navegadores
  * não concordam sobre onde um círculo tracejado recebe o mouse.
  */
-export function parteNoPonto(valores: readonly number[], x: number, y: number, raio: number, espessura: number): number {
-  const FOLGA = 6;
+export function parteNoPonto(valores: readonly number[], x: number, y: number, raio: number, alcance: number): number {
   const total = valores.reduce((s, v) => s + v, 0);
-  if (!total || Math.abs(Math.hypot(x, y) - raio) > espessura / 2 + FOLGA) return -1;
+  if (!total || Math.abs(Math.hypot(x, y) - raio) > alcance) return -1;
   const volta = 2 * Math.PI;
   const ate = (((Math.atan2(x, -y) + volta) % volta) / volta) * total;
   let soma = 0;

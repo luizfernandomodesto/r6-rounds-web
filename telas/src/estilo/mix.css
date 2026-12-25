@@ -712,16 +712,11 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .dividida .parte:first-child { padding-left: 0; }
 .dividida .parte:last-child { padding-right: 0; }
 .dividida i { display: block; height: 100%; border-radius: 99px; transition: opacity .12s; }
-@media (hover: hover) {
-  .dividida:has(.parte:hover) .parte:not(:hover) i { opacity: .4; }
-}
+.dividida i.apagada { opacity: .4; }
 .wdl-barra { height: 6px; }
 .wdl-barra .w { background: var(--bom); }
 .wdl-barra .d { background: var(--empate); }
 .wdl-barra .l { background: var(--ruim); }
-.ranking .rk-meio .trilho { display: none; }
-.ranking[data-modo="atk"] .rk-meio .trilho, .ranking[data-modo="def"] .rk-meio .trilho { display: block; }
-.ranking[data-modo="atk"] .wdl-barra, .ranking[data-modo="def"] .wdl-barra { display: none; }
 
 .dif { display: inline-flex; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 700; white-space: nowrap; }
 .dif.bom { color: var(--bom-t); }

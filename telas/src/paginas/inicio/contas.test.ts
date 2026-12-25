@@ -130,10 +130,22 @@ const mapa = (nome: string, vitorias: number, derrotas: number, rounds: number):
   vitorias,
   empates: 0,
   derrotas,
+  scrims: vitorias + derrotas,
   winrate: vitorias + derrotas ? vitorias / (vitorias + derrotas) : 0,
   atk: { w: 0, n: rounds / 2, valor: 0.5 },
   def: { w: 0, n: rounds / 2, valor: 0.5 },
   rounds,
+});
+
+describe('mapa sem placar na planilha', () => {
+  it('conta como scrim no winrate, e a barra tem o total certo para dizer a mesma porcentagem', () => {
+    const alvo = dados.mapas.find((m) => m.resultado === 'L' && m.tier === 1)!;
+    const sem = { ...dados, mapas: dados.mapas.map((m) => (m === alvo ? { ...m, resultado: null, atk: null, def: null } : m)) };
+    const mapas = contasDoInicio(sem, paraAsContas(SEM_FILTRO)).mapas;
+    const m = mapas.find((x) => x.mapa === alvo.mapa)!;
+    expect(m.scrims).toBe(m.vitorias + m.empates + m.derrotas + 1);
+    for (const x of mapas) expect(x.vitorias / x.scrims).toBeCloseTo(x.winrate, 12);
+  });
 });
 
 describe('o que entra em ranking', () => {

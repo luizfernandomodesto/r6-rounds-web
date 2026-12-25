@@ -936,9 +936,29 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
       const certas = [['Win', w], ['Draw', d], ['Loss', l]].filter(([, n]) => n > 0).map(([nome, n]) => `${nome}: ${((100 * n) / (w + d + l)).toFixed(1)}%`);
       expect(await partesDe(linha.locator('.wdl-barra'))).toEqual(certas);
     }
-    // entre uma cor e outra o balão não pisca; fora da barra, some
+    // rolar fecha o balão; mexer na mesma cor traz de volta. Fora da barra, some
+    const verde = linhas.first().locator('.parte').first();
+    await verde.scrollIntoViewIfNeeded();
+    const texto = await apontar(verde);
+    await page.mouse.wheel(0, 3);
+    await expect(balao).toHaveCount(0);
+    expect(await apontar(verde)).toBe(texto);
+    await expect(linhas.first().locator('i.apagada')).not.toHaveCount(0);
     await page.mouse.move(5, 5);
     await expect(balao).toHaveCount(0);
+    await expect(page.locator('i.apagada')).toHaveCount(0);
+
+    // a barra que sai da tela embaixo do mouse leva o balão junto
+    await page.goto('/maps/all');
+    const ranking = page.locator('.ranking');
+    await ranking.locator('ol li .parte').first().scrollIntoViewIfNeeded();
+    await apontar(ranking.locator('ol li .parte').first());
+    await ranking.getByRole('radio', { name: 'Overall' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(ranking.locator('.wdl-barra')).toHaveCount(0);
+    await expect(balao).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.locator('.g-home')).toBeVisible();
   }
 
   // o anel: cada cor pelo ângulo; no meio, nada
@@ -954,7 +974,7 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   const total = w + d + l;
   for (const [nome, n, meio] of [['Win', w, w / 2], ['Draw', d, w + d / 2], ['Loss', l, w + d + l / 2]]) {
     await noAnel(meio / total);
-    await expect(balao).toHaveText(`${nome}: ${Math.round((100 * n) / total)}%`);
+    await expect(balao).toHaveText(`${nome}: ${((100 * n) / total).toFixed(1)}%`);
     await expect(anel.locator('.arco.apagado')).toHaveCount(2);
   }
   await noAnel(0, 0);

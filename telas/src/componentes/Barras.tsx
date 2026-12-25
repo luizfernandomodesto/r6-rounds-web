@@ -1,4 +1,3 @@
-import type { SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLingua, useT } from '../nucleo/lingua';
 import { inicio as I } from '../textos/inicio';
@@ -20,35 +19,43 @@ export interface ParteDaBarra {
   v: number;
 }
 
-/** Uma barra dividida em cores: o mouse (ou o dedo) numa cor mostra o nome e a porcentagem dela. */
-export function BarraDividida({ partes, classe, casas = 0 }: { partes: readonly ParteDaBarra[]; classe: string; casas?: number }) {
+/**
+ * Uma barra dividida em cores: o mouse (ou o dedo) numa cor mostra o nome e a porcentagem dela, e as outras clareiam. `total`: de
+ * quanto é a porcentagem, quando não é a soma das partes (o winrate do mapa conta também o scrim sem placar).
+ */
+export function BarraDividida({ partes, classe, casas = 0, total }: { partes: readonly ParteDaBarra[]; classe: string; casas?: number; total?: number }) {
   const { lingua } = useLingua();
   const { dica, abrir, fechar } = useDica();
-  const total = partes.reduce((s, p) => s + p.v, 0);
+  const comValor = partes.filter((p) => p.v > 0);
+  // o balão guarda só o nome da cor: a conta é a de agora, e ele some junto com a cor
+  const ativa = dica && comValor.find((p) => p.nome === dica.texto);
+  const de = total || partes.reduce((s, p) => s + p.v, 0);
   return (
     <span className={classes('dividida', classe)} aria-hidden="true">
-      {partes
-        .filter((p) => p.v > 0)
-        .map((p) => {
-          const mostrar = (e: SyntheticEvent<HTMLElement>) => abrir(e.currentTarget, textoDaParte(p.nome, p.v / total, casas, lingua));
-          return (
-            <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={mostrar} onPointerLeave={fechar} onClick={mostrar}>
-              <i className={p.cor} />
-            </span>
-          );
-        })}
-      {createPortal(<Dica dica={dica} />, document.body)}
+      {comValor.map((p) => {
+        const mostrar = (e: { currentTarget: HTMLElement }) => {
+          if (ativa !== p) abrir(e.currentTarget, p.nome);
+        };
+        // também no movimento: rolar a página fecha o balão com o mouse ainda na cor
+        return (
+          <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={mostrar} onPointerMove={mostrar} onPointerLeave={fechar} onClick={mostrar}>
+            <i className={classes(p.cor, ativa && ativa !== p && 'apagada')} />
+          </span>
+        );
+      })}
+      {createPortal(<Dica dica={ativa ? { alvo: dica.alvo, texto: textoDaParte(ativa.nome, ativa.v / de, casas, lingua) } : null} />, document.body)}
     </span>
   );
 }
 
-/** Vitórias, empates e derrotas numa barra só. `casas`: as mesmas do winrate escrito ao lado. */
-export function BarraWDL({ w, d, l, casas }: { w: number; d: number; l: number; casas?: number }) {
+/** Vitórias, empates e derrotas numa barra só. `total`: todos os scrims, os do winrate escrito ao lado. */
+export function BarraWDL({ w, d, l, total }: { w: number; d: number; l: number; total: number }) {
   const t = useT();
   return (
     <BarraDividida
       classe="wdl-barra"
-      casas={casas ?? 0}
+      casas={1}
+      total={total}
       partes={[
         { cor: 'w', nome: t(I.vitoria), v: w },
         { cor: 'd', nome: t(I.empate), v: d },

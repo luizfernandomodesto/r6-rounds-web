@@ -9,7 +9,7 @@ describe('parte de uma barra ou de um anel', () => {
   });
 
   it('acha a parte do anel pelo ângulo, começando em cima e seguindo o relógio', () => {
-    const em = (graus: number, valores = [50, 25, 25], r = 100) => parteNoPonto(valores, r * Math.sin((graus * Math.PI) / 180), -r * Math.cos((graus * Math.PI) / 180), 100, 20);
+    const em = (graus: number, valores = [50, 25, 25], r = 100) => parteNoPonto(valores, r * Math.sin((graus * Math.PI) / 180), -r * Math.cos((graus * Math.PI) / 180), 100, 16);
     expect([1, 90, 179].map((g) => em(g))).toEqual([0, 0, 0]);
     expect([181, 269].map((g) => em(g))).toEqual([1, 1]);
     expect([271, 359].map((g) => em(g))).toEqual([2, 2]);
@@ -20,10 +20,10 @@ describe('parte de uma barra ou de um anel', () => {
 
   it('não responde no meio, por fora nem sem dados', () => {
     const v = [1, 1, 1];
-    expect(parteNoPonto(v, 0, 0, 100, 20)).toBe(-1);
-    expect(parteNoPonto(v, 0, -80, 100, 20)).toBe(-1);
-    expect(parteNoPonto(v, 0, -120, 100, 20)).toBe(-1);
-    expect(parteNoPonto(v, 0, -88, 100, 20)).toBe(0);
-    expect(parteNoPonto([0, 0, 0], 0, -100, 100, 20)).toBe(-1);
+    expect(parteNoPonto(v, 0, 0, 100, 16)).toBe(-1);
+    expect(parteNoPonto(v, 0, -80, 100, 16)).toBe(-1);
+    expect(parteNoPonto(v, 0, -120, 100, 16)).toBe(-1);
+    expect(parteNoPonto(v, 0, -88, 100, 16)).toBe(0);
+    expect(parteNoPonto([0, 0, 0], 0, -100, 100, 16)).toBe(-1);
   });
 });

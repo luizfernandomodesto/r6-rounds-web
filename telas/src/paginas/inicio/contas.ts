@@ -36,6 +36,8 @@ export interface MapaNaLista {
   vitorias: number;
   empates: number;
   derrotas: number;
+  /** Todos os scrims do mapa, também os sem placar: é deles que o winrate é a parte. */
+  scrims: number;
   /** Winrate de mapas (a coluna "Wins (%)" da planilha). */
   winrate: number;
   atk: Taxa;
@@ -188,6 +190,7 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
       vitorias: m.wins,
       empates: m.draws,
       derrotas: m.losses,
+      scrims: m.scrims,
       winrate: m.winPct,
       atk: taxa(m.atk.w, m.atk.w + m.atk.l),
       def: taxa(m.def.w, m.def.w + m.def.l),

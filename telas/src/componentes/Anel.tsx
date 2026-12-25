@@ -8,6 +8,9 @@ import { parteNoPonto, textoDaParte } from './partes';
 
 const NOMES = { w: I.vitoria, d: I.empate, l: I.derrota } as const;
 
+/** Quantos pixels da tela, para dentro e para fora da cor, ainda valem como ela: no celular o anel é fino. */
+const FOLGA = 8;
+
 export interface ParteDoAnel {
   v: number;
   /** Cor do arco: w (verde), d (cinza) ou l (rosa). */
@@ -32,6 +35,7 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
     const visivel = Math.max(comprimento - 4, 0.5);
     return <circle key={p.cor} cx={c} cy={c} r={raio} fill="none" className={classes('arco', p.cor, dica && ativa !== p.cor && 'apagado')} strokeWidth={espessura} strokeDasharray={`${visivel.toFixed(1)} ${(volta - visivel).toFixed(1)}`} strokeDashoffset={(-(antes + 2)).toFixed(1)} />;
   });
+  const texto = (p: ParteDoAnel) => textoDaParte(t(NOMES[p.cor]), p.v / total, 1, lingua);
   const largar = () => {
     setAtiva(null);
     fechar();
@@ -40,13 +44,13 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
   const mostrar = (e: MouseEvent<HTMLElement>) => {
     const { left, top, width } = e.currentTarget.getBoundingClientRect();
     const escala = tamanho / width;
-    const parte = partes[parteNoPonto(partes.map((p) => p.v), (e.clientX - left) * escala - c, (e.clientY - top) * escala - c, raio, espessura)];
+    const parte = partes[parteNoPonto(partes.map((p) => p.v), (e.clientX - left) * escala - c, (e.clientY - top) * escala - c, raio, espessura / 2 + FOLGA * escala)];
     if (!parte) return largar();
     setAtiva(parte.cor);
-    abrir(new DOMRect(e.clientX, e.clientY), textoDaParte(t(NOMES[parte.cor]), parte.v / total, 0, lingua));
+    abrir(new DOMRect(e.clientX, e.clientY), texto(parte));
   };
   return (
-    <div className="anel" role="img" aria-label={rotulo} onPointerMove={mostrar} onPointerLeave={largar} onClick={mostrar}>
+    <div className="anel" role="img" aria-label={[rotulo, ...comValor.map(texto)].join(", ")} onPointerMove={mostrar} onPointerLeave={largar} onClick={mostrar}>
       <svg viewBox={`0 0 ${tamanho} ${tamanho}`} aria-hidden="true">
         <g transform={`rotate(-90 ${c} ${c})`}>
           <circle cx={c} cy={c} r={raio} fill="none" className="arco trilha" strokeWidth={espessura} />

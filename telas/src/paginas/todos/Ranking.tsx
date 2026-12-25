@@ -61,8 +61,7 @@ export function Ranking({ contas }: { contas: ContasDoInicio }) {
                     {t(I.def)} {porCento(m.def.valor, 0, lingua)}
                   </span>
                 </span>
-                <BarraWDL w={m.vitorias} d={m.empates} l={m.derrotas} />
-                {lado !== 'geral' && <Trilho valor={valor} cor={lado} />}
+                {lado === 'geral' ? <BarraWDL w={m.vitorias} d={m.empates} l={m.derrotas} total={m.scrims} /> : <Trilho valor={valor} cor={lado} />}
               </span>
               <b className={classes('rk-pct', poucos ? 'fraco' : valor >= 0.5 ? 'bom' : 'ruim')}>{porCento(valor, 0, lingua)}</b>
             </Link>
