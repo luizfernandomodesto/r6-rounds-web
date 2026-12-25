@@ -830,6 +830,7 @@ a.vod-nome:hover { text-decoration: underline; }
   .vod-ver { width: 44px; }
 }
 @media (max-width: 359px) {
+  .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
   .g-total { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
   .g-total .anel { width: 72px; }
   .g-total .anel-dentro b { font-size: 22px; }
@@ -1036,6 +1037,7 @@ a.vod-nome:hover { text-decoration: underline; }
   .direita .idioma button { min-width: 36px; padding: 0 6px; }
 }
 @media (max-width: 379px) {
+  .idioma button { gap: 4px; padding: 0 7px 0 6px; }
   .barra a { font-size: 12px; }
   .barra .ic-caixa { width: 48px; }
 }
