@@ -1611,10 +1611,14 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await semSobraNaLargura(page);
   await page.getByRole('button', { name: 'Show Top 5' }).click();
   await expect(page.locator('.ban-lista').first().locator('li')).toHaveCount(5);
-  // em Players, a tabela dos cinco já no mesmo mapa
+  // o menu leva a Players com todos os mapas (o mapa não vai junto, só tiers, adversários e datas); lá, a tabela dos cinco também abre num mapa só
   await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Players', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/players\\?.*mapa=${mapa}`));
+  await expect(page).toHaveURL(/\/players$/);
   await expect(page.locator('.g-todos table')).toBeVisible();
+  const todosOsMapas = await page.locator('.g-todos table').innerText();
+  await page.goto(`/players?mapa=${mapa}`);
+  await expect(page.locator('.g-todos table')).toBeVisible();
+  await expect.poll(() => page.locator('.g-todos table').innerText()).not.toBe(todosOsMapas);
 
   // "All" é a primeira opção, e é o que abre sem jogador ligado à conta nem escolhido antes: a tabela com os cinco
   await page.evaluate(() => localStorage.removeItem('jogador'));
