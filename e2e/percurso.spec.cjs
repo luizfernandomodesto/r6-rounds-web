@@ -410,6 +410,30 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   await expect(page.locator('.lista.rounds')).toBeVisible();
   const busca = new URL(page.url()).searchParams;
   expect({ mapa: busca.get('mapa'), sd: busca.get('sd'), sc: busca.get('sc') }).toEqual({ ...doPrimeiro, sd: `20${ano}-${mes}-${diaDoMes}` });
+  // só os dele, na ordem em que foram jogados; tirando o scrim, a lista volta a começar pelos mais novos
+  const numeros = async () => (await page.locator('.lista.rounds li .c-round').allTextContents()).map((x) => Number(x.slice(1)));
+  const dele = await numeros();
+  expect(dele[0]).toBe(1);
+  expect(dele).toEqual(dele.map((_, i) => i + 1));
+  const endereco = page.url();
+  await page.goto('/rounds');
+  await page.locator('.lista.rounds').waitFor();
+  expect((await numeros())[0]).toBeGreaterThan(1);
+
+  // no computador a linha inteira leva a eles: a data, o placar, uma logo de ban. O botão do vídeo continua sendo o do vídeo
+  if (!celular()) {
+    await page.goto('/vods');
+    for (const lugar of ['.vod-dia', '.vod-adv', '.vod-atk', '.vod-bans .op-logo', '.vod-res']) {
+      const { x, y, width, height } = await lista.first().locator(lugar).first().boundingBox();
+      await page.mouse.click(x + width / 2, y + height / 2);
+      await expect(page.locator('.lista.rounds'), lugar).toBeVisible();
+      expect(page.url(), lugar).toBe(endereco);
+      await page.goBack();
+      await lista.first().waitFor();
+    }
+    const { x, y } = await video.boundingBox();
+    expect(await page.evaluate(([a, b]) => document.elementFromPoint(a, b).closest('a').className, [x + 8, y + 8])).toBe('vod-ver');
+  }
   expect(erros).toEqual([]);
 });
 

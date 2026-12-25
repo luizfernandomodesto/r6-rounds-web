@@ -1,4 +1,7 @@
-/** Achar e assistir um round: a lista, do scrim mais novo ao mais antigo, com a faixa do aproveitamento em cima. */
+/**
+ * Achar e assistir um round: a lista, do scrim mais novo ao mais antigo, com a faixa do aproveitamento em cima. Com um scrim só (quem
+ * vem de VODs), do round 1 ao último, na ordem em que foi jogado.
+ */
 import { useMemo } from 'react';
 import { Botao } from '../../componentes/Botao';
 import { TituloExplicado } from '../../componentes/TituloExplicado';
@@ -28,7 +31,10 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
   const { ve } = useVisao();
   // o resultado só escolhe o que a lista mostra: sem ela, o filtro não teria o que fazer
   const veLista = ve('rounds.lista');
-  const lista = useMemo(() => comResultado(dados, indices, veLista ? res : ''), [dados, indices, res, veLista]);
+  const lista = useMemo(() => {
+    const novosPrimeiro = comResultado(dados, indices, veLista ? res : '');
+    return scrim ? [...novosPrimeiro].reverse() : novosPrimeiro;
+  }, [dados, indices, res, veLista, scrim]);
   const { linhas, mais, abrir } = useLinhasDaLista();
 
   return (

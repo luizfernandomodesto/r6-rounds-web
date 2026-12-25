@@ -65,25 +65,33 @@ function Bans({ titulo, lado, bans, metade }: { titulo: string; lado: 'atk' | 'd
   );
 }
 
-/** Os bans de um bloco, só com as logos; a sigla aparece com o mouse em cima. Para leitor de tela, o nome da coluna e as siglas. */
-function BansDaLinha({ jogo, coluna }: { jogo: MapaJogado; coluna: ColunaDeVod }) {
+/**
+ * Os bans de um bloco, só com as logos; a sigla aparece com o mouse em cima. Para leitor de tela, o nome da coluna e as siglas.
+ * As logos ficam por cima do link da linha (senão a sigla não apareceria), então levam elas mesmas aos rounds.
+ */
+function BansDaLinha({ jogo, coluna, rounds }: { jogo: MapaJogado; coluna: ColunaDeVod; rounds: string | null }) {
   const tituloDe = useTituloDaColuna();
   const nomeDo = useNomeDoBan();
   const lista = bansDaColuna(jogo, coluna);
+  const logos = (lista.length ? lista : ['-']).map((b, i) => <LogoDoOperador key={`${b}-${i}`} operador={b} lado={ladoDosBans(coluna)} comDica />);
   return (
     <span className="vod-bans so-larga">
       <span className="so-leitor">
         {tituloDe(coluna, true)}: {(lista.length ? lista : ['-']).map(nomeDo).join(', ')}
       </span>
-      {(lista.length ? lista : ['-']).map((b, i) => (
-        <LogoDoOperador key={`${b}-${i}`} operador={b} lado={ladoDosBans(coluna)} comDica />
-      ))}
+      {rounds ? (
+        <Link className="vod-logos" para={rounds} tabIndex={-1} aria-hidden="true">
+          {logos}
+        </Link>
+      ) : (
+        <span className="vod-logos">{logos}</span>
+      )}
     </span>
   );
 }
 
 /**
- * Uma linha; o botão da direita abre o vídeo. Na tela larga ela mostra tudo, e o nome do mapa leva aos rounds. Onde os bans não
+ * Uma linha; o botão da direita abre o vídeo. Na tela larga ela mostra tudo, e um clique em qualquer lugar leva aos rounds. Onde os bans não
  * cabem (celular e janela estreita), tocar nela abre os bans e o atalho para os rounds.
  */
 function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
@@ -127,8 +135,8 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
             '-'
           )}
         </span>
-        <BansDaLinha jogo={jogo} coluna="atkNossos" />
-        <BansDaLinha jogo={jogo} coluna="atkDeles" />
+        <BansDaLinha jogo={jogo} coluna="atkNossos" rounds={rounds} />
+        <BansDaLinha jogo={jogo} coluna="atkDeles" rounds={rounds} />
         <span className="vod-def">
           <span className="so-leitor">{tituloDe('def')}: </span>
           {def ? (
@@ -139,8 +147,8 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
             '-'
           )}
         </span>
-        <BansDaLinha jogo={jogo} coluna="defNossos" />
-        <BansDaLinha jogo={jogo} coluna="defDeles" />
+        <BansDaLinha jogo={jogo} coluna="defNossos" rounds={rounds} />
+        <BansDaLinha jogo={jogo} coluna="defDeles" rounds={rounds} />
         <span className="vod-res">
           {atk && def && (
             <span className="u-placar">

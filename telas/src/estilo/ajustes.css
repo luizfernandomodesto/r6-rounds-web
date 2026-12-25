@@ -795,14 +795,18 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .vod-nome { min-width: 0; font-size: 15px; }
 a.vod-nome { display: flex; align-items: center; }
 a.vod-nome:hover { text-decoration: underline; }
-.vod-abre:focus-visible::after { outline: 3px solid var(--foco); outline-offset: -2px; }
+/* o link do mapa cobre a linha toda: um clique em qualquer lugar dela abre os rounds */
+a.vod-nome::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+a.vod-nome:focus-visible { outline: none; }
+:is(.vod-abre, a.vod-nome):focus-visible::after { outline: 3px solid var(--foco); outline-offset: -2px; }
 .vod-adv { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
 /* o nome do adversário nunca é cortado ("DarkZero AC" sem o AC é outro time): se faltar largura, ele desce para a linha de baixo */
 .vod-adv > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
 .time-logo { flex: none; width: 40px; height: 32px; object-fit: contain; }
 .vod-dia, .vod-tier { color: var(--tinta-2); white-space: nowrap; }
 .vod-atk, .vod-def { font-weight: 700; white-space: nowrap; color: var(--tinta-3); }
-.vod-bans { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--tinta-3); }
+.vod-bans, .vod-logos { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--tinta-3); }
+.vod-logos { position: relative; z-index: 1; }
 .vod-bans :is(.op-logo, .op-ic) { width: var(--ban); height: var(--ban); flex: none; margin: 0; }
 .vod-bans .op-ic { font-size: 11px; }
 .vod-res { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
