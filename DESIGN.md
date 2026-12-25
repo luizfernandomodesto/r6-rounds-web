@@ -1,13 +1,13 @@
 # Desenho do site
 
 O visual é o "mix" aprovado: painel claro e calmo, **um bloco índigo por tela com a resposta principal**, ataque em
-laranja cheio e defesa em azul cheio. Só tema claro. Quem abre a tela é jogador no celular: tem que entender sem ler
+laranja cheio e defesa em azul cheio. O claro é o padrão; o escuro é o mesmo desenho com outras cores ("Claro e escuro", mais abaixo). Quem abre a tela é jogador no celular: tem que entender sem ler
 instrução.
 
 ## Três regras
 
 1. **Uma tela, uma pergunta.** A Home responde "como o time está". A resposta fica no bloco índigo; o resto é apoio, em
-   cartões brancos. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
+   cartões. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
    linha que já diz o resultado.
 2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VOD Lookup", "Maps By Winrate"). Título,
    coluna, aba, rótulo e botão têm maiúscula em **cada palavra**, nas duas línguas; contagem ("81 scrims"), nota explicativa e
@@ -21,23 +21,29 @@ instrução.
 **Alinhamento.** Número, porcentagem, placar e marca curta ficam no meio da coluna, bem embaixo do título (a seta de ordenar não
 entra na conta); nome, data e texto, à esquerda. Na tabela completa, tudo no meio. O percurso do navegador mede isso.
 
-Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras), à
-vista em todas as telas. Datas em mm/dd/yy nas duas, como na planilha; só a linha do alto das telas (período e "Atualizado") muda para dd/mm/aa em português. A hora
+Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras; nas telas de menos de 360 px, só as letras), à
+vista em todas as telas, com o botão claro / escuro ao lado. Datas em mm/dd/yy nas duas, como na planilha; só a linha do alto das telas (período e "Atualizado") muda para dd/mm/aa em português. A hora
 do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `telas/src/textos/`, um arquivo por área.
 
 ## Medidas (`telas/src/estilo/tokens.css`)
 
+| O quê (tokens) | Claro | Escuro |
+| --- | --- | --- |
+| Fundo, cartão, por cima (`--fundo --card --por-cima`) | `#F4F6FB`, `#FFFFFF`, `#FFFFFF` | `#0E1220`, `#171C2D`, `#222942` |
+| Suave: miolo de cartão, trilho de escolha (`--suave`) | `#F5F7FB` | `#1F2539` |
+| Linhas (`--linha --linha-2`) | `#E5E9F2`, `#EEF1F7` | `#2B3249`, `#242B3F` |
+| Texto forte, médio, fraco (`--tinta --tinta-2 --tinta-3`) | `#101729`, `#414C66`, `#5C6780` | `#E9ECF5`, `#B9C0D4`, `#98A1B9` |
+| Ação como fundo: menu ativo, botão (`--acao`) | `#4527DA` | `#5840EA` |
+| Ação como texto, linha e contorno (`--acao-t`) | `#4527DA` | `#A79BFF` |
+| Ataque / texto / fundo suave (`--atk --atk-t --atk-s`) | `#E8590C` / `#A84300` / `#FFF0E4` | `#F47A36` / `#FFA26E` / `#3A2519` |
+| Defesa / texto / fundo suave (`--def --def-t --def-s`) | `#1F62E8` / `#1649B8` / `#E8EFFF` | `#5A8DFF` / `#8DB3FF` / `#1B2B50` |
+| Bom / texto / fundo suave (`--bom --bom-t --bom-s`) | `#0F9B6C` / `#07704C` / `#E3F6EE` | `#2FB98A` / `#55D6A5` / `#15332C` |
+| Ruim / texto / fundo suave (`--ruim --ruim-t --ruim-s`) | `#E0444E` / `#B82734` / `#FDEBED` | `#F0616B` / `#FF919A` / `#3B2029` |
+| Empate (`--empate`) | `#99A2B7` | `#7D88A6` |
+| Empate no bloco índigo: anel, legenda e o "D" dos últimos 10, cinza cheio (pedido do analista) (`--p-empate`) | `#C6C8CC` | `#C6C8CC` |
+
 | O quê | Valor |
 | --- | --- |
-| Fundo, cartão | `#F4F6FB`, `#FFFFFF` |
-| Linhas | `#E5E9F2`, `#EEF1F7` |
-| Texto (forte, médio, fraco) | `#101729`, `#414C66`, `#5C6780` |
-| Ação (menu ativo, botão, link) | `#4527DA` |
-| Ataque / texto | `#E8590C` / `#A84300` |
-| Defesa / texto | `#1F62E8` / `#1649B8` |
-| Bom / texto | `#0F9B6C` / `#07704C` |
-| Ruim / texto | `#E0444E` / `#B82734` |
-| Empate | `#99A2B7`; no bloco índigo, cinza cheio `#C6C8CC` no anel, na legenda e no "D" dos últimos 10 (pedido do analista) |
 | Ganhos / perdidos ("142 / 134", "7–5") | sempre verde e vermelho (Bom e Ruim), até numa coluna de ataque ou de defesa: `Par` |
 | Placares da busca de VODs | uma cor só (pedido do analista): verde ganho, vermelho perdido, cinza empate, também em cada metade: `Placar` |
 | Cantos | cartão 20 px, miolo 14 px, botão 12 px |
@@ -46,7 +52,29 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 Letras: **Figtree** no texto e **Bricolage Grotesque** nos títulos e números, servidas pelo próprio site
 (`telas/src/estilo/fontes/`, com as licenças). O site não pede nada a outro endereço (a política de segurança bloqueia).
 As fotos dos mapas são as do jogo (Ubisoft), servidas pelo próprio site em dois tamanhos (`telas/public/mapas/`). `mix.css` é o desenho; `ajustes.css` é o que o site precisou
-além dele.
+além dele; `escuro.css` é o pouco que o escuro precisa além de trocar os tokens.
+
+## Claro e escuro
+
+O claro é o padrão de todo mundo; o tema do aparelho não conta. O botão da lua e do sol fica ao lado do EN | BR em todo lugar em
+que ele aparece (topo, entrada, espera, Account Settings) e troca com um toque. A escolha fica no aparelho e vale na hora nas outras
+abas abertas.
+
+- **Sem clarão.** `telas/public/tema.js` marca `<html data-tema="escuro">` antes da primeira pintura (script dentro do HTML é
+  proibido pelas regras de segurança). Depois, quem troca é `nucleo/tema.ts`, que também muda `color-scheme` e a cor da barra do
+  navegador. Um teste confere que os dois deixam a página igual.
+- **Camadas.** No escuro quase não há sombra: o que está por cima é mais claro (fundo, cartão, menu e janela). Dentro do menu, da
+  folha e da janela as peças sobem junto (o segundo bloco do escuro em `tokens.css`).
+- **Índigo.** Como fundo (`--acao`) recebe texto branco; como texto, linha e contorno é outro token (`--acao-t`), bem mais claro
+  no escuro. Nunca use um no lugar do outro.
+- **Papel.** Imprimir sai sempre no claro: os tokens do escuro ficam dentro de `@media screen`.
+- **Logos.** A de tinta escura tem a versão `-escuro` (a mesma logo com a tinta clara), em `COM_VERSAO_ESCURA` (`times.ts`); a do
+  time também. Foto de pessoa e de mapa não muda.
+
+**Cor nova** é sempre token em `tokens.css`, com o valor dos dois temas: fundo, texto e desenho são tokens separados quando a mesma
+cor não serve para os três. `telas/src/estilo/cores.test.ts` reprova: cor solta fora de `tokens.css` (as exceções, quase todas em
+cima do bloco índigo, estão lá com o motivo), token que só existe num tema, texto com contraste abaixo de 4,5 e ponto, linha,
+contorno de campo ou foco abaixo de 3.
 
 Larguras: até 899 px é celular (uma coluna, menu embaixo, filtros numa folha que sobe, cartões que abrem); de 900 px em
 diante é computador (menu no topo, grade, tudo aberto).
@@ -55,7 +83,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, VOD Lookup, Maps, Strats, Players, Rounds; com menos de 1280 px, "VODs"), EN &#124; BR e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Tema`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, VOD Lookup, Maps, Strats, Players, Rounds; com menos de 1280 px, "VODs"), EN &#124; BR, claro / escuro e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |

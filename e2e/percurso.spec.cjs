@@ -1,6 +1,6 @@
 /**
  * O caminho inteiro no navegador, no computador e no celular, com o site montado e as regras de segurança de verdade:
- * pedir acesso, esperar, o administrador aceita, a primeira tela, filtrar, o endereço guardar o filtro, trocar EN/PT,
+ * pedir acesso, esperar, o administrador aceita, a primeira tela, filtrar, o endereço guardar o filtro, trocar EN/PT e claro/escuro,
  * sair; e a pessoa removida cair sozinha. Gente e treinos inventados (ferramentas/popular.ts).
  */
 const { test, expect } = require('playwright/test');
@@ -1607,4 +1607,105 @@ test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // a senha errada de propósito dá um 400 no console: é o esperado
   expect(erros.filter((e) => !/status of 40[0-9]/.test(e))).toEqual([]);
+});
+
+/** Um botão de verdade ao lado do EN | BR: mesma linha, colado nele, bom de tocar e inteiro dentro da tela. */
+async function botaoDoTema(page, nome) {
+  const botao = page.getByRole('button', { name: nome, exact: true });
+  await expect(botao).toBeVisible();
+  await expect(botao).toHaveAttribute('title', nome);
+  const [b, lingua] = [await botao.boundingBox(), await page.locator('.idioma').first().boundingBox()];
+  expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(36);
+  expect(b.x - (lingua.x + lingua.width)).toBeGreaterThanOrEqual(2);
+  expect(b.x - (lingua.x + lingua.width)).toBeLessThanOrEqual(12);
+  expect(Math.abs(b.y + b.height / 2 - (lingua.y + lingua.height / 2))).toBeLessThanOrEqual(1);
+  expect(b.x + b.width).toBeLessThanOrEqual(page.viewportSize().width - 4);
+  await semSobraNaLargura(page);
+  return botao;
+}
+const FUNDO = { claro: 'rgb(244, 246, 251)', escuro: 'rgb(14, 18, 32)' };
+const tema = (page) =>
+  page.evaluate(() => ({
+    fundo: getComputedStyle(document.body).backgroundColor,
+    esquema: getComputedStyle(document.documentElement).colorScheme,
+    metas: ['color-scheme', 'theme-color'].map((n) => document.querySelector(`meta[name="${n}"]`).content),
+  }));
+const CLARO = { fundo: FUNDO.claro, esquema: 'light', metas: ['light', '#F4F6FB'] };
+const ESCURO = { fundo: FUNDO.escuro, esquema: 'dark', metas: ['dark', '#0E1220'] };
+
+test('claro e escuro: o botão ao lado do EN | BR, a escolha guardada antes e depois de entrar, sem clarão', async ({ browser }) => {
+  // o aparelho no escuro não conta: o padrão do site é o claro
+  const contexto = await browser.newContext({ ...test.info().project.use, colorScheme: 'dark' });
+  // a cor do fundo assim que a página existe, antes de o site montar, e em cada quadro depois
+  await contexto.addInitScript(() => {
+    window.fundos = [];
+    const olhar = () => {
+      if (document.body) window.fundos.push(getComputedStyle(document.body).backgroundColor);
+      if (performance.now() < 4000) requestAnimationFrame(olhar);
+    };
+    requestAnimationFrame(olhar);
+  });
+  const page = await contexto.newPage();
+  const erros = vigiar(page);
+  await page.goto('/');
+  await expect(page.locator('.en-logo')).toBeVisible();
+  expect(await tema(page)).toEqual(CLARO);
+  await (await botaoDoTema(page, 'Dark Mode')).click();
+  expect(await tema(page)).toEqual(ESCURO);
+
+  // recarregar: escuro desde o primeiro quadro, ainda sem o site montado
+  await page.reload();
+  await expect(page.locator('.en-logo')).toBeVisible();
+  expect(await tema(page)).toEqual(ESCURO);
+  const fundos = await page.evaluate(() => window.fundos);
+  expect(fundos.length).toBeGreaterThan(0);
+  expect(new Set(fundos)).toEqual(new Set([FUNDO.escuro]));
+
+  // entrar não muda o tema; o nome do botão segue a língua
+  await botaoDoTema(page, 'Light Mode');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  expect(await tema(page)).toEqual(ESCURO);
+  await expect(page.locator('.topo .marca')).toHaveAttribute('src', '/marca/100t-escuro.webp');
+  await page.getByRole('button', { name: 'BR', exact: true }).click();
+  await botaoDoTema(page, 'Modo Claro');
+
+  // em outra aba aberta a troca aparece sozinha
+  const outra = await contexto.newPage();
+  await outra.goto('/maps');
+  await expect(outra.locator('.topo .marca')).toBeVisible();
+  expect(await tema(outra)).toEqual(ESCURO);
+  await (await botaoDoTema(page, 'Modo Claro')).click();
+  expect(await tema(page)).toEqual(CLARO);
+  await expect.poll(() => tema(outra)).toEqual(CLARO);
+  await expect(outra.getByRole('button', { name: 'Modo Escuro', exact: true })).toBeVisible();
+  await expect(outra.locator('.topo .marca')).toHaveAttribute('src', '/marca/100t.webp');
+  expect(erros).toEqual([]);
+  await contexto.close();
+});
+
+test('o botão do tema cabe do celular mais estreito ao monitor, nas duas línguas', async ({ page }) => {
+  await page.goto('/');
+  const larguras = celular() ? [320, 360, 375, 390, 414] : [900, 1024, 1080, 1280, 1440];
+  for (const lingua of ['EN', 'BR']) {
+    await page.getByRole('button', { name: lingua, exact: true }).click();
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 800 });
+      await botaoDoTema(page, lingua === 'EN' ? 'Dark Mode' : 'Modo Escuro');
+    }
+  }
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  for (const lingua of ['EN', 'BR']) {
+    await page.getByRole('button', { name: lingua, exact: true }).click();
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 800 });
+      await botaoDoTema(page, lingua === 'EN' ? 'Dark Mode' : 'Modo Escuro');
+      // o que vem antes e depois na mesma linha continua inteiro: nada por cima de nada
+      const [marca, idioma, botao, conta] = await Promise.all(['.topo .logo', '.idioma', '.tema', '.conta'].map((s) => page.locator(s).first().boundingBox()));
+      expect(idioma.x).toBeGreaterThanOrEqual(marca.x + marca.width);
+      expect(conta.x).toBeGreaterThanOrEqual(botao.x + botao.width);
+      expect(conta.x + conta.width).toBeLessThanOrEqual(width - 8);
+    }
+  }
 });

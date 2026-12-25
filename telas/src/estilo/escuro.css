@@ -4,24 +4,11 @@
 [data-trocando-tema] :is(*, *::before, *::after) { transition: none !important; }
 
 @media screen {
-  /* o que abre por cima do cartão é mais claro que ele, e as peças de dentro sobem junto */
-  [data-tema='escuro'] :is(.conta-menu, .balao, .folha, .janela) {
-    color: var(--tinta);
-    --suave: #2C3451;
-    --suave-mouse: #353E5F;
-    --linha: #39425F;
-    --linha-2: #303854;
-    --bt: #2A3250;
-    --borda-bt: #49547A;
-    --campo: #171C2D;
-    --borda-campo: #7783A3;
-    --borda-data: #7783A3;
-    --borda-caixinha: #8590AE;
-    --caixa-seg: #171C2D;
-    --acao-suave: #37326A;
-  }
-  /* as duas janelas (a do navegador vem branca ou quase preta) */
+  /* o que abre por cima (as peças de dentro sobem junto: tokens.css); as duas janelas viriam na cor do navegador */
   [data-tema='escuro'] :is(.folha, .janela) { background: var(--por-cima); }
+  [data-tema='escuro'] :is(.conta-menu, .balao, .folha, .janela) { color: var(--tinta); }
+  /* ligado: a peça é pequena e a cor é o que diz, então um tom mais claro que o dos botões */
+  [data-tema='escuro'] :is(.cx-item.marcada .cx, .vi-chave[aria-checked='true'] i) { background: var(--acao-forte); border-color: var(--acao-forte); }
   /* o "6" da entrada é a maior peça do site: branco puro ofuscaria */
   [data-tema='escuro'] .en-logo { color: var(--tinta); }
   /* time da liga sem jogo: apagado como no claro, mas ainda dá para ver que está lá */
@@ -29,4 +16,9 @@
   [data-tema='escuro'] ::placeholder { color: var(--tinta-3); }
   /* o preenchimento automático do navegador pinta o campo por conta própria */
   [data-tema='escuro'] input:autofill { -webkit-text-fill-color: var(--tinta); caret-color: var(--tinta); box-shadow: inset 0 0 0 60px var(--acao-suave); border-radius: calc(var(--r-bt) - 1px); }
+}
+
+/* No papel o site sai sempre claro (os tokens do escuro só valem na tela). As logos de tinta clara levam o fundo delas junto. */
+@media print {
+  [data-tema='escuro'] :is(.topo .marca, img[src$='-escuro.webp']) { background: #171C2D; border-radius: 6px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
