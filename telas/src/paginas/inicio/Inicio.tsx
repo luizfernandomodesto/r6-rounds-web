@@ -81,7 +81,7 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
       <Cabeca
         titulo={t(C.inicio)}
         sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros adversarios={adversarios} />}
+        lado={<Filtros tela={t(C.inicio)} adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
       <Grade

@@ -128,12 +128,12 @@ export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Da
   );
 }
 
-export function BarraDeFiltros({ dados, extras, principais }: { dados: Dados; extras: readonly FiltroExtra[]; principais?: readonly string[] }) {
+export function BarraDeFiltros({ dados, tela, extras, principais }: { dados: Dados; tela: string; extras: readonly FiltroExtra[]; principais?: readonly string[] }) {
   const { filtros } = useFiltrosComuns();
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, paraAsContas(filtros)), [dados, filtros]);
   return (
     <div className="barra-f">
-      <Filtros adversarios={adversarios} extras={extras} {...(principais && { principais })} />
+      <Filtros tela={tela} adversarios={adversarios} extras={extras} {...(principais && { principais })} />
     </div>
   );
 }

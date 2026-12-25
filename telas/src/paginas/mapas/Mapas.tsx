@@ -50,7 +50,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       <Cabeca
         titulo={t(T.titulo)}
         sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
-        lado={<Filtros adversarios={adversarios} />}
+        lado={<Filtros tela={t(T.titulo)} adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
       <SeletorDeMapa mapa={mapa} />

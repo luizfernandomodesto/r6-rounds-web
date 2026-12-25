@@ -35,7 +35,7 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <TopoDeRounds dados={dados} ativo="rounds" indices={lista} conferidaEm={conferidaEm} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros dados={dados} extras={veLista ? extras : extras.filter((e) => e.id !== 'res')} />
+      <BarraDeFiltros tela={t(T.titulo)} dados={dados} extras={veLista ? extras : extras.filter((e) => e.id !== 'res')} />
       {lista.length === 0 ? (
         <SemNada titulo={t(T.semRounds)} />
       ) : (

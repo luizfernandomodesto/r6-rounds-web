@@ -42,10 +42,10 @@ export interface Opcao {
   nome: string;
 }
 
-/** Seletor no formato "escolha" (o dos filtros). `rotulo` é o nome para leitor de tela. */
-export function Escolha({ rotulo, valor, opcoes, aoMudar, desligada, id }: { rotulo: string; valor: string; opcoes: readonly Opcao[]; aoMudar: (v: string) => void; desligada?: boolean; id?: string }) {
+/** Seletor no formato "escolha" (o dos filtros). `rotulo` é o nome para leitor de tela; `ligada` = está filtrando, e ganha a cor. */
+export function Escolha({ rotulo, valor, opcoes, aoMudar, desligada, ligada = false, id }: { rotulo: string; valor: string; opcoes: readonly Opcao[]; aoMudar: (v: string) => void; desligada?: boolean; ligada?: boolean; id?: string }) {
   return (
-    <span className="escolha">
+    <span className={classes('escolha', ligada && 'ligada')}>
       <select id={id} aria-label={rotulo} value={valor} disabled={desligada} onChange={(e) => aoMudar(e.target.value)}>
         {opcoes.map((o) => (
           <option key={o.valor} value={o.valor}>

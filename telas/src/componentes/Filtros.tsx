@@ -3,6 +3,7 @@ import type { FiltrosComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
 import { semFiltros } from '../nucleo/pool';
 import { navegar, useEndereco } from '../nucleo/rota';
+import { useFaixaPresa } from '../nucleo/useFaixaPresa';
 import { useFiltrosComuns } from '../nucleo/useFiltros';
 import { filtros as F } from '../textos/filtros';
 import { Adversarios } from './Adversarios';
@@ -12,7 +13,7 @@ import { classes } from './classes';
 import { Datas } from './Datas';
 import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
 import { EscolhaDeTier, ListaDeTiers, useTiersEmPalavras } from './EscolhaDeTier';
-import { IconeChevron, IconeFechar, IconeFiltro } from './Icones';
+import { IconeChevron, IconeFechar, IconeFiltro, IconeSubir } from './Icones';
 import { PERIODOS } from './periodos';
 import { useBalao } from './useBalao';
 
@@ -30,6 +31,9 @@ export interface FiltroExtra {
   opcoes: readonly Opcao[];
   aoMudar: (v: string) => void;
 }
+
+/** O que está escolhido num filtro da tela, em palavras. */
+const nomeDoExtra = (e: FiltroExtra): string => e.opcoes.find((o) => o.valor === e.valor)?.nome ?? '';
 
 /** 2031-01-05 -> 01/05/31 */
 const dataCurta = (iso: string): string => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(2, 4)}` : '');
@@ -76,6 +80,8 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     periodo,
     opcoesDePeriodo,
     comDatas,
+    /** Algum período escolhido, pronto ou por datas. */
+    comPeriodo: Boolean(f.periodo || f.inicio || f.fim),
     mudar,
     mudarPeriodo,
     limpar: limparTudo,
@@ -103,16 +109,30 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
   );
 }
 
-/** O que está escolhido agora, em palavras, para o celular (onde os filtros ficam atrás do botão). */
-function escolhidos(c: Controles): string[] {
+/** O que está escolhido agora, em palavras, menos os mapas: onde os filtros ficam atrás de um botão. */
+function semOsMapas(c: Controles, extras: readonly FiltroExtra[]): string[] {
   const lista: string[] = [];
-  if (!c.mapas.padrao) lista.push(c.mapas.texto);
   if (c.atual) lista.push(c.atual);
   else if (!c.tier.padrao) lista.push(c.tier.texto);
   if (c.f.periodo) lista.push(c.opcoesDePeriodo.find((o) => o.valor === c.f.periodo)?.nome ?? '');
   else if (c.f.inicio || c.f.fim) lista.push([dataCurta(c.f.inicio), dataCurta(c.f.fim)].filter(Boolean).join(' / '));
-  for (const e of c.extras) if (e.valor !== '') lista.push(e.opcoes.find((o) => o.valor === e.valor)?.nome ?? '');
+  for (const e of extras) if (e.valor !== '') lista.push(nomeDoExtra(e));
   return lista.filter(Boolean);
+}
+
+/** No celular os filtros são um botão, com o que está ligado embaixo. */
+function BotaoDaFolha({ c, ativos, abrir }: { c: Controles; ativos: readonly string[]; abrir: () => void }) {
+  const t = useT();
+  return (
+    <div className="f-cel">
+      <button type="button" className="bt-filtro" aria-haspopup="dialog" onClick={abrir}>
+        <IconeFiltro />
+        <span>{t(F.filtros)}</span>
+        {c.quantos > 0 && <b>{c.quantos}</b>}
+      </button>
+      {ativos.length > 0 && <p className="f-ativos">{ativos.join(', ')}</p>}
+    </div>
+  );
 }
 
 /** A folha com todos os filtros: no celular é o único jeito; no computador, o "mais filtros" das telas com muitos. */
@@ -122,100 +142,124 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
   const [listaDeMapas, setListaDeMapas] = useState(false);
   const [listaDeTiers, setListaDeTiers] = useState(false);
   const titulo = `folha${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const n = c.quantos;
-  const ativos = escolhidos(c);
   const fechar = () => folha.current?.close();
   return (
-    <>
-      <div className="f-cel">
-        <button type="button" className="bt-filtro" aria-haspopup="dialog" onClick={() => folha.current?.showModal()}>
-          <IconeFiltro />
-          <span>{t(F.filtros)}</span>
-          {n > 0 && <b>{n}</b>}
-        </button>
-        {ativos.length > 0 && <p className="f-ativos">{ativos.join(', ')}</p>}
-      </div>
-      <dialog
-        ref={folha}
-        className="folha"
-        aria-labelledby={titulo}
-        onClose={() => {
-          setLista(false);
-          setListaDeMapas(false);
-          setListaDeTiers(false);
-        }}
-        onClick={(e) => {
-          if (e.target === folha.current) fechar();
-        }}
-      >
-        <div className="folha-dentro">
-          <div className="folha-topo">
-            <strong id={titulo}>{t(F.filtros)}</strong>
-            <button type="button" aria-label={t(F.fechar)} onClick={fechar}>
-              <IconeFechar />
+    <dialog
+      ref={folha}
+      className="folha"
+      aria-labelledby={titulo}
+      onClose={() => {
+        setLista(false);
+        setListaDeMapas(false);
+        setListaDeTiers(false);
+      }}
+      onClick={(e) => {
+        if (e.target === folha.current) fechar();
+      }}
+    >
+      <div className="folha-dentro">
+        <div className="folha-topo">
+          <strong id={titulo}>{t(F.filtros)}</strong>
+          <button type="button" aria-label={t(F.fechar)} onClick={fechar}>
+            <IconeFechar />
+          </button>
+        </div>
+        <div className="campo">
+          <span className="rot">{t(F.mapas)}</span>
+          <span className="escolha">
+            <button type="button" className={classes('escolha-bt', !c.mapas.padrao && 'ligado')} aria-expanded={listaDeMapas} aria-label={`${t(F.mapas)}: ${c.mapas.texto}`} onClick={() => setListaDeMapas((a) => !a)}>
+              <span>{c.mapas.texto}</span>
+              <IconeChevron />
             </button>
+          </span>
+          {listaDeMapas && <ListaDeMapas />}
+        </div>
+        {c.extras.map((e) => (
+          <div className="campo" key={e.id}>
+            <span className="rot">{e.rotulo}</span>
+            <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
           </div>
-          <div className="campo">
-            <span className="rot">{t(F.mapas)}</span>
-            <span className="escolha">
-              <button type="button" className={classes('escolha-bt', !c.mapas.padrao && 'ligado')} aria-expanded={listaDeMapas} aria-label={`${t(F.mapas)}: ${c.mapas.texto}`} onClick={() => setListaDeMapas((a) => !a)}>
-                <span>{c.mapas.texto}</span>
-                <IconeChevron />
-              </button>
-            </span>
-            {listaDeMapas && <ListaDeMapas />}
-          </div>
-          {c.extras.map((e) => (
-            <div className="campo" key={e.id}>
-              <span className="rot">{e.rotulo}</span>
-              <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} />
-            </div>
-          ))}
-          <div className="campo">
-            <span className="rot">{t(F.tier)}</span>
-            <span className="escolha">
-              <button
-                type="button"
-                className={classes('escolha-bt', !c.tier.padrao && c.atual === '' && 'ligado')}
-                aria-expanded={listaDeTiers && c.atual === ''}
-                aria-label={`${t(F.tier)}: ${c.tier.texto}`}
-                disabled={c.atual !== ''}
-                onClick={() => setListaDeTiers((a) => !a)}
-              >
-                <span>{c.tier.texto}</span>
-                <IconeChevron />
-              </button>
-            </span>
-            {c.atual !== '' ? <p className="nota">{t(F.tierNaoConta)}</p> : listaDeTiers && <ListaDeTiers tiers={c.f.tiers} aoMudar={c.mudar} />}
-          </div>
-          <div className="campo">
-            <span className="rot">{t(F.adversario)}</span>
-            <span className="escolha">
-              <button type="button" className={classes('escolha-bt', c.atual && 'ligado')} aria-expanded={lista} aria-label={`${t(F.adversario)}: ${c.atual || t(F.todos)}`} onClick={() => setLista((a) => !a)}>
-                <span>{c.atual || t(F.todos)}</span>
-                <IconeChevron />
-              </button>
-            </span>
-            {lista && (
-              <Adversarios todos={c.adversarios} escolhidos={c.marcados} aoMudar={(nomes) => c.mudar(mudancaDeAdversario(nomes))} aoFechar={() => setLista(false)} />
-            )}
-          </div>
-          <div className="campo">
-            <span className="rot">{t(F.periodo)}</span>
-            <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} />
-            {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
-          </div>
-          <Botao variante="primario" grande onClick={fechar}>
-            {t(F.verResultado)}
-          </Botao>
-          {n > 0 && (
-            <Botao className="limpar" onClick={c.limpar}>
-              {t(F.limpar)}
-            </Botao>
+        ))}
+        <div className="campo">
+          <span className="rot">{t(F.tier)}</span>
+          <span className="escolha">
+            <button
+              type="button"
+              className={classes('escolha-bt', !c.tier.padrao && c.atual === '' && 'ligado')}
+              aria-expanded={listaDeTiers && c.atual === ''}
+              aria-label={`${t(F.tier)}: ${c.tier.texto}`}
+              disabled={c.atual !== ''}
+              onClick={() => setListaDeTiers((a) => !a)}
+            >
+              <span>{c.tier.texto}</span>
+              <IconeChevron />
+            </button>
+          </span>
+          {c.atual !== '' ? <p className="nota">{t(F.tierNaoConta)}</p> : listaDeTiers && <ListaDeTiers tiers={c.f.tiers} aoMudar={c.mudar} />}
+        </div>
+        <div className="campo">
+          <span className="rot">{t(F.adversario)}</span>
+          <span className="escolha">
+            <button type="button" className={classes('escolha-bt', c.atual && 'ligado')} aria-expanded={lista} aria-label={`${t(F.adversario)}: ${c.atual || t(F.todos)}`} onClick={() => setLista((a) => !a)}>
+              <span>{c.atual || t(F.todos)}</span>
+              <IconeChevron />
+            </button>
+          </span>
+          {lista && (
+            <Adversarios todos={c.adversarios} escolhidos={c.marcados} aoMudar={(nomes) => c.mudar(mudancaDeAdversario(nomes))} aoFechar={() => setLista(false)} />
           )}
         </div>
-      </dialog>
-    </>
+        <div className="campo">
+          <span className="rot">{t(F.periodo)}</span>
+          <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
+          {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
+        </div>
+        <Botao variante="primario" grande onClick={fechar}>
+          {t(F.verResultado)}
+        </Botao>
+        {c.quantos > 0 && (
+          <Botao className="limpar" onClick={c.limpar}>
+            {t(F.limpar)}
+          </Botao>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+/** Sobe para o começo da página; o foco vai junto, porque o botão some. */
+function subir(): void {
+  document.getElementById('conteudo')?.focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/**
+ * O começo da faixa presa: em que tela a pessoa está e o que está escolhido fora da fila. Um toque volta ao alto, onde se muda isso.
+ * No celular, onde a fila é um botão, embaixo vem tudo o que está ligado.
+ */
+function Onde({ tela, escolhas, foraDaFila, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; ativos: readonly string[] }) {
+  const t = useT();
+  return (
+    <button type="button" className="f-onde" title={t(F.voltarAoTopo)} onClick={subir}>
+      <span className="f-sobe">
+        <IconeSubir />
+      </span>
+      <span className="f-textos">
+        <span className="f-tela">
+          <b className={classes(escolhas.length > 0 && 'f-so-pc')}>{tela}</b>
+          {escolhas.map((e) => (
+            <span key={e}>{e}</span>
+          ))}
+          {foraDaFila.map((e) => (
+            <span key={e} className="f-so-pc">
+              {e}
+            </span>
+          ))}
+        </span>
+        {ativos.length > 0 && <span className="f-ligados">{ativos.join(', ')}</span>}
+      </span>
+      <span className="so-leitor">{t(F.voltarAoTopo)}</span>
+    </button>
   );
 }
 
@@ -223,14 +267,21 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
  * Os mapas e os três filtros de sempre, que ficam no endereço: em fila no computador, num botão só no celular. Uma tela com muitos diz em
  * "principais" os que ficam à vista no computador; o resto (e os três de sempre) vai para o "mais filtros". Com `extrasNaPagina`, no
  * computador a página mostra os dela em outro lugar (no celular eles continuam na folha).
+ *
+ * Ao rolar, a fila fica presa no alto (ver useFaixaPresa): ninguém chega ao fim da página sem lembrar do que filtrou. `tela` é o nome
+ * dela e `escolhas`, o que foi escolhido em outro controle da página (o jogador, o lado).
  */
 export function Filtros({
   adversarios,
+  tela,
+  escolhas = [],
   extras = [],
   principais,
   extrasNaPagina = false,
 }: {
   adversarios: readonly string[];
+  tela: string;
+  escolhas?: readonly string[];
   extras?: readonly FiltroExtra[];
   principais?: readonly string[];
   extrasNaPagina?: boolean;
@@ -238,34 +289,51 @@ export function Filtros({
   const t = useT();
   const c = useControles(adversarios, extras);
   const folha = useRef<HTMLDialogElement>(null);
+  const { caixa, faixa, presa } = useFaixaPresa<HTMLDivElement>();
+  const abrirFolha = () => folha.current?.showModal();
   const aVista = extrasNaPagina ? [] : principais ? extras.filter((e) => principais.includes(e.id)) : extras;
   const escondidos = principais ? c.quantos - aVista.filter((e) => e.valor !== '').length : 0;
+  // no computador, o que filtra e não está na fila: a faixa diz em palavras
+  const deOutroLugar = extras.filter((e) => !aVista.includes(e));
+  const foraDaFila = principais ? semOsMapas(c, deOutroLugar) : deOutroLugar.filter((e) => e.valor !== '').map(nomeDoExtra);
+  const ativos = [...(c.mapas.padrao ? [] : [c.mapas.texto]), ...semOsMapas(c, extras)];
   return (
-    <div className="filtros">
-      <div className="f-pc">
-        {c.quantos > 0 && (
-          <button type="button" className="link limpar-pc" onClick={c.limpar}>
-            {t(F.limpar)}
-          </button>
-        )}
-        <EscolhaDeMapas />
-        {aVista.map((e) => (
-          <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} />
-        ))}
-        {principais ? (
-          <button type="button" className="bt-mais" aria-haspopup="dialog" onClick={() => folha.current?.showModal()}>
-            <IconeFiltro />
-            {t(F.maisFiltros)}
-            {escondidos > 0 && <b>{escondidos}</b>}
-          </button>
-        ) : (
-          <>
-            <EscolhaDeTier tiers={c.f.tiers} aoMudar={c.mudar} desligada={c.atual !== ''} />
-            <EscolhaDeAdversario c={c} />
-            <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} />
-            {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
-          </>
-        )}
+    <div className={classes('filtros', presa && 'presa')} ref={caixa} style={presa ?? undefined}>
+      <div className="f-faixa" ref={faixa}>
+        {presa && <Onde tela={tela} escolhas={escolhas} foraDaFila={foraDaFila} ativos={ativos} />}
+        <div className="f-pc">
+          {c.quantos > 0 && (
+            <button type="button" className="link limpar-pc" onClick={c.limpar}>
+              {t(F.limpar)}
+            </button>
+          )}
+          <EscolhaDeMapas />
+          {aVista.map((e) => (
+            <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
+          ))}
+          {principais ? (
+            <button type="button" className="bt-mais" aria-haspopup="dialog" onClick={abrirFolha}>
+              <IconeFiltro />
+              {t(F.maisFiltros)}
+              {escondidos > 0 && <b>{escondidos}</b>}
+            </button>
+          ) : (
+            <>
+              <EscolhaDeTier tiers={c.f.tiers} aoMudar={c.mudar} desligada={c.atual !== ''} />
+              <EscolhaDeAdversario c={c} />
+              <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
+              {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
+              {/* só na faixa apertada, onde os filtros desligados saem da fila */}
+              {presa && (
+                <button type="button" className="bt-mais f-todos" aria-haspopup="dialog" onClick={abrirFolha}>
+                  <IconeFiltro />
+                  {t(F.maisFiltros)}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+        <BotaoDaFolha c={c} ativos={ativos} abrir={abrirFolha} />
       </div>
       <FolhaDeFiltros c={c} folha={folha} />
     </div>

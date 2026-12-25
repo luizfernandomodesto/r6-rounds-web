@@ -397,6 +397,91 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   expect(erros).toEqual([]);
 });
 
+test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está ligado e mudam dali mesmo', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/players?jogador=Pipoca&lado=atk');
+  await entrar(page, 'ana');
+  await page.locator('.g-jogador').waitFor();
+  const faixa = page.locator('.presa > .f-faixa');
+  const onde = faixa.locator('.f-onde');
+  const descer = (y) => page.evaluate((v) => window.scrollTo(0, v), y);
+  /** Onde o conteúdo está na página: prender os filtros não pode empurrar nada. */
+  const lugar = () => page.locator('.g-jogador').evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+  /** O botão do filtro, para ver que ele não pula quando a fila prende. */
+  const filtro = page.locator(celular() ? '.bt-filtro' : '.tier-escolha > button');
+  const esquerda = async () => Math.round((await filtro.boundingBox()).x);
+
+  // no começo da página não há faixa: os filtros estão no lugar deles
+  await expect(faixa).toHaveCount(0);
+  const antes = [await lugar(), await esquerda()];
+  await descer(900);
+  await expect(faixa).toBeInViewport({ ratio: 1 });
+  expect([await lugar(), await esquerda()]).toEqual(antes);
+  const caixa = await faixa.boundingBox();
+  expect(Math.round(caixa.y)).toBe(celular() ? 0 : 68);
+  expect(caixa.height).toBeLessThanOrEqual(58);
+  await expect(onde.locator('.f-tela')).toContainText('Pipoca');
+  await expect(onde.locator('.f-tela')).toContainText('Attack');
+  await semSobraNaLargura(page);
+
+  // mudar um filtro lá embaixo: vale na hora, ganha cor e a faixa diz
+  if (celular()) {
+    await faixa.getByRole('button', { name: /^Filters/ }).click();
+    await page.locator('dialog[open]').getByLabel('Period').selectOption('30');
+    await page.getByRole('button', { name: 'Show Results' }).click();
+    await expect(onde.locator('.f-ligados')).toHaveText('Last 30 Days');
+  } else {
+    await faixa.getByLabel('Period').selectOption('30');
+    await expect(faixa.locator('.escolha.ligada')).toHaveCount(1);
+    await expect(faixa.getByRole('button', { name: 'Clear Filters' })).toBeVisible();
+  }
+  await expect(page).toHaveURL(/[?&]p=30/);
+
+  // a seta volta ao alto, e a faixa some
+  await descer(900);
+  await onde.click();
+  await expect(faixa).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('#conteudo')).toBeFocused();
+
+  // no computador, o balão aberto na faixa aparece inteiro, e limpar funciona dali
+  if (!celular()) {
+    await descer(900);
+    await faixa.getByRole('button', { name: /^Opponent:/ }).click();
+    await expect(faixa.locator('.balao')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await faixa.getByRole('button', { name: 'Clear Filters' }).click();
+    await expect(page).not.toHaveURL(/[?&]p=30/);
+    await expect(page).toHaveURL(/jogador=Pipoca/);
+  }
+
+  // em toda tela com filtros, a faixa é uma linha só e não alarga a página, na largura do aparelho e nas do meio
+  const alturas = celular() ? [[390, 844], [360, 740]] : [[1440, 900], [1024, 768], [900, 700]];
+  for (const [width, height] of alturas) {
+    await page.setViewportSize({ width, height });
+    for (const caminho of ['/?p=30', '/maps?p=30&tiers=12', '/strats?lado=atk&p=30', '/rounds?lado=atk&p=30&tiers=12', '/rounds/duels?p=30&tiers=12', '/rounds/table?p=30&tiers=12']) {
+      await page.goto(caminho);
+      await page.locator('main .cartao').first().waitFor();
+      await descer(5000);
+      await expect(faixa).toBeInViewport({ ratio: 1 });
+      expect((await faixa.boundingBox()).height, `${caminho} em ${width}`).toBeLessThanOrEqual(58);
+      await semSobraNaLargura(page);
+      // nenhum nome de filtro sai cortado
+      const cortados = await faixa.locator('.escolha select, .escolha-bt span').evaluateAll((es) => es.filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      expect(cortados, `${caminho} em ${width}`).toEqual([]);
+      if (celular()) await expect(onde.locator('.f-ligados')).toContainText('Last 30 Days');
+      else await expect(faixa).toContainText('Last 30 Days');
+    }
+  }
+
+  // nos VODs, o que está filtrado nas colunas também acompanha
+  await page.goto('/vods?vtier=1,2');
+  await expect(page.locator('.vod-filtrados')).toContainText('Tier: 1, 2');
+  await descer(1200);
+  await expect(page.locator('.vod-filtrados')).toBeInViewport({ ratio: 1 });
+  expect(erros).toEqual([]);
+});
+
 test('filtrar e ordenar os VODs por coluna, como na planilha', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/vods');

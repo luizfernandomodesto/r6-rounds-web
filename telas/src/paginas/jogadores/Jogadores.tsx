@@ -101,6 +101,11 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
     if (faixa && atual) faixa.scrollLeft = atual.offsetLeft - (faixa.clientWidth - atual.offsetWidth) / 2;
   }, [quem]);
 
+  // na faixa que acompanha a rolagem: quem está na tela e o lado, que se escolhem no alto
+  const escolhas = [
+    ...(p !== null ? [dados.jogadores[p]!.nome] : deUm && temTodos ? [t(T.todos)] : []),
+    ...(lado ? [t(lado === 'atk' ? I.ataque : I.defesa)] : []),
+  ];
   const operadores = contas ? [contas.perfil.operadorAtk, contas.perfil.operadorDef].flatMap((o) => (o ? [o.operador.toUpperCase()] : [])) : [];
 
   return (
@@ -121,7 +126,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
             ]}
           />
         }
-        lado={<Filtros adversarios={adversarios} />}
+        lado={<Filtros tela={t(T.titulo)} escolhas={escolhas} adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
       {deUm && (

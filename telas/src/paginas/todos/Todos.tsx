@@ -42,7 +42,7 @@ export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
       <Cabeca
         titulo={t(M.titulo)}
         sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros adversarios={adversarios} />}
+        lado={<Filtros tela={t(M.titulo)} adversarios={adversarios} />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
       <SeletorDeMapa mapa={null} />

@@ -32,5 +32,6 @@ export const filtros = {
   poolCompetitivo: { en: 'Competitive Pool', pt: 'Pool Competitivo' },
   todosOsMapas: { en: 'All Maps', pt: 'Todos Os Mapas' },
   nMapas: { en: '{n} Maps', pt: '{n} Mapas' },
+  voltarAoTopo: { en: 'Back To Top', pt: 'Voltar Ao Topo' },
   limpar: { en: 'Clear Filters', pt: 'Limpar Filtros' },
 } satisfies Record<string, Texto>;

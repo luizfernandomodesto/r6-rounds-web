@@ -107,6 +107,56 @@ button.link { border: 0; background: none; padding: 0; }
 .data.campo-errado input { border-color: var(--ruim); }
 .data small { color: var(--ruim-t); }
 .limpar-pc { align-self: center; margin-right: 6px; }
+/* um filtro ligado tem a mesma cor em toda parte, seja botão ou lista */
+.escolha.ligada select { border-color: var(--acao-t); color: var(--acao-forte-t); background: var(--acao-suave); }
+.escolha.ligada .chev, .escolha-bt.ligado .chev { color: var(--acao-forte-t); }
+
+/* a fila de filtros acompanha a rolagem: quando ia sumir no alto, fica presa ali, no mesmo lugar em que os botões já estavam
+   (as medidas são as do useFaixaPresa.ts: 68 + 8 no computador, 6 no celular) */
+.f-onde { display: none; }
+.filtros.presa { flex: none; max-width: 100%; }
+.presa > .f-faixa {
+  position: fixed; inset: 68px 0 auto; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 8px 20px;
+  padding: 8px max(var(--margem), calc((100% - var(--pagina)) / 2 + var(--margem)));
+  background: var(--topo); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--linha);
+}
+.presa .f-pc { flex: none; flex-wrap: nowrap; }
+.presa .f-onde { display: flex; align-items: center; gap: 8px; flex: none; min-height: 40px; padding: 0 6px 0 0; border: 0; border-radius: var(--r-bt); background: none; color: var(--tinta-2); font-size: var(--t-m); font-weight: 600; text-align: left; }
+.f-textos { min-width: 0; display: grid; }
+.f-textos > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-tela b { font-weight: 750; color: var(--tinta); }
+.f-tela > * + *::before { content: '·'; margin: 0 8px; color: var(--tinta-3); }
+.f-ligados { display: none; font-size: var(--t-p); font-weight: 700; color: var(--acao-forte-t); }
+.f-sobe { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--suave); color: var(--tinta-2); }
+.f-sobe .ic { width: 17px; height: 17px; }
+.f-onde:hover .f-sobe { background: var(--acao-suave); color: var(--acao-forte-t); }
+/* em Rounds a fila começa na esquerda: o nome da tela vai para a outra ponta */
+.barra-f .presa .f-onde { order: 2; }
+.f-pc .bt-mais.f-todos { display: none; }
+/* sem largura para tudo: do nome da tela fica o que foi escolhido nela, e em Rounds, de fila longa, ficam os filtros ligados e o botão
+   de todos. Nenhum nome sai cortado */
+.aperta > .f-pc { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
+.presa > .aperta > .f-onde { flex: 1 1 0; min-width: 34px; }
+.aperta .f-tela b:not(:last-child) { display: none; }
+.aperta .f-tela b + *::before { content: none; }
+.barra-f .aperta > .f-pc { justify-content: flex-start; }
+.barra-f .aperta > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])) { display: none; }
+.barra-f .aperta .bt-mais.f-todos { display: inline-flex; }
+.barra-f .aperta > .f-onde { justify-content: flex-end; }
+/* do tamanho em que só caberiam duas letras, fica a seta */
+@media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
+/* o teclado e os atalhos param embaixo da faixa, e não atrás dela */
+html { scroll-padding-top: 132px; }
+@media (max-width: 899px) {
+  html { scroll-padding-top: 62px; }
+  .presa > .f-faixa { inset: 0 0 auto; gap: 12px; padding: calc(6px + env(safe-area-inset-top)) 16px 6px; }
+  .presa .f-cel { flex: none; }
+  .presa > .f-faixa > .f-onde { flex: 0 1 auto; min-width: 0; }
+  .presa .f-cel .f-ativos, .presa .f-so-pc { display: none; }
+  .presa .f-ligados { display: block; }
+  .presa .f-so-pc + *::before { content: none; }
+  .barra-f .presa .f-onde { order: 0; }
+}
 .f-cel > .bt-filtro b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); }
 .folha:not([open]) { display: none; }
 .folha { border: 0; margin: 0; padding: 0; inset: auto 0 0 0; width: 100%; max-width: 100%; }
@@ -586,7 +636,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 
 /* ================================================================ HOME: a Homepage da planilha */
 .g-home { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
-.g-home > [id] { scroll-margin-top: 84px; }
+.g-home > [id] { scroll-margin-top: 12px; }
 .g-mapas { grid-area: m; }
 .g-lados { grid-area: l; }
 .g-tempo-home { grid-area: t; display: flex; flex-direction: column; }
@@ -676,8 +726,10 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   grid-template-columns: 76px minmax(150px, .5fr) 56px minmax(70px, .4fr) minmax(48px, .3fr) minmax(66px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(74px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(104px, .4fr) 104px;
 }
 .vod-topo { margin-top: 8px; padding: 8px 0 6px; border-bottom: 1px solid var(--linha); }
-/* a lista é longa: os títulos (com o filtro e a ordem de cada coluna) ficam à vista, embaixo do menu */
-@media (min-width: 900px) { .vod-topo { position: sticky; top: 68px; z-index: 5; background: var(--card); } }
+/* a lista é longa: os títulos (com o filtro e a ordem de cada coluna) e o que está filtrado ficam à vista, embaixo do menu */
+.vod-preso { position: sticky; top: 0; z-index: 5; background: var(--card); }
+@media (min-width: 900px) { .vod-preso { top: 68px; } }
+.vod-preso .vod-filtrados { margin-top: 0; margin-bottom: 0; padding-block: 8px; border-bottom: 1px solid var(--linha); }
 .ct-mapa { grid-column: 3 / 5; }
 .vod-t-ver { text-align: center; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
 .vod + .vod { border-top: 1px solid var(--linha-2); }
@@ -816,7 +868,6 @@ a.vod-nome:hover { text-decoration: underline; }
 }
 @media (max-width: 899px) {
   .g-home { display: flex; flex-direction: column; gap: 12px; }
-  .g-home > [id] { scroll-margin-top: 74px; }
   .atalhos { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
   .atalhos::-webkit-scrollbar { display: none; }
   .atalhos button { flex: none; height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 650; white-space: nowrap; }
@@ -844,6 +895,10 @@ a.vod-nome:hover { text-decoration: underline; }
   :is(.topo-home, .g-t-opens) thead [aria-sort] .chev { display: block; }
   .topo-home .mapas thead button { min-height: 40px; }
   .vod-filtrados button:not(.link) { min-height: 40px; }
+  /* presas no alto, as etiquetas ficam numa linha só, que corre de lado */
+  .vod-filtrados { flex-wrap: nowrap; overflow-x: auto; margin: 2px -16px; padding: 6px 16px; scrollbar-width: none; }
+  .vod-filtrados::-webkit-scrollbar { display: none; }
+  .vod-filtrados li { flex: none; white-space: nowrap; }
   .vod-topo { display: none; }
   .vod-linha { grid-template-columns: 52px minmax(0, 1fr) auto 46px; grid-template-areas: "f m r v" "f o d v"; gap: 1px 12px; padding: 10px 0; }
   .vod .thumb { grid-area: f; width: 52px; height: 42px; }

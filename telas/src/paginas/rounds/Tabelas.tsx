@@ -123,7 +123,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
         }
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros dados={dados} extras={comStrat} />
+      <BarraDeFiltros tela={t(T.tabelaCompleta)} dados={dados} extras={comStrat} />
       {aba === 'tracker' && !semEscolhaDeTime(filtros) && !filtros.porAdversario && <p className="nota um-aviso">{t(T.semTier)}</p>}
       <section className="cartao completa">
         {total === 0 ? (

@@ -271,18 +271,20 @@ export function ListaDeVods({ dados, lista }: Props) {
           {achados.length === 1 ? t(I.umScrim) : t(I.scrims, { n: achados.length })}
         </span>
       </div>
-      {lista.length > 0 && (
-        <div className="vod-linha vod-topo" role="group" aria-label={t(V.filtrarEOrdenar)}>
-          {COLUNAS.map((c, i) => (
-            <TituloDaColuna key={c} coluna={c} controle={controle} aDireita={i > COLUNAS.length / 2} {...(ehDeBans(c) && { classe: 'so-larga' })} />
-          ))}
-          <span className="vod-t-ver" aria-hidden="true">
-            {t(V.vod)}
-          </span>
-        </div>
-      )}
-      {/* embaixo dos títulos: marcar a primeira caixinha não empurra o balão que está aberto */}
-      <Filtrados controle={controle} aoTirar={focarNaContagem} />
+      <div className="vod-preso">
+        {lista.length > 0 && (
+          <div className="vod-linha vod-topo" role="group" aria-label={t(V.filtrarEOrdenar)}>
+            {COLUNAS.map((c, i) => (
+              <TituloDaColuna key={c} coluna={c} controle={controle} aDireita={i > COLUNAS.length / 2} {...(ehDeBans(c) && { classe: 'so-larga' })} />
+            ))}
+            <span className="vod-t-ver" aria-hidden="true">
+              {t(V.vod)}
+            </span>
+          </div>
+        )}
+        {/* embaixo dos títulos: marcar a primeira caixinha não empurra o balão que está aberto */}
+        <Filtrados controle={controle} aoTirar={focarNaContagem} />
+      </div>
       {achados.length === 0 ? (
         <div className="sem-grafico vod-nada">
           <p>{t(V.nenhum)}</p>

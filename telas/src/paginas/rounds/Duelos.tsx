@@ -70,7 +70,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
     <>
       <TopoDeRounds dados={dados} ativo="duels" indices={indices} conferidaEm={conferidaEm} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros dados={dados} extras={extrasDosDuelos} principais={PRINCIPAIS} />
+      <BarraDeFiltros tela={t(T.duelos)} dados={dados} extras={extrasDosDuelos} principais={PRINCIPAIS} />
       {lista.length === 0 ? (
         <SemNada titulo={t(dados.eventos.length ? T.semDuelos : T.semKillsNosDados)} />
       ) : (

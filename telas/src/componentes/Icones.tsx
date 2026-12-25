@@ -87,6 +87,11 @@ export const IconeChevron = () => (
     <path d="m7 10 5 5 5-5" />
   </Ic>
 );
+export const IconeSubir = () => (
+  <Ic>
+    <path d="M12 19.5v-15M5.5 11 12 4.5l6.5 6.5" />
+  </Ic>
+);
 export const IconeFechar = () => (
   <Ic>
     <path d="M6 6l12 12M18 6 6 18" />

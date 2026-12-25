@@ -96,7 +96,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
       <Cabeca
         titulo={t(T.titulo)}
         sub={<PeriodoEAtualizado dias={dias ? [dias.inicio, dias.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros adversarios={adversarios} extras={extras} extrasNaPagina />}
+        lado={<Filtros tela={t(T.titulo)} escolhas={lado ? [t(lado === 'atk' ? I.ataque : I.defesa)] : []} adversarios={adversarios} extras={extras} extrasNaPagina />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
       <FaixaDeMapas mapa={mapa || null} todos={enderecoCom(CAMINHOS.strats, busca, daqui)} doMapa={(m) => enderecoCom(CAMINHOS.strats, busca, { ...daqui, mapa: m })} />
@@ -113,7 +113,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
           ]}
         />
         {extras.map((e) => (
-          <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} />
+          <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
         ))}
       </div>
       {strats.length === 0 ? (
