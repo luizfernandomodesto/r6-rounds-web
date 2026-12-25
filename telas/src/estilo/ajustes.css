@@ -244,6 +244,17 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .g-time .cab .nota { font-size: var(--t-m); }
 .todos-win { color: var(--tinta-2); font-weight: 600; }
 .todos-win b { font-family: var(--num); font-size: 22px; font-weight: 750; color: var(--tinta); margin-left: 6px; }
+/* as duas contas do OPK numa tabela que ordena: o nome em duas linhas, com o "i" logo depois; a célula inteira abre o balão */
+.g-todos .mapas thead th { vertical-align: bottom; }
+.explica.ordena { display: block; position: relative; margin: -10px -8px; padding: 10px 24px; }
+.explica.ordena > button:first-child { justify-content: center; width: 5.8em; line-height: 1.2; text-align: center; white-space: normal; }
+.explica.ordena .chev { top: 4px; }
+.explica.ordena > .explica-ajuda { position: absolute; left: calc(50% + 2.9em); bottom: 0; width: 26px; height: 40px; padding: 0; cursor: help; }
+.explica.ordena .ajuda { left: 2px; bottom: 15px; }
+@media (min-width: 600px) and (max-width: 969px) {
+  .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 5px; padding-right: 5px; }
+  .g-todos .explica.ordena { margin-left: -5px; margin-right: -5px; }
+}
 .todos-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 0 10px; }
 .g-time .rolagem { margin: 0 -20px; }
 /* a barra à esquerda e o número no meio da coluna, embaixo do título */
@@ -1002,10 +1013,22 @@ a.vod-nome:hover { text-decoration: underline; }
 .numeros-area { container-type: inline-size; }
 .numeros-area + :is(.numeros-area, .nota) { margin-top: 12px; }
 .numeros-area .numeros thead th { vertical-align: bottom; line-height: 1.2; }
+/* o "i" fica em cima do nome: ao lado, ele não caberia nas colunas estreitas */
+.numeros .explica { display: block; }
+.numeros .explica > button { display: inline-flex; flex-direction: column-reverse; align-items: center; gap: 2px; width: min-content; padding: 0; line-height: 1.2; text-align: center; white-space: normal; }
+.numeros .explica .ajuda { position: static; }
+@container (min-width: 591px) { .numeros .explica.round > button { min-width: 5.9em; } }
+/* com folga, o nome numa linha só e o "i" ao lado */
+@container (min-width: 760px) {
+  .numeros .explica > button { position: relative; display: inline-block; width: auto; margin: 0 20px; white-space: nowrap; }
+  .numeros .explica .ajuda { position: absolute; right: -18px; bottom: 1px; }
+}
 @container (max-width: 590px) {
   .numeros-area .numeros :is(th, td) { padding-right: 3px; padding-left: 3px; font-size: var(--t-p); }
   .numeros-area .numeros th:first-child { padding-left: 0; }
   .numeros-area .numeros thead .n { white-space: normal; }
+  /* uma linha a menos que o da coluna ao lado: com a mesma altura, o balão não tampa o "i" dela */
+  .numeros .explica.opk { padding-top: 1.2em; }
 }
 @container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }
 @container (max-width: 270px) { .numeros-area .numeros :is(th, td) { font-size: 12px; } }

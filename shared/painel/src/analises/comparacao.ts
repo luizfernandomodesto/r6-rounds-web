@@ -1,6 +1,6 @@
 /** Os jogadores lado a lado (a tela "comparado ao time") e a média do time, com os números da aba Individual Stats. */
 import type { GrupoIndividual, LinhaIndividual } from '../paineis/individualStats.ts';
-import { kd } from '../valores.ts';
+import { conversaoDeOpk, kd } from '../valores.ts';
 
 export type Medida = 'kd' | 'kpr' | 'srv' | 'kost' | 'duelos';
 export const MEDIDAS: readonly Medida[] = ['kd', 'kpr', 'srv', 'kost', 'duelos'];
@@ -14,13 +14,12 @@ export interface JogadorComparado {
 }
 
 function valoresDe(l: LinhaIndividual, roundsComKills: number): Record<Medida, number | null> {
-  const duelos = l.opk + l.opd;
   return {
     kd: roundsComKills ? l.kd : null,
     kpr: roundsComKills ? l.kpr : null,
     srv: roundsComKills ? l.srv : null,
     kost: roundsComKills ? l.kost : null,
-    duelos: duelos ? l.opk / duelos : null,
+    duelos: conversaoDeOpk(l),
   };
 }
 
@@ -38,6 +37,11 @@ export function compararJogadores(grupo: GrupoIndividual): JogadorComparado[] {
       }),
     ) as Record<Medida, number | null>,
   }));
+}
+
+/** OPK Conversion do time inteiro no grupo (os OPK de todos / os primeiros duelos de todos); null = nenhum duelo. */
+export function conversaoDeOpkDoTime(jogadores: readonly { opk: number; opd: number }[]): number | null {
+  return conversaoDeOpk({ opk: jogadores.reduce((s, l) => s + l.opk, 0), opd: jogadores.reduce((s, l) => s + l.opd, 0) });
 }
 
 /** K/D do time inteiro no grupo (kills de todos / mortes de todos); null = sem kills preenchidas. */

@@ -958,7 +958,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   const temTudo = async (onde) => {
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
-    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Round Conv.', '1vX', 'Obj']);
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
     await semSobraNaLargura(page);
     // nem o quadro nem a tabela dos jogadores rolam para o lado, e ela não sai do cartão
     const sobras = await page.locator(`${onde} .rolagem`).evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
@@ -1051,6 +1051,133 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(page.getByRole('heading', { level: 1, name: 'Strats' })).toBeVisible();
   await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
   await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
+  expect(erros).toEqual([]);
+});
+
+test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cada uma: mouse, teclado e toque', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  await page.goto('/players?jogador=todos');
+  const tabela = page.locator('.g-todos table');
+  await expect(tabela).toBeVisible();
+
+  // as duas lado a lado, nesta ordem; a primeira é OPK / (OPK + OPD) da própria linha, também na do time
+  const titulos = (await tabela.locator('thead th').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim());
+  const i = titulos.indexOf('OPK');
+  expect(titulos.slice(i, i + 4)).toEqual(['OPK', 'OPD', 'OPK Conversion', 'OPK Round Conversion']);
+  const linhas = await tabela.locator('tbody tr, tfoot tr').evaluateAll((trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent.trim())));
+  expect(linhas).toHaveLength(6);
+  for (const l of linhas) {
+    const [opk, opd] = [Number(l[i]), Number(l[i + 1])];
+    expect(opk + opd).toBeGreaterThan(0);
+    expect(l[i + 2], l[0]).toBe(`${Math.round((opk / (opk + opd)) * 100)}%`);
+  }
+  // a outra é a conta de cada jogador: na linha do time fica vazia
+  expect(linhas.map((l) => l[i + 3] !== '')).toEqual([true, true, true, true, true, false]);
+
+  const balao = page.locator('.explica-dica:visible');
+  const EXPLICA = {
+    'OPK Conversion': ['First duels won (OPK), divided by all first duels (OPK + OPD).', '6 of 10 = 60%', 'OPK Round Conversion counts rounds.'],
+    'OPK Round Conversion': ['Rounds won when the player gets the OPK, divided by all rounds with an OPK by the player.', '3 of 6 = 50%', 'OPK Conversion counts duels.'],
+  };
+  /** Um balão só, com o nome por extenso, a explicação, o exemplo e a diferença para a outra, inteiro dentro da tela. */
+  const explica = async (nome) => {
+    await expect(balao).toHaveCount(1);
+    await expect(balao.locator('strong')).toHaveText(nome);
+    for (const parte of EXPLICA[nome]) await expect(balao).toContainText(parte);
+    const fora = await balao.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return Math.max(-r.left, -r.top, r.right - window.innerWidth, r.bottom - window.innerHeight, e.scrollWidth - e.clientWidth);
+    });
+    expect(fora).toBeLessThanOrEqual(0);
+  };
+  const titulo = (nome) => tabela.getByRole('button', { name: nome, exact: true });
+  const ajuda = (nome) => tabela.locator('th', { has: page.getByRole('button', { name: nome, exact: true }) }).locator('.explica-ajuda');
+  const ordenadaPor = (nome) => expect(tabela.locator('th[aria-sort="descending"], th[aria-sort="ascending"]')).toContainText(nome);
+  await expect(balao).toHaveCount(0);
+
+  if (celular()) {
+    // o "i" abre a explicação e não mexe na ordem; outro "i" troca de balão; tocar fora fecha
+    for (const nome of Object.keys(EXPLICA)) {
+      await ajuda(nome).scrollIntoViewIfNeeded();
+      await ajuda(nome).tap();
+      await explica(nome);
+      await ordenadaPor('K/D');
+    }
+    await page.locator('main h1').tap();
+    await expect(balao).toHaveCount(0);
+    // tocar no nome ordena, sem balão na frente dos números
+    await titulo('OPK Conversion').tap();
+    await ordenadaPor('OPK Conversion');
+    await expect(balao).toHaveCount(0);
+  } else {
+    for (const nome of Object.keys(EXPLICA)) {
+      await titulo(nome).hover();
+      await explica(nome);
+    }
+    // dá para levar o mouse até o balão e ler com calma; saindo, ele some
+    const { x, y, width, height } = await balao.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 12 });
+    await explica('OPK Round Conversion');
+    await page.mouse.move(5, 5);
+    await expect(balao).toHaveCount(0);
+    // o clique no título continua ordenando, da maior para a menor
+    await titulo('OPK Conversion').click();
+    await ordenadaPor('OPK Conversion');
+    const pcts = (await tabela.locator(`tbody td:nth-child(${i + 3})`).allTextContents()).map((v) => parseFloat(v));
+    expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
+    await page.mouse.move(5, 5);
+    await expect(balao).toHaveCount(0);
+  }
+
+  // pelo teclado (também no celular, com um teclado ligado): chegar no título abre, ir para o próximo troca, Esc fecha
+  await titulo('OPD').focus();
+  for (const nome of Object.keys(EXPLICA)) {
+    await page.keyboard.press('Tab');
+    await expect(titulo(nome)).toBeFocused();
+    await explica(nome);
+    // o leitor de tela lê a explicação junto com o título
+    expect(await titulo(nome).evaluate((e) => document.getElementById(e.getAttribute('aria-describedby')).textContent)).toBe(await balao.textContent());
+  }
+  await page.keyboard.press('Escape');
+  await expect(balao).toHaveCount(0);
+
+  // onde o nome é o título de um número, o mesmo balão: no cartão do jogador, nos mapas e em Rounds
+  const abrir = async (alvo, nome) => {
+    await alvo.scrollIntoViewIfNeeded();
+    if (celular()) await alvo.tap();
+    else await alvo.hover();
+    await explica(nome);
+    if (celular()) await alvo.tap();
+    else await page.mouse.move(5, 5);
+    await expect(balao).toHaveCount(0);
+  };
+  await page.goto('/players');
+  await page.locator('nav.seletor.jogadores a').nth(1).click();
+  await abrir(page.locator('.jh-duelos .explica button'), 'OPK Conversion');
+  if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
+  await abrir(page.locator('.g-prim .explica button'), 'OPK Round Conversion');
+  await abrir(page.locator(celular() ? '.compara .explica button' : '.radar-explica button'), 'OPK Conversion');
+  await page.goto('/rounds');
+  await abrir(page.locator('.bd-lados .explica button'), 'OPK Conversion');
+  await page.goto('/maps/all');
+  await abrir(page.locator('.kpi.duelo .explica button'), 'OPK Conversion');
+
+  // na tabela de um bomb, as duas colunas de novo, com o nome curto no título e o inteiro no balão; nada rola para o lado
+  await page.goto('/maps');
+  await abrir(page.locator('.kpi.duelo .explica button'), 'OPK Conversion');
+  if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
+  await page.locator('.g-bombs .link-linha').first().click();
+  const doBomb = page.locator('.b-mais .numeros').filter({ has: page.locator('.explica') }).first();
+  const curtos = (await doBomb.locator('thead .n').allTextContents()).map((x) => x.trim());
+  expect(curtos.slice(curtos.indexOf('OPD'), curtos.indexOf('OPD') + 3)).toEqual(['OPD', 'OPK Conv.', 'OPK Round Conv.']);
+  await abrir(doBomb.locator('.explica.opk button'), 'OPK Conversion');
+  await abrir(doBomb.locator('.explica.round button'), 'OPK Round Conversion');
+  const sobras = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
+  expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
+  await semSobraNaLargura(page);
   expect(erros).toEqual([]);
 });
 

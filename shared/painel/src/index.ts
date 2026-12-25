@@ -4,6 +4,7 @@ export { lerPlanilha, NOME_DA_ABA, qualAba, type AbaRecebida } from './leitura.t
 export { roundsDeCadaMapa } from './ligacao.ts';
 export { bombCurto, CATALOGO, mapasConhecidos } from './catalogo.ts';
 export {
+  conversaoDeOpk,
   diaISO,
   formatarDia,
   formatarKD,

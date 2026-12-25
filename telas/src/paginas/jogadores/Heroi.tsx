@@ -1,4 +1,5 @@
-import { formatarRelogio } from '../../../../shared/painel/src/index.ts';
+import { conversaoDeOpk, formatarRelogio } from '../../../../shared/painel/src/index.ts';
+import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { IconePessoa, IconeRelogio } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
 import { Miniatura } from '../../componentes/Miniatura';
@@ -6,7 +7,6 @@ import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { conversao as C } from '../../textos/conversao';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 
@@ -34,12 +34,12 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
   const { opk, opd } = contas.linha;
-  const n = opk + opd;
+  const conversao = conversaoDeOpk(contas.linha);
   const media = contas.medias.duelos;
   return (
     <div className="jh-duelos">
       <h3>{t(T.primeirosDuelos)}</h3>
-      {n === 0 ? (
+      {conversao === null ? (
         <p>{t(T.nenhum)}</p>
       ) : (
         <>
@@ -59,9 +59,9 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
           </span>
           <p>
             <span>
-              {t(C.deOpk)} <b>{porCento(opk / n, 0, lingua)}</b>
+              <TituloExplicado qual="opk" /> <b>{porCento(conversao, 0, lingua)}</b>
             </span>
-            {media !== null && <Pontos valor={opk / n} media={media} />}
+            {media !== null && <Pontos valor={conversao} media={media} />}
           </p>
         </>
       )}

@@ -1,0 +1,114 @@
+import { type FocusEvent, type PointerEvent as ToqueDoReact, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useT } from '../nucleo/lingua';
+import { conversao as C } from '../textos/conversao';
+import { classes } from './classes';
+import { IconeAjuda, IconeChevron } from './Icones';
+import { encaixarDica } from './lugarDaDica';
+
+/** As duas contas do OPK: o nome e a explicação de cada uma são os mesmos em todo lugar. */
+const CONTAS = {
+  opk: { nome: C.deOpk, curto: C.deOpkCurta, linhas: [C.deOpkConta, C.deOpkExemplo, C.deOpkOutra] },
+  round: { nome: C.deRound, curto: C.deRoundCurta, linhas: [C.deRoundConta, C.deRoundExemplo, C.deRoundOutra] },
+} as const;
+export type Conversao = keyof typeof CONTAS;
+
+/** O que abriu o balão: passar o mouse, chegar pelo teclado, ou tocar (o clique também o prende aberto). */
+type Como = 'mouse' | 'foco' | 'toque';
+
+/** Fecha o balão que está aberto: só um por vez na tela. */
+let fecharOAberto: (() => void) | null = null;
+
+interface Props {
+  qual: Conversao;
+  /** O nome curto, onde a coluna é estreita. */
+  curto?: boolean;
+  /** O nome já está desenhado ao lado (o radar): aqui só o sinal de ajuda, e o nome para o leitor de tela. */
+  soAjuda?: boolean;
+  /** Título que ordena uma tabela: tocar no nome ordena, e o sinal de ajuda ao lado abre a explicação. */
+  aoOrdenar?: () => void;
+}
+
+/** O nome de uma das contas do OPK, com o balão que explica: passar o mouse, chegar pelo teclado ou tocar. */
+export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdenar }: Props) {
+  const t = useT();
+  const id = useId();
+  const [como, setComo] = useState<Como | null>(null);
+  const caixa = useRef<HTMLSpanElement>(null);
+  const balao = useRef<HTMLDivElement>(null);
+  const conta = CONTAS[qual];
+
+  useLayoutEffect(() => {
+    if (!como) return;
+    const fechar = () => setComo(null);
+    fecharOAberto?.();
+    fecharOAberto = fechar;
+    const encaixar = () => encaixarDica(balao.current!, caixa.current!.getBoundingClientRect());
+    encaixar();
+    // chegar num título pelo teclado rola a tela até ele: o balão vai junto; nos outros casos, rolar tira o balão
+    const aoRolar = como === 'foco' ? encaixar : fechar;
+    const aoTocar = (e: PointerEvent) => {
+      if (e.target instanceof Node && !caixa.current?.contains(e.target) && !balao.current?.contains(e.target)) fechar();
+    };
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') fechar();
+    };
+    window.addEventListener('scroll', aoRolar, { passive: true, capture: true });
+    window.addEventListener('resize', encaixar);
+    document.addEventListener('pointerdown', aoTocar);
+    document.addEventListener('keydown', aoTeclar);
+    return () => {
+      if (fecharOAberto === fechar) fecharOAberto = null;
+      window.removeEventListener('scroll', aoRolar, { capture: true });
+      window.removeEventListener('resize', encaixar);
+      document.removeEventListener('pointerdown', aoTocar);
+      document.removeEventListener('keydown', aoTeclar);
+    };
+  }, [como]);
+
+  // o balão conta como dentro da caixa (é filho dela no React): dá para levar o mouse até ele e ler com calma
+  const aoRedor = {
+    onPointerEnter: (e: ToqueDoReact) => {
+      if (e.pointerType === 'mouse') setComo((c) => c ?? 'mouse');
+    },
+    onPointerLeave: (e: ToqueDoReact) => {
+      if (e.pointerType === 'mouse') setComo(null);
+    },
+    onFocus: (e: FocusEvent) => {
+      if (e.target.matches(':focus-visible')) setComo('foco');
+    },
+    onBlur: () => setComo((c) => (c === 'mouse' ? c : null)),
+  };
+  const alternar = () => setComo((c) => (c === 'toque' ? null : 'toque'));
+  const nome = t(curto ? conta.curto : conta.nome);
+  return (
+    <span className={classes('explica', qual, aoOrdenar && 'ordena')} ref={caixa} {...aoRedor}>
+      {aoOrdenar ? (
+        <>
+          <button type="button" aria-describedby={id} onClick={aoOrdenar}>
+            {nome}
+            <IconeChevron />
+          </button>
+          {/* só para o dedo e o mouse: pelo teclado, o balão já abre no título, e o leitor de tela o lê ali */}
+          <button type="button" className="explica-ajuda" tabIndex={-1} aria-hidden="true" onClick={alternar}>
+            <IconeAjuda />
+          </button>
+        </>
+      ) : (
+        <button type="button" aria-describedby={id} onClick={alternar}>
+          {soAjuda ? <span className="so-leitor">{nome}</span> : nome}
+          <IconeAjuda />
+        </button>
+      )}
+      {createPortal(
+        <div className="dica explica-dica" role="tooltip" id={id} ref={balao} hidden={!como}>
+          <strong>{t(conta.nome)}</strong>
+          {conta.linhas.map((linha) => (
+            <p key={linha.en}>{t(linha)}</p>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </span>
+  );
+}

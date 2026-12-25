@@ -97,6 +97,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
 | `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
+| `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que conta, um exemplo e a diferença para a outra). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
 | `Dobra` | Cartão que no celular abre com um toque |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
@@ -133,7 +134,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), só a lista dele. Tocar numa
   strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
-  OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
+  OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
@@ -200,8 +201,15 @@ leva adiante: ela usa os das colunas dela).
 - Tela do jogador: kills e mortes por round dividem só pelos rounds com kills preenchidas (como KPR, SRV e KOST): round em
   branco na planilha não é round com 0 kills. Melhor mapa com 12 rounds com kills; melhor e pior partida com 6; tendência é 5 mapas contra os 5
   antes. A hora média do primeiro duelo
-  junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST, sobrevivência e primeiros duelos "do time" são a
-  média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes.
+  junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST e sobrevivência "do time" são a
+  média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes, e a
+  OPK Conversion do time é todos os OPK por todos os duelos iniciais (OPK + OPD), o mesmo número da linha "Team" de "All".
+  Só o desenho da comparação (Team Comparison) marca, em todas as medidas, a média entre os jogadores.
+- **As duas contas do OPK** (pedido do analista) nunca trocam de nome, e os dois nomes são iguais nas duas línguas. **OPK Conversion**: dos
+  duelos iniciais do jogador, a parte que ele ganhou, OPK / (OPK + OPD). **OPK Round Conversion**: dos rounds com o OPK dele, a
+  parte que o time ganhou. Nas tabelas de jogadores ficam lado a lado, nessa ordem; sem nenhum duelo (ou sem OPK), "-". Na linha
+  "Team", a primeira é a do time e a segunda fica vazia, por ser uma conta de cada jogador (como KPR, SRV e KOST). A explicação é uma só
+  (`textos/conversao.ts`) e abre em todo lugar onde o nome é título de um número.
 - Último vivo: enquanto há round de cinco mortes sem a hora de cada uma (não dá para saber quem ficou por último),
   o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
   sobrevivente) e o número do time; o 1vX da planilha está na tabela de cima. Com todos os rounds sabidos, a porcentagem sai a partir de 10

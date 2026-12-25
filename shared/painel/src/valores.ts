@@ -180,3 +180,8 @@ export function kd(kills: number, mortes: number): number {
 export function parte(a: number, b: number): number {
   return b === 0 ? 0 : a / b;
 }
+
+/** OPK Conversion, do jogador ou do time: dos primeiros duelos (OPK + OPD), a parte ganha, de 0 a 1. Sem nenhum duelo, null. */
+export function conversaoDeOpk({ opk, opd }: { opk: number; opd: number }): number | null {
+  return opk + opd === 0 ? null : opk / (opk + opd);
+}

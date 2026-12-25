@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arredondar, caixinha, diaISO, formatarDia, formatarKD, formatarPct, formatarRelogio, lerDia, lerPlacar, lerRelogio, limpo, numero,
+  arredondar, caixinha, conversaoDeOpk, diaISO, formatarDia, formatarKD, formatarPct, formatarRelogio, lerDia, lerPlacar, lerRelogio, limpo, numero,
   segundaDaSemana, tier, tituloNormal,
 } from '../src/valores.ts';
 
@@ -72,5 +72,14 @@ describe('números, caixinhas e textos', () => {
     expect(formatarKD(0, 0)).toBe('0 / 0 (0.00)');
     expect(formatarPct(2 / 3, 2)).toBe('66.67%');
     expect(formatarPct(0.0625)).toBe('6.3%');
+  });
+});
+
+describe('OPK Conversion', () => {
+  it('é a parte ganha dos primeiros duelos (OPK + OPD); sem nenhum duelo, não há número', () => {
+    expect(conversaoDeOpk({ opk: 6, opd: 4 })).toBe(0.6);
+    expect(conversaoDeOpk({ opk: 0, opd: 3 })).toBe(0);
+    expect(conversaoDeOpk({ opk: 2, opd: 0 })).toBe(1);
+    expect(conversaoDeOpk({ opk: 0, opd: 0 })).toBeNull();
   });
 });

@@ -4,6 +4,7 @@
  */
 import {
   compararJogadores,
+  conversaoDeOpkDoTime,
   desempenhoPorJogo,
   kdDoTime,
   listaDeDuelos,
@@ -82,7 +83,6 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
       numeroDaMedia,
     };
   });
-  const duelosDoTime = eixos.find((e) => e.medida === 'duelos')!.numeroDaMedia;
 
   const aberturas = painelAberturas(dados, comLado);
   const minhas = aberturas.jogadores[p]!;
@@ -108,11 +108,11 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     objetivosDoTime: grupo.jogadores.reduce((s, l) => s + l.objetivos, 0),
     perfil,
     kdDoTime: kdDoTime(grupo),
-    /** Médias entre os jogadores, para as setas do cartão grande. */
+    /** O time, para as setas do cartão grande: médias entre os jogadores e, na OPK Conversion, a do time (a da tabela de "All"). */
     medias: {
       kost: mediaDe(grupo.jogadores.map((l) => (grupo.roundsComKills ? l.kost : null))),
       srv: mediaDe(grupo.jogadores.map((l) => (grupo.roundsComKills ? l.srv : null))),
-      duelos: duelosDoTime,
+      duelos: conversaoDeOpkDoTime(grupo.jogadores),
     },
     tempo,
     eixos,

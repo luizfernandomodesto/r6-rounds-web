@@ -1,5 +1,6 @@
 import type { Medida } from '../../../../shared/painel/src/analises/index.ts';
 import { Trilho } from '../../componentes/Barras';
+import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeJogadores } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
@@ -17,6 +18,10 @@ interface Pronto extends Eixo {
   texto: string;
   acima: boolean;
 }
+
+/** O desenho do radar: onde ele começa e o tamanho. */
+const QUADRO = { x: -20, y: 0, largura: 440, altura: 330 };
+const parteDoQuadro = (n: number, total: number) => `${((n / total) * 100).toFixed(2)}%`;
 
 /** Os cinco eixos num radar (computador); no celular, as mesmas medidas em barras com a marca da média. */
 function Radar({ eixos, rotulo }: { eixos: readonly Pronto[]; rotulo: string }) {
@@ -36,35 +41,43 @@ function Radar({ eixos, rotulo }: { eixos: readonly Pronto[]; rotulo: string }) 
           .join(','),
       )
       .join(' ');
+  const rotulos = eixos.map((e, i) => {
+    const [x, y] = ponto(i, 1.2);
+    return { ...e, x, y: y + (y < cy - r * 0.8 ? -12 : y > cy + r * 0.5 ? 8 : -2), ancora: Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end' } as const;
+  });
+  // o nome da OPK Conversion fica à esquerda e termina em x: a área do balão vai da borda do desenho até o sinal de ajuda, logo depois dele
+  const daConta = rotulos.find((e) => e.medida === 'duelos');
   return (
-    <svg className="radar" viewBox="-20 0 440 330" role="img" aria-label={rotulo}>
-      {[0.25, 0.5, 0.75, 1].map((k) => (
-        <polygon key={k} className="r-grade" points={poligono(() => k)} />
-      ))}
-      {eixos.map((e, i) => (
-        <line key={e.medida} className="r-grade" x1={cx} y1={cy} x2={ponto(i, 1)[0]} y2={ponto(i, 1)[1]} />
-      ))}
-      <polygon className="r-media" points={poligono((e) => e.media)} />
-      <polygon className="r-jog" points={poligono((e) => e.valor)} />
-      {eixos.map((e, i) => (
-        <circle key={e.medida} className="r-pt" cx={ponto(i, e.valor)[0]} cy={ponto(i, e.valor)[1]} r="3.6" />
-      ))}
-      {eixos.map((e, i) => {
-        const [x, y] = ponto(i, 1.2);
-        const ancora = Math.abs(x - cx) < 20 ? 'middle' : x > cx ? 'start' : 'end';
-        const dy = y < cy - r * 0.8 ? -12 : y > cy + r * 0.5 ? 8 : -2;
-        return (
+    <div className="radar-cx">
+      <svg className="radar" viewBox={`${QUADRO.x} ${QUADRO.y} ${QUADRO.largura} ${QUADRO.altura}`} role="img" aria-label={rotulo}>
+        {[0.25, 0.5, 0.75, 1].map((k) => (
+          <polygon key={k} className="r-grade" points={poligono(() => k)} />
+        ))}
+        {eixos.map((e, i) => (
+          <line key={e.medida} className="r-grade" x1={cx} y1={cy} x2={ponto(i, 1)[0]} y2={ponto(i, 1)[1]} />
+        ))}
+        <polygon className="r-media" points={poligono((e) => e.media)} />
+        <polygon className="r-jog" points={poligono((e) => e.valor)} />
+        {eixos.map((e, i) => (
+          <circle key={e.medida} className="r-pt" cx={ponto(i, e.valor)[0]} cy={ponto(i, e.valor)[1]} r="3.6" />
+        ))}
+        {rotulos.map((e) => (
           <g key={e.medida}>
-            <text className={classes('r-val', e.acima ? 'bom' : 'ruim')} x={x} y={y + dy} textAnchor={ancora}>
+            <text className={classes('r-val', e.acima ? 'bom' : 'ruim')} x={e.x} y={e.y} textAnchor={e.ancora}>
               {e.texto}
             </text>
-            <text className="r-nome" x={x} y={y + dy + 16} textAnchor={ancora}>
+            <text className="r-nome" x={e.x} y={e.y + 16} textAnchor={e.ancora}>
               {e.nome}
             </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+      </svg>
+      {daConta && (
+        <div className="radar-explica" style={{ width: parteDoQuadro(daConta.x + 18 - QUADRO.x, QUADRO.largura), top: parteDoQuadro(daConta.y + 3 - QUADRO.y, QUADRO.altura) }}>
+          <TituloExplicado qual="opk" soAjuda />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -93,7 +106,7 @@ export function Comparado({ contas }: { contas: ContasDoJogador }) {
           <ul className="compara">
             {eixos.map((e) => (
               <li key={e.medida}>
-                <span className="c-nome">{e.nome}</span>
+                <span className="c-nome">{e.medida === 'duelos' ? <TituloExplicado qual="opk" /> : e.nome}</span>
                 <span className="c-barra">
                   <Trilho valor={e.valor} cor={e.acima ? 'bom' : 'ruim'} />
                   <u style={{ left: `${(e.media * 100).toFixed(1)}%` }} />

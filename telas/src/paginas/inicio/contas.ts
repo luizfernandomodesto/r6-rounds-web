@@ -5,7 +5,7 @@
 import { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
-import { type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
+import { conversaoDeOpk, type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
 import { comecoDosUltimos } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
 
@@ -20,6 +20,8 @@ export interface Taxa {
   valor: number;
 }
 const taxa = (w: number, n: number): Taxa => ({ w, n, valor: n ? w / n : 0 });
+/** Os primeiros duelos ganhos (OPK Conversion). */
+const duelosGanhos = (d: { opk: number; opd: number }): Taxa => ({ w: d.opk, n: d.opk + d.opd, valor: conversaoDeOpk(d) ?? 0 });
 
 export interface PontoNoTempo {
   /** O dia, ou a segunda-feira da semana (dia do motor). */
@@ -197,12 +199,12 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
   const porDia = graficoPorDia(dados, filtro, hoje);
   const noTempo = serieDaHomepage(dados, comMapas, { porDia })
     .filter((p) => p.dia !== null)
-    .map((p) => ({ dia: p.dia!, atk: taxa(p.atk.w, p.atk.w + p.atk.l), def: taxa(p.def.w, p.def.w + p.def.l), duelos: taxa(p.opk, p.opk + p.opd) }));
+    .map((p) => ({ dia: p.dia!, atk: taxa(p.atk.w, p.atk.w + p.atk.l), def: taxa(p.def.w, p.def.w + p.def.l), duelos: duelosGanhos(p) }));
   const jogos = jogosDoInicio(dados, filtro, painel);
 
   const ind = painelIndividualStats(dados, filtro).total.geral;
   const jogadores = ind.jogadores
-    .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd, duelos: taxa(j.opk, j.opk + j.opd) }))
+    .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd, duelos: duelosGanhos(j) }))
     .filter((j) => j.kills + j.mortes > 0)
     .sort((a, b) => b.kd - a.kd || b.kills - a.kills);
   const todasAsKills = ind.jogadores.reduce((s, j) => s + j.kills, 0);
@@ -213,7 +215,7 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     totais: { vitorias: t.wins, empates: t.draws, derrotas: t.losses, total: t.total, winrate: t.total ? t.wins / t.total : 0 },
     atk: taxa(soma((m) => m.atk.w), soma((m) => m.atk.w + m.atk.l)),
     def: taxa(soma((m) => m.def.w), soma((m) => m.def.w + m.def.l)),
-    duelos: taxa(opk, opk + opd),
+    duelos: duelosGanhos({ opk, opd }),
     porDuelo: porDuelo(dados, comMapas),
     porDia,
     noTempo,

@@ -142,6 +142,13 @@ export const IconeAlerta = () => (
     <path d="M12 8v4.5M12 15.8h.01" />
   </Ic>
 );
+/** O "i" de informação: ao lado de um título que tem explicação. */
+export const IconeAjuda = () => (
+  <Ic classe="ic ajuda" traco={2.2}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11.2v5M12 7.7h.01" />
+  </Ic>
+);
 export const IconeSair = () => (
   <Ic>
     <path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M15 8l4 4-4 4M19 12H9.5" />

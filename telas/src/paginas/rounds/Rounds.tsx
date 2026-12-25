@@ -1,13 +1,13 @@
 /** Achar e assistir um round: a lista, do scrim mais novo ao mais antigo, com a faixa do aproveitamento em cima. */
 import { useMemo } from 'react';
 import { Botao } from '../../componentes/Botao';
+import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { Tira } from '../../componentes/Tira';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useEndereco } from '../../nucleo/rota';
 import { useFiltrosComuns } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
-import { conversao as C } from '../../textos/conversao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
@@ -91,7 +91,9 @@ function Faixa({ dados, indices }: Pick<PaginaDeDados, 'dados'> & { indices: rea
           <dd>{pct(f.def)}</dd>
         </div>
         <div>
-          <dt>{t(C.deOpk)}</dt>
+          <dt>
+            <TituloExplicado qual="opk" />
+          </dt>
           <dd>{pct(f.duelos)}</dd>
         </div>
       </dl>

@@ -5,7 +5,8 @@ import { Faisca } from './Faisca';
 interface Props {
   cor: 'atk' | 'def' | 'duelo';
   icone: ReactNode;
-  titulo: string;
+  /** O nome do número, ou uma das contas do OPK (`TituloExplicado`). */
+  titulo: ReactNode;
   /** O número grande, já formatado (com o % pequeno). */
   valor: ReactNode;
   /** A tendência no tempo (de 0 a 1). Menos de 2 pontos: sem linha. */

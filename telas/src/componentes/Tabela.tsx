@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useState } from 'react';
 import { classes } from './classes';
+import { type Conversao, TituloExplicado } from './TituloExplicado';
 import { IconeChevron } from './Icones';
 import { type Ordem, ordenarLinhas, proximoSentido } from './ordem';
 
@@ -11,6 +12,8 @@ export interface Coluna<L> {
   /** A célula da linha de total. */
   pe?: ReactNode;
   classe?: string;
+  /** Uma das contas do OPK: o título ganha o balão que a explica. */
+  conta?: Conversao | undefined;
   /** Coluna de texto: o primeiro toque ordena de A a Z (a primeira coluna já é assim). */
   texto?: boolean;
 }
@@ -50,14 +53,21 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPa
       <table className={classes(classe ?? 'mapas')}>
         <thead>
           <tr>
-            {colunas.map((c, i) => (
-              <th key={c.id} scope="col" className={i === 0 ? 'c-mapa' : c.classe} aria-sort={ordem.id === c.id ? ordem.sentido : undefined}>
-                <button type="button" onClick={() => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, c.texto ?? i === 0) })}>
-                  {c.titulo}
-                  <IconeChevron />
-                </button>
-              </th>
-            ))}
+            {colunas.map((c, i) => {
+              const ordenar = () => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, c.texto ?? i === 0) });
+              return (
+                <th key={c.id} scope="col" className={i === 0 ? 'c-mapa' : c.classe} aria-sort={ordem.id === c.id ? ordem.sentido : undefined}>
+                  {c.conta ? (
+                    <TituloExplicado qual={c.conta} aoOrdenar={ordenar} />
+                  ) : (
+                    <button type="button" onClick={ordenar}>
+                      {c.titulo}
+                      <IconeChevron />
+                    </button>
+                  )}
+                </th>
+              );
+            })}
           </tr>
         </thead>
         <tbody>

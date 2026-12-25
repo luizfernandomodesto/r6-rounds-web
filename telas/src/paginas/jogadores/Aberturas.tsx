@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Trilho } from '../../componentes/Barras';
+import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeAlvo } from '../../componentes/Icones';
 import { porCento } from '../../nucleo/formatos';
@@ -13,7 +15,7 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
   const { lingua } = useLingua();
   const meu = contas.aberturas;
   const { opk, opd } = contas.linha;
-  const taxa = (rotulo: string, w: number, n: number, cor: 'bom' | 'ruim') => (
+  const taxa = (rotulo: ReactNode, w: number, n: number, cor: 'bom' | 'ruim') => (
     <li>
       <span className="bt-rot">
         {rotulo}
@@ -38,7 +40,7 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
         </div>
       </div>
       <ul className="taxas">
-        {taxa(t(C.deRound), meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
+        {taxa(<TituloExplicado qual="round" />, meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
         {taxa(t(T.winrateComOpd), meu.comOpd.w, meu.comOpd.w + meu.comOpd.l, 'ruim')}
       </ul>
     </Dobra>

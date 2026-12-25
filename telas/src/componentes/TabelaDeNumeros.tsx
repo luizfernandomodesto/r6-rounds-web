@@ -3,6 +3,7 @@ import { useT } from '../nucleo/lingua';
 import { useTelaEstreita } from '../nucleo/useTelaEstreita';
 import { jogadores as T } from '../textos/jogadores';
 import { type CampoDeNumero, useCamposDeNumeros } from './camposDeNumeros';
+import { TituloExplicado } from './TituloExplicado';
 
 interface Props {
   jogadores: readonly JogadorENumeros[];
@@ -40,7 +41,7 @@ function Parte({ campos, jogadores }: { campos: readonly CampoDeNumero[]; jogado
             <th scope="col">{t(T.jogador)}</th>
             {campos.map((c) => (
               <th key={c.id} scope="col" className="n">
-                {t(c.curto)}
+                {c.conta ? <TituloExplicado qual={c.conta} curto /> : t(c.curto)}
               </th>
             ))}
           </tr>

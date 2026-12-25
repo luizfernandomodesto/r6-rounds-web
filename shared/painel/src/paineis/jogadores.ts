@@ -24,7 +24,7 @@ export interface JogadorENumeros extends NumerosDoJogador {
   srv: number;
   /** Estimativa da planilha: sobrevivência + KPR x 0,4 (x 0,3 se o KPR for 1 ou mais), no máximo 1. Não é o KOST do jogo. */
   kost: number;
-  /** Dos primeiros duelos que ganhou, quantos viraram round ganho. */
+  /** OPK Round Conversion: dos rounds com o OPK dele, a parte que o time ganhou. */
   opkConversao: number;
 }
 

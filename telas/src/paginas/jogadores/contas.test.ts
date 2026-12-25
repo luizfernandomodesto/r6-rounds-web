@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../../shared/painel/src/index.ts';
+import { camposDeNumeros } from '../../componentes/camposDeNumeros';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
+import { porCento } from '../../nucleo/formatos';
 import { contasDoJogador, escolherJogador, lerLado, type LadoDaTela } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
@@ -19,7 +21,7 @@ const coluna = (nome: string) => {
   if (i < 0) throw new Error(`sem a coluna ${nome}`);
   return i;
 };
-const C = { data: coluna('Date'), time: coluna('Team Name'), mapa: coluna('Map'), numero: coluna('Round \nNumber'), tier: coluna('Tier'), lado: coluna('Side'), duelo: coluna('OPK OR \nOPD'), quem: coluna('Player') };
+const C = { data: coluna('Date'), time: coluna('Team Name'), mapa: coluna('Map'), numero: coluna('Round \nNumber'), tier: coluna('Tier'), lado: coluna('Side'), duelo: coluna('OPK OR \nOPD'), quem: coluna('Player'), wl: coluna('W OR L') };
 const dia = (mdy: string) => Number(`20${mdy.slice(6, 8)}${mdy.slice(0, 2)}${mdy.slice(3, 5)}`);
 const segundos = (relogio: string) => Number(relogio.split(':')[0]) * 60 + Number(relogio.split(':')[1]);
 const chaveDoRound = (l: string[]) => [l[C.data], l[C.time], l[C.mapa], l[C.numero]].join('|');
@@ -110,6 +112,20 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
 
       const duelos = (tipo: string) => doFiltro.filter((l) => l[C.duelo] === tipo && l[C.quem] === nome);
       expect([nome, c.aberturas.opk, c.aberturas.opd]).toEqual([nome, duelos('OPK').length, duelos('OPD').length]);
+
+      // OPK Conversion e, logo depois, OPK Round Conversion: a do jogador na tabela, no cartão e na comparação, e a do time
+      const parteGanha = (ganhos: number, todos: number) => (todos ? porCento(ganhos / todos, 0, 'en') : '-');
+      const [opk, opd] = [duelos('OPK'), duelos('OPD')].map((x) => x.length) as [number, number];
+      const grupo = painel.total[lado || 'geral'];
+      const campos = camposDeNumeros(grupo.jogadores, grupo.roundsComKills, 'en');
+      const onde = campos.findIndex((x) => x.titulo.en === 'OPK Conversion');
+      expect(campos.slice(onde - 2, onde + 2).map((x) => x.titulo.en)).toEqual(['OPK', 'OPD', 'OPK Conversion', 'OPK Round Conversion']);
+      expect([nome, campos[onde]!.celula(c.linha)]).toEqual([nome, parteGanha(opk, opk + opd)]);
+      expect([nome, campos[onde + 1]!.celula(c.linha)]).toEqual([nome, parteGanha(duelos('OPK').filter((l) => l[C.wl] === 'W').length, opk)]);
+      expect(c.eixos.find((x) => x.medida === 'duelos')!.numero).toBe(opk + opd ? opk / (opk + opd) : null);
+      const doTime = (tipo: string) => doFiltro.filter((l) => l[C.duelo] === tipo && nomes.includes(l[C.quem]!)).length;
+      expect(campos[onde]!.time).toBe(parteGanha(doTime('OPK'), doTime('OPK') + doTime('OPD')));
+      expect(c.medias.duelos).toBeCloseTo(doTime('OPK') / (doTime('OPK') + doTime('OPD')), 10);
 
       // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio
       const horas = [...duelos('OPK'), ...duelos('OPD')]
