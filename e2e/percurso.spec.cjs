@@ -950,26 +950,50 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(page.locator('.lista-do-lado.atk .strat-bt')).toHaveCount(25);
   await semSobraNaLargura(page);
 
-  // uma das melhores ou das piores abre na lista, com os jogadores e os rounds dela; a strat que está longe vem para o alto, sem desenhar as de antes
+  // uma das melhores ou das piores abre ali mesmo, com os jogadores e os rounds dela, sem abrir na lista; só uma por vez
   await expect(page).toHaveURL(/[?&]ord=winrate\.desc/);
-  await page.locator('.extremo.ruim.atk .strat-bt').first().click();
-  await expect(page.locator('.lista-do-lado.atk .strat-bt[aria-expanded="true"]')).toBeInViewport();
-  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeFocused();
-  expect(await page.locator('.lista-do-lado.atk .strat-bt').count()).toBeLessThanOrEqual(26);
-  const melhor = page.locator('.extremo.bom.atk .strat-bt').first();
-  await melhor.click();
-  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b')).toHaveText(await melhor.locator('b').textContent());
-  await expect(page.locator('.lista-de-strats .strat-bt[aria-expanded="true"]')).toBeInViewport();
+  const abertas = page.locator('.strat-bt[aria-expanded="true"]');
   // todos os campos da tabela de "All"; no celular em duas partes, para nenhum ficar escondido para o lado
   const partes = celular() ? 2 : 1;
-  await expect(page.locator('.strat-dentro .numeros tbody tr')).toHaveCount(5 * partes);
-  expect(await page.locator('.strat-dentro .numeros thead .n').allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', '1vX', 'Obj']);
+  const temTudo = async (onde) => {
+    await expect(page.locator('.strat-dentro')).toHaveCount(1);
+    await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', '1vX', 'Obj']);
+    await semSobraNaLargura(page);
+    // nem o quadro nem a tabela dos jogadores rolam para o lado, e ela não sai do cartão
+    const sobras = await page.locator(`${onde} .rolagem`).evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
+    expect(sobras.length).toBeGreaterThan(1);
+    expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
+    const fora = await page.locator(`${onde} .strat-dentro .rolagem`).first().evaluate((e) => e.closest('section').getBoundingClientRect().left - e.getBoundingClientRect().left);
+    expect(fora).toBeLessThan(0);
+  };
+  for (const quadro of ['.extremo.ruim.atk', '.extremo.bom.def']) {
+    const linha = page.locator(`${quadro} .strat-bt`).nth(1);
+    const vezesDela = Number(await page.locator(`${quadro} td.c-vezes`).nth(1).textContent());
+    await linha.scrollIntoViewIfNeeded();
+    const antes = (await linha.boundingBox()).y;
+    await linha.click();
+    await expect(abertas).toHaveCount(1);
+    await expect(linha).toHaveAttribute('aria-expanded', 'true');
+    await temTudo(quadro);
+    // a linha tocada não sai do lugar, e os rounds são os dela
+    expect(Math.abs((await linha.boundingBox()).y - antes)).toBeLessThan(3);
+    await expect(page.locator('.strat-rounds li')).toHaveCount(Math.min(vezesDela, 6));
+  }
+  const nomeEmCima = (await page.locator('.extremo.bom.def .strat-bt[aria-expanded="true"] b').textContent()).trim();
+  await page.locator('.extremo .strat-rounds a:not(.ver)').first().click();
+  await expect(page.locator('main')).toContainText(nomeEmCima);
+  await page.locator('.voltar', { hasText: 'Strats' }).click();
+  await expect(page.locator('.extremo.bom.def .strat-bt[aria-expanded="true"] b')).toHaveText(nomeEmCima);
+  await expect(page.locator('.extremo .strat-rounds a:not(.ver)').first()).toBeInViewport();
+  await expect(abertas).toHaveCount(1);
+
+  // na lista, a mesma coisa: abrir uma ali fecha a de cima
+  await page.locator('.lista-do-lado.atk .strat-bt').first().click();
+  await expect(page.locator('.lista-do-lado.atk .strat-bt[aria-expanded="true"]')).toBeInViewport();
+  await expect(abertas).toHaveCount(1);
+  await temTudo('.lista-de-strats');
   await expect(page).toHaveURL(/[?&]ver=/);
-  await semSobraNaLargura(page);
-  // nem a lista nem a tabela dos jogadores da strat aberta rolam para o lado
-  const sobras = await page.locator('.lista-de-strats .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
-  expect(sobras.length).toBeGreaterThan(1);
-  expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
   const nome = (await page.locator('.lista-de-strats .strat-bt[aria-expanded="true"] b').textContent()).trim();
   await page.locator('.strat-rounds a:not(.ver)').first().click();
   await expect(page.locator('.um-destaque')).toBeVisible();
@@ -1456,6 +1480,54 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   } finally {
     // o banco é um só para todos os testes: tudo volta a ficar à vista
     const { pedir } = await comoChefe();
+    const { escondidos } = await pedir('/api/admin/visao');
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+  }
+  expect(erros).toEqual([]);
+  expect(chefe.erros).toEqual([]);
+  await chefe.contexto.close();
+});
+
+test('a setinha das strats: o administrador tira dos players, e nenhuma strat abre, nem por link; o resto da tela fica', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const { pedir } = await comoChefe();
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await page.goto('/strats');
+  const setas = page.locator('.strat-bt .chev');
+  await expect(page.locator('.extremo.bom.atk .strat-bt[aria-expanded="false"]').first()).toBeVisible();
+  await page.locator('.extremo.bom.atk .strat-bt').first().click();
+  await expect(page.locator('.strat-dentro')).toHaveCount(1);
+  const link = page.url();
+
+  const chefe = await abrirDeAdministrador(browser);
+  try {
+    await chefe.pagina.goto('/visibility');
+    const chave = (item, papel = 'Player') => chefe.pagina.getByRole('switch', { name: `Strats, ${item}: ${papel}`, exact: true });
+    await chave('Open Strat (Arrow)').click();
+    await expect(chave('Open Strat (Arrow)')).toHaveAttribute('aria-checked', 'false');
+    // o que há dentro vai junto; o Staff continua abrindo
+    for (const item of ['Players By Strat', 'Rounds By Strat']) await expect(chave(item)).toBeDisabled();
+    await expect(chave('Open Strat (Arrow)', 'Staff')).toHaveAttribute('aria-checked', 'true');
+    await expect(chave('Strat List')).toHaveAttribute('aria-checked', 'true');
+    // o último pedido chegou ao servidor antes de a ana recarregar
+    await expect.poll(async () => (await pedir('/api/admin/visao')).escondidos.player).toEqual(['strats.abrir']);
+
+    await page.goto(link);
+    await expect(page.locator('.extremo .strat-bt').first()).toBeVisible();
+    await expect(page.locator('.lista-de-strats .strat-bt').first()).toBeVisible();
+    await expect(setas).toHaveCount(0);
+    await expect(page.locator('.strat-dentro, button.strat-bt')).toHaveCount(0);
+    await semSobraNaLargura(page);
+
+    // sem a lista, as melhores e as piores ainda abrem
+    await pedir('/api/admin/visao/mostrar', { papel: 'player', item: 'strats.abrir' });
+    await pedir('/api/admin/visao/esconder', { papel: 'player', item: 'strats.lista' });
+    await page.goto('/strats');
+    await expect(page.locator('.lista-de-strats')).toHaveCount(0);
+    await page.locator('.extremo.ruim.def .strat-bt').first().click();
+    await expect(page.locator('.extremo.ruim.def .strat-dentro .strat-rounds li').first()).toBeVisible();
+  } finally {
     const { escondidos } = await pedir('/api/admin/visao');
     for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
   }

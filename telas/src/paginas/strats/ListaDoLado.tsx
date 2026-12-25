@@ -42,7 +42,7 @@ interface Props {
 export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, aoTocar, linhas, mais, abrirRound }: Props) {
   const t = useT();
   const { lingua } = useLingua();
-  const { ve } = useVisao();
+  const { recebe } = useVisao();
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
   const titulo = t(lado === 'atk' ? T.asDoAtk : T.asDaDef);
 
@@ -52,7 +52,6 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
       titulo: t(T.strat),
       valor: (s) => s.strat,
       celula: (s) => {
-        const id = aberta === s.chave ? 'strat-aberta' : undefined;
         const nome = (
           <>
             {!mapa && <Miniatura mapa={s.mapa} />}
@@ -66,14 +65,12 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
           </>
         );
         return aoTocar ? (
-          <button type="button" className="strat-bt" id={id} aria-expanded={aberta === s.chave} onClick={(e) => aoTocar(e.currentTarget, s)}>
+          <button type="button" className="strat-bt" aria-expanded={aberta === s.chave} onClick={(e) => aoTocar(e.currentTarget, s)}>
             {nome}
             <IconeChevron />
           </button>
         ) : (
-          <span className="strat-bt linha-item" id={id} tabIndex={-1}>
-            {nome}
-          </span>
+          <span className="strat-bt linha-item">{nome}</span>
         );
       },
     },
@@ -89,8 +86,8 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
       celula: (s) => <WinrateDaStrat s={s} />,
       classe: 'p',
     },
-    // o K/D sai das kills de cada jogador: some junto com os números deles
-    ...(ve('strats.jogadores')
+    // o K/D sai das kills, que não vão para quem não vê nenhum quadrado com elas
+    ...(recebe('rounds.kills')
       ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats c-kd' }]
       : []),
     { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} />, classe: 'so-larga-strats' },

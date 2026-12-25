@@ -60,6 +60,8 @@ export const QUADRADOS = {
 
   'strats.destaques': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
+  // a setinha que abre cada strat, nas melhores e piores e na lista; o que há dentro são os dois de baixo
+  'strats.abrir': [],
   'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
 
@@ -96,11 +98,12 @@ export type Tela = TelaDe<Quadrado>;
 /** O que se esconde: uma tela inteira ou um quadrado. */
 export type Item = Tela | Quadrado;
 
-/** Quadrado que fica dentro de outro: some junto com ele. */
-export const DENTRO_DE: Partial<Record<Quadrado, Quadrado>> = {
-  'mapas.bombsJogadores': 'mapas.bombs',
-  'strats.jogadores': 'strats.lista',
-  'strats.rounds': 'strats.lista',
+/** Quadrado que fica dentro de outro: some junto com ele. O que fica dentro de mais de um some quando nenhum deles está à vista. */
+export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
+  'mapas.bombsJogadores': ['mapas.bombs'],
+  'strats.abrir': ['strats.destaques', 'strats.lista'],
+  'strats.jogadores': ['strats.abrir'],
+  'strats.rounds': ['strats.abrir'],
 };
 
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];
@@ -110,12 +113,9 @@ export const TELAS: ReadonlyMap<Tela, readonly Quadrado[]> = TODOS.reduce((m, q)
 
 export const ehItem = (texto: string): texto is Item => Object.hasOwn(QUADRADOS, texto) || TELAS.has(texto as Tela);
 
-/** O quadrado aparece se nem ele, nem o de fora, nem a tela estão escondidos; a tela, se sobra algum quadrado nela. */
+/** O quadrado aparece se nem ele, nem os de fora, nem a tela estão escondidos; a tela, se sobra algum quadrado nela. */
 export function estaAVista(escondidos: ReadonlySet<string>, item: Item): boolean {
-  const solto = (q: Quadrado): boolean => {
-    const fora = DENTRO_DE[q];
-    return !escondidos.has(q) && !(fora && escondidos.has(fora));
-  };
+  const solto = (q: Quadrado): boolean => !escondidos.has(q) && (DENTRO_DE[q]?.some(solto) ?? true);
   const quadrados = TELAS.get(item as Tela);
   if (quadrados) return !escondidos.has(item) && quadrados.some(solto);
   return !escondidos.has(telaDo(item as Quadrado)) && solto(item as Quadrado);

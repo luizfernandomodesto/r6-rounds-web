@@ -9,6 +9,7 @@ import { PAPEL, PASSOS } from '../servidor/esquema';
 const PASSO_DO_DONO = 2;
 const PASSO_DOS_TIPOS = 4;
 const PASSO_DOS_VODS = 6;
+const PASSO_DA_SETINHA = 7;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -65,20 +66,33 @@ describe('o passo dos tipos de conta', () => {
   });
 });
 
+/** O que fica escondido depois de um passo do banco, a partir do que estava antes dele. */
+const escondidosDepois = (qual: number) => (escondidos: readonly (readonly [papel: string, item: string])[]): string[] => {
+  const b = new DatabaseSync(':memory:');
+  for (const passo of PASSOS.slice(0, qual)) b.exec(passo);
+  for (const [papel, item] of escondidos) b.prepare('INSERT INTO escondidos (papel, item) VALUES (?, ?)').run(papel, item);
+  b.exec(PASSOS[qual]!);
+  return b.prepare('SELECT papel, item FROM escondidos ORDER BY papel, item').all().map((l) => `${String(l.papel)} ${String(l.item)}`);
+};
+
 describe('o passo da busca de VODs', () => {
-  const depois = (escondidos: readonly (readonly [papel: string, item: string])[]): string[] => {
-    const b = new DatabaseSync(':memory:');
-    for (const passo of PASSOS.slice(0, PASSO_DOS_VODS)) b.exec(passo);
-    for (const [papel, item] of escondidos) b.prepare('INSERT INTO escondidos (papel, item) VALUES (?, ?)').run(papel, item);
-    b.exec(PASSOS[PASSO_DOS_VODS]!);
-    return b.prepare('SELECT papel, item FROM escondidos ORDER BY papel, item').all().map((l) => `${String(l.papel)} ${String(l.item)}`);
-  };
+  const depois = escondidosDepois(PASSO_DOS_VODS);
 
   it('quem não via a lista na Home continua sem ver; quem via continua vendo', () => {
     expect(depois([['player', 'inicio.vods'], ['staff', 'mapas']])).toEqual(['player vods', 'staff mapas']);
     expect(depois([['staff', 'inicio']])).toEqual(['staff inicio', 'staff vods']);
     expect(depois([['player', 'inicio'], ['player', 'inicio.vods']])).toEqual(['player inicio', 'player vods']);
     expect(depois([['player', 'inicio.mapas']])).toEqual(['player inicio.mapas']);
+    expect(depois([])).toEqual([]);
+  });
+});
+
+describe('o passo da setinha das strats', () => {
+  const depois = escondidosDepois(PASSO_DA_SETINHA);
+
+  it('quem não via a lista, onde elas abriam, continua sem abrir; quem via passa a abrir também nas melhores e piores', () => {
+    expect(depois([['player', 'strats.lista'], ['staff', 'strats.rounds']])).toEqual(['player strats.abrir', 'player strats.lista', 'staff strats.rounds']);
+    expect(depois([['staff', 'strats.destaques']])).toEqual(['staff strats.destaques']);
     expect(depois([])).toEqual([]);
   });
 });

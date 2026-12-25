@@ -117,4 +117,8 @@ export const PASSOS: readonly string[] = [
   INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'vods' FROM escondidos WHERE item IN ('inicio', 'inicio.vods');
   DELETE FROM escondidos WHERE item = 'inicio.vods';
   `,
+  `
+  -- as melhores e as piores strats também abrem: quem não via a lista, onde elas abriam, continua sem abrir
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'strats.abrir' FROM escondidos WHERE item = 'strats.lista';
+  `,
 ];

@@ -132,7 +132,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
   ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), só a lista dele. Tocar numa
-  strat abre os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
+  strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
   conversão do OPK, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
@@ -168,7 +168,8 @@ diante é computador (menu no topo, grade, tudo aberto).
 - **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
   "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado
   de fora) escondida, os de dentro ficam apagados e a escolha deles fica guardada. O bonequinho marca o que tem dados por
-  jogador. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
+  jogador. A setinha que abre uma strat tem o seu interruptor (`strats.abrir`): sem ela, os jogadores e os rounds de cada strat também não
+  saem do servidor. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
   disponível; quadrado escondido some e os outros ocupam o lugar (`componentes/Grade.tsx`).
 - **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
   deste aparelho ou de todos; idioma e tema.

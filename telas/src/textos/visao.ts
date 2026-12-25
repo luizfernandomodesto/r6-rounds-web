@@ -56,6 +56,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
   strats: strats.titulo,
   'strats.destaques': { en: 'Best And Worst Strats', pt: 'Melhores E Piores Strats' },
   'strats.lista': { en: 'Strat List', pt: 'Lista De Strats' },
+  'strats.abrir': { en: 'Open Strat (Arrow)', pt: 'Abrir A Strat (Setinha)' },
   'strats.jogadores': porStrat,
   'strats.rounds': { en: 'Rounds By Strat', pt: 'Rounds Por Strat' },
 

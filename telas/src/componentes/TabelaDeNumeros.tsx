@@ -8,14 +8,16 @@ interface Props {
   jogadores: readonly JogadorENumeros[];
   rounds: number;
   roundsComKills: number;
+  /** Num quadro que tem meia tela a partir de 900 px. */
+  meia?: boolean | undefined;
 }
 
 /** Os números de cada jogador num bomb ou numa strat: os mesmos campos da tabela de "All" em Players. */
-export function TabelaDeNumeros({ jogadores, rounds, roundsComKills }: Props) {
+export function TabelaDeNumeros({ jogadores, rounds, roundsComKills, meia = false }: Props) {
   const campos = useCamposDeNumeros(jogadores, roundsComKills);
-  // no celular em duas partes, uma embaixo da outra: nenhum campo fica escondido para o lado
+  // no celular (e em meia tela pequena) em duas partes, uma embaixo da outra: nenhum campo fica escondido para o lado
   const duelos = campos.findIndex((c) => c.id === 'opk');
-  const partes = useTelaEstreita() ? [campos.slice(0, duelos), campos.slice(duelos)] : [campos];
+  const partes = useTelaEstreita(meia) ? [campos.slice(0, duelos), campos.slice(duelos)] : [campos];
   const t = useT();
   return (
     <>

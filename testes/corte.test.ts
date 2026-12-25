@@ -139,6 +139,14 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     expect(temDadosDeJogador('strats.lista')).toBe(false);
   });
 
+  it('sem a setinha das strats, o que só ela mostra não sai do servidor', () => {
+    const so = (...escondidos: Item[]) => partesAVista(new Set<Item>([...TELAS.keys()].filter((t) => t !== 'strats').concat(escondidos as never[])));
+    expect(so().has('rounds.kills')).toBe(true);
+    const semSetinha = so('strats.abrir');
+    for (const p of ['rounds.kills', 'rounds.duelista', 'rounds.objetivos', 'rounds.umContraX', 'rounds.video'] as const) expect(semSetinha.has(p), p).toBe(false);
+    for (const p of ['rounds.strat', 'rounds.duelo', 'rounds.temDuelista'] as const) expect(semSetinha.has(p), p).toBe(true);
+  });
+
   it('o nome do adversário da kill só vai para quem o vê', () => {
     const remessa = structuredClone(inteira);
     remessa.tabelas.eventos.linhas.forEach((l, i) => l.push(i ? 'Rival' : 'Opponent'));
@@ -152,11 +160,20 @@ describe('o que está à vista', () => {
   it('com a tela escondida, os quadrados dela somem; com o quadrado de fora escondido, o de dentro também', () => {
     expect(estaAVista(new Set<Item>(['jogadores']), 'jogadores.todos')).toBe(false);
     expect(estaAVista(new Set<Item>(['jogadores']), 'mapas.jogadores')).toBe(true);
-    for (const [dentro, fora] of Object.entries(DENTRO_DE) as [Quadrado, Quadrado][]) {
-      expect(telaDo(dentro)).toBe(telaDo(fora));
-      expect(estaAVista(new Set([fora]), dentro)).toBe(false);
-      expect(estaAVista(new Set([dentro]), fora)).toBe(true);
+    for (const [dentro, foras] of Object.entries(DENTRO_DE) as [Quadrado, readonly Quadrado[]][]) {
+      expect(estaAVista(new Set(foras), dentro), dentro).toBe(false);
+      for (const fora of foras) {
+        expect(telaDo(dentro)).toBe(telaDo(fora));
+        expect(estaAVista(new Set([dentro]), fora)).toBe(true);
+        // dentro de mais de um: basta um deles à vista
+        expect(estaAVista(new Set([fora]), dentro)).toBe(foras.length > 1);
+      }
     }
+    // a setinha das strats serve às melhores e piores e à lista; sem ela, nada do que há dentro
+    expect(estaAVista(new Set<Item>(['strats.destaques', 'strats.lista']), 'strats.jogadores')).toBe(false);
+    expect(estaAVista(new Set<Item>(['strats.lista']), 'strats.jogadores')).toBe(true);
+    for (const q of ['strats.jogadores', 'strats.rounds'] as const) expect(estaAVista(new Set<Item>(['strats.abrir']), q)).toBe(false);
+    expect(estaAVista(new Set<Item>(['strats.destaques', 'strats.lista']), 'strats')).toBe(false);
     // uma tela com todos os quadrados escondidos também some
     expect(estaAVista(so('inicio.mapas'), 'mapas')).toBe(false);
     expect(estaAVista(so('inicio.mapas'), 'inicio')).toBe(true);

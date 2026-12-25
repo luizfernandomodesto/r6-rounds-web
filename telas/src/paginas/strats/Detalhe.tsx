@@ -13,8 +13,18 @@ import { roundsDaStrat, type Strat } from './contas';
 
 const ANTES = 6;
 
-/** Dentro de uma strat: os números de cada jogador nela e os rounds em que foi feita, com o vídeo. `abrir` guarda o lugar da lista. */
-export function DetalheDaStrat({ dados, filtro, strat, abrir }: { dados: Dados; filtro: FiltroBase; strat: Strat; abrir: (para: string) => void }) {
+interface Props {
+  dados: Dados;
+  filtro: FiltroBase;
+  strat: Strat;
+  /** Num quadro de meia largura (as melhores e as piores). */
+  meia?: boolean;
+  /** Abre um round, guardando o lugar da lista. */
+  abrir: (para: string) => void;
+}
+
+/** Dentro de uma strat: os números de cada jogador nela e os rounds em que foi feita, com o vídeo. */
+export function DetalheDaStrat({ dados, filtro, strat, meia, abrir }: Props) {
   const t = useT();
   const { busca } = useEndereco();
   const [tudo, setTudo] = useState(false);
@@ -25,7 +35,7 @@ export function DetalheDaStrat({ dados, filtro, strat, abrir }: { dados: Dados; 
       {ve('strats.jogadores') && (
         <section>
           <h3>{t(T.jogadores)}</h3>
-          <TabelaDeNumeros jogadores={strat.jogadores} rounds={strat.vezes} roundsComKills={strat.roundsComKills} />
+          <TabelaDeNumeros jogadores={strat.jogadores} rounds={strat.vezes} roundsComKills={strat.roundsComKills} meia={meia} />
         </section>
       )}
       {ve('strats.rounds') && (

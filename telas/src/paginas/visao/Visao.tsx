@@ -1,7 +1,7 @@
 /** O que Player e Staff veem: cada tela e cada quadrado com um interruptor por função. Vale na hora. Só administrador chega aqui. */
 import { useRef, useState } from 'react';
 import { type PapelDoPedido, PAPEIS_DO_PEDIDO, type RespostaVisao } from '../../../../shared/contrato';
-import { comMudanca, DENTRO_DE, estaAVista, type Item, type Quadrado, TELAS, type Tela, telaDo, temDadosDeJogador } from '../../../../shared/visao';
+import { comMudanca, DENTRO_DE, estaAVista, type Item, type Quadrado, TELAS, type Tela, temDadosDeJogador } from '../../../../shared/visao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
 import { Carregando, Erro } from '../../componentes/Estados';
@@ -108,9 +108,10 @@ const ehTela = (item: Item): item is Tela => TELAS.has(item as Tela);
 function Linha({ item, nome, rotulo, escondidos, aoMudar }: { item: Item; nome: string; rotulo: string; escondidos: Escondidos; aoMudar: (m: Mudanca) => void }) {
   const t = useT();
   const tela = ehTela(item);
-  const deFora = tela ? undefined : DENTRO_DE[item];
+  // dentro de um quadrado só, vai recuado embaixo dele
+  const recuado = !tela && DENTRO_DE[item]?.length === 1;
   return (
-    <li className={classes(tela ? 'vi-inteira' : deFora && 'vi-dentro')}>
+    <li className={classes(tela ? 'vi-inteira' : recuado && 'vi-dentro')}>
       <span className="vi-nome">
         {nome}
         {!tela && temDadosDeJogador(item) && (
@@ -122,8 +123,8 @@ function Linha({ item, nome, rotulo, escondidos, aoMudar }: { item: Item; nome: 
       </span>
       {PAPEIS_DO_PEDIDO.map((papel) => {
         const aVista = estaAVista(escondidos[papel], item);
-        // com a tela (ou o quadrado de fora) escondida, este some junto; a escolha dele fica guardada para quando ela voltar
-        const presa = !tela && (escondidos[papel].has(telaDo(item)) || (deFora !== undefined && escondidos[papel].has(deFora)));
+        // com a tela (ou os quadrados de fora) escondida, este some junto; a escolha dele fica guardada para quando ela voltar
+        const presa = !tela && !estaAVista(new Set([...escondidos[papel]].filter((x) => x !== item)), item);
         return (
           <button
             key={papel}

@@ -1,12 +1,13 @@
 /**
  * Os quadros de "Overview": as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas.
  * Ataque e defesa nunca dividem um quadro: com os dois lados, ataque à esquerda e defesa à direita; com um lado só, melhores e piores lado a lado.
+ * Tocar numa strat abre ela ali mesmo, com os jogadores e os rounds, como na lista.
  */
-import { Fragment, type ReactNode, useId, useState } from 'react';
-import { bombCurto, type Lado } from '../../../../shared/painel/src/index.ts';
+import { type ReactNode, useId, useState } from 'react';
+import { bombCurto, type Dados, type FiltroBase, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
-import { IconeAviso, IconeTrofeu } from '../../componentes/Icones';
+import { IconeAviso, IconeChevron, IconeTrofeu } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
 import type { Ordem } from '../../componentes/ordem';
 import { Par } from '../../componentes/Par';
@@ -15,11 +16,22 @@ import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
 import { useT } from '../../nucleo/lingua';
 import { strats as T } from '../../textos/strats';
 import { doLado, extremosDasStrats, type Strat } from './contas';
+import { DetalheDaStrat } from './Detalhe';
 
 /** Quantas aparecem antes de "Show All": com quatro quadros, menos em cada um, para os quatro caberem na tela. */
 const NO_TOPO = { um: 10, dois: 5 };
 
-interface PropsDaColuna {
+interface Comum {
+  dados: Dados;
+  filtro: FiltroBase;
+  /** A chave da strat aberta aqui. */
+  aberta: string;
+  /** Tocar numa strat; sem isto, ela não abre. */
+  aoTocar: ((botao: HTMLElement, s: Strat) => void) | undefined;
+  abrirRound: (para: string) => void;
+}
+
+interface PropsDaColuna extends Comum {
   tom: 'bom' | 'ruim';
   lado: Lado;
   noTopo: number;
@@ -27,13 +39,13 @@ interface PropsDaColuna {
   icone: ReactNode;
   strats: readonly Strat[];
   minimo: number;
-  aoAbrir: ((s: Strat) => void) | undefined;
 }
 
-function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, aoAbrir }: PropsDaColuna) {
+function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dados, filtro, aberta, aoTocar, abrirRound }: PropsDaColuna) {
   const t = useT();
   const id = useId();
-  const [tudo, setTudo] = useState(false);
+  // de volta de um round, a strat aberta pode ser uma das que só aparecem em "Show All"
+  const [tudo, setTudo] = useState(() => strats.findIndex((s) => s.chave === aberta) >= noTopo);
   const inicial: Ordem = { id: 'winrate', sentido: tom === 'bom' ? 'descending' : 'ascending' };
   const colunas: Coluna<Strat>[] = [
     {
@@ -52,9 +64,10 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, aoAb
             </span>
           </>
         );
-        return aoAbrir ? (
-          <button type="button" className="strat-bt" onClick={() => aoAbrir(s)}>
+        return aoTocar ? (
+          <button type="button" className="strat-bt" aria-expanded={aberta === s.chave} onClick={(e) => aoTocar(e.currentTarget, s)}>
             {nome}
+            <IconeChevron />
           </button>
         ) : (
           <span className="strat-bt linha-item">{nome}</span>
@@ -78,7 +91,16 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, aoAb
         <p className="sem-grafico">{t(T.nada)}</p>
       ) : (
         <div id={id}>
-          <Tabela rotulo={titulo} classe="mapas tab-strats tab-extremos" linhas={strats} chave={(s) => s.chave} inicial={inicial} colunas={colunas} ate={tudo ? strats.length : noTopo} />
+          <Tabela
+            rotulo={titulo}
+            classe="mapas tab-strats tab-extremos"
+            linhas={strats}
+            chave={(s) => s.chave}
+            inicial={inicial}
+            colunas={colunas}
+            ate={tudo ? strats.length : noTopo}
+            detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} meia abrir={abrirRound} /> : null)}
+          />
         </div>
       )}
       {strats.length > noTopo && (
@@ -90,29 +112,27 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, aoAb
   );
 }
 
-interface Props {
+interface Props extends Comum {
   strats: readonly Strat[];
   /** Os lados na tela, o ataque primeiro. */
   lados: readonly Lado[];
   /** O que a pessoa escolheu no filtro (0 = o site escolhe, para cada lado). */
   minimo: number;
-  /** Com a lista na tela, tocar numa strat abre ela na lista. */
-  aoAbrir: ((s: Strat) => void) | undefined;
 }
 
-export function Extremos({ strats, lados, minimo, aoAbrir }: Props) {
+export function Extremos({ strats, lados, minimo, ...resto }: Props) {
   const t = useT();
   const noTopo = lados.length > 1 ? NO_TOPO.dois : NO_TOPO.um;
   return (
     <div className={classes('g-extremos', lados.length > 1 && 'dois')}>
       {lados.map((lado) => {
         const e = extremosDasStrats(doLado(strats, lado), minimo);
-        const comum = { lado, noTopo, minimo: e.minimo, aoAbrir };
+        const comum = { ...resto, lado, noTopo, minimo: e.minimo };
         return (
-          <Fragment key={lado}>
+          <div key={lado} className="um-lado">
             <ColunaDeStrats {...comum} tom="bom" titulo={t(lado === 'atk' ? T.melhoresAtk : T.melhoresDef)} icone={<IconeTrofeu />} strats={e.melhores} />
             <ColunaDeStrats {...comum} tom="ruim" titulo={t(lado === 'atk' ? T.pioresAtk : T.pioresDef)} icone={<IconeAviso />} strats={e.piores} />
-          </Fragment>
+          </div>
         );
       })}
     </div>

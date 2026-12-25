@@ -1,6 +1,7 @@
 /**
  * As strats, com a mesma faixa de mapas de Maps. "Overview" (todos os mapas, ou os marcados no filtro) mostra as melhores e as piores e,
  * embaixo, a lista para achar qualquer uma; num mapa, a lista dele. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
+ * Cada strat abre onde está, nas melhores e nas piores como na lista; uma por vez.
  */
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, type Lado } from '../../../../shared/painel/src/index.ts';
@@ -30,6 +31,9 @@ import { ListaDoLado } from './ListaDoLado';
 
 const MINIMOS = ['3', '5', '10'];
 
+/** No endereço, antes da strat aberta nas melhores ou nas piores: ela também está na lista, e só abre onde foi tocada. */
+const EM_CIMA = 'top:';
+
 export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
@@ -46,7 +50,6 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const { ve } = useVisao();
   // uma strat só abre se há o que ver dentro dela
   const abre = ve('strats.jogadores') || ve('strats.rounds');
-  const aberta = abre ? pedida : '';
 
   const lado = ladoDaTela(ladoPedido);
   // ataque e defesa nunca no mesmo quadro: com os dois na tela, um de cada, o ataque primeiro
@@ -75,23 +78,17 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const daqui = { lado, min: minimo };
   // num mapa, a lista já tem todas; sem ela na tela, as melhores e as piores dele
   const extremos = ve('strats.destaques') && (!mapa || !ve('strats.lista'));
+  const pedidaEmCima = pedida.startsWith(EM_CIMA);
+  const chaveAberta = abre ? pedida.slice(pedidaEmCima ? EM_CIMA.length : 0) : '';
+  const abreEmCima = extremos && (pedidaEmCima || !ve('strats.lista'));
+  const abertaNaLista = abreEmCima ? '' : chaveAberta;
+  const abertaEmCima = abreEmCima ? chaveAberta : '';
 
   // abrir uma strat fecha a outra: a linha tocada fica onde estava na tela (o Safari não segura sozinho)
-  const tocar = (botao: HTMLElement, s: Strat) => {
+  const tocar = (aberta: string, onde: string) => (botao: HTMLElement, s: Strat) => {
     const antes = botao.getBoundingClientRect().top;
-    abrir(aberta === s.chave ? '' : s.chave);
+    abrir(aberta === s.chave ? '' : onde + s.chave);
     window.requestAnimationFrame(() => window.scrollBy(0, botao.getBoundingClientRect().top - antes));
-  };
-
-  const mostrar = (s: Strat) => {
-    setTexto('');
-    abrir(s.chave);
-    // depois que a linha abrir, a tela vai até ela
-    window.setTimeout(() => {
-      const linha = document.getElementById('strat-aberta');
-      linha?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      linha?.focus({ preventScroll: true });
-    }, 60);
   };
 
   return (
@@ -123,7 +120,18 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(T.nada)} />
       ) : (
         <>
-          {extremos && <Extremos strats={strats} lados={lados} minimo={Number(minimo || 0)} aoAbrir={ve('strats.lista') && abre ? mostrar : undefined} />}
+          {extremos && (
+            <Extremos
+              dados={dados}
+              filtro={filtro}
+              strats={strats}
+              lados={lados}
+              minimo={Number(minimo || 0)}
+              aberta={abertaEmCima}
+              aoTocar={abre ? tocar(abertaEmCima, EM_CIMA) : undefined}
+              abrirRound={abrirRound}
+            />
+          )}
           {ve('strats.lista') && (
             <div className="lista-de-strats">
               <div className="strats-topo">
@@ -156,8 +164,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
                     strats={doLado(achadas, l)}
                     mapa={mapa}
                     meia={lados.length > 1}
-                    aberta={aberta}
-                    aoTocar={abre ? tocar : undefined}
+                    aberta={abertaNaLista}
+                    aoTocar={abre ? tocar(abertaNaLista, '') : undefined}
                     linhas={de(l)}
                     mais={() => maisDe(l)}
                     abrirRound={abrirRound}
