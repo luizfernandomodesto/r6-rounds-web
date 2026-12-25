@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { COR_DA_BARRA, pintar, qualTema, temaNaTela, trocarTema } from './tema';
+import { acertarTema, COR_DA_BARRA, pintar, qualTema, temaNaTela, trocarTema } from './tema';
 
 const ler = (arquivo: string) => readFileSync(new URL(`../../${arquivo}`, import.meta.url), 'utf8');
 
@@ -82,6 +82,24 @@ describe('claro e escuro', () => {
     ligar(p);
     trocarTema();
     expect(p.estado()).toEqual(ESCURO);
+  });
+
+  it('se o tema.js não chega, o site acerta o tema antes de desenhar; quando ele chega, não muda nada', () => {
+    const semArquivo = pagina('escuro');
+    ligar(semArquivo);
+    acertarTema();
+    expect(semArquivo.estado()).toEqual(ESCURO);
+    for (const [guardado, esperado] of [['escuro', ESCURO], [null, CLARO]] as const) {
+      const p = pagina(guardado);
+      antesDaPintura(p);
+      ligar(p);
+      acertarTema();
+      expect(p.estado()).toEqual(esperado);
+    }
+    // vem antes do desenho das telas
+    const principal = ler('src/principal.tsx');
+    expect(principal.indexOf('\nacertarTema();')).toBeGreaterThan(0);
+    expect(principal.indexOf('\nacertarTema();')).toBeLessThan(principal.indexOf('createRoot(raiz)'));
   });
 
   it('no HTML, o arquivo do tema é de fora e vem depois das metas, sem esperar nada', () => {

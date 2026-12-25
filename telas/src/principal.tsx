@@ -6,7 +6,9 @@ import './estilo/mix.css';
 import './estilo/ajustes.css';
 import './estilo/escuro.css';
 import { App } from './App';
+import { acertarTema } from './nucleo/tema';
 
+acertarTema();
 const raiz = document.getElementById('raiz');
 if (raiz) {
   createRoot(raiz).render(

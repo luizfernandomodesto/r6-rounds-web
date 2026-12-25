@@ -41,11 +41,16 @@ describe('o site montado', () => {
     const arquivos = [...html.matchAll(/(?:src|href)="(\/telas\/[^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
     expect(arquivos.map((a) => a.split('.').pop()).sort()).toEqual(['css', 'js']);
     // o segundo é o que acontece logo depois de publicar: o arquivo ainda não chegou e vem a página no lugar dele
-    for (const caminho of [...arquivos, '/telas/index-ainda-nao-chegou.js', '/assets/index-ainda-nao-chegou.js']) {
+    for (const caminho of [...arquivos, '/tema.js', '/telas/index-ainda-nao-chegou.js', '/assets/index-ainda-nao-chegou.js']) {
       const r = await buscar(caminho);
       await r.arrayBuffer(); // resposta deixada pela metade não deixa o servidor desligar
       expect([caminho, r.headers.get('Cache-Control')]).toEqual([caminho, 'public, max-age=0, must-revalidate']);
     }
+    // o que marca o tema escuro antes da primeira pintura: é ele mesmo que vem, não a página no lugar dele
+    expect(html).toContain('<script src="/tema.js"></script>');
+    const tema = await buscar('/tema.js');
+    expect([tema.status, tema.headers.get('Content-Type')]).toEqual([200, expect.stringMatching(/^text\/javascript/)]);
+    expect(await tema.text()).toContain("'data-tema', 'escuro'");
   });
 
   it('cria o administrador e entra, com a senha moída de verdade', async () => {

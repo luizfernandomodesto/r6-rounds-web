@@ -1661,12 +1661,27 @@ test('claro e escuro: o botão ao lado do EN | BR, a escolha guardada antes e de
   expect(fundos.length).toBeGreaterThan(0);
   expect(new Set(fundos)).toEqual(new Set([FUNDO.escuro]));
 
+  // sem o arquivo que marca o tema antes da pintura, o site ainda abre com a escolha guardada
+  await page.route('**/tema.js', (rota) => rota.abort());
+  await page.reload();
+  await botaoDoTema(page, 'Light Mode');
+  expect(await tema(page)).toEqual(ESCURO);
+  await page.unroute('**/tema.js');
+  expect(erros.splice(0).filter((e) => !/ERR_FAILED/.test(e))).toEqual([]);
+
   // entrar não muda o tema; o nome do botão segue a língua
   await botaoDoTema(page, 'Light Mode');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
   expect(await tema(page)).toEqual(ESCURO);
   await expect(page.locator('.topo .marca')).toHaveAttribute('src', '/marca/100t-escuro.webp');
+  // o papel sai no claro, com a logo de lá, e a tela volta ao que era
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(page.locator('.topo .marca')).toHaveAttribute('src', '/marca/100t.webp');
+  expect(await tema(page)).toEqual(CLARO);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(page.locator('.topo .marca')).toHaveAttribute('src', '/marca/100t-escuro.webp');
+  expect(await tema(page)).toEqual(ESCURO);
   await page.getByRole('button', { name: 'BR', exact: true }).click();
   await botaoDoTema(page, 'Modo Claro');
 

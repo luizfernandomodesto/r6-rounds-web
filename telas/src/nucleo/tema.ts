@@ -37,17 +37,37 @@ export function trocarTema(): void {
   pintar(novo);
 }
 
+/** Antes de desenhar as telas (principal.tsx). Só muda algo quando o public/tema.js não chegou: a escolha guardada continua valendo. */
+export const acertarTema = (): void => pintar(qualTema(lerGuardado(CHAVE)));
+
 /** Trocado em outra aba do mesmo aparelho (chave nula: o armazenamento todo foi apagado). */
 const deOutraAba = (e: StorageEvent) => {
-  if (e.key === CHAVE || e.key === null) pintar(qualTema(lerGuardado(CHAVE)));
+  if (e.key === CHAVE || e.key === null) acertarTema();
 };
 
+/** O papel sai no claro: os tokens do escuro já não valem nele, e aqui trocam as logos e os ícones. Depois volta o que estava na tela. */
+let antesDoPapel: Tema | null = null;
+const irAoPapel = () => {
+  antesDoPapel ??= temaNaTela();
+  pintar('claro');
+};
+const voltarDoPapel = () => {
+  if (antesDoPapel) pintar(antesDoPapel);
+  antesDoPapel = null;
+};
+
+const EVENTOS = [
+  ['storage', deOutraAba],
+  ['beforeprint', irAoPapel],
+  ['afterprint', voltarDoPapel],
+] as const;
+
 function ouvir(avisar: () => void): () => void {
-  if (ouvintes.size === 0) window.addEventListener('storage', deOutraAba);
+  if (ouvintes.size === 0) for (const [nome, fazer] of EVENTOS) window.addEventListener(nome, fazer as EventListener);
   ouvintes.add(avisar);
   return () => {
     ouvintes.delete(avisar);
-    if (ouvintes.size === 0) window.removeEventListener('storage', deOutraAba);
+    if (ouvintes.size === 0) for (const [nome, fazer] of EVENTOS) window.removeEventListener(nome, fazer as EventListener);
   };
 }
 

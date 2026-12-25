@@ -19,7 +19,24 @@ const ESCURO: Tokens = { ...CLARO, ...SO_ESCURO };
 /** No menu da conta, na lista de escolher, na folha do celular e nas janelas. */
 const POR_CIMA: Tokens = { ...ESCURO, ...tokensDe("[data-tema='escuro'] :is(.conta-menu, .balao, .folha, .janela)") };
 
-const COR = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)|\b(?:white|black|Canvas(?:Text)?)\b/gi;
+const COR = /#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)]*\)/gi;
+/** Todo jeito de escrever uma cor à mão, para achar as soltas: código, função e nome (os do CSS e os do navegador). */
+const NOMES_DE_COR = `
+  aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral
+  cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgr[ae]y darkgreen darkkhaki darkmagenta darkolivegreen darkorange darkorchid
+  darkred darksalmon darkseagreen darkslateblue darkslategr[ae]y darkturquoise darkviolet deeppink deepskyblue dimgr[ae]y dodgerblue firebrick
+  floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gr[ae]y green greenyellow honeydew hotpink indianred indigo ivory khaki lavender
+  lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgr[ae]y lightgreen lightpink lightsalmon lightseagreen
+  lightskyblue lightslategr[ae]y lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple
+  mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace
+  olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+  rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategr[ae]y snow springgreen
+  steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+  Canvas(?:Text)? Button(?:Face|Text|Border) Field(?:Text)? Highlight(?:Text)? Mark(?:Text)? LinkText AccentColor(?:Text)? GrayText`.trim().split(/\s+/).join('|');
+const FUNCAO_DE_COR = '\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\\((?:[^()]|\\([^()]*\\))*\\)';
+const COR_A_MAO = new RegExp(`#[0-9a-f]{3,8}\\b|${FUNCAO_DE_COR}|(?<![\\w-])(?:${NOMES_DE_COR})(?![\\w-])`, 'gi');
+/** As cores escritas à mão num valor do CSS (nome de token não conta: --na-white não é branco). */
+const escritas = (valor: string) => [...valor.replace(/--[\w-]+|url\([^)]*\)|(["']).*?\1/g, '').matchAll(COR_A_MAO)].map((m) => m[0].replace(/\s+/g, ' '));
 type Rgb = [number, number, number];
 type Rgba = [...Rgb, number];
 function lerCor(texto: string): Rgba {
@@ -49,8 +66,8 @@ function contraste(tokens: Tokens, frente: string, fundo: string, atras = 'card'
 }
 
 /** Estas são iguais nos dois temas: o que está em cima do bloco índigo e das cores cheias, que não mudam de cara. */
-const IGUAIS = ['sobre-cor', 'no-principal', 'bt-no-principal-t', 'bloco-atk-t', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
-const temCor = (valor: string) => new RegExp(COR.source, 'i').test(valor);
+const IGUAIS = ['sobre-cor', 'no-principal', 'bt-no-principal-t', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
+const temCor = (valor: string) => escritas(valor).length > 0;
 
 describe('os tokens dos dois temas', () => {
   it('toda cor do claro existe no escuro (ou está na lista das iguais), e o escuro não inventa nome', () => {
@@ -108,6 +125,10 @@ const DESENHO: [string, string[]][] = [
   ['borda-caixinha', ['card', 'por-cima']],
   ['foco', ['fundo', 'painel', 'card', 'suave', 'por-cima']],
   ['acao-forte', ['card']],
+  ['barra-t', ['card', 'suave', 'trilho']],
+  ['barra-2', ['card']],
+  ['p-bom', ['principal']],
+  ['p-ruim', ['principal']],
 ];
 const medir = (tokens: Tokens, pares: [string, string[]][], minimo: number) =>
   pares.flatMap(([cor, fundos]) => fundos.map((f) => ({ par: `${cor} em ${f}`, razao: +contraste(tokens, cor, f).toFixed(2) }))).filter((x) => x.razao < minimo);
@@ -134,60 +155,77 @@ describe('dá para ler no escuro', () => {
 
 const NO_BLOCO = 'em cima do bloco índigo, laranja ou azul, que continua escuro ou cheio nos dois temas';
 const NA_FOTO = 'véu em cima da foto do mapa, para o nome aparecer';
-/** Cor fora de tokens.css só aqui, com o motivo. Cor nova vira token, com o valor dos dois temas. */
-const SOLTAS: Record<string, string> = {
-  '.avatar.grande': NO_BLOCO,
-  '.principal::after': 'a trama do bloco índigo; o #000 é a máscara dela',
-  '.anel .arco.d': NO_BLOCO,
-  '.anel .arco.trilha': NO_BLOCO,
-  '.wdl span': NO_BLOCO,
-  '.wdl .d span::before': NO_BLOCO,
-  '.t-T': NO_BLOCO,
-  '.eixo': NO_BLOCO,
-  '.g-hero header span': NO_BLOCO,
-  '.g-total header span': NO_BLOCO,
-  '.m-ult li': NO_BLOCO,
-  '.m-ult .par i': NO_BLOCO,
-  '.m-dia': NO_BLOCO,
-  '.jh-barras ol': NO_BLOCO,
-  '.jh-quem p': NO_BLOCO,
-  '.jh-faixa > div': NO_BLOCO,
-  '.jh-faixa dt': NO_BLOCO,
-  '.jh-faixa dd.sub': NO_BLOCO,
-  '.jh-faixa .dif.igual': NO_BLOCO,
-  '.jh-faixa .dif small': NO_BLOCO,
-  '.jh-ic': NO_BLOCO,
-  '.jh-info small': NO_BLOCO,
-  '.delta': NO_BLOCO,
-  '.bd-num > span': NO_BLOCO,
-  '.bd-sit .sit-barra .e': NO_BLOCO,
-  '.sit-leg .e::before': NO_BLOCO,
-  '.kpi.atk .icq': NO_BLOCO,
-  '.kpi.def .icq': NO_BLOCO,
-  '.retrato': 'a moldura e a sombra da foto, no bloco índigo',
-  '.en-logo': 'a sombra do "6", no bloco índigo',
-  '.capa::after': NA_FOTO,
-  '.dm-capa': 'atrás da foto do mapa enquanto ela carrega',
-  '.dm-capa::after': NA_FOTO,
-  "[data-tema='escuro'] :is(.topo .marca, img[src$='-escuro.webp'])": 'no papel, o fundo que vai junto com a logo de tinta clara',
+/** Cor fora de tokens.css só aqui: o motivo e as cores que o seletor pode ter. Cor nova vira token, com o valor dos dois temas. */
+const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
+  '.avatar.grande': [NO_BLOCO, 'rgba(255, 255, 255, .28)'],
+  '.principal::after': ['a trama do bloco índigo; o #000 é a máscara dela', 'rgba(255, 255, 255, .09)', '#000'],
+  '.anel .arco.d': [NO_BLOCO, 'rgba(255, 255, 255, .5)'],
+  '.anel .arco.trilha': [NO_BLOCO, 'rgba(255, 255, 255, .13)'],
+  '.wdl span': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
+  '.wdl .d span::before': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
+  '.t-T': [NO_BLOCO, 'rgba(255, 255, 255, .12)'],
+  '.eixo': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
+  '.g-hero header span': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
+  '.g-total header span': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
+  '.m-ult li': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
+  '.m-ult .par i': [NO_BLOCO, 'rgba(255, 255, 255, .8)'],
+  '.m-dia': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
+  '.jh-barras ol': [NO_BLOCO, 'rgba(255, 255, 255, .25)'],
+  '.jh-quem p': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
+  '.jh-faixa > div': [NO_BLOCO, 'rgba(255, 255, 255, .18)'],
+  '.jh-faixa dt': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
+  '.jh-faixa dd.sub': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
+  '.jh-faixa .dif.igual': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
+  '.jh-faixa .dif small': [NO_BLOCO, 'rgba(255, 255, 255, .8)'],
+  '.jh-ic': [NO_BLOCO, 'rgba(255, 255, 255, .14)'],
+  '.jh-info small': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
+  '.delta': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
+  '.bd-num > span': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
+  '.bd-sit .sit-barra .e': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
+  '.sit-leg .e::before': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
+  '.kpi.atk .icq': [NO_BLOCO, 'rgba(255, 255, 255, .34)'],
+  '.kpi.def .icq': [NO_BLOCO, 'rgba(255, 255, 255, .18)'],
+  '.retrato': ['a moldura e a sombra da foto, no bloco índigo', 'rgba(255, 255, 255, .9)', 'rgba(0, 0, 0, .6)'],
+  '.en-logo': ['a sombra do "6", no bloco índigo', 'rgba(8, 10, 40, .45)'],
+  '.capa::after': [NA_FOTO, 'rgba(8, 16, 48, .82)'],
+  '.dm-capa': ['atrás da foto do mapa enquanto ela carrega', '#172048'],
+  '.dm-capa::after': [NA_FOTO, 'rgba(8, 16, 48, .2)', 'rgba(8, 16, 48, .78)'],
+  '.janela::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],
+  '.folha::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],
 };
 
 describe('cor nova é token', () => {
   const arquivos = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.css') && f !== 'tokens.css' && f !== 'fontes.css');
-  const achadas = arquivos.flatMap((f) => regras(ler(`./${f}`)).flatMap((r) => r.partes.filter((p) => temCor(p.slice(p.indexOf(':') + 1))).map((p) => ({ onde: `${f}: ${r.seletor} { ${p} }`, seletor: r.seletor }))));
+  const achadas = arquivos.flatMap((f) =>
+    regras(ler(`./${f}`)).flatMap((r) => r.partes.flatMap((p) => escritas(p.slice(p.indexOf(':') + 1)).map((cor) => ({ onde: `${f}: ${r.seletor} { ${p} }`, seletor: r.seletor, cor })))),
+  );
+  const podem = (seletor: string): readonly string[] => SOLTAS[seletor]?.slice(1) ?? [];
+
+  it('acha a cor escrita de qualquer jeito, e não confunde com nome de token', () => {
+    const soltas = ['red', '1px solid White', '#123456', '#abc', 'rgba(0, 0, 0, .5)', 'oklch(60% .2 280)', 'color-mix(in srgb, var(--acao) 40%, transparent)', 'hwb(12 0% 0%)', 'light-dark(#fff, var(--card))', 'CanvasText'];
+    expect(soltas.filter((x) => !temCor(x))).toEqual([]);
+    const nenhuma = ['var(--card)', '1px solid var(--linha-2)', 'transparent', 'currentColor', 'none', 'var(--na-white)', "url('/red.webp')", '"r n a v"', 'background-color .16s, color .16s'];
+    expect(nenhuma.filter(temCor)).toEqual([]);
+  });
 
   it('nenhuma cor solta no CSS fora da lista, e a lista sem sobra', () => {
     expect(arquivos.length).toBeGreaterThanOrEqual(3);
-    expect(achadas.filter((x) => !(x.seletor in SOLTAS)).map((x) => x.onde)).toEqual([]);
-    expect(Object.keys(SOLTAS).filter((s) => !achadas.some((x) => x.seletor === s))).toEqual([]);
+    expect(achadas.filter((x) => !podem(x.seletor).includes(x.cor)).map((x) => x.onde)).toEqual([]);
+    expect(Object.keys(SOLTAS).flatMap((s) => podem(s).filter((cor) => !achadas.some((x) => x.seletor === s && x.cor === cor)).map((cor) => `${s}: ${cor}`))).toEqual([]);
   });
 
   it('nas telas, cor escrita só nos desenhos que são iguais nos dois temas', () => {
     const pasta = new URL('../', import.meta.url);
     const DESENHOS = ['Bandeira.tsx', 'LogoR6.tsx', 'Retrato.tsx'];
+    // código e função em qualquer texto; nome ("white") só onde vai uma cor, senão uma palavra comum acusaria
+    const CODIGO = new RegExp(`(["'\`])(?:#[0-9a-f]{3,8}|${FUNCAO_DE_COR})\\1`, 'i');
+    const LUGAR = /\b(?:fill|stroke|color|background|stopColor|floodColor|\w+Color)\s*[=:]\s*\{?\s*(["'`])(.*?)\1/g;
+    const temNaTela = (tsx: string) => CODIGO.test(tsx) || [...tsx.matchAll(LUGAR)].some((m) => temCor(m[2]!));
+    for (const x of ['<path fill="white" />', '<stop stopColor="#fff" />', "style={{ color: 'red' }}", "style={{ background: 'oklch(60% .2 280)' }}", '<path stroke={"black"} />', "const c = '#123456';"]) expect(temNaTela(x), x).toBe(true);
+    for (const x of ['<path fill="none" stroke="currentColor" />', "style={{ color: 'var(--atk)' }}", '<a href="#lista">Red</a>']) expect(temNaTela(x), x).toBe(false);
     const soltas = readdirSync(pasta, { recursive: true, encoding: 'utf8' })
       .filter((f) => f.endsWith('.tsx') && !DESENHOS.some((d) => f.endsWith(d)))
-      .filter((f) => /['"`]#[0-9a-f]{3,8}['"`]|rgba?\(/i.test(readFileSync(new URL(f, pasta), 'utf8')));
+      .filter((f) => temNaTela(readFileSync(new URL(f, pasta), 'utf8')));
     expect(soltas).toEqual([]);
   });
 

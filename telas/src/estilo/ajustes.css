@@ -44,7 +44,8 @@ button.link { border: 0; background: none; padding: 0; }
 .sem-grafico { padding: 28px 0; text-align: center; color: var(--tinta-3); }
 
 .janela { border: 0; border-radius: var(--r-card); padding: 22px; width: min(420px, calc(100% - 32px)); box-shadow: var(--sombra-janela); }
-.janela::backdrop { background: var(--veu); }
+/* o véu vai com a cor de reserva: navegador de antes de 2024 não leva os tokens da página para trás da janela */
+.janela::backdrop { background: var(--veu, rgba(12, 20, 44, .45)); }
 .janela h2 { font-size: var(--t-g); font-weight: 750; margin-bottom: 8px; }
 .janela-texto { color: var(--tinta-2); }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
@@ -109,7 +110,7 @@ button.link { border: 0; background: none; padding: 0; }
 .f-cel > .bt-filtro b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); }
 .folha:not([open]) { display: none; }
 .folha { border: 0; margin: 0; padding: 0; inset: auto 0 0 0; width: 100%; max-width: 100%; }
-.folha::backdrop { background: var(--veu); }
+.folha::backdrop { background: var(--veu, rgba(12, 20, 44, .45)); }
 .folha-dentro { display: flex; flex-direction: column; gap: 14px; }
 @media (max-width: 899px) {
   .folha { padding: 0; }
@@ -471,6 +472,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .co-botoes .ic { width: 16px; height: 16px; }
 .co-idioma { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .co-idioma h2 { font-size: var(--t-g); font-weight: 750; }
+/* no monitor grande a letra cresce e o cartão não: um pouco menor, o título em inglês fica numa linha só */
+@media (min-width: 1600px) { .co-idioma h2 { font-size: 17px; } }
 @media (max-width: 899px) {
   .co-grade { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .co-botoes .botao { flex: 1; }
@@ -1004,14 +1007,21 @@ a.vod-nome:hover { text-decoration: underline; }
   .menu a { padding: 0 11px; }
   .menu .ic-caixa { display: none; }
 }
-@media (min-width: 1024px) and (max-width: 1079px) {
-  .menu a { padding: 0 8px; }
-}
 @media (min-width: 1280px) and (max-width: 1379px) {
   .menu a { padding: 0 12px; }
 }
+/* onde o botão claro / escuro não caberia, o menu aperta só o que falta: em português, com nomes mais compridos, um pouco mais */
+@media (min-width: 1024px) and (max-width: 1079px) {
+  .menu a { padding: 0 10px; }
+  .menu:lang(pt) a { padding: 0 8px; }
+}
 @media (min-width: 1240px) and (max-width: 1319px) {
-  .menu a { padding: 0 9px; }
+  .topo-dentro { gap: 20px; }
+  .menu a { padding: 0 13px; }
+}
+@media (min-width: 1280px) and (max-width: 1319px) {
+  .menu a { padding: 0 11px; }
+  .menu:lang(pt) a { padding: 0 9px; }
 }
 /* o topo no celular: marca, língua, tema e conta numa linha só. Quanto mais estreito, mais juntos e menores */
 @media (max-width: 429px) {
@@ -1034,7 +1044,7 @@ a.vod-nome:hover { text-decoration: underline; }
 }
 @media (max-width: 359px) {
   .direita .bandeira { display: none; }
-  .direita .idioma button { min-width: 36px; padding: 0 6px; }
+  .direita .idioma button { justify-content: center; min-width: 36px; padding: 0 6px; }
 }
 @media (max-width: 379px) {
   .idioma button { gap: 4px; padding: 0 7px 0 6px; }

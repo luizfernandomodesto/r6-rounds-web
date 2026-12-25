@@ -109,7 +109,7 @@ main { max-width: var(--pagina); margin: 0 auto; padding: 26px var(--margem) 48p
 .av-4 { background: var(--av-4); }
 
 .trilho { display: block; height: 6px; border-radius: 99px; background: var(--trilho); overflow: hidden; }
-.trilho i { display: block; height: 100%; border-radius: 99px; background: var(--acao-t); min-width: 3px; }
+.trilho i { display: block; height: 100%; border-radius: 99px; background: var(--barra-t); min-width: 3px; }
 .trilho.bom i { background: var(--bom); }
 .trilho.ruim i { background: var(--ruim); }
 .trilho.atk i { background: var(--atk); }

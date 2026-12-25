@@ -71,6 +71,8 @@
   --neutro-2: #C2C9D8;
   --neutro-s: #ECEFF5;
   /* gráficos */
+  --barra-t: #4527DA;
+  --barra-2: #5C6780;
   --trilho: #EEF1F7;
   --trilho-2: #E3E8F2;
   --trilho-na-cor: rgba(16, 23, 41, .1);
@@ -178,7 +180,7 @@
     --escolhido: #414C6E;
     --chave: #56627F;
     --contorno-bandeira: rgba(255, 255, 255, .14);
-    --acao: #5840EA;
+    --acao: #5038DE;
     --acao-forte: #6A54F3;
     --acao-t: #A79BFF;
     --acao-forte-t: #C2B9FF;
@@ -206,6 +208,8 @@
     --neutro: #7E8AA8;
     --neutro-2: #56627F;
     --neutro-s: #2A3149;
+    --barra-t: #8F80F7;
+    --barra-2: #626E8C;
     --trilho: #2A3149;
     --trilho-2: #323B57;
     --trilho-na-cor: rgba(255, 255, 255, .13);
@@ -217,12 +221,13 @@
     --anel-do-duelo: rgba(23, 28, 45, .9);
     --anel-do-primeiro: rgba(233, 236, 245, .85);
     --dica: #3A4463;
-    --principal: linear-gradient(160deg, #4A2CDB 0%, #3A20BE 50%, #271593 100%);
+    --principal: linear-gradient(160deg, #5337E6 0%, #452BD2 50%, #331DAA 100%);
     --principal-brilho: rgba(190, 160, 255, .38);
     --ficha: #1D1850;
     --bt-no-principal: #E9ECF5;
-    --bloco-atk: linear-gradient(162deg, #EC7033 0%, #D9581C 100%);
-    --bloco-atk-anel: #E26327;
+    --bloco-atk: linear-gradient(162deg, #E0682F 0%, #D45B1E 100%);
+    --bloco-atk-t: #160700;
+    --bloco-atk-anel: #D86025;
     --bloco-def: linear-gradient(162deg, #2B60DB 0%, #1A45B8 100%);
     --bloco-def-anel: #2253CC;
     --sombra: 0 1px 2px rgba(0, 0, 0, .25);

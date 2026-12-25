@@ -1,24 +1,28 @@
-/* O que o escuro precisa além de trocar os tokens (tokens.css). Nada daqui vale no claro nem no papel. */
+/* O que o escuro precisa além de trocar os tokens (tokens.css). Nada daqui vale no claro nem no papel, que sai
+   sempre claro: os tokens do escuro só valem na tela, e nucleo/tema.ts troca as logos na hora de imprimir. */
 
 /* a troca de tema é na hora: nenhuma passagem de cor no meio (nucleo/tema.ts) */
-[data-trocando-tema] :is(*, *::before, *::after) { transition: none !important; }
+[data-trocando-tema] *, [data-trocando-tema] *::before, [data-trocando-tema] *::after { transition: none !important; }
 
 @media screen {
   /* o que abre por cima (as peças de dentro sobem junto: tokens.css); as duas janelas viriam na cor do navegador */
   [data-tema='escuro'] :is(.folha, .janela) { background: var(--por-cima); }
   [data-tema='escuro'] :is(.conta-menu, .balao, .folha, .janela) { color: var(--tinta); }
-  /* ligado: a peça é pequena e a cor é o que diz, então um tom mais claro que o dos botões */
-  [data-tema='escuro'] :is(.cx-item.marcada .cx, .vi-chave[aria-checked='true'] i) { background: var(--acao-forte); border-color: var(--acao-forte); }
+  /* ligado: a peça é pequena e a cor é o que diz, então um tom mais claro que o dos botões; a caixinha leva também o contorno lilás */
+  [data-tema='escuro'] :is(.cx-item.marcada .cx, .vi-chave[aria-checked='true'] i) { background: var(--acao-forte); }
+  [data-tema='escuro'] .cx-item.marcada .cx { border-color: var(--acao-t); }
+  /* o botão escolhido fica como o mapa e o jogador escolhidos: com a tinta clara de fundo seria a peça mais acesa da tela */
+  [data-tema='escuro'] .chips button[aria-pressed='true'] { background: var(--acao-suave); border-color: var(--acao-t); color: var(--acao-forte-t); }
+  /* o botão da faixa de erro é da cor da faixa, só um pouco mais claro */
+  [data-tema='escuro'] .erro .botao.suave { background: var(--trilho-na-cor); border-color: transparent; }
+  [data-tema='escuro'] .erro .botao.suave:hover { border-color: var(--ruim-t); }
   /* o "6" da entrada é a maior peça do site: branco puro ofuscaria */
   [data-tema='escuro'] .en-logo { color: var(--tinta); }
   /* time da liga sem jogo: apagado como no claro, mas ainda dá para ver que está lá */
-  [data-tema='escuro'] .vod-times button:disabled { opacity: .5; }
+  [data-tema='escuro'] .vod-times button:disabled { opacity: .35; }
   [data-tema='escuro'] ::placeholder { color: var(--tinta-3); }
+  /* a data escrita não pode parecer a dica "mm/dd/yy" */
+  [data-tema='escuro'] .data input { color: var(--tinta); }
   /* o preenchimento automático do navegador pinta o campo por conta própria */
   [data-tema='escuro'] input:autofill { -webkit-text-fill-color: var(--tinta); caret-color: var(--tinta); box-shadow: inset 0 0 0 60px var(--acao-suave); border-radius: calc(var(--r-bt) - 1px); }
-}
-
-/* No papel o site sai sempre claro (os tokens do escuro só valem na tela). As logos de tinta clara levam o fundo delas junto. */
-@media print {
-  [data-tema='escuro'] :is(.topo .marca, img[src$='-escuro.webp']) { background: #171C2D; border-radius: 6px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

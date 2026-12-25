@@ -21,7 +21,7 @@ instrução.
 **Alinhamento.** Número, porcentagem, placar e marca curta ficam no meio da coluna, bem embaixo do título (a seta de ordenar não
 entra na conta); nome, data e texto, à esquerda. Na tabela completa, tudo no meio. O percurso do navegador mede isso.
 
-Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras; nas telas de menos de 360 px, só as letras), à
+Inglês é a primeira língua (o padrão de todo mundo, nunca pelo idioma do navegador); português pelo botão EN | BR (com as bandeiras; no topo, em telas de menos de 360 px, só as letras), à
 vista em todas as telas, com o botão claro / escuro ao lado. Datas em mm/dd/yy nas duas, como na planilha; só a linha do alto das telas (período e "Atualizado") muda para dd/mm/aa em português. A hora
 do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `telas/src/textos/`, um arquivo por área.
 
@@ -33,8 +33,9 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 | Suave: miolo de cartão, trilho de escolha (`--suave`) | `#F5F7FB` | `#1F2539` |
 | Linhas (`--linha --linha-2`) | `#E5E9F2`, `#EEF1F7` | `#2B3249`, `#242B3F` |
 | Texto forte, médio, fraco (`--tinta --tinta-2 --tinta-3`) | `#101729`, `#414C66`, `#5C6780` | `#E9ECF5`, `#B9C0D4`, `#98A1B9` |
-| Ação como fundo: menu ativo, botão (`--acao`) | `#4527DA` | `#5840EA` |
+| Ação como fundo: menu ativo, botão (`--acao`) | `#4527DA` | `#5038DE` |
 | Ação como texto, linha e contorno (`--acao-t`) | `#4527DA` | `#A79BFF` |
+| Barra na cor da ação, e a dos outros (`--barra-t --barra-2`) | `#4527DA`, `#5C6780` | `#8F80F7`, `#626E8C` |
 | Ataque / texto / fundo suave (`--atk --atk-t --atk-s`) | `#E8590C` / `#A84300` / `#FFF0E4` | `#F47A36` / `#FFA26E` / `#3A2519` |
 | Defesa / texto / fundo suave (`--def --def-t --def-s`) | `#1F62E8` / `#1649B8` / `#E8EFFF` | `#5A8DFF` / `#8DB3FF` / `#1B2B50` |
 | Bom / texto / fundo suave (`--bom --bom-t --bom-s`) | `#0F9B6C` / `#07704C` / `#E3F6EE` | `#2FB98A` / `#55D6A5` / `#15332C` |
@@ -66,15 +67,18 @@ abas abertas.
 - **Camadas.** No escuro quase não há sombra: o que está por cima é mais claro (fundo, cartão, menu e janela). Dentro do menu, da
   folha e da janela as peças sobem junto (o segundo bloco do escuro em `tokens.css`).
 - **Índigo.** Como fundo (`--acao`) recebe texto branco; como texto, linha e contorno é outro token (`--acao-t`), bem mais claro
-  no escuro. Nunca use um no lugar do outro.
-- **Papel.** Imprimir sai sempre no claro: os tokens do escuro ficam dentro de `@media screen`.
+  no escuro. Nunca use um no lugar do outro. O bloco da resposta é o índigo mais forte da tela: os botões e o menu ativo ficam um
+  pouco abaixo dele, e o laranja do ataque é mais fundo que no claro para não chamar antes.
+- **Papel.** Imprimir sai sempre no claro: os tokens do escuro ficam dentro de `@media screen`, e `nucleo/tema.ts` põe o claro
+  (as logos e os ícones) enquanto o navegador monta as folhas.
 - **Logos.** A de tinta escura tem a versão `-escuro` (a mesma logo com a tinta clara), em `COM_VERSAO_ESCURA` (`times.ts`); a do
   time também. Foto de pessoa e de mapa não muda.
 
 **Cor nova** é sempre token em `tokens.css`, com o valor dos dois temas: fundo, texto e desenho são tokens separados quando a mesma
 cor não serve para os três. `telas/src/estilo/cores.test.ts` reprova: cor solta fora de `tokens.css` (as exceções, quase todas em
 cima do bloco índigo, estão lá com o motivo), token que só existe num tema, texto com contraste abaixo de 4,5 e ponto, linha,
-contorno de campo ou foco abaixo de 3.
+contorno de campo ou foco abaixo de 3. Cor solta é código, função (`rgb`, `oklch`, `color-mix`...) ou nome (`white`), no CSS e nas
+telas; a lista de exceções diz também quais cores cada seletor pode ter.
 
 Larguras: até 899 px é celular (uma coluna, menu embaixo, filtros numa folha que sobe, cartões que abrem); de 900 px em
 diante é computador (menu no topo, grade, tudo aberto).
