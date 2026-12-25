@@ -66,7 +66,7 @@ function contraste(tokens: Tokens, frente: string, fundo: string, atras = 'card'
 }
 
 /** Estas são iguais nos dois temas: o que está em cima do bloco índigo e das cores cheias, que não mudam de cara. */
-const IGUAIS = ['sobre-cor', 'no-principal', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
+const IGUAIS = ['sobre-cor', 'sobre-viva', 'no-principal', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
 const temCor = (valor: string) => escritas(valor).length > 0;
 
 describe('os tokens dos dois temas', () => {
@@ -129,12 +129,22 @@ const DESENHO: [string, string[]][] = [
   ['barra-t', ['card', 'suave', 'trilho']],
   ...['p-bom', 'p-bom-2', 'p-ruim', 'p-ruim-2', 'p-ruim-3', 'p-empate', 'bt-no-principal'].map((p): [string, string[]] => [p, ['principal']]),
 ];
+/** Letra grande e grossa: a porcentagem na fatia. 3 ou mais. */
+const NA_FATIA: [string, string[]][] = [
+  ['sobre-tinta', ['bom', 'ruim']],
+  ['sobre-cor', ['jog-azul', 'jog-rosa', 'jog-vermelho']],
+  ['sobre-viva', ['jog-laranja', 'jog-verde']],
+];
 const medir = (tokens: Tokens, pares: [string, string[]][], minimo: number) =>
   pares.flatMap(([cor, fundos]) => fundos.map((f) => ({ par: `${cor} em ${f}`, razao: +contraste(tokens, cor, f).toFixed(2) }))).filter((x) => x.razao < minimo);
 
 describe('dá para ler no escuro', () => {
   it('texto: 4,5 ou mais', () => expect(medir(ESCURO, TEXTO, 4.5)).toEqual([]));
   it('pontos, linhas, contornos e foco: 3 ou mais', () => expect(medir(ESCURO, DESENHO, 3)).toEqual([]));
+
+  it('a porcentagem dentro da fatia da pizza, nos dois temas', () => {
+    for (const tokens of [CLARO, ESCURO]) expect(medir(tokens, NA_FATIA, 3)).toEqual([]);
+  });
 
   it('no menu, na folha e na janela também', () => {
     const dentro = ['por-cima', 'suave', 'bt', 'campo', 'caixa-seg'];

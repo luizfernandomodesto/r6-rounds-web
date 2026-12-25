@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arteDoMapa } from './mapas';
-import { fotoDoJogador } from './jogadores';
+import { coresDosJogadores, fotoDoJogador } from './jogadores';
 import { ARQUIVOS_DE_TIME, COM_VERSAO_ESCURA, logoDoTime, logoNoTema, TIMES_DA_LIGA } from './times';
 
 const existe = (caminho: string) => existsSync(new URL(`../../public${caminho}`, import.meta.url));
@@ -62,5 +62,19 @@ describe('as fotos', () => {
 
   it.each(['Bank', 'Border', 'Chalet', 'Club', 'Clubhouse', 'Consulate', 'Fortress', 'Kafe', 'Labs', 'Nighthaven Labs', 'Lair', 'Villa', 'Outro mapa'])('%s tem a foto grande e a pequena', (mapa) => {
     for (const grande of [true, false]) expect(existe(arteDoMapa(mapa, grande)), arteDoMapa(mapa, grande)).toBe(true);
+  });
+});
+
+describe('a cor de cada jogador nos gráficos', () => {
+  it('é a que o time escolheu, em qualquer ordem, mesmo com o nome escrito de outro jeito', () => {
+    expect(coresDosJogadores(['Atom', 'GMZ', 'Hotancold', 'Spiritz', 'Kason'])).toEqual(['jog-azul', 'jog-laranja', 'jog-verde', 'jog-rosa', 'jog-vermelho']);
+    expect(coresDosJogadores([' KASON ', 'Gomez'])).toEqual(['jog-vermelho', 'jog-laranja']);
+  });
+
+  it('quem entrou no time agora fica com a cor que sobrou, nunca com a de outro', () => {
+    expect(coresDosJogadores(['Novato', 'GMZ', 'Hotancold', 'Spiritz', 'Kason'])).toEqual(['jog-azul', 'jog-laranja', 'jog-verde', 'jog-rosa', 'jog-vermelho']);
+    const inventados = coresDosJogadores(['Pipoca', 'Brisa', 'Faísca', 'Trovão', 'Neblina']);
+    expect(new Set(inventados).size).toBe(5);
+    expect(inventados.every((c) => /^jog-[a-z]+$/.test(c))).toBe(true);
   });
 });

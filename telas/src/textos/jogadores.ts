@@ -153,6 +153,12 @@ export const jogadores = {
   umaVez: { en: '1 time', pt: '1 vez' },
   nVezes: { en: '{n} times', pt: '{n} vezes' },
 
+  // as pizzas do primeiro duelo
+  opkXOpd: { en: 'OPK And OPD', pt: 'OPK E OPD' },
+  opkDeCada: { en: 'OPK By Player', pt: 'OPK Por Jogador' },
+  opdDeCada: { en: 'OPD By Player', pt: 'OPD Por Jogador' },
+  semPrimeirosDuelos: { en: 'No first duels in this period', pt: 'Nenhum primeiro duelo neste período' },
+
   // tabela de todos
   todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },
   mapa: { en: 'Map', pt: 'Mapa' },

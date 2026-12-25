@@ -112,6 +112,13 @@
   --av-2: #B8146B;
   --av-3: #0E6E8C;
   --av-4: #06764A;
+  /* a cor de cada jogador nos gráficos (componentes/jogadores.ts diz de quem é cada uma) e a letra escura em cima das mais claras */
+  --jog-azul: #0045C7;
+  --jog-laranja: #FA8A0B;
+  --jog-verde: #0FBD59;
+  --jog-rosa: #D100EB;
+  --jog-vermelho: #D00016;
+  --sobre-viva: #101729;
   /* sombras */
   --sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -20px rgba(16, 24, 40, .18);
   --sombra-escolhido: 0 1px 3px rgba(16, 24, 40, .14);
@@ -228,6 +235,11 @@
     --bloco-atk-t: #160700;
     --bloco-atk-anel: #D86025;
     --bloco-def: linear-gradient(162deg, #2B60DB 0%, #1A45B8 100%);
+    --jog-azul: #2563FF;
+    --jog-laranja: #F78A14;
+    --jog-verde: #22D463;
+    --jog-rosa: #E02BEC;
+    --jog-vermelho: #E8112B;
     --bloco-def-anel: #2253CC;
     --sombra: 0 1px 2px rgba(0, 0, 0, .25);
     --sombra-escolhido: 0 1px 2px rgba(0, 0, 0, .35);

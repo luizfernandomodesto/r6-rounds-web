@@ -142,14 +142,18 @@ diante é computador (menu no topo, grade, tudo aberto).
   jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
   fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
-  colunas da aba Individual Stats, o winrate dos rounds do time, quem ficou por último (Last Alive) e o nome abrindo a tela dele. O que
+  colunas da aba Individual Stats, o winrate dos rounds do time, **três pizzas do primeiro duelo** (pedido do analista: OPK contra OPD do
+  time, a parte de cada um nos OPKs e a de cada um nos OPDs), quem ficou por último (Last Alive) e o nome abrindo a tela dele. Nas pizzas
+  a porcentagem vai dentro da fatia (fora, se ela for fina demais), a legenda diz de quem é e quantos são, e as fatias ficam na ordem dos
+  jogadores, não na do tamanho, para as duas se compararem de olho. A cor de cada jogador é a que o analista escolheu: Atom azul, GMZ
+  laranja, Hotancold verde, Spiritz rosa, Kason vermelho (`componentes/jogadores.ts`, tokens `--jog-...`); jogador novo fica com a que sobrar. O que
   é do time todo fica só em "All", nunca na tela de um jogador (pedido do analista); o botão leva a logo do time. O cartão: melhor mapa (com a foto do
   mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
   e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
   situação do round e relógio.
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
-  nem a tabela nem o Last Alive: a tela pede para escolher).
+  nenhum quadrado de "All": a tela pede para escolher).
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
   botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.

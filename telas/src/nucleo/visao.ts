@@ -14,8 +14,11 @@ export interface Visao {
   menu: readonly { id: (typeof DESTINOS)[number]['id']; caminho: string }[];
 }
 
+/** Os três gráficos de pizza do primeiro duelo. */
+export const PIZZAS: readonly Item[] = ['jogadores.duelosDoTime', 'jogadores.opkDeCada', 'jogadores.opdDeCada'];
+
 /** Os quadrados da tela dos jogadores que são do time inteiro (a opção "All"). */
-export const DO_TIME: readonly Item[] = ['jogadores.todos', 'jogadores.ultimoVivo'];
+export const DO_TIME: readonly Item[] = ['jogadores.todos', ...PIZZAS, 'jogadores.ultimoVivo'];
 
 /** E os que são de um jogador por vez: todos os outros. */
 export const DE_UM_JOGADOR: readonly Item[] = TELAS.get('jogadores')!.filter((q) => !DO_TIME.includes(q));

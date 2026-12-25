@@ -74,6 +74,9 @@ export const QUADRADOS = {
   'jogadores.ganhos': ['rounds', 'rounds.kills'],
   'jogadores.situacao': ['rounds', 'rounds.kills', 'eventos'],
   'jogadores.todos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'jogadores.duelosDoTime': ['rounds', 'rounds.duelo', 'rounds.temDuelista'],
+  'jogadores.opkDeCada': ['rounds', 'rounds.duelo', 'rounds.duelista'],
+  'jogadores.opdDeCada': ['rounds', 'rounds.duelo', 'rounds.duelista'],
   'jogadores.ultimoVivo': ['rounds', 'rounds.kills', 'eventos'],
 
   'vods.lista': ['scrims.bans', 'scrims.video'],

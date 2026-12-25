@@ -260,6 +260,55 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 5px; padding-right: 5px; }
   .g-todos .explica.ordena { margin-left: -5px; margin-right: -5px; }
 }
+/* as três pizzas do primeiro duelo, uma ao lado da outra; quem esconde uma deixa as outras maiores */
+.g-pizzas { display: grid; gap: 20px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.pizza { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 32px; padding: 6px 0 4px; }
+.pizza-disco { flex: none; width: 216px; aspect-ratio: 1; overflow: visible; }
+.pizza-disco.com-fora { margin: 20px 26px; }
+.jog-azul { --cor: var(--jog-azul); }
+.jog-laranja { --cor: var(--jog-laranja); --na-fatia: var(--sobre-viva); }
+.jog-verde { --cor: var(--jog-verde); --na-fatia: var(--sobre-viva); }
+.jog-rosa { --cor: var(--jog-rosa); }
+.jog-vermelho { --cor: var(--jog-vermelho); }
+:is(.fatia, .pizza-leg li).bom { --cor: var(--bom); --na-fatia: var(--sobre-tinta); }
+:is(.fatia, .pizza-leg li).ruim { --cor: var(--ruim); --na-fatia: var(--sobre-tinta); }
+.fatia { transition: opacity .16s; }
+.fatia :is(path, circle) { fill: var(--cor); stroke: var(--card); stroke-width: 2.4; stroke-linejoin: round; }
+.fatia text { fill: var(--na-fatia, var(--sobre-cor)); font-family: var(--num); font-size: 19px; font-weight: 750; pointer-events: none; }
+.fatia text.fora { fill: var(--tinta); font-size: 16px; }
+.pizza-leg { flex: 0 1 190px; min-width: 0; display: grid; }
+.pizza-leg li { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; transition: opacity .16s; }
+.pizza-leg li::before { content: ''; flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--cor); }
+.pizza-leg .nome-do-mapa { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: inherit; white-space: nowrap; }
+.pizza-leg li b { margin-left: auto; font-family: var(--num); font-size: var(--t-g); font-variant-numeric: tabular-nums; }
+.pizza :is(.fatia, li).apagada { opacity: .32; }
+@media (max-width: 899px) {
+  .g-pizzas { gap: 12px; grid-auto-flow: row; }
+  .pizza-leg li { min-height: 44px; }
+}
+/* no notebook, uma pizza um pouco menor deixa a legenda ao lado em vez de embaixo */
+@media (min-width: 1340px) and (max-width: 1559px) {
+  .pizza { gap: 14px 18px; }
+  .pizza-disco { width: 180px; }
+  .fatia text { font-size: 21.5px; }
+  .pizza-leg { flex-basis: 176px; }
+  .pizza-leg li, .pizza-leg .nome-do-mapa { gap: 8px; }
+}
+@media (max-width: 559px) {
+  .pizza { gap: 12px 10px; }
+  .pizza-disco { width: 150px; }
+  .pizza-disco.com-fora { margin: 16px 22px; }
+  .fatia text { font-size: 23px; }
+  .fatia text.fora { font-size: 20px; }
+  .pizza-leg { flex-basis: 164px; }
+  .pizza-leg li { gap: 7px; }
+  .pizza-leg .nome-do-mapa { gap: 6px; }
+  .pizza-leg .avatar { width: 24px; height: 24px; }
+}
+@media (max-width: 389px) {
+  .pizza-disco { width: 136px; }
+  .fatia text { font-size: 24px; }
+}
 .todos-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 0 10px; }
 .g-time .rolagem { margin: 0 -20px; }
 /* a barra à esquerda e o número no meio da coluna, embaixo do título */

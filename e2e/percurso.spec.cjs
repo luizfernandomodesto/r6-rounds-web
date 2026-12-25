@@ -1254,12 +1254,33 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.g-todos')).toContainText(/Team Round Winrate \d+%/);
   await expect(page.locator('.g-ultimo tbody tr')).toHaveCount(5);
   await expect(page.locator('.g-ultimo')).toContainText(/Team: \d+ of \d+ rounds won with 1 or 0 players left/);
+  // as três pizzas do primeiro duelo: os mesmos números da tabela, a parte de cada um e a mesma cor para o mesmo jogador
+  const coluna = async (titulo) => {
+    const n = (await page.locator('.g-todos thead th').allInnerTexts()).findIndex((x) => x.trim() === titulo);
+    return (await page.locator(`.g-todos tbody tr > :nth-child(${n + 1})`).allInnerTexts()).map(Number);
+  };
+  // sem foto, o retrato é um desenho com as iniciais: o nome é o último pedaço
+  const quem = await page.locator('.g-todos tbody a').evaluateAll((as) => as.map((a) => a.querySelector('span:last-of-type').textContent.trim()));
+  const pizzas = page.locator('.g-pizza');
+  await expect(pizzas.locator('h2')).toHaveText(['OPK And OPD', 'OPK By Player', 'OPD By Player']);
+  const naTabela = { opk: await coluna('OPK'), opd: await coluna('OPD') };
+  const soma = (xs) => xs.reduce((s, x) => s + x, 0);
+  await expect(pizzas.first().locator('.pizza-leg b')).toHaveText([soma(naTabela.opk), soma(naTabela.opd)].map(String));
+  const linhasDe = (n) => pizzas.nth(n).locator('.pizza-leg li').evaluateAll((ls) => ls.map((l) => [l.querySelector('.nome-do-mapa span:last-of-type').textContent.trim(), Number(l.querySelector('b').textContent), l.className]));
+  for (const [n, numeros] of [[1, naTabela.opk], [2, naTabela.opd]]) {
+    const linhas = await linhasDe(n);
+    expect(new Map(linhas.map(([nome, v]) => [nome, v]))).toEqual(new Map(quem.map((nome, i) => [nome, numeros[i]])));
+    expect(new Set(linhas.map(([, , cor]) => cor)).size).toBe(5);
+    const partes = linhas.filter(([, v]) => v > 0).map(([, v]) => `${Math.round((v / soma(numeros)) * 100)}%`);
+    await expect(pizzas.nth(n).locator('.fatia text')).toHaveText(partes);
+  }
+  expect((await linhasDe(1)).map(([nome, , cor]) => [nome, cor])).toEqual((await linhasDe(2)).map(([nome, , cor]) => [nome, cor]));
   // o nome na tabela abre o jogador, e a tabela não fica mais no fim da tela dele; "All" volta para ela, com o lado escolhido
   const daTabela = page.locator('.g-todos tbody a').first();
   const primeiro = (await daTabela.locator('span').last().textContent()).trim();
   await daTabela.click();
   await expect(page.locator('.g-jogador h2').first()).toHaveText(primeiro);
-  await expect(page.locator('.g-todos, .g-ultimo')).toHaveCount(0);
+  await expect(page.locator('.g-todos, .g-ultimo, .g-pizza')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Team Round Winrate');
   await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
   await opcoes.first().click();
@@ -1599,7 +1620,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await expect(chave('Players', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await semSobraNaLargura(chefe.pagina);
     await chefe.pagina.reload();
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 12 + 2);
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 15 + 2);
 
     // a tela aberta da ana percebe sozinha, sem recarregar
     await page.clock.fastForward('03:00');
@@ -1701,7 +1722,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await mudar('esconder', 'inicio', 'vods', 'mapas', 'strats', 'rounds.lista', 'duelos.lista', 'round', 'tabela');
     const { escondidos } = await pedir('/api/admin/visao');
     // da tela Players sobra só a tabela do time
-    const deUm = ['resumo', 'comparado', 'tempo', 'aberturas', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'ultimoVivo'].map((q) => `jogadores.${q}`);
+    const deUm = ['resumo', 'comparado', 'tempo', 'aberturas', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'duelosDoTime', 'opkDeCada', 'opdDeCada', 'ultimoVivo'].map((q) => `jogadores.${q}`);
     await mudar('esconder', ...deUm);
     expect(escondidos.player).toHaveLength(8);
 
@@ -1724,14 +1745,21 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
 
-    // "All" existe enquanto a conta vê a tabela ou o Last Alive, e mostra só o que ela vê; sem nenhum dos dois, o botão some
+    // "All" existe enquanto a conta vê algum quadrado do time, e mostra só o que ela vê; sem nenhum, o botão some
     await mudar('esconder', 'jogadores.todos');
     await mudar('mostrar', 'jogadores.ultimoVivo', 'jogadores.resumo');
     await page.goto('/players?jogador=todos');
     await expect(page.locator('.g-ultimo tbody tr')).toHaveCount(5);
     await expect(tabela).toHaveCount(0);
     await expect(page.locator('nav.seletor.jogadores a')).toHaveCount(6);
-    await mudar('esconder', 'jogadores.ultimoVivo');
+    // a pizza do time não diz quem fez cada um: ela vem com os números certos mesmo sem mais nada de cada jogador
+    await mudar('esconder', 'jogadores.ultimoVivo', 'jogadores.resumo');
+    await mudar('mostrar', 'jogadores.duelosDoTime');
+    await page.goto('/players?jogador=todos');
+    await expect(page.locator('.g-pizza h2')).toHaveText(['OPK And OPD']);
+    for (const n of [0, 1]) await expect(page.locator('.g-pizza .pizza-leg b').nth(n)).toHaveText(/^[1-9]\d*$/);
+    await mudar('mostrar', 'jogadores.resumo');
+    await mudar('esconder', 'jogadores.duelosDoTime');
     await page.goto('/players?jogador=todos');
     await expect(page.locator('nav.seletor.jogadores a')).toHaveCount(5);
     await expect(page.locator('.g-ultimo, .g-todos')).toHaveCount(0);

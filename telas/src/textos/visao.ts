@@ -71,6 +71,9 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'jogadores.relogio': jogadores.tempoDeRound,
   'jogadores.ganhos': jogadores.ganhosXPerdidos,
   'jogadores.situacao': jogadores.situacaoDoRound,
+  'jogadores.duelosDoTime': jogadores.opkXOpd,
+  'jogadores.opkDeCada': jogadores.opkDeCada,
+  'jogadores.opdDeCada': jogadores.opdDeCada,
   'jogadores.ultimoVivo': jogadores.ultimoVivo,
   'jogadores.todos': jogadores.todosOsJogadores,
 

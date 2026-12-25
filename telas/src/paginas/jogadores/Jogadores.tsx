@@ -19,7 +19,7 @@ import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
-import { DE_UM_JOGADOR, DO_TIME, useVisao } from '../../nucleo/visao';
+import { DE_UM_JOGADOR, DO_TIME, PIZZAS, useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
@@ -31,6 +31,7 @@ import { contasDoJogador, escolherJogador, type LadoDaTela, lerLado } from './co
 import { Ganhos } from './Ganhos';
 import { HeroiDoJogador } from './Heroi';
 import { MapaDeDuelos } from './MapaDeDuelos';
+import { Pizzas } from './Pizzas';
 import { PorMapa } from './PorMapa';
 import { Relogio } from './Relogio';
 import { Situacao } from './Situacao';
@@ -54,6 +55,7 @@ function DoTime({ dados, filtro, lado, painel }: { dados: Dados; filtro: FiltroB
   return (
     <div className="g-time">
       {ve('jogadores.todos') && <Todos painel={painel} rounds={rounds} lado={lado} />}
+      {PIZZAS.some(ve) && <Pizzas painel={painel} lado={lado} />}
       {ve('jogadores.ultimoVivo') && <UltimoVivo painel={ultimo} lado={lado} />}
     </div>
   );
