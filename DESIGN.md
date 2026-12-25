@@ -41,7 +41,7 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 | Bom / texto / fundo suave (`--bom --bom-t --bom-s`) | `#0F9B6C` / `#07704C` / `#E3F6EE` | `#2FB98A` / `#55D6A5` / `#15332C` |
 | Ruim / texto / fundo suave (`--ruim --ruim-t --ruim-s`) | `#E0444E` / `#B82734` / `#FDEBED` | `#F0616B` / `#FF919A` / `#3B2029` |
 | Empate (`--empate`) | `#99A2B7` | `#7D88A6` |
-| Empate no bloco índigo: anel, legenda e o "D" dos últimos 10, cinza cheio (pedido do analista) (`--p-empate`) | `#C6C8CC` | `#C6C8CC` |
+| Empate no bloco índigo: anel, legenda e o "D" dos últimos 5, cinza cheio (pedido do analista) (`--p-empate`) | `#C6C8CC` | `#C6C8CC` |
 
 | O quê | Valor |
 | --- | --- |
@@ -94,7 +94,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
-| `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 10, com letra além da cor |
+| `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 5, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
 | `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que a conta é, numa frase, sem exemplo). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. Aberto pelo mouse ou pelo teclado, ele não recebe o clique: o botão que ficar embaixo dele continua funcionando. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
@@ -128,10 +128,13 @@ diante é computador (menu no topo, grade, tudo aberto).
   fila repetia o filtro, e saiu daqui e de Strats). Nenhum marcado, ou vários, é a tela que junta os mapas (`/maps/all`, abaixo); um marcado é a
   tela dele (`/maps?mapa=`); o endereço que não combina com os mapas dele se corrige sozinho. A lista continua aberta enquanto se
   marca. Com uma das duas telas escondida para o cargo: sem a que junta, a lista mostra um
-  mapa por vez; sem a de um mapa, um só marcado também abre na que junta. Na tela de um mapa: winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
-  e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; **winrate com OPK e com OPD** naquele mapa, por lado; últimos rounds perdidos com o link. Em blocos que abrem:
-  todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
-  Strats.
+  mapa por vez; sem a de um mapa, um só marcado também abre na que junta.
+  **As duas têm os mesmos quadros, com os mesmos nomes e nos mesmos lugares** (pedido do analista: a que junta é a visão geral das telas de cada
+  mapa): a foto, winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos com tendência; o melhor e o pior bomb de cada lado
+  (ataque à esquerda, defesa à direita) com um quadradinho por round, e a lista dos bombs (tocar no nome mostra os jogadores daquele
+  bomb, por lado); winrate dos rounds no tempo; jogadores por K/D; **winrate com OPK e com OPD** (quanto o time ganha
+  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; bans e
+  operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats.
 - **Strats** (`/strats`): com todos os mapas, com vários ou com um só no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita; cada linha com a foto do mapa. Sem nenhuma com rounds bastantes (um mapa em 7 dias), uma linha só no lugar dos quadros vazios. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
   esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
@@ -140,10 +143,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
   OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bombs (com um ou mais mapas escolhidos) e vezes feita.
-- **Todos os mapas juntos** (`/maps/all`, "Overview" para o administrador), a primeira tela de Maps. Os últimos 10, ataque, defesa e primeiros
-  duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
-  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e
-  jogadores por K/D.
+- **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
+  de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
+  bombs mostra os 5 mais jogados, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
+  mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`).
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
   fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
   colunas da aba Individual Stats, o winrate dos rounds do time, **três pizzas do primeiro duelo** (pedido do analista: OPK contra OPD do

@@ -10,7 +10,7 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { vods as V } from '../../textos/vods';
-import type { ContasDoMapa } from './contas';
+import type { ContasDosMapas } from './contas';
 
 const NO_TOPO = 5;
 
@@ -69,8 +69,8 @@ function Metade({ lado, bans, tudo }: { lado: 'atk' | 'def'; bans: BansNoMapa; t
   );
 }
 
-/** Os bans dos scrims do mapa, quatro listas lado a lado: as nossas e as deles no ataque e na defesa. O top 5 de cada, e todos a um toque. */
-export function Bans({ contas }: { contas: ContasDoMapa }) {
+/** Os bans dos scrims dos mapas da tela, quatro listas lado a lado: as nossas e as deles no ataque e na defesa. O top 5 de cada, e todos a um toque. */
+export function Bans({ contas }: { contas: ContasDosMapas }) {
   const t = useT();
   const { bans } = contas;
   const id = useId();

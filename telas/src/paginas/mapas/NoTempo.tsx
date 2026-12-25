@@ -4,10 +4,10 @@ import { Grafico, type Serie } from '../../componentes/Grafico';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { inicio as I } from '../../textos/inicio';
-import type { ContasDoInicio } from '../inicio/contas';
+import type { ContasDosMapas } from './contas';
 
 /** O winrate de rounds por semana (num período curto, por dia), no ataque e na defesa. No computador fica aberto; no celular, um toque. */
-export function NoTempo({ contas }: { contas: ContasDoInicio }) {
+export function NoTempo({ contas }: { contas: ContasDosMapas }) {
   const t = useT();
   const { lingua } = useLingua();
   const { atk, def, porDia } = contas;

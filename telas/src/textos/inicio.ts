@@ -58,12 +58,8 @@ export const inicio = {
   verPorMapa: { en: 'By Map', pt: 'Por Mapa' },
   fecharPorMapa: { en: 'Hide Maps', pt: 'Esconder Mapas' },
   piorMapa: { en: 'Worst Map', pt: 'Pior Mapa' },
-  semDuelosDoJogador: { en: 'No first duels', pt: 'Sem primeiros duelos' },
   mediaDoTime: { en: 'Team Average K/D', pt: 'K/D Médio Do Time' },
   deRoundsComKills: { en: 'From {n} rounds with kills', pt: 'De {n} rounds com kills' },
-  melhor: { en: 'Best: {nome}, {kd} K/D', pt: 'Melhor: {nome}, {kd} K/D' },
-  poucosComKills: { en: 'Under {n} rounds with kills', pt: 'Menos de {n} rounds com kills' },
-  semKills: { en: 'No kill data', pt: 'Sem dados de kills' },
 
   semNada: { en: 'No Scrims With These Filters', pt: 'Nenhum Scrim Com Estes Filtros' },
   foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },

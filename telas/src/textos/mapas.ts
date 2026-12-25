@@ -3,7 +3,6 @@ import type { Texto } from './tipos';
 /** Textos da tela "Mapas". */
 export const mapas = {
   titulo: { en: 'Maps', pt: 'Mapas' },
-  porTreino: { en: 'By Scrim', pt: 'Por Scrim' },
   semNoMapa: { en: 'No Scrims On This Map With These Filters', pt: 'Nenhum Scrim No Mapa Com Estes Filtros' },
 
   bombs: { en: 'Bombsites', pt: 'Bombs' },
@@ -12,6 +11,8 @@ export const mapas = {
   melhorDef: { en: 'Best On Defense', pt: 'Melhor Na Defesa' },
   piorDef: { en: 'Worst On Defense', pt: 'Pior Na Defesa' },
   todosOsBombs: { en: 'All Bombsites', pt: 'Todos Os Bombs' },
+  osNBombs: { en: 'All {n} Bombsites', pt: 'Os {n} Bombs' },
+  menosBombs: { en: 'Fewer Bombsites', pt: 'Menos Bombs' },
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   rounds: { en: '{n} rounds', pt: '{n} rounds' },
   poucosNoBomb: { en: 'No bombsite with {n} rounds or more', pt: 'Nenhum bomb com {n} rounds ou mais' },
@@ -24,7 +25,6 @@ export const mapas = {
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
 
-  jogadoresNoMapa: { en: 'Players On This Map', pt: 'Jogadores No Mapa' },
   todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },
   killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
   menosDeRoundsComKills: { en: 'Under {n} rounds with kills', pt: 'Menos de {n} rounds com kills' },

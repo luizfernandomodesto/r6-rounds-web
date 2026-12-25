@@ -238,12 +238,11 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   await semSobraNaLargura(page);
 
-  // o que era da primeira tela antiga: últimos 10, tendência e jogadores
+  // Maps: últimos 5, tendência e jogadores
   await page.goto('/maps');
   await expect(page).toHaveURL(/\/maps\/all$/);
-  await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
+  await expect(page.locator('.g-mhero .tira li')).toHaveCount(5);
   for (const titulo of ['OPK Conversion', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
-  if (celular()) await page.locator('.g-jog-home .cab label').click();
   await expect(page.locator('.mini-jog li').first()).toBeVisible();
   await semSobraNaLargura(page);
 
@@ -725,7 +724,7 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   await entrar(page, 'ana');
   // sem mapa escolhido, a tela que junta todos
   await expect(page).toHaveURL(/\/maps\/all$/);
-  await expect(page.locator('.g-geral')).toBeVisible();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Competitive Pool');
   const botao = page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: /^Maps:/ });
 
   // um mapa abre a tela dele, dois voltam para a que junta: a lista não fecha nem sai do lugar
@@ -742,7 +741,7 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   if (!celular()) expect(await lugar()).toEqual(antes);
   await marcar('Kafe');
   await expect(page).toHaveURL(/\/maps\/all\?mapa=Bank%2CKafe$/);
-  await expect(page.locator('.g-geral')).toBeAttached();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Bank, Kafe');
   await expect(botao).toHaveAccessibleName('Maps: Bank, Kafe');
   if (!celular()) expect(await lugar()).toEqual(antes);
   await marcar('Bank');
@@ -766,7 +765,7 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
   await page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: 'Clear Filters' }).click();
   await expect(page).toHaveURL(/\/maps\/all$/);
-  await expect(page.locator('.g-geral')).toBeAttached();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Competitive Pool');
 
   // um endereço que não combina com os mapas dele é corrigido, sem prender o "voltar"
   await page.goto('/strats');
@@ -786,6 +785,67 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
     await expect(page.locator('main nav.seletor')).toHaveCount(0);
     await semSobraNaLargura(page);
   }
+  expect(erros).toEqual([]);
+});
+
+test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do mapa em cada linha', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/maps?mapa=Bank');
+  await entrar(page, 'ana');
+  const cartoes = page.locator('.g-mapa > *');
+  const titulosDe = async () => Promise.all((await cartoes.all()).map((c) => c.locator('h2, h3').first().evaluate((e) => document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode().data.trim())));
+  await expect(page.locator('.g-mhero h2')).toHaveText('Bank');
+  const deUm = await titulosDe();
+  const numerosDe = async () => (await page.locator('.g-kpis .kpi').allTextContents()).map((x) => x.match(/(\d+) of (\d+)/).slice(1).map(Number));
+  const doBank = await numerosDe();
+  await expect(page.locator('.capa img')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Maps By Winrate' })).toHaveCount(0);
+
+  // os mesmos quadros, na mesma ordem; a mais, só a lista dos mapas
+  await page.goto('/maps/all?mapa=Bank,Kafe');
+  await expect(page.locator('.g-mhero h2')).toHaveText('Bank, Kafe');
+  const deVarios = await titulosDe();
+  expect(deVarios.filter((x) => x !== 'Maps By Winrate').slice(1)).toEqual(deUm.slice(1));
+  expect(deVarios).toHaveLength(deUm.length + 1);
+  await expect(page.locator('.capa img')).toHaveCount(2);
+
+  // os números são a soma dos dois mapas
+  const juntos = await numerosDe();
+  await page.goto('/maps?mapa=Kafe');
+  await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
+  const doKafe = await numerosDe();
+  expect(juntos).toEqual(doBank.map(([w, n], i) => [w + doKafe[i][0], n + doKafe[i][1]]));
+
+  // cada linha diz de que mapa é: o scrim, o melhor e o pior bomb, os bombs e os rounds perdidos
+  await page.goto('/maps/all');
+  await expect(page.locator('.capa img')).toHaveCount(9);
+  const mapas = (await page.locator('.ranking .rk-nome strong').allTextContents()).join('|');
+  await expect(page.locator('.m-ult small')).toHaveText(Array(5).fill(new RegExp(`^(${mapas})$`)));
+  await expect(page.locator('.dq-lado')).toHaveText(Array(4).fill(new RegExp(`^(${mapas}), \\d+ of \\d+ rounds$`)));
+  await expect(page.locator('.g-perd .p-meio strong').first()).toHaveText(new RegExp(`^(${mapas})( / .+)?$`));
+
+  // os bombs mais jogados primeiro; os outros num botão; o nome abre os jogadores dele ali mesmo
+  const bombs = page.locator('.bombs li:not(.cabecalho)');
+  const aVista = bombs.filter({ visible: true });
+  await expect(aVista).toHaveCount(celular() ? 3 : 5);
+  await page.getByRole('button', { name: /^All \d+ Bombsites$/ }).click();
+  const total = await bombs.count();
+  expect(total).toBeGreaterThan(20);
+  await expect(aVista).toHaveCount(total);
+  const jogados = (await bombs.locator('.b-nome > span').allTextContents()).map((x) => Number(x.match(/(\d+) rounds$/)[1]));
+  expect(jogados).toEqual([...jogados].sort((a, b) => b - a));
+  await page.getByRole('button', { name: 'Fewer Bombsites' }).click();
+  await expect(aVista).toHaveCount(celular() ? 3 : 5);
+  await bombs.locator('.link-linha').first().click();
+  await expect(page.locator('.b-mais .numeros').first()).toBeVisible();
+  const foraDaLinha = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
+  expect(Math.max(...foraDaLinha)).toBeLessThanOrEqual(0);
+  await semSobraNaLargura(page);
+
+  // "All Rounds" leva os mapas marcados
+  await page.goto('/maps/all?mapa=Bank,Kafe');
+  await page.locator('.g-perd a.link').click();
+  await expect(page).toHaveURL(/\/rounds\?mapa=Bank%2CKafe$/);
   expect(erros).toEqual([]);
 });
 
@@ -818,7 +878,7 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   await expect(page).toHaveURL(/\/maps\/all\?fora=1/);
   await expect(page.locator('main')).toContainText('Consulate');
   await page.goto('/maps');
-  await expect(page.locator('.g-geral')).toBeVisible();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Competitive Pool');
   await expect(page.locator('main')).not.toContainText('Consulate');
   await page.goto('/maps?mapa=Consulate');
   await expect(page.locator('.g-mhero h2')).toHaveText('Consulate');
@@ -2378,7 +2438,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
 
     // com só uma das telas de Maps: a que junta os mapas continua nela com um mapa marcado...
     await page.goto('/maps/all?mapa=Bank');
-    await expect(page.locator('.g-geral')).toBeVisible();
+    await expect(page.locator('.g-mhero h2')).toHaveText('Bank');
     await expect(page).toHaveURL(/\/maps\/all\?mapa=Bank$/);
     // ...e a de um mapa tem sempre um aberto, e a lista troca um pelo outro
     await mudar('mostrar', 'mapas');
@@ -2405,14 +2465,15 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
 
-    // o operador mais usado aparece enquanto outro quadrado já mostra operadores (aqui, os números de Duels); sem nenhum, some
+    // o operador mais usado aparece enquanto outro quadrado já mostra operadores (os números de Duels ou os de Maps); sem nenhum, some
+    await mudar('esconder', 'geral.operadores');
     await expect(tabela.locator('thead th.c-op')).toHaveCount(2);
     await mudar('esconder', 'duelos.numeros');
     await page.goto('/players');
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.locator('.c-op')).toHaveCount(0);
     await expect(tabela.locator('thead th').last()).toHaveText('Objectives');
-    await mudar('mostrar', 'duelos.numeros');
+    await mudar('mostrar', 'duelos.numeros', 'geral.operadores');
 
     // "All" existe enquanto a conta vê algum quadrado do time, e mostra só o que ela vê; sem nenhum, o botão some
     await mudar('esconder', 'jogadores.todos');

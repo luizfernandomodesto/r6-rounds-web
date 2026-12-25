@@ -21,6 +21,7 @@ export const visao = {
 };
 
 const numeros: Texto = { en: 'Key Numbers', pt: 'Números Principais' };
+const porBomb: Texto = { en: 'Players By Bombsite', pt: 'Jogadores Por Bomb' };
 const porStrat: Texto = { en: 'Players By Strat', pt: 'Jogadores Por Strat' };
 
 /** O nome de cada tela e de cada quadrado: o título que ele tem no site, quando tem. */
@@ -38,8 +39,9 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'mapas.winrate': tabelas.mapWinrate,
   'mapas.numeros': numeros,
   'mapas.bombs': mapas.bombs,
-  'mapas.bombsJogadores': { en: 'Players By Bombsite', pt: 'Jogadores Por Bomb' },
-  'mapas.jogadores': mapas.jogadoresNoMapa,
+  'mapas.bombsJogadores': porBomb,
+  'mapas.tempo': tabelas.noTempo,
+  'mapas.jogadores': inicio.jogadores,
   'mapas.duelos': inicio.porDuelo,
   'mapas.perdidos': mapas.perdidos,
   'mapas.bans': mapas.bans,
@@ -48,10 +50,15 @@ export const nomesDaVisao: Record<Item, Texto> = {
   geral: { en: 'Maps Overview', pt: 'Visão Geral Dos Mapas' },
   'geral.winrate': inicio.winrate,
   'geral.numeros': numeros,
-  'geral.tempo': tabelas.noTempo,
+  'geral.bombs': mapas.bombs,
+  'geral.bombsJogadores': porBomb,
   'geral.ranking': inicio.mapasPorWinrate,
-  'geral.duelos': inicio.porDuelo,
+  'geral.tempo': tabelas.noTempo,
   'geral.jogadores': inicio.jogadores,
+  'geral.duelos': inicio.porDuelo,
+  'geral.perdidos': mapas.perdidos,
+  'geral.bans': mapas.bans,
+  'geral.operadores': mapas.operadores,
 
   strats: strats.titulo,
   'strats.destaques': { en: 'Best And Worst Strats', pt: 'Melhores E Piores Strats' },

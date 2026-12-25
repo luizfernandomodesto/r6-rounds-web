@@ -40,7 +40,7 @@ describe('o que cada tipo de conta vê', () => {
     for (const a of [chefe, jogadora, analista]) expect((await dadosDe(a)).remessa).toEqual(inteira);
 
     // o que usa kills e mortes de cada jogador
-    const comKills: Item[] = ['jogadores', 'mapas', 'geral.jogadores', 'strats.jogadores', 'duelos', 'round', 'tabela'];
+    const comKills: Item[] = ['jogadores', 'mapas', 'geral.jogadores', 'geral.bombsJogadores', 'geral.operadores', 'strats.jogadores', 'duelos', 'round', 'tabela'];
     for (const item of comKills) await esconder('player', item);
     expect((await chefe.get<RespostaVisao>('/api/admin/visao')).corpo).toEqual({ escondidos: { player: [...comKills].sort(), staff: [] } });
 

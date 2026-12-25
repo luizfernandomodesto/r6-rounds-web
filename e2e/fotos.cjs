@@ -183,7 +183,7 @@ async function principal() {
         await pagina.locator('.g-vods').scrollIntoViewIfNeeded();
         await foto(pagina, `home-busca-${largura}_tela`);
         await pagina.goto('/maps/all');
-        await pagina.locator('.g-geral').waitFor();
+        await pagina.locator('.g-mapa').waitFor();
         await duas(pagina, `todos-os-mapas-${largura}`);
         await mapaEJogador(pagina, largura);
         await rounds(pagina, largura);

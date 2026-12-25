@@ -12,7 +12,6 @@ import {
   MEDIDAS,
   perfilDoJogador,
   roundsDosBombs,
-  serieDoMapa,
 } from '../src/analises/index.ts';
 import { lerPlanilha, painelBombStats, painelHomepage, painelIndividualStats, tabelaDeMapas, type FiltroBase } from '../src/index.ts';
 
@@ -33,29 +32,6 @@ const FILTROS: [string, FiltroBase, (tier: string, data: string) => boolean][] =
 ];
 
 describe.each(FILTROS)('mapa: %s', (_nome, filtro, entra) => {
-  it('a série por treino soma o mesmo que a linha da Homepage e que a contagem na tabela', () => {
-    for (const mapa of MAPAS) {
-      const serie = serieDoMapa(dados, mapa, filtro);
-      const soma = (lado: 'atk' | 'def') => ({
-        w: serie.reduce((s, p) => s + (p[lado]?.w ?? 0), 0),
-        n: serie.reduce((s, p) => s + (p[lado]?.n ?? 0), 0),
-      });
-      const linha = painelHomepage(dados, { ...filtro, mapas: [mapa] }).mapas[0]!;
-      expect([mapa, soma('atk')]).toEqual([mapa, { w: linha.atk.w, n: linha.atk.w + linha.atk.l }]);
-      expect([mapa, soma('def')]).toEqual([mapa, { w: linha.def.w, n: linha.def.w + linha.def.l }]);
-      const duelos = { w: serie.reduce((s, p) => s + p.duelos.w, 0), n: serie.reduce((s, p) => s + p.duelos.n, 0) };
-      expect([mapa, duelos]).toEqual([mapa, { w: linha.duelos.geral.opk, n: linha.duelos.geral.opk + linha.duelos.geral.opd }]);
-
-      // contando na mão: placares da aba Homepage (colunas 5, 6 = ataque)
-      const doMapa = linhasDaHomepage.filter((l) => l[4] === mapa && entra(l[3]!, l[1]!));
-      expect([mapa, soma('atk').w]).toEqual([mapa, doMapa.reduce((s, l) => s + Number(l[5]), 0)]);
-      expect([mapa, soma('atk').n]).toEqual([mapa, doMapa.reduce((s, l) => s + Number(l[5]) + Number(l[6]), 0)]);
-      // um ponto por treino (dia + adversário), do mais antigo para o mais novo
-      expect([mapa, serie.length]).toEqual([mapa, new Set(doMapa.map((l) => `${l[1]}|${l[2]}`)).size]);
-      expect(serie.map((p) => p.dia)).toEqual(serie.map((p) => p.dia).toSorted((a, b) => a! - b!));
-    }
-  });
-
   it('os rounds de cada bomb dão o mesmo W e L da Bomb Stats e da contagem na tabela', () => {
     for (const mapa of MAPAS) {
       const painel = painelBombStats(dados, filtro).mapas.find((m) => m.mapa === mapa)!;

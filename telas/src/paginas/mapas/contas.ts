@@ -1,32 +1,14 @@
 /**
- * O que a tela de um mapa mostra. Cada número vem de um painel da planilha (Homepage, Bomb Stats,
- * Individual Stats) ou das análises do motor; aqui só se escolhe e ordena.
+ * O que a tela de Maps mostra, com um mapa ou com vários: os mesmos quadrados, com as contas dos mapas que a tela recebeu. Cada número
+ * vem de um painel da planilha (Homepage, Bomb Stats, Individual Stats) ou das análises do motor; aqui só se escolhe e ordena.
  */
-import {
-  bansDoMapa,
-  derrotasRecentes,
-  kdDoTime,
-  MINIMO_DE_ROUNDS_DO_JOGADOR,
-  painelOperadores,
-  roundsDosBombs,
-  serieDoMapa,
-} from '../../../../shared/painel/src/analises/index.ts';
+import { bansDoMapa, derrotasRecentes, painelOperadores, roundsDosBombs } from '../../../../shared/painel/src/analises/index.ts';
 import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
-import {
-  type Dados,
-  type FiltroBase,
-  type Lado,
-  type LinhaDeBomb,
-  type MapaJogado,
-  painelBombStats,
-  painelHomepage,
-  painelIndividualStats,
-} from '../../../../shared/painel/src/index.ts';
-import { porDuelo } from '../inicio/contas';
+import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats } from '../../../../shared/painel/src/index.ts';
+import { contasDoInicio, maisNovosPrimeiro } from '../inicio/contas';
 
 /** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds. */
 export const MINIMO_DE_ROUNDS_DO_BOMB = 6;
-export const NA_TIRA = 5;
 
 /** Todos os mapas que aparecem nos dados, em ordem alfabética (o seletor não muda com os filtros). */
 export function listaDeMapas(dados: Dados): string[] {
@@ -49,70 +31,74 @@ export function mapaEscolhido(dados: Dados, filtro: FiltroBase, pedido: string):
 
 export interface BombDoLado {
   lado: Lado;
+  mapa: string;
   linha: LinhaDeBomb;
   /** W, L ou sem marca, do mais antigo para o mais novo. */
   resultados: ('W' | 'L' | 'T' | null)[];
 }
 
-export interface JogadorNoMapa {
+/** Um bomb de um mapa, com os dois lados juntos. */
+export interface BombNosDoisLados {
+  bomb: string;
   nome: string;
-  indice: number;
-  kills: number;
-  mortes: number;
-  kd: number;
+  mapa: string;
+  atk: BombDoLado;
+  def: BombDoLado;
 }
 
-export function contasDoMapa(dados: Dados, filtro: FiltroBase, mapa: string) {
-  const chave = mapa.toLowerCase();
-  const linha = painelHomepage(dados, { ...filtro, mapas: [mapa] }).mapas[0]!;
-  const serie = serieDoMapa(dados, mapa, filtro);
-  const peso = pesoDaLinha(filtro, true);
-  // a aba Homepage vem do mais novo para o mais antigo; a data ordena o que estiver fora de ordem
-  const jogos: MapaJogado[] = dados.mapas.filter((m) => m.mapa.toLowerCase() === chave && peso(m) > 0).sort((a, b) => (b.dia ?? 0) - (a.dia ?? 0));
+/** Rounds do bomb nas contas, no ataque e na defesa. */
+export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
-  const doBombStats = painelBombStats(dados, filtro).mapas.find((m) => m.mapa.toLowerCase() === chave) ?? null;
-  const resultados = roundsDosBombs(dados, mapa, filtro);
-  const doLado = (lado: Lado, l: LinhaDeBomb): BombDoLado => ({
-    lado,
-    linha: l,
-    resultados: resultados.find((x) => x.lado === lado && x.bomb.toLowerCase() === l.bomb.toLowerCase())?.resultados ?? [],
+/** O melhor e o pior bomb de um lado. Com um só candidato não há "pior". */
+function destaquesDo(bombs: readonly BombNosDoisLados[], lado: Lado): { melhor: BombDoLado | null; pior: BombDoLado | null } {
+  const ordenados = bombs
+    .map((b) => b[lado])
+    .filter((x) => x.linha.rounds >= MINIMO_DE_ROUNDS_DO_BOMB)
+    .sort((a, b) => b.linha.winPct - a.linha.winPct || b.linha.rounds - a.linha.rounds);
+  return { melhor: ordenados[0] ?? null, pior: ordenados.length > 1 ? ordenados.at(-1)! : null };
+}
+
+/** `dados` já vêm só com os mapas da tela: um, os marcados, o pool ou todos. */
+export function contasDosMapas(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()) {
+  const inicio = contasDoInicio(dados, filtro, hoje);
+  const { mapas, totais } = inicio;
+  // com um mapa só, os números dele são os da linha dele na Homepage, em que o winrate conta também o scrim sem placar
+  const doMapa = mapas.length === 1 ? mapas[0]! : null;
+
+  const daBombStats = new Map(painelBombStats(dados, filtro).mapas.map((m) => [m.mapa.toLowerCase(), m]));
+  const nomes = listaDeMapas(dados);
+  const bombs = nomes.flatMap((mapa): BombNosDoisLados[] => {
+    const painel = daBombStats.get(mapa.toLowerCase());
+    if (!painel) return [];
+    const resultados = new Map(roundsDosBombs(dados, mapa, filtro).map((x) => [`${x.lado}|${x.bomb}`.toLowerCase(), x.resultados]));
+    const doLado = (lado: Lado, linha: LinhaDeBomb): BombDoLado => ({ lado, mapa, linha, resultados: resultados.get(`${lado}|${linha.bomb}`.toLowerCase()) ?? [] });
+    return painel.def.map((d, i) => ({ bomb: d.bomb, nome: d.nome, mapa, atk: doLado('atk', painel.atk[i]!), def: doLado('def', d) }));
   });
-  // um item por bomb, com os dois lados juntos, na ordem da planilha
-  const bombs = (doBombStats?.def ?? []).map((d, i) => ({ bomb: d.bomb, nome: d.nome, atk: doLado('atk', doBombStats!.atk[i]!), def: doLado('def', d) }));
-  // o melhor e o pior de cada lado: misturados, a defesa quase sempre é o melhor e o ataque o pior
-  const destaquesDo = (lado: Lado): { melhor: BombDoLado | null; pior: BombDoLado | null } => {
-    const candidatos = bombs.map((b) => b[lado]).filter((x) => x.linha.rounds >= MINIMO_DE_ROUNDS_DO_BOMB);
-    const ordenados = candidatos.sort((a, b) => b.linha.winPct - a.linha.winPct || b.linha.rounds - a.linha.rounds);
-    // com um só candidato não há "pior"
-    return { melhor: ordenados[0] ?? null, pior: ordenados.length > 1 ? ordenados.at(-1)! : null };
-  };
+  const semBomb = nomes.reduce((s, mapa) => {
+    const x = daBombStats.get(mapa.toLowerCase())?.semBomb;
+    return s + (x ? x.atk + x.def : 0);
+  }, 0);
 
-  const individual = painelIndividualStats(dados, filtro).mapas.find((m) => m.mapa?.toLowerCase() === chave)?.geral ?? null;
-  const roundsComKills = individual?.roundsComKills ?? 0;
-  const jogadores: JogadorNoMapa[] =
-    individual && roundsComKills >= MINIMO_DE_ROUNDS_DO_JOGADOR
-      ? individual.jogadores
-          .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd }))
-          .sort((a, b) => b.kd - a.kd || b.kills - a.kills)
-      : [];
-
+  const peso = pesoDaLinha(filtro, true);
+  const jogos = maisNovosPrimeiro(dados.mapas.filter((m) => m.mapa !== '' && peso(m) > 0));
   return {
-    mapa,
-    linha,
-    serie,
-    jogos,
-    tira: jogos.filter((j) => j.resultado !== null).slice(0, NA_TIRA).reverse(),
+    ...inicio,
+    /** O winrate de mapas, as vitórias, os empates e as derrotas, e quantos scrims. */
+    resumo: {
+      vitorias: totais.vitorias,
+      empates: totais.empates,
+      derrotas: totais.derrotas,
+      scrims: doMapa?.scrims ?? totais.total,
+      winrate: doMapa?.winrate ?? totais.winrate,
+    },
     bombs,
-    destaques: { atk: destaquesDo('atk'), def: destaquesDo('def') },
-    semBomb: (doBombStats?.semBomb.atk ?? 0) + (doBombStats?.semBomb.def ?? 0),
-    jogadores,
-    roundsComKills,
-    kdDoTime: individual ? kdDoTime(individual) : null,
-    porDuelo: porDuelo(dados, { ...filtro, mapas: [mapa] }),
+    // o melhor e o pior de cada lado: misturados, a defesa quase sempre é o melhor e o ataque o pior
+    destaques: { atk: destaquesDo(bombs, 'atk'), def: destaquesDo(bombs, 'def') },
+    semBomb,
     bans: bansDoMapa(jogos),
-    perdidos: derrotasRecentes(dados, mapa, filtro, 7),
-    operadores: painelOperadores(dados, { ...filtro, mapa }),
+    perdidos: derrotasRecentes(dados, null, filtro, 7),
+    operadores: painelOperadores(dados, filtro),
   };
 }
 
-export type ContasDoMapa = ReturnType<typeof contasDoMapa>;
+export type ContasDosMapas = ReturnType<typeof contasDosMapas>;

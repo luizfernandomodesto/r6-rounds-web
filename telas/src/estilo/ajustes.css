@@ -215,10 +215,6 @@ html { scroll-padding-top: 132px; }
 .avisos summary { cursor: pointer; font-weight: 700; min-height: 28px; display: flex; align-items: center; }
 .avisos ul { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 
-/* ---------------------------------------------------------------- título do bloco do winrate */
-.g-hero header { gap: 12px; }
-.g-hero header > span:last-child { margin-left: auto; }
-
 /* ---------------------------------------------------------------- ranking com amostra */
 .rk-nome em { display: block; font-style: normal; font-size: var(--t-p); color: var(--tinta-3); }
 .rk-pct.fraco { color: var(--tinta-3); }
@@ -257,6 +253,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 /* ---------------------------------------------------------------- tela de um mapa (o que o desenho não cobre) */
 /* o nome do mapa é h2 (o h1 da tela é "Maps"), com o mesmo visual da capa do desenho */
 .capa h2 { position: absolute; z-index: 1; left: 16px; bottom: 10px; font-family: var(--num); font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.capa.de-varios h2 { font-size: 34px; right: 16px; }
 .g-bans { grid-area: n; }
 .quadrados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
 .quadrados i { width: 11px; height: 11px; border-radius: 3px; background: var(--neutro-2); }
@@ -300,7 +297,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .bans-metade h4 { font-size: var(--t-p); color: var(--tinta-3); font-weight: 700; margin-bottom: 4px; }
 .g-quem > .link { margin-top: 12px; }
 @media (max-width: 899px) {
-  .capa h2 { font-size: 32px; }
+  .capa h2, .capa.de-varios h2 { font-size: 32px; }
   .g-mapa .g-ops .dobra-corpo, .g-mapa .g-bans .dobra-corpo { margin-top: 14px; }
   /* ataque em cima, defesa embaixo; as nossas e as deles continuam lado a lado, com a barra embaixo da sigla */
   .ban-colunas { grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 -6px; }

@@ -9,7 +9,6 @@ import type { Texto } from './tipos';
 export const conversao = {
   deOpk: { en: 'OPK Conversion', pt: 'OPK Conversion' },
   deOpkCurta: { en: 'OPK Conv.', pt: 'OPK Conv.' },
-  deOpkCom: { en: 'OPK Conversion {pct} ({n})', pt: 'OPK Conversion {pct} ({n})' },
   deDuelos: { en: '{w} of {n} first duels won', pt: '{w} de {n} primeiros duelos ganhos' },
   deOpkExplica: {
     en: 'Percentage of first duels (OPK\u00a0+\u00a0OPD) won.',

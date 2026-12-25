@@ -1,64 +1,11 @@
 /**
- * A tela de um mapa: a série por treino, o resultado de cada round de cada bomb, os bans e as últimas derrotas.
+ * As telas de mapas: o resultado de cada round de cada bomb, os bans e as últimas derrotas.
  *
- * Cada conta usa as mesmas linhas do painel da planilha que mostra o número grande, para somar igual a ele:
- * a série, as da Homepage (`painelHomepage`); os rounds de um bomb, as da Bomb Stats (`painelBombStats`).
+ * Os rounds de um bomb são as mesmas linhas da Bomb Stats (`painelBombStats`), para somar igual ao número grande.
  */
 import { CATALOGO, mapasConhecidos } from '../catalogo.ts';
-import { passa, pesoDaLinha } from '../filtros.ts';
-import type { Dados, Dia, FiltroBase, Lado, MapaJogado, Opcoes, Resultado } from '../tipos.ts';
-import { jogosDeMapa } from './selecao.ts';
-
-export interface Parcial {
-  w: number;
-  n: number;
-}
-
-export interface TreinoNoMapa {
-  dia: Dia | null;
-  adversario: string;
-  /** Rounds ganhos e jogados em cada lado; null = o placar do lado está vazio. */
-  atk: Parcial | null;
-  def: Parcial | null;
-  /** Primeiros duelos ganhos e marcados no treino. */
-  duelos: Parcial;
-}
-
-const chave = (dia: Dia | null, adversario: string): string => `${dia}|${adversario}`.toLowerCase();
-
-/** Um ponto por treino do mapa, do mais antigo para o mais novo. */
-export function serieDoMapa(dados: Dados, mapa: string, filtro: FiltroBase = {}): TreinoNoMapa[] {
-  const nome = mapa.toLowerCase();
-  const peso = pesoDaLinha(filtro, true);
-  const treinos = new Map<string, TreinoNoMapa>();
-  const novo = (dia: Dia | null, adversario: string): TreinoNoMapa => {
-    const k = chave(dia, adversario);
-    let t = treinos.get(k);
-    if (!t) treinos.set(k, (t = { dia, adversario, atk: null, def: null, duelos: { w: 0, n: 0 } }));
-    return t;
-  };
-  const lado = (antes: Parcial | null, p: number, w: number, l: number): Parcial => ({ w: (antes?.w ?? 0) + p * w, n: (antes?.n ?? 0) + p * (w + l) });
-  // a aba Homepage vem do mais novo para o mais antigo
-  for (const m of [...dados.mapas].reverse()) {
-    const p = peso(m);
-    if (p === 0 || m.mapa.toLowerCase() !== nome) continue;
-    const t = novo(m.dia, m.adversario);
-    if (m.atk) t.atk = lado(t.atk, p, m.atk.nos, m.atk.eles);
-    if (m.def) t.def = lado(t.def, p, m.def.nos, m.def.eles);
-  }
-  for (const jogo of jogosDeMapa(dados)) {
-    if (jogo.mapa.toLowerCase() !== nome) continue;
-    for (const i of jogo.rounds) {
-      const r = dados.rounds[i]!;
-      const p = peso(r);
-      if (p === 0 || r.duelo === null || r.lado === null) continue;
-      const t = novo(r.dia, r.adversario);
-      t.duelos.n += p;
-      if (r.duelo === 'OPK') t.duelos.w += p;
-    }
-  }
-  return [...treinos.values()].sort((a, b) => (a.dia ?? 0) - (b.dia ?? 0));
-}
+import { passa } from '../filtros.ts';
+import type { Dados, FiltroBase, Lado, MapaJogado, Opcoes, Resultado } from '../tipos.ts';
 
 export interface RoundsDoBomb {
   lado: Lado;
@@ -134,15 +81,15 @@ export function bansDoMapa(jogos: readonly MapaJogado[]): Record<Lado, BansNoMap
   return { atk: contar('atk'), def: contar('def') };
 }
 
-/** As posições em `dados.rounds` dos últimos rounds perdidos no mapa, o mais novo primeiro. */
-export function derrotasRecentes(dados: Dados, mapa: string, filtro: FiltroBase = {}, quantas = 3): number[] {
-  const nome = mapa.toLowerCase();
+/** As posições em `dados.rounds` dos últimos rounds perdidos no mapa (null = em qualquer um), o mais novo primeiro. */
+export function derrotasRecentes(dados: Dados, mapa: string | null, filtro: FiltroBase = {}, quantas = 3): number[] {
+  const nome = mapa?.toLowerCase();
   const ok = passa(filtro);
   return dados.rounds
     .map((_, i) => i)
     .filter((i) => {
       const r = dados.rounds[i]!;
-      return r.mapa.toLowerCase() === nome && r.situacao === 'normal' && r.resultado === 'L' && ok(r);
+      return (nome === undefined ? r.mapa !== '' : r.mapa.toLowerCase() === nome) && r.situacao === 'normal' && r.resultado === 'L' && ok(r);
     })
     .sort((a, b) => (dados.rounds[b]!.dia ?? 0) - (dados.rounds[a]!.dia ?? 0) || b - a)
     .slice(0, quantas);

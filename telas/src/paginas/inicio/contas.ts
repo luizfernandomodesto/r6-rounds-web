@@ -9,7 +9,7 @@ import { conversaoDeOpk, type Dados, type FiltroBase, type MapaJogado, painelHom
 import { comecoDosUltimos } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
 
-export const NA_TIRA = 10;
+export const NA_TIRA = 5;
 
 export type Lado = 'geral' | 'atk' | 'def';
 
@@ -86,7 +86,7 @@ export interface ContasDoInicio {
   /** O winrate de mapas no tempo (o "Winrate Over Time" da planilha, que é por semana). */
   winrateNoTempo: (Taxa & { dia: number })[];
   mapas: MapaNaLista[];
-  /** Do mais antigo para o mais novo, no máximo 10. */
+  /** Do mais antigo para o mais novo, no máximo 5. */
   tira: MapaJogado[];
   jogadores: JogadorNoInicio[];
   /** Média do time: todas as kills / todas as mortes. */

@@ -10,6 +10,7 @@ const PASSO_DO_DONO = 2;
 const PASSO_DOS_TIPOS = 4;
 const PASSO_DOS_VODS = 6;
 const PASSO_DA_SETINHA = 7;
+const PASSO_DOS_MAPAS_IGUAIS = 8;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -94,5 +95,23 @@ describe('o passo da setinha das strats', () => {
     expect(depois([['player', 'strats.lista'], ['staff', 'strats.rounds']])).toEqual(['player strats.abrir', 'player strats.lista', 'staff strats.rounds']);
     expect(depois([['staff', 'strats.destaques']])).toEqual(['staff strats.destaques']);
     expect(depois([])).toEqual([]);
+  });
+});
+
+describe('o passo dos quadrados iguais nas duas telas de Maps', () => {
+  const depois = escondidosDepois(PASSO_DOS_MAPAS_IGUAIS);
+
+  it('o que uma conta não via numa delas nasce escondido na outra; o resto fica como estava', () => {
+    expect(depois([])).toEqual([]);
+    expect(depois([['player', 'mapas.bans'], ['staff', 'geral.tempo']])).toEqual(['player geral.bans', 'player mapas.bans', 'staff geral.tempo', 'staff mapas.tempo']);
+    expect(depois([['player', 'mapas.bombs']])).toEqual(['player geral.bombs', 'player mapas.bombs']);
+    // o que já existia nas duas não muda
+    expect(depois([['player', 'mapas.jogadores'], ['staff', 'geral.duelos'], ['staff', 'jogadores']])).toEqual(['player mapas.jogadores', 'staff geral.duelos', 'staff jogadores']);
+  });
+
+  it('sem a tela de um mapa, o que só ela tinha também não aparece na que junta; e o contrário', () => {
+    expect(depois([['player', 'mapas']])).toEqual(['player geral.bans', 'player geral.bombs', 'player geral.bombsJogadores', 'player geral.operadores', 'player geral.perdidos', 'player mapas']);
+    expect(depois([['staff', 'geral'], ['staff', 'geral.tempo']])).toEqual(['staff geral', 'staff geral.tempo', 'staff mapas.tempo']);
+    expect(depois([['player', 'mapas'], ['player', 'mapas.bans']])).toContain('player geral.bans');
   });
 });

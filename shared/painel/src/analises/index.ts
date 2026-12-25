@@ -52,5 +52,5 @@ export {
   type PerfilDoJogador,
 } from './perfil.ts';
 export { coberturaDosDados, type CoberturaDosDados } from './cobertura.ts';
-export { bansDoMapa, derrotasRecentes, roundsDosBombs, serieDoMapa, type Banido, type BansNoMapa, type Parcial, type RoundsDoBomb, type TreinoNoMapa } from './mapa.ts';
+export { bansDoMapa, derrotasRecentes, roundsDosBombs, type Banido, type BansNoMapa, type RoundsDoBomb } from './mapa.ts';
 export { compararJogadores, conversaoDeOpkDoTime, kdDoTime, MEDIDAS, type JogadorComparado, type Medida } from './comparacao.ts';

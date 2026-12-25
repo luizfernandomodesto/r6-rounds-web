@@ -6,10 +6,10 @@ import { useT } from '../../nucleo/lingua';
 import { Link } from '../../nucleo/rota';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
-import type { ContasDoMapa } from './contas';
+import type { ContasDosMapas } from './contas';
 
-/** Os últimos rounds perdidos no mapa, cada um com o vídeo. */
-export function Perdidos({ contas, dados, todos }: { contas: ContasDoMapa; dados: Dados; todos: string }) {
+/** Os últimos rounds perdidos, cada um com o vídeo; com mais de um mapa na tela, também com o nome do mapa. */
+export function Perdidos({ contas, dados, todos, um }: { contas: ContasDosMapas; dados: Dados; todos: string; um: boolean }) {
   const t = useT();
   return (
     <section className="cartao g-perd perdidos">
@@ -27,7 +27,7 @@ export function Perdidos({ contas, dados, todos }: { contas: ContasDoMapa; dados
           {contas.perdidos.map((i, k) => {
             const r = dados.rounds[i]!;
             const url = linkSeguro(r.url);
-            const bomb = bombCurto(r.bomb);
+            const bomb = [um ? '' : r.mapa, bombCurto(r.bomb)].filter(Boolean).join(' / ');
             return (
               <li key={i} className={classes(k >= 2 && 'extra-cel')}>
                 <span className="p-num">{t(T.roundN, { n: r.numero ?? '' })}</span>

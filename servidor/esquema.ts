@@ -121,4 +121,13 @@ export const PASSOS: readonly string[] = [
   -- as melhores e as piores strats também abrem: quem não via a lista, onde elas abriam, continua sem abrir
   INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'strats.abrir' FROM escondidos WHERE item = 'strats.lista';
   `,
+  `
+  -- as duas telas de Maps ficaram com os mesmos quadrados: o que uma conta já não via numa (o quadrado ou a tela inteira) nasce
+  -- escondido também na outra
+  WITH novos (novo, antigo) AS (VALUES
+    ('geral.bombs', 'mapas.bombs'), ('geral.bombsJogadores', 'mapas.bombsJogadores'), ('geral.perdidos', 'mapas.perdidos'),
+    ('geral.bans', 'mapas.bans'), ('geral.operadores', 'mapas.operadores'), ('mapas.tempo', 'geral.tempo'))
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT e.papel, n.novo FROM escondidos e JOIN novos n ON e.item IN (n.antigo, substr(n.antigo, 1, instr(n.antigo, '.') - 1));
+  `,
 ];

@@ -43,18 +43,25 @@ export const QUADRADOS = {
   'mapas.numeros': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
   'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'mapas.tempo': [],
   'mapas.jogadores': ['rounds', 'rounds.kills'],
   'mapas.duelos': ['rounds', 'rounds.duelo'],
   'mapas.perdidos': ['rounds', 'rounds.video'],
   'mapas.bans': ['scrims.bans'],
   'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
+  // os mesmos quadrados da tela de um mapa, com os mapas juntos, e mais a lista deles
   'geral.winrate': [],
   'geral.numeros': ['rounds', 'rounds.duelo'],
-  'geral.tempo': [],
+  'geral.bombs': ['rounds'],
+  'geral.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'geral.ranking': [],
+  'geral.tempo': [],
+  'geral.jogadores': ['rounds', 'rounds.kills'],
   'geral.duelos': ['rounds', 'rounds.duelo'],
-  'geral.jogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+  'geral.perdidos': ['rounds', 'rounds.video'],
+  'geral.bans': ['scrims.bans'],
+  'geral.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
   'strats.destaques': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
@@ -109,6 +116,7 @@ export type Item = Tela | Quadrado;
 /** Quadrado que fica dentro de outro: some junto com ele. O que fica dentro de mais de um some quando nenhum deles está à vista. */
 export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'mapas.bombsJogadores': ['mapas.bombs'],
+  'geral.bombsJogadores': ['geral.bombs'],
   'strats.abrir': ['strats.destaques', 'strats.lista'],
   'strats.jogadores': ['strats.abrir'],
   'strats.rounds': ['strats.abrir'],
