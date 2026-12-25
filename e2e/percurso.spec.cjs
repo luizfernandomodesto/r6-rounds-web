@@ -2124,9 +2124,14 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
 
-    // o operador mais usado não aparece para quem não recebe operadores em nenhum outro quadrado
-    await expect(tabela.locator('thead th').last()).toHaveText('Objectives');
+    // o operador mais usado aparece enquanto outro quadrado já mostra operadores (aqui, os números de Duels); sem nenhum, some
+    await expect(tabela.locator('thead th.c-op')).toHaveCount(2);
+    await mudar('esconder', 'duelos.numeros');
+    await page.goto('/players');
+    await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.locator('.c-op')).toHaveCount(0);
+    await expect(tabela.locator('thead th').last()).toHaveText('Objectives');
+    await mudar('mostrar', 'duelos.numeros');
 
     // "All" existe enquanto a conta vê algum quadrado do time, e mostra só o que ela vê; sem nenhum, o botão some
     await mudar('esconder', 'jogadores.todos');
