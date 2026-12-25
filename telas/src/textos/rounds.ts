@@ -41,7 +41,6 @@ export const rounds = {
 
   // faixa
   winrateDeRounds: { en: 'Round Winrate', pt: 'Winrate De Rounds' },
-  primeirosDuelos: { en: 'First Duels', pt: '1º Duelo' },
   ultimosRounds: { en: 'Last {n} Rounds', pt: 'Últimos {n} Rounds' },
   kd: { en: 'K/D', pt: 'K/D' },
   time: { en: 'Team', pt: 'Time' },

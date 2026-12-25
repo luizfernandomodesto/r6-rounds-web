@@ -233,7 +233,7 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   await page.getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page).toHaveURL(/\/maps\/all/);
   await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
-  for (const titulo of ['First Duels Won', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
+  for (const titulo of ['OPK Conversion', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   if (celular()) await page.locator('.g-jog-home .cab label').click();
   await expect(page.locator('.mini-jog li').first()).toBeVisible();
   await semSobraNaLargura(page);
@@ -958,7 +958,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   const temTudo = async (onde) => {
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
-    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', '1vX', 'Obj']);
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Round Conv.', '1vX', 'Obj']);
     await semSobraNaLargura(page);
     // nem o quadro nem a tabela dos jogadores rolam para o lado, e ela não sai do cartão
     const sobras = await page.locator(`${onde} .rolagem`).evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));

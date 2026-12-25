@@ -7,6 +7,7 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { useEndereco } from '../../nucleo/rota';
 import { useFiltrosComuns } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
+import { conversao as C } from '../../textos/conversao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
@@ -90,7 +91,7 @@ function Faixa({ dados, indices }: Pick<PaginaDeDados, 'dados'> & { indices: rea
           <dd>{pct(f.def)}</dd>
         </div>
         <div>
-          <dt>{t(T.primeirosDuelos)}</dt>
+          <dt>{t(C.deOpk)}</dt>
           <dd>{pct(f.duelos)}</dd>
         </div>
       </dl>

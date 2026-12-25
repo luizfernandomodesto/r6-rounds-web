@@ -3,6 +3,7 @@ import { Dobra } from '../../componentes/Dobra';
 import { IconeAlvo } from '../../componentes/Icones';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { conversao as C } from '../../textos/conversao';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 
@@ -16,7 +17,7 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
     <li>
       <span className="bt-rot">
         {rotulo}
-        <small>{t(T.nRounds, { n })}</small>
+        <small>{t(C.deRounds, { w, n })}</small>
       </span>
       <b>{n ? porCento(w / n, 0, lingua) : t(T.nenhum)}</b>
       <Trilho valor={parteDe(w, n)} cor={cor} />
@@ -37,7 +38,7 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
         </div>
       </div>
       <ul className="taxas">
-        {taxa(t(T.winrateComOpk), meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
+        {taxa(t(C.deRound), meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
         {taxa(t(T.winrateComOpd), meu.comOpd.w, meu.comOpd.w + meu.comOpd.l, 'ruim')}
       </ul>
     </Dobra>

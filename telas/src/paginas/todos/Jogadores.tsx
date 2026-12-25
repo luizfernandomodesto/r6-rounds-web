@@ -8,6 +8,7 @@ import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { usePool } from '../../nucleo/usePool';
+import { conversao as C } from '../../textos/conversao';
 import { inicio as I } from '../../textos/inicio';
 import { type ContasDoInicio, MINIMO_DE_ROUNDS_DO_JOGADOR, temAmostraDeJogadores } from '../inicio/contas';
 
@@ -32,7 +33,7 @@ export function Jogadores({ contas }: { contas: ContasDoInicio }) {
                   <AvatarDoJogador nome={j.nome} indice={j.indice} />
                   <span className="mj-nome">
                     <strong>{j.nome}</strong>
-                    <span>{j.duelos.n > 0 ? t(I.duelosDoJogador, { pct: porCento(j.duelos.valor, 0, lingua), n: j.duelos.n }) : t(I.semDuelosDoJogador)}</span>
+                    <span>{j.duelos.n > 0 ? t(C.deOpkCom, { pct: porCento(j.duelos.valor, 0, lingua), n: j.duelos.n }) : t(I.semDuelosDoJogador)}</span>
                   </span>
                   <Diferenca valor={j.kd} media={kdDoTime} texto={(v) => numero(v, 2, lingua)} />
                   <span className="mj-kd">

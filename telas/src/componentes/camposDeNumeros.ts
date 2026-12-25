@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { JogadorENumeros } from '../../../shared/painel/src/index.ts';
 import { numero, porCento } from '../nucleo/formatos';
 import { useLingua } from '../nucleo/lingua';
+import { conversao as C } from '../textos/conversao';
 import { jogadores as T } from '../textos/jogadores';
 import type { Texto } from '../textos/tipos';
 
@@ -43,7 +44,7 @@ export function useCamposDeNumeros(jogadores: readonly JogadorENumeros[], rounds
       campo('kost', T.kost, (l) => l.kost, (l) => k(pct(l.kost))),
       campo('opk', T.opk, (l) => l.opk, (l) => l.opk, soma((l) => l.opk)),
       campo('opd', T.opd, (l) => l.opd, (l) => l.opd, soma((l) => l.opd)),
-      campo('conv', T.conversao, (l) => l.opkConversao, (l) => (l.opk ? pct(l.opkConversao) : '-'), '', T.conversaoCurta),
+      campo('conv', C.deRound, (l) => l.opkConversao, (l) => (l.opk ? pct(l.opkConversao) : '-'), '', C.deRoundCurta),
       campo('1vx', T.umContraXCurto, (l) => l.umContraX, (l) => l.umContraX, soma((l) => l.umContraX)),
       campo('obj', T.objetivos, (l) => l.objetivos, (l) => l.objetivos, soma((l) => l.objetivos), T.objetivosCurto),
     ];

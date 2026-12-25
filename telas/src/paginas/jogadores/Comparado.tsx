@@ -5,10 +5,11 @@ import { IconeJogadores } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { conversao as C } from '../../textos/conversao';
 import { jogadores as T } from '../../textos/jogadores';
 import type { ContasDoJogador, Eixo } from './contas';
 
-const NOMES = { kd: T.kd, kpr: T.killsPorRound, srv: T.sobrevivencia, kost: T.kost, duelos: T.primeirosDuelos } satisfies Record<Medida, unknown>;
+const NOMES = { kd: T.kd, kpr: T.killsPorRound, srv: T.sobrevivencia, kost: T.kost, duelos: C.deOpk } satisfies Record<Medida, unknown>;
 const EM_PORCENTO: ReadonlySet<Medida> = new Set(['srv', 'kost', 'duelos']);
 
 interface Pronto extends Eixo {

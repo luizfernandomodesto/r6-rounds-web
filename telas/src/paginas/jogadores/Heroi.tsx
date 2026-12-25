@@ -6,6 +6,7 @@ import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { conversao as C } from '../../textos/conversao';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 
@@ -57,7 +58,9 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
             {opd > 0 && <i className="ruim" style={{ flex: opd }} />}
           </span>
           <p>
-            <b>{t(T.parteGanha, { p: porCento(opk / n, 0, lingua) })}</b>
+            <span>
+              {t(C.deOpk)} <b>{porCento(opk / n, 0, lingua)}</b>
+            </span>
             {media !== null && <Pontos valor={opk / n} media={media} />}
           </p>
         </>

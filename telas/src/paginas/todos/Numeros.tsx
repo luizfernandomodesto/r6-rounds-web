@@ -1,6 +1,7 @@
 import { CartaoNumero } from '../../componentes/CartaoNumero';
 import { IconeAlvo, IconeAtaque, IconeDefesa } from '../../componentes/Icones';
 import { useT } from '../../nucleo/lingua';
+import { conversao as C } from '../../textos/conversao';
 import { inicio as I } from '../../textos/inicio';
 import type { ContasDoInicio, PontoNoTempo } from '../inicio/contas';
 import { Grande } from '../inicio/Grande';
@@ -16,7 +17,7 @@ export function Numeros({ contas }: { contas: ContasDoInicio }) {
     <div className="g-kpis">
       <CartaoNumero cor="atk" icone={<IconeAtaque />} titulo={t(I.winrateAtaque)} valor={<Grande valor={atk.valor} />} tendencia={tendencia(noTempo, 'atk')} rotuloDaTendencia={rotulo} rodape={t(I.deRounds, { w: atk.w, n: atk.n })} />
       <CartaoNumero cor="def" icone={<IconeDefesa />} titulo={t(I.winrateDefesa)} valor={<Grande valor={def.valor} />} tendencia={tendencia(noTempo, 'def')} rotuloDaTendencia={rotulo} rodape={t(I.deRounds, { w: def.w, n: def.n })} />
-      <CartaoNumero cor="duelo" icone={<IconeAlvo />} titulo={t(I.duelosGanhos)} valor={<Grande valor={duelos.valor} />} tendencia={tendencia(noTempo, 'duelos')} rotuloDaTendencia={rotulo} rodape={t(I.deDuelos, { w: duelos.w, n: duelos.n })} />
+      <CartaoNumero cor="duelo" icone={<IconeAlvo />} titulo={t(C.deOpk)} valor={<Grande valor={duelos.valor} />} tendencia={tendencia(noTempo, 'duelos')} rotuloDaTendencia={rotulo} rodape={t(C.deDuelos, { w: duelos.w, n: duelos.n })} />
     </div>
   );
 }
