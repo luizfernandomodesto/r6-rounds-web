@@ -908,10 +908,12 @@ a.vod-nome:hover { text-decoration: underline; }
 .tab-meia th:first-child { width: 38%; }
 .tab-meia .p { width: 22%; padding-left: 6px; }
 .tab-meia .strat-bt { white-space: normal; }
-.tab-meia .strat-dentro { grid-template-columns: minmax(0, 1fr); padding: 12px 20px 16px; }
+@media (min-width: 900px) { .tab-meia .strat-dentro { grid-template-columns: minmax(0, 1fr); padding: 12px 20px 16px; } }
 /* meia largura: o K/D só cabe na tela larga (dentro da strat aberta ele aparece sempre) */
 @media (max-width: 1599px) { .tab-meia .c-kd { display: none; } }
 @media (min-width: 1200px) and (max-width: 1399px) { .tab-meia .c-vd { display: none; } }
+/* quadros estreitos lado a lado: a winrate fica só com o número, para a tabela caber */
+@media (min-width: 900px) and (max-width: 1023px) { .tab-extremos .p .trilho { display: none; } }
 
 @media (max-width: 1199px) {
   .so-larga-strats { display: none; }
@@ -970,6 +972,10 @@ a.vod-nome:hover { text-decoration: underline; }
   .strat-dentro { padding: 8px; }
   .strat-dentro > section { padding: 10px; }
   .strat-dentro .strats :is(th, td) { padding-right: 2px; }
+  /* a cor do título já diz por onde está a ordem; a seta cairia em cima do título seguinte */
+  .tab-extremos > thead [aria-sort] .chev { display: none; }
+  .tab-extremos > * > tr > :not(:first-child) { padding-left: 2px; padding-right: 2px; }
+  .tab-extremos > * > tr > :last-child { padding-right: 12px; }
 }
 /* seis itens no menu: entre celular e computador eles ficam mais juntos, e na faixa mais estreita sem os ícones */
 .menu a { white-space: nowrap; }
