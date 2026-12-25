@@ -7,7 +7,7 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, type FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { soDosMapas } from '../../nucleo/pool';
 import { NA_TIRA } from '../inicio/contas';
-import { contasDosMapas, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, roundsDoBomb } from './contas';
+import { contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, roundsDoBomb } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -79,10 +79,10 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
           continue;
         }
         comDestaque++;
-        expect(melhor!.linha.winPct).toBeCloseTo(Math.max(...partes), 10);
+        expect(melhor!.linha.winPctDecididos).toBeCloseTo(Math.max(...partes), 10);
         // com a mesma porcentagem na tela não há "pior"
         if (Math.round(100 * Math.min(...partes)) === Math.round(100 * Math.max(...partes))) expect(pior).toBeNull();
-        else expect(pior!.linha.winPct).toBeCloseTo(Math.min(...partes), 10);
+        else expect(pior!.linha.winPctDecididos).toBeCloseTo(Math.min(...partes), 10);
         for (const x of [melhor!, ...(pior ? [pior] : [])]) {
           expect(x.lado).toBe(lado);
           const conta = porBomb.get(`${x.lado}|${x.linha.bomb}`)!;
@@ -165,6 +165,31 @@ it('o scrim ainda sem placar conta nos scrims, no winrate e no período da tela 
   expect(junta.winrate).toBeCloseTo(junta.vitorias / junta.scrims, 12);
 });
 
+it('o round ainda sem W ou L não entra na % do bomb, nem no mínimo de rounds do melhor e do pior', () => {
+  const [mapa] = MAPAS as [string];
+  const antes = contasDe({}, mapa).bombs.flatMap((b) => [b.atk, b.def]).sort((a, b) => b.linha.rounds - a.linha.rounds);
+  // no bomb mais jogado, os 3 primeiros ganhos ficam sem marca; no segundo, sobram 5 rounds com W ou L
+  const [mexido, quase] = antes as [(typeof antes)[number], (typeof antes)[number]];
+  expect(quase.linha.rounds).toBeGreaterThan(MINIMO_DE_ROUNDS_DO_BOMB);
+  const doBomb = (x: typeof mexido) => dados.rounds.filter((r) => r.mapa === mapa && r.lado === x.lado && r.bomb.toLowerCase() === x.linha.bomb.toLowerCase());
+  const semMarca = new Set([...doBomb(mexido).filter((r) => r.resultado === 'W').slice(0, 3), ...doBomb(quase).slice(5)]);
+  const sem = { ...dados, rounds: dados.rounds.map((r) => (semMarca.has(r) ? { ...r, resultado: null } : r)) };
+  const { bombs, destaques } = contasDosMapas(soDosMapas(sem, (m) => m === mapa), {}, true);
+  const agora = (x: typeof mexido) => bombs.map((b) => b[x.lado]).find((b) => b.linha.bomb === x.linha.bomb)!;
+  expect(agora(mexido).linha).toMatchObject({ rounds: mexido.linha.rounds, w: mexido.linha.w - 3, l: mexido.linha.l });
+  expect(agora(mexido).linha.winPctDecididos).toBeCloseTo((mexido.linha.w - 3) / (mexido.linha.rounds - 3), 12);
+  expect(decididos(agora(quase).linha)).toBe(5);
+  for (const { melhor, pior } of [destaques.atk, destaques.def]) {
+    for (const x of [melhor, pior]) {
+      if (!x) continue;
+      expect([x.lado, x.linha.bomb]).not.toEqual([quase.lado, quase.linha.bomb]);
+      expect(decididos(x.linha)).toBeGreaterThanOrEqual(MINIMO_DE_ROUNDS_DO_BOMB);
+    }
+  }
+  const doLado = bombs.map((b) => b[mexido.lado].linha).filter((x) => decididos(x) >= MINIMO_DE_ROUNDS_DO_BOMB).map((x) => x.w / (x.w + x.l));
+  expect(destaques[mexido.lado].melhor!.linha.winPctDecididos).toBeCloseTo(Math.max(...doLado), 12);
+});
+
 it('os rounds sem bomb são os dos dois lados', () => {
   const [mapa] = MAPAS as [string];
   const tirados = (['atk', 'def'] as const).map((lado) => dados.rounds.find((r) => r.mapa === mapa && r.lado === lado)!);
@@ -207,12 +232,12 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
     expect(juntos.semBomb).toBe(soma((c) => c.semBomb));
     expect(juntos.bombs.reduce((s, b) => s + roundsDoBomb(b), 0) + juntos.semBomb).toBeGreaterThan(0);
     for (const lado of ['atk', 'def'] as const) {
-      const com = (n: number) => juntos.bombs.map((b) => b[lado].linha).filter((x) => x.rounds >= n).map((x) => x.winPct);
+      const com = (n: number) => juntos.bombs.map((b) => b[lado].linha).filter((x) => x.w + x.l >= n).map((x) => x.winPctDecididos);
       const partes = com(12).length > 1 ? com(12) : com(MINIMO_DE_ROUNDS_DO_BOMB);
       const { melhor, pior } = juntos.destaques[lado];
-      expect(melhor?.linha.winPct).toBe(partes.length ? Math.max(...partes) : undefined);
+      expect(melhor?.linha.winPctDecididos).toBe(partes.length ? Math.max(...partes) : undefined);
       const [maior, menor] = [Math.max(...partes), Math.min(...partes)];
-      expect(pior?.linha.winPct).toBe(partes.length && Math.round(100 * menor) < Math.round(100 * maior) ? menor : undefined);
+      expect(pior?.linha.winPctDecididos).toBe(partes.length && Math.round(100 * menor) < Math.round(100 * maior) ? menor : undefined);
       for (const x of [melhor, pior]) if (x) expect(x.linha.bomb).toContain(x.mapa);
     }
 

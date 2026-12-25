@@ -15,7 +15,7 @@ import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { Grande } from '../inicio/Grande';
-import { type BombDoLado, type BombNosDoisLados, type ContasDosMapas, MINIMO_DE_ROUNDS_DO_BOMB, roundsDoBomb } from './contas';
+import { type BombDoLado, type BombNosDoisLados, type ContasDosMapas, decididos, MINIMO_DE_ROUNDS_DO_BOMB, roundsDoBomb } from './contas';
 
 /** Com mais de um mapa, quantos bombs aparecem antes do "todos" (no celular o css mostra 3). */
 const ANTES = 5;
@@ -25,7 +25,7 @@ const ROTULO = { atk: { bom: T.melhorAtk, ruim: T.piorAtk }, def: { bom: T.melho
 function Destaque({ tipo, bomb, um }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado; um: boolean }) {
   const t = useT();
   const { linha, lado, mapa, resultados } = bomb;
-  const rounds = t(I.deRounds, { w: linha.w, n: linha.rounds });
+  const rounds = t(I.deRounds, { w: linha.w, n: decididos(linha) });
   return (
     <div className={`dq ${tipo}`}>
       <span className="dq-rot">{t(ROTULO[lado][tipo])}</span>
@@ -44,7 +44,7 @@ function Destaque({ tipo, bomb, um }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado; 
         )}
       </span>
       <b>
-        <Grande valor={linha.winPct} />
+        <Grande valor={linha.winPctDecididos} />
       </b>
       <Quadrados resultados={resultados} />
     </div>
@@ -58,8 +58,8 @@ function Barra({ bomb }: { bomb: BombDoLado }) {
   return (
     <span className={`bb ${lado}`}>
       <span className="bb-rot">{t(lado === 'atk' ? I.atq : I.def)}</span>
-      <Trilho valor={linha.winPct} cor={lado} />
-      <b>{linha.rounds ? porCento(linha.winPct, 0, lingua) : ''}</b>
+      <Trilho valor={linha.winPctDecididos} cor={lado} />
+      <b>{decididos(linha) ? porCento(linha.winPctDecididos, 0, lingua) : ''}</b>
       <small>
         <Par ganhos={linha.w} perdidos={linha.l} />
       </small>

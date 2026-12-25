@@ -7,7 +7,7 @@ import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats } from '../../../../shared/painel/src/index.ts';
 import { contasDoInicio, maisNovosPrimeiro, periodoDos } from '../inicio/contas';
 
-/** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds. */
+/** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds com W ou L. */
 export const MINIMO_DE_ROUNDS_DO_BOMB = 6;
 
 /** Todos os mapas que aparecem nos dados, em ordem alfabética (o seletor não muda com os filtros). */
@@ -46,6 +46,9 @@ export interface BombNosDoisLados {
   def: BombDoLado;
 }
 
+/** Rounds do bomb num lado que já têm W ou L na planilha: a % do bomb é sobre eles (pedido do analista). */
+export const decididos = (linha: LinhaDeBomb): number => linha.w + linha.l;
+
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
@@ -54,13 +57,13 @@ export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds 
  * centenas de scrims, um bomb jogado 7 vezes não é o melhor de todos. Se a porcentagem na tela é a mesma, não há "pior".
  */
 function destaquesDo(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean): { melhor: BombDoLado | null; pior: BombDoLado | null } {
-  const com = (minimo: number) => bombs.map((b) => b[lado]).filter((x) => x.linha.rounds >= minimo);
+  const com = (minimo: number) => bombs.map((b) => b[lado]).filter((x) => decididos(x.linha) >= minimo);
   const deSobra = um ? [] : com(MINIMO_DE_ROUNDS_DO_MAPA);
   const ordenados = (deSobra.length > 1 ? deSobra : com(MINIMO_DE_ROUNDS_DO_BOMB)).sort(
-    (a, b) => b.linha.winPct - a.linha.winPct || b.linha.rounds - a.linha.rounds,
+    (a, b) => b.linha.winPctDecididos - a.linha.winPctDecididos || decididos(b.linha) - decididos(a.linha),
   );
   const [melhor = null, ultimo = null] = [ordenados[0], ordenados.at(-1)];
-  const naTela = (x: BombDoLado) => Math.round(100 * x.linha.winPct);
+  const naTela = (x: BombDoLado) => Math.round(100 * x.linha.winPctDecididos);
   return { melhor, pior: melhor && ultimo && naTela(ultimo) < naTela(melhor) ? ultimo : null };
 }
 

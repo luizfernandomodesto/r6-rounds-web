@@ -15,7 +15,7 @@ export const mapas = {
   menosBombs: { en: 'Fewer Bombsites', pt: 'Menos Bombs' },
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   rounds: { en: '{n} rounds', pt: '{n} rounds' },
-  poucosNoBomb: { en: 'No bombsite with {n} rounds or more on the same side', pt: 'Nenhum bomb com {n} rounds ou mais no mesmo lado' },
+  poucosNoBomb: { en: 'No bombsite with {n} rounds won or lost on the same side', pt: 'Nenhum bomb com {n} rounds ganhos ou perdidos no mesmo lado' },
   semBombs: { en: 'No bombsite data', pt: 'Sem dados de bomb' },
   foraDaPlanilha: { en: '{n} rounds not counted in the sheet', pt: '{n} rounds fora das contas da planilha' },
   semBomb: { en: '{n} rounds without bombsite', pt: '{n} rounds sem bomb' },

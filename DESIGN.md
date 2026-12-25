@@ -147,7 +147,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
   bombs mostra os 5 mais jogados, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
   mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
-  scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais naquele lado (faltando dois
+  scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais com W ou L naquele lado (faltando dois
   assim, dos com 6 ou mais, o mínimo da tela de um mapa); com a mesma porcentagem, não há "pior".
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
   fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
@@ -215,7 +215,9 @@ leva adiante: ela usa os das colunas dela).
   datas); acima disso, e sem período, um ponto por semana, como na planilha. Só com a data final, o começo é o primeiro
   scrim dos mapas escolhidos.
 - Não existe winrate por jogador: a planilha não diz quem jogou cada round.
-- Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais; jogadores só com 12 rounds com kills; a cor do
+- A % de cada bomb conta só os rounds que já têm W ou L, como a das strats (pedido do analista; a aba Bomb Stats da planilha conta também os sem
+  marca, como não ganhos). "N rounds" na lista é quanto o bomb foi jogado, com ou sem marca.
+- Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais com W ou L; jogadores só com 12 rounds com kills; a cor do
   winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
   e a tela diz quantos rounds são ao administrador (para os outros, o bomb todo de fora não aparece).
 - Tela do jogador: kills e mortes por round dividem só pelos rounds com kills preenchidas (como KPR, SRV e KOST): round em
