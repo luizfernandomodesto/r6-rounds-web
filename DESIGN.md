@@ -206,7 +206,7 @@ leva adiante: ela usa os das colunas dela).
 
 - As contas são as dos painéis da planilha (`shared/painel/`). As telas não fazem conta nova de winrate, só juntam.
 - Ranking com amostra mínima e a contagem à vista: mapa e primeiros duelos com menos de 12 rounds vão para o fim,
-  marcados; jogador só entra com 12 rounds de kills.
+  marcados.
 - Número que depende de coluna mal preenchida diz de quantos rounds saiu ("From 1056 rounds with kills").
 - **Ataque sempre antes de defesa** (pedido do analista): à esquerda ou em cima, em cartão, coluna, filtro e legenda.
 - **Aviso sobre a planilha é só para o administrador** (pedido do analista; `useVeAvisos`): de onde vêm os números, o que ficou

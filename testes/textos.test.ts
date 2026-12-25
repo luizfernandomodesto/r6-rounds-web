@@ -213,6 +213,16 @@ describe('os títulos', () => {
     expect(Object.values(nomesDaVisao).flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);
   });
 
+  it('todo quadrado que já saiu do site continua com nome para o registro de atividade, na tela em que ficava', async () => {
+    const { nomesDaVisao, quadradosQueSairam } = await import('../telas/src/textos/visao');
+    const { ehItem, telaDo } = await import('../shared/visao');
+    const sairam = Object.keys(quadradosQueSairam);
+    expect(sairam).toEqual(expect.arrayContaining(['mapas.jogadores', 'geral.jogadores', 'inicio.vods']));
+    expect(sairam.filter(ehItem)).toEqual([]);
+    expect(sairam.filter((q) => !nomesDaVisao[telaDo(q as Parameters<typeof telaDo>[0])])).toEqual([]);
+    expect(Object.values(quadradosQueSairam).flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);
+  });
+
   it('o detector pega título com minúscula e deixa passar o resto', () => {
     expect(['Map winrate', 'Winrate por mapa', 'Opens (atk)', '{nome} no mapa'].filter(semMaiuscula)).toHaveLength(4);
     expect(['Map Winrate', '1º Duelo', '100T Bans', 'Last {n} Scrims', '1vX', 'W / D / L', 'Data failed to load.'].filter(semMaiuscula)).toEqual([]);

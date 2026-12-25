@@ -1602,7 +1602,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
     expect(caixas[def].x).toBeGreaterThan(caixas[atk].x + caixas[atk].width - 1);
   }
   for (const n of [0, 1, 2, 3]) await expect(page.locator('.ban-lista').nth(n).locator('li')).toHaveCount(5);
-  // o botão mostra todos, e volta para o top 5
+  // o botão mostra todos sem esticar o cartão ao lado, e volta para o top 5 com ele ainda à vista
   await page.getByRole('button', { name: 'Show All', exact: true }).click();
   const pcts = (await page.locator('.ban-lista').first().locator('li b').allTextContents()).map((x) => parseFloat(x));
   expect(pcts.length).toBeGreaterThan(5);
@@ -1611,6 +1611,17 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await semSobraNaLargura(page);
   await page.getByRole('button', { name: 'Show Top 5' }).click();
   await expect(page.locator('.ban-lista').first().locator('li')).toHaveCount(5);
+  await expect(page.locator('.ban-todos')).toBeInViewport();
+  if (!celular()) {
+    const tamanho = page.viewportSize();
+    for (const width of [1100, tamanho.width]) {
+      await page.setViewportSize({ width, height: tamanho.height });
+      const antes = (await page.locator('.g-perd').boundingBox()).height;
+      await page.locator('.ban-todos').click();
+      expect((await page.locator('.g-perd').boundingBox()).height, `${width} px`).toBeLessThanOrEqual(antes + 1);
+      await page.locator('.ban-todos').click();
+    }
+  }
   // o menu leva a Players com todos os mapas (o mapa não vai junto, só tiers, adversários e datas); lá, a tabela dos cinco também abre num mapa só
   await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Players', exact: true }).click();
   await expect(page).toHaveURL(/\/players$/);
@@ -2041,7 +2052,6 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await page.goto('/maps?mapa=Bank');
     await expect(page.locator('.g-mapa')).toBeVisible();
     await expect(page.locator('.g-bans')).toHaveCount(0);
-    await expect(page.locator('.g-mapa').getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
     await semSobraNaLargura(page);
     // a página de escolher é só do administrador
     await page.goto('/visibility');

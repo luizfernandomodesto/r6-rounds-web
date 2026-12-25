@@ -713,9 +713,6 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .wdl-barra .l { background: var(--ruim); }
 
 .dif { display: inline-flex; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 700; white-space: nowrap; }
-.dif.bom { color: var(--bom-t); }
-.dif.ruim { color: var(--ruim-t); }
-.dif.igual { color: var(--tinta-3); }
 
 .resumo { display: none; }
 
@@ -1179,8 +1176,12 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   /* com a lista ou um bomb aberto, a capa fica do tamanho que tinha e acompanha a rolagem, em vez de esticar ou deixar a coluna vazia */
   .a-mhero:has(~ .g-bombs [aria-expanded='true']) .g-mhero { align-self: start; position: sticky; top: 132px; }
   .a-mhero:has(~ .g-bombs [aria-expanded='true']) .capa { min-height: var(--capa, 320px); }
-  /* a tabela por mapa e a lista de todos os bans, abertas, não esticam os vizinhos */
-  .g-mapa:has(.g-opkd [aria-expanded='true']) :is(.g-bans, .g-perd), .g-mapa:has(.g-bans [aria-expanded='true']) :is(.g-opkd, .g-perd) { align-self: start; }
+  /* a tabela por mapa aberta não estica os vizinhos */
+  .g-mapa:has(.g-opkd [aria-expanded='true']) :is(.g-bans, .g-perd) { align-self: start; }
+}
+/* a lista de todos os bans também não. Os vizinhos mudam com a largura e com o que o cargo vê: qualquer um que divida a linha com ela */
+@media (min-width: 900px) {
+  .g-mapa:has(.g-bans [aria-expanded='true']) :is(.g-opkd, .g-perd, .g-graf, .g-rank) { align-self: start; }
 }
 @media (max-width: 899px) {
   .capa > .thumb.grande, .mosaico { height: 192px; }

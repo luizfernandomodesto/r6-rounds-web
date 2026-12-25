@@ -270,6 +270,12 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 /* os bans do mapa: ataque | defesa; em cada um os nossos em cima e os deles embaixo, um operador por linha. As listas dividem as mesmas
    linhas da grade: com menos operadores de um lado, os bans deles continuam na mesma altura */
 .g-bans { container-type: inline-size; }
+@media (min-width: 900px) {
+  /* com poucos bans, as duas colunas descem até o fim do cartão, como os vizinhos */
+  .g-bans, .g-bans .dobra-corpo { display: flex; flex-direction: column; }
+  .g-bans .dobra-corpo { flex: 1; }
+  .ban-todos { align-self: flex-start; }
+}
 .ban-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 10px; flex: 1; }
 .ban-coluna { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; padding: 12px; border-radius: var(--r-in); background: var(--suave); }
 .ban-coluna h3 { margin-bottom: 8px; font-size: 16px; font-weight: 750; }
@@ -288,13 +294,13 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .ban-lista .nota { padding-top: 8px; }
 /* a contagem ao lado da porcentagem só onde a barra continua com um bom tamanho; no title do operador ela está sempre */
 .ban-lista small { display: none; }
-@container (min-width: 520px) {
+@container (min-width: 640px) {
   .ban-lista li { grid-template-columns: 70px minmax(0, 1fr) 44px 58px; }
   .ban-lista small { display: block; }
 }
 /* no cartão estreito (o celular também), a barra vai para baixo da sigla e faz a vez do risco entre as linhas */
-@container (max-width: 399px) {
-  .ban-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; min-height: 0; padding: 4px 0; }
+@container (max-width: 479px) {
+  .ban-lista li { grid-template-columns: minmax(0, 1fr) 44px; gap: 3px 6px; min-height: 0; padding: 4px 0; }
   .ban-lista :is(.op-ic, .op-logo) { width: 22px; height: 22px; }
   .ban-lista li + li { border-top: 0; }
   .ban-lista .trilho { grid-column: 1 / -1; grid-row: 2; height: 5px; }

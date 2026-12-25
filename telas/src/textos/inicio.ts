@@ -46,8 +46,6 @@ export const inicio = {
 
   semAdversario: { en: 'No opponent name', pt: 'Sem nome do adversário' },
 
-  jogadores: { en: 'Players', pt: 'Jogadores' },
-  kd: { en: 'K/D', pt: 'K/D' },
   porDuelo: { en: 'Winrate By OPK And OPD', pt: 'Winrate Por OPK E OPD' },
   comOpk: { en: 'With OPK', pt: 'Com OPK' },
   comOpd: { en: 'With OPD', pt: 'Com OPD' },

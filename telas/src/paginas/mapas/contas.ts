@@ -1,6 +1,6 @@
 /**
  * O que a tela de Maps mostra, com um mapa ou com vários: os mesmos quadrados, com as contas dos mapas que a tela recebeu. Cada número
- * vem de um painel da planilha (Homepage, Bomb Stats, Individual Stats) ou das análises do motor; aqui só se escolhe e ordena.
+ * vem de um painel da planilha (Homepage, Bomb Stats) ou das análises do motor; aqui só se escolhe e ordena.
  */
 import { bansDoMapa, derrotasRecentes, MINIMO_DE_ROUNDS_DO_MAPA, painelOperadores, roundsDosBombs } from '../../../../shared/painel/src/analises/index.ts';
 import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';

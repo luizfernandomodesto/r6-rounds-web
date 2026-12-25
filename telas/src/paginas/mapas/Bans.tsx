@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { type MouseEvent, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Banido, BansNoMapa } from '../../../../shared/painel/src/analises/index.ts';
 import { Trilho } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
@@ -75,6 +76,11 @@ export function Bans({ contas }: { contas: ContasDosMapas }) {
   const { bans } = contas;
   const id = useId();
   const [tudo, setTudo] = useState(false);
+  // o botão fica no fim da lista: ao fechar, a tela vai com ele; senão a pessoa cairia lá embaixo, em outro quadro
+  const abreOuFecha = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
+    flushSync(() => setTudo(!tudo));
+    if (tudo) currentTarget.scrollIntoView({ block: 'center' });
+  };
   const temMais = [bans.atk, bans.def].some((b) => Math.max(b.nossos.length, b.deles.length) > NO_TOPO);
   return (
     <Dobra classe="g-bans" titulo={t(T.bans)} resumo={`${t(I.ataque)} / ${t(I.defesa)}`} icone={<IconeCadeado />}>
@@ -83,7 +89,7 @@ export function Bans({ contas }: { contas: ContasDosMapas }) {
         <Metade lado="def" bans={bans.def} tudo={tudo} />
       </div>
       {temMais && (
-        <Botao className="ban-todos" aria-expanded={tudo} aria-controls={id} onClick={() => setTudo((v) => !v)}>
+        <Botao className="ban-todos" aria-expanded={tudo} aria-controls={id} onClick={abreOuFecha}>
           {tudo ? t(T.soOsPrimeiros, { n: NO_TOPO }) : t(T.todosOsBans)}
         </Botao>
       )}

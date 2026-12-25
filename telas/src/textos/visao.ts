@@ -102,3 +102,12 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'tabela.rounds': rounds.abaRoundData,
   'tabela.eventos': rounds.abaKillTimings,
 };
+
+/** Os quadrados que já saíram do site: o registro de atividade antigo ainda fala deles, e continua dizendo o quê. */
+export const quadradosQueSairam: Readonly<Record<string, Texto>> = {
+  'inicio.vods': vods.titulo,
+  'mapas.strats': comum.strats,
+  'mapas.stratsJogadores': porStrat,
+  'mapas.jogadores': comum.jogadores,
+  'geral.jogadores': comum.jogadores,
+};
