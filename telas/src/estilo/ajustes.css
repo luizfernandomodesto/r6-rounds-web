@@ -277,7 +277,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
   .g-ultimo .mapas thead .c-mapa button { text-align: left; }
   .g-ultimo .mapas :is(th, td):not(:first-child) { padding-left: 4px; padding-right: 4px; }
   .g-ultimo .mapas :is(th, td):last-child { padding-right: 14px; }
-  .g-ultimo .mapas .c-uv button { margin-right: 10px; }
+  /* a seta da ordem embaixo do título: ao lado, ela cairia em cima do título seguinte */
+  .g-ultimo .mapas thead .chev { left: calc(50% - 6px); top: calc(100% - 5px); }
   .uv-media { display: inline-grid; justify-items: center; gap: 0; }
 }
 
