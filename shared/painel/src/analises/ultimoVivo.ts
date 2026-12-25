@@ -4,7 +4,7 @@
  * da hora de todas as kills e mortes do round, sem empate no fim.
  * Sem a ordem, os rounds de cinco mortes ficam de fora (e quase todos são derrotas): enquanto houver algum,
  * "ganhos sobre vezes" de um jogador parece muito melhor do que é. A tela só mostra essa parte com semSaber = 0.
- * As vitórias aqui não são a coluna 1vX: essa é marcada à mão na planilha e vai junto, em `umContraX`.
+ * As vitórias aqui não são a coluna 1vX: essa é marcada à mão na planilha.
  */
 import type { Media } from '../paineis/killTimings.ts';
 import type { Dados } from '../tipos.ts';
@@ -30,8 +30,6 @@ export interface UltimoVivoDoJogador {
   semKill: number;
   /** Kills dele depois de ficar sozinho, por round (só rounds com a ordem certa). */
   killsSozinho: Media;
-  /** Soma da coluna 1vX nos rounds do filtro. */
-  umContraX: number;
 }
 
 export interface PainelUltimoVivo {
@@ -55,7 +53,7 @@ function ficouSozinho(linha: LinhaDoTempo, mortesAntes: number): LanceDoRound | 
 
 export function painelUltimoVivo(dados: Dados, filtro: FiltroDeAnalise = {}, porRound = eventosPorRound(dados)): PainelUltimoVivo {
   const n = dados.jogadores.length;
-  const soma = dados.jogadores.map(() => ({ vezes: 0, ganhos: 0, perdidos: 0, sobreviveuSozinho: 0, sobreviveuEPerdeu: 0, semKill: 0, kills: 0, comOrdem: 0, umContraX: 0 }));
+  const soma = dados.jogadores.map(() => ({ vezes: 0, ganhos: 0, perdidos: 0, sobreviveuSozinho: 0, sobreviveuEPerdeu: 0, semKill: 0, kills: 0, comOrdem: 0 }));
   let rounds = 0;
   let comUmOuNenhum = 0;
   let semSaber = 0;
@@ -63,7 +61,6 @@ export function painelUltimoVivo(dados: Dados, filtro: FiltroDeAnalise = {}, por
   let perdidos = 0;
   for (const i of roundsDaAnalise(dados, filtro)) {
     const r = dados.rounds[i]!;
-    soma.forEach((s, p) => (s.umContraX += r.umContraX[p] ?? 0));
     if (!temKills(r) || r.kills.includes('?')) continue;
     rounds++;
     const mortes = r.mortes.reduce((s, x) => s + x, 0);
@@ -117,7 +114,6 @@ export function painelUltimoVivo(dados: Dados, filtro: FiltroDeAnalise = {}, por
       sobreviveuEPerdeu: s.sobreviveuEPerdeu,
       semKill: s.semKill,
       killsSozinho: { quantos: s.comOrdem, media: s.comOrdem === 0 ? null : s.kills / s.comOrdem },
-      umContraX: s.umContraX,
     })),
   };
 }

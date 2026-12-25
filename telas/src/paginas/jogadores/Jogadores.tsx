@@ -125,7 +125,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
       {deUm && (
         <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
           {temTodos && (
-            <Link className="todos" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, lado, mapa: escolhidos.join(',') })} aria-current={quem === TODOS_OS_JOGADORES ? 'page' : undefined}>
+            <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, lado, mapa: escolhidos.join(',') })} aria-current={quem === TODOS_OS_JOGADORES ? 'page' : undefined}>
               <LogoDa100T />
               <span>{t(T.todos)}</span>
             </Link>

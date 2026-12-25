@@ -1428,7 +1428,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     // nem pelo endereço
     await page.goto('/players?jogador=Pipoca');
     await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
-    await expect(page.locator('.g-jogador, .todos')).toHaveCount(0);
+    await expect(page.locator('.g-jogador, .g-todos')).toHaveCount(0);
     await page.goto('/maps?mapa=Bank');
     await expect(page.locator('.g-mapa')).toBeVisible();
     await expect(page.locator('.g-bans')).toHaveCount(0);

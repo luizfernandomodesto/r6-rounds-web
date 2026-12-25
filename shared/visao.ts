@@ -73,8 +73,8 @@ export const QUADRADOS = {
   'jogadores.relogio': ['rounds', 'eventos'],
   'jogadores.ganhos': ['rounds', 'rounds.kills'],
   'jogadores.situacao': ['rounds', 'rounds.kills', 'eventos'],
-  'jogadores.ultimoVivo': ['rounds', 'rounds.kills', 'eventos'],
   'jogadores.todos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'jogadores.ultimoVivo': ['rounds', 'rounds.kills', 'eventos'],
 
   'rounds.numeros': ['rounds', 'rounds.duelo'],
   'rounds.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],

@@ -110,8 +110,8 @@ export function Extremos({ strats, lados, minimo, aoAbrir }: Props) {
         const comum = { lado, noTopo, minimo: e.minimo, aoAbrir };
         return (
           <Fragment key={lado}>
-            <ColunaDeStrats {...comum} tom="bom" titulo={t(T.melhores[lado])} icone={<IconeTrofeu />} strats={e.melhores} />
-            <ColunaDeStrats {...comum} tom="ruim" titulo={t(T.piores[lado])} icone={<IconeAviso />} strats={e.piores} />
+            <ColunaDeStrats {...comum} tom="bom" titulo={t(lado === 'atk' ? T.melhoresAtk : T.melhoresDef)} icone={<IconeTrofeu />} strats={e.melhores} />
+            <ColunaDeStrats {...comum} tom="ruim" titulo={t(lado === 'atk' ? T.pioresAtk : T.pioresDef)} icone={<IconeAviso />} strats={e.piores} />
           </Fragment>
         );
       })}

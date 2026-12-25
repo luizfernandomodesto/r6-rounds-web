@@ -92,7 +92,8 @@ export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: L
       {painel.comUmOuNenhum === 0 ? (
         <p className="sem-grafico">{t(painel.rounds > 0 ? T.semUltimoVivo : T.semRounds)}</p>
       ) : (
-        <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.ultimoVivo)} inicial={{ id: 'vezes', sentido: 'descending' }} />
+        // as colunas mudam com `completo`: a ordem volta ao começo, para não ficar presa numa coluna que sumiu
+        <Tabela key={String(completo)} colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.ultimoVivo)} inicial={{ id: 'vezes', sentido: 'descending' }} />
       )}
       {veAvisos && painel.semSaber > 0 && <p className="nota uv-semsaber">{t(T.semSaber, { n: painel.semSaber })}</p>}
     </section>

@@ -61,7 +61,7 @@ export const jogadores = {
   parteDoTime: { en: 'Share of team: {p}', pt: 'Parte do time: {p}' },
   winrateComOpk: { en: 'Winrate With OPK', pt: 'Winrate Com OPK' },
   winrateComOpd: { en: 'Winrate With OPD', pt: 'Winrate Com OPD' },
-  winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate Do Time' },
+  winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate De Rounds Do Time' },
   nRounds: { en: '{n} rounds', pt: '{n} rounds' },
   ganhosEPerdidos: { en: '{w} won, {l} lost', pt: '{w} ganhos, {l} perdidos' },
 

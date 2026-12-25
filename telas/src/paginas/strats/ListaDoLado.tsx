@@ -44,7 +44,7 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
   const { lingua } = useLingua();
   const { ve } = useVisao();
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
-  const titulo = t(T.doLado[lado]);
+  const titulo = t(lado === 'atk' ? T.asDoAtk : T.asDaDef);
 
   const colunas: Coluna<Strat>[] = [
     {
