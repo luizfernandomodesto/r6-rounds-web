@@ -184,7 +184,6 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .t-L { background: var(--p-ruim); color: var(--p-ruim-t); }
 .eixo { display: flex; justify-content: space-between; margin-top: 5px; font-size: var(--t-p); color: rgba(255, 255, 255, .92); }
 
-.ult10 h3 { margin-bottom: 9px; }
 
 /* ================================================================ dobra (abre com um toque no celular) */
 .dobra-cx { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
@@ -331,14 +330,17 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .m-num b small { font-size: .45em; letter-spacing: 0; }
 .m-num span { font-weight: 700; line-height: 1.35; padding-bottom: 2px; }
 .g-mhero .wdl { text-align: left; }
-.tira.cinco li { max-width: 52px; }
-.m-tira { max-width: 300px; }
-.g-mhero .m-tira { display: none; }
 .m-ult h3 { margin-bottom: 4px; }
-.m-ult li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto minmax(58px, auto); align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+.m-ult li { border-top: 1px solid rgba(255, 255, 255, .16); }
 .m-ult li:first-child { border-top: 0; }
+.m-scrim { display: grid; grid-template-columns: 30px 46px minmax(0, 1fr) auto minmax(58px, auto); align-items: center; gap: 10px; margin: 0 -10px; padding: 6px 10px; border-radius: var(--r-bt); }
+a.m-scrim:hover { background: rgba(255, 255, 255, .12); }
+a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px; }
+/* a logo no fundo dos cartões, em que todas foram conferidas: direto no roxo, as escuras e as roxas sumiam */
+.m-logo { display: grid; place-items: center; width: 46px; height: 36px; border-radius: 9px; background: var(--card); }
+.m-logo .time-logo { width: 38px; height: 28px; }
 .m-ult .t { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; font-weight: 800; font-size: var(--t-p); }
-.m-adv { font-weight: 700; }
+.m-adv > span { display: block; font-weight: 700; }
 .m-adv small { display: block; font-weight: 500; font-size: var(--t-p); color: rgba(255, 255, 255, .92); }
 .m-dia { font-size: var(--t-p); color: rgba(255, 255, 255, .92); }
 .m-ult b { font-family: var(--num); font-size: 20px; text-align: right; white-space: nowrap; }
@@ -346,6 +348,19 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .m-ult .par .ganhos { color: var(--p-bom); }
 .m-ult .par .perdidos { color: var(--p-ruim); }
 .m-ult .par i { color: rgba(255, 255, 255, .8); }
+.m-ult { container-type: inline-size; }
+@container (max-width: 440px) {
+  /* o adversário fica com a largura toda, e a data desce para o lado do mapa */
+  .m-scrim { grid-template: "t l a a p" "t l m d p" / 30px 46px auto minmax(0, 1fr) auto; gap: 0 10px; }
+  .m-scrim:not(:has(small)) { grid-template-areas: "t l a a p" "t l d d p"; }
+  .m-scrim .t { grid-area: t; }
+  .m-logo { grid-area: l; }
+  .m-adv { display: contents; }
+  .m-adv > span { grid-area: a; }
+  .m-adv > small { grid-area: m; }
+  .m-dia { grid-area: d; }
+  .m-scrim > b { grid-area: p; }
+}
 
 .destaques { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
 /* o ataque à esquerda e a defesa à direita, como as colunas da lista; em cada lado o melhor em cima do pior */
@@ -920,8 +935,6 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .dq strong { font-size: 18px; }
   .botao.so-cel { display: inline-flex; }
   .abre { width: 100%; }
-  .g-mhero .m-tira { display: block; }
-  .m-ult { display: none; }
   .jh-barras { display: none; }
   .g-bombs > .dobra-corpo { display: none; margin-top: 8px; }
   .g-bombs > .dobra-cx:checked ~ .dobra-corpo { display: block; }
@@ -1188,8 +1201,6 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   /* o mapa numa linha e os rounds na outra: numa só, o texto quebrava em alguns celulares e desalinhava a porcentagem */
   .dq-lado > span { display: block; }
   .dq-lado i { display: none; }
-  .tira.cinco li { max-width: none; }
-  .m-tira { max-width: none; }
   .dm-rot.cima { right: auto; left: 10px; }
 
   .dobra .cab h2 label { display: flex; width: 100%; justify-content: flex-start; }

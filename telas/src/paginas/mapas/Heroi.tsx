@@ -1,10 +1,13 @@
-import { formatarDia, type MapaJogado } from '../../../../shared/painel/src/index.ts';
+import { type Dados, formatarDia, type MapaJogado } from '../../../../shared/painel/src/index.ts';
 import { classes } from '../../componentes/classes';
+import { LogoDoTime } from '../../componentes/LogoDoTime';
 import { Miniatura } from '../../componentes/Miniatura';
 import { Par } from '../../componentes/Par';
-import { type ItemDaTira, Tira } from '../../componentes/Tira';
 import { useT } from '../../nucleo/lingua';
+import { Link, useEndereco } from '../../nucleo/rota';
+import { enderecoDoScrim } from '../../nucleo/scrim';
 import { inicio as I } from '../../textos/inicio';
+import { vods as V } from '../../textos/vods';
 import { Grande } from '../inicio/Grande';
 import type { ContasDosMapas } from './contas';
 
@@ -18,22 +21,43 @@ function emFileiras(mapas: readonly string[]): string[][] {
   return Array.from({ length: fileiras }, (_, i) => mapas.slice(feitas(i), feitas(i + 1)));
 }
 
-function useItensDaTira(jogos: readonly MapaJogado[]): ItemDaTira[] {
+/** Um scrim da lista: a linha toda abre os rounds dele. Sem dia ou sem mapa não há como achar os rounds, e ela fica sem link. */
+function Scrim({ jogo, para, comMapa }: { jogo: MapaJogado; para: string | null; comMapa: boolean }) {
   const t = useT();
-  return jogos.map((j) => ({
-    chave: j.linha,
-    resultado: j.resultado!,
-    letra: t(LETRA[j.resultado!]),
-    descricao: [j.mapa, j.adversario && `vs ${j.adversario}`, formatarDia(j.dia), t(NOME[j.resultado!])].filter(Boolean).join(', '),
-  }));
+  const { atk, def, resultado } = jogo;
+  const linha = (
+    <>
+      <span className={`t t-${resultado}`}>
+        <span className="so-leitor">{t(NOME[resultado!])}</span>
+        <span aria-hidden="true">{t(LETRA[resultado!])}</span>
+      </span>
+      <span className="m-logo">
+        <LogoDoTime time={jogo.adversario} />
+      </span>
+      <span className="m-adv">
+        <span>{jogo.adversario ? `vs ${jogo.adversario}` : t(I.semAdversario)}</span>
+        {comMapa && <small>{jogo.mapa}</small>}
+      </span>
+      <span className="m-dia">{formatarDia(jogo.dia)}</span>
+      <b>
+        <Par ganhos={(atk?.nos ?? 0) + (def?.nos ?? 0)} perdidos={(atk?.eles ?? 0) + (def?.eles ?? 0)} placar />
+      </b>
+    </>
+  );
+  return para ? (
+    <Link className="m-scrim" para={para} title={t(V.verRounds)}>
+      {linha}
+    </Link>
+  ) : (
+    <span className="m-scrim">{linha}</span>
+  );
 }
 
 /** A resposta principal da tela: a foto e o nome do mapa (ou dos mapas juntos), o winrate, V/E/D e os últimos scrims. */
-export function Heroi({ contas, nome, um }: { contas: ContasDosMapas; nome: string; um: boolean }) {
+export function Heroi({ dados, contas, nome, um }: { dados: Dados; contas: ContasDosMapas; nome: string; um: boolean }) {
   const t = useT();
+  const { busca } = useEndereco();
   const { mapas, resumo, tira } = contas;
-  const itens = useItensDaTira(tira);
-  const titulo = itens.length === 1 ? t(I.ultimo) : t(I.ultimos, { n: itens.length });
   const fotos = mapas.map((m) => m.mapa).sort((a, b) => a.localeCompare(b));
   return (
     <section className="principal g-mhero" aria-label={nome}>
@@ -77,38 +101,17 @@ export function Heroi({ contas, nome, um }: { contas: ContasDosMapas; nome: stri
           <span>{t(I.derrotas)}</span>
         </li>
       </ul>
-      {itens.length > 0 && (
-        <>
-          <div className="ult10 m-tira">
-            <h3>{titulo}</h3>
-            <Tira itens={itens} classe="cinco" />
-            <p className="eixo" aria-hidden="true">
-              <span>{t(I.antigo)}</span>
-              <span>{t(I.recente)}</span>
-            </p>
-          </div>
-          <div className="m-ult">
-            <h3>{titulo}</h3>
-            <ol>
-              {[...tira].reverse().map((j) => (
-                <li key={j.linha}>
-                  <span className={`t t-${j.resultado}`}>
-                    <span className="so-leitor">{t(NOME[j.resultado!])}</span>
-                    <span aria-hidden="true">{t(LETRA[j.resultado!])}</span>
-                  </span>
-                  <span className="m-adv">
-                    {j.adversario ? `vs ${j.adversario}` : t(I.semAdversario)}
-                    {!um && <small>{j.mapa}</small>}
-                  </span>
-                  <span className="m-dia">{formatarDia(j.dia)}</span>
-                  <b>
-                    <Par ganhos={(j.atk?.nos ?? 0) + (j.def?.nos ?? 0)} perdidos={(j.atk?.eles ?? 0) + (j.def?.eles ?? 0)} placar />
-                  </b>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </>
+      {tira.length > 0 && (
+        <div className="m-ult">
+          <h3>{tira.length === 1 ? t(I.ultimo) : t(I.ultimos, { n: tira.length })}</h3>
+          <ol>
+            {[...tira].reverse().map((j) => (
+              <li key={j.linha}>
+                <Scrim jogo={j} para={enderecoDoScrim(dados, busca, j)} comMapa={!um} />
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
     </section>
   );

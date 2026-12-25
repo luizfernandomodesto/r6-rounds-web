@@ -241,7 +241,7 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   // Maps: últimos 5 e tendência; os números dos jogadores ficam em Players
   await page.goto('/maps');
   await expect(page).toHaveURL(/\/maps\/all$/);
-  await expect(page.locator('.g-mhero .tira li')).toHaveCount(5);
+  await expect(page.locator('.m-ult li').filter({ visible: true })).toHaveCount(5);
   for (const titulo of ['OPK Conversion', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   await expect(page.getByRole('heading', { name: 'Players' })).toHaveCount(0);
   await semSobraNaLargura(page);
@@ -845,6 +845,20 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   await expect(page.locator('.capa img')).toHaveCount(9);
   const mapas = (await page.locator('.ranking .rk-nome strong').allTextContents()).join('|');
   await expect(page.locator('.m-ult small')).toHaveText(Array(5).fill(new RegExp(`^(${mapas})$`)));
+  // e abre os rounds dele, do 1 ao último, com a logo do adversário ao lado do nome
+  const scrims = page.locator('.m-ult a.m-scrim');
+  await expect(scrims).toHaveCount(5);
+  await expect(scrims.locator('img.time-logo')).toHaveCount(5);
+  for (const n of [0, 4]) {
+    const scrim = scrims.nth(n);
+    const [contra, mapa, dia] = [await scrim.locator('.m-adv > span').textContent(), await scrim.locator('small').textContent(), await scrim.locator('.m-dia').textContent()];
+    await scrim.click();
+    const rounds = page.locator('.lista.rounds li');
+    await expect(rounds.first().locator('.c-round')).toHaveText('R1');
+    for (const [coluna, texto] of [['.c-map strong', mapa], ['.c-data .d', dia], ['.c-data .adv', contra]]) expect([...new Set(await rounds.locator(coluna).allTextContents())], coluna).toEqual([texto]);
+    await page.goBack();
+    await expect(scrims).toHaveCount(5);
+  }
   await expect(page.locator('.dq-lado')).toHaveText(Array(4).fill(new RegExp(`^(${mapas}), \\d+ of \\d+ rounds$`)));
   await expect(page.locator('.g-perd .p-meio strong').first()).toHaveText(new RegExp(`^(${mapas})( / .+)?$`));
 
@@ -1246,7 +1260,7 @@ test('placar com dois dígitos fica numa linha só', async ({ page }) => {
   await semSobraNaLargura(page);
   await page.goto('/maps?mapa=Bank');
   await expect(page.locator('.g-mhero')).toBeVisible();
-  if (!celular()) expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
+  expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
 });
 
 test('o nome do adversário nunca sai cortado: "DarkZero AC" inteiro, numa linha só, em toda largura', async ({ page }) => {

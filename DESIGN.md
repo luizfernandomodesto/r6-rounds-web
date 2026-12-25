@@ -256,8 +256,10 @@ leva adiante: ela usa os das colunas dela).
 - No mapa, o melhor e o pior bomb são por lado ("Best on attack"): misturados, a defesa quase sempre era o melhor.
 - Round aberto: as colunas da linha do tempo têm título ("Clock", "Before"); "Round data" vem fechado no celular e
   não repete o que já está em cima.
-- Cada scrim da busca de VODs leva à lista de rounds dele: pelo nome do mapa na tela larga, onde a linha já mostra tudo e não
-  abre (pedido do analista), com os filtros das outras telas, menos quando eles esconderiam esse scrim; no celular e em janela com menos de 1280 px, a linha abre os bans e o atalho dos rounds.
+- Cada scrim da busca de VODs leva à lista de rounds dele: na tela larga, onde a linha já mostra tudo e não abre, um clique em qualquer lugar dela
+  (o botão do vídeo é o do vídeo); no celular e na janela estreita, pelo atalho da linha aberta. Em Maps, cada linha dos últimos scrims faz o mesmo,
+  com a logo do adversário, no computador e no celular. Os filtros das outras telas vão junto, menos quando esconderiam esse scrim. A lista de rounds de um scrim só vai do round 1 ao último, na ordem em que foi jogado; a de
+  todos começa pelos mais novos.
 - Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
   Disadvantage; no celular, tocar no operador mostra OPK e OPD.
 - No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".

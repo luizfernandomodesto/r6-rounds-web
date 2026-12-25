@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo } from 'react';
-import { adversariosDoPeriodo } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
@@ -44,6 +44,7 @@ const SEM_BOMBS: Molde = { ...MOLDE, larga: 'hhhhkkkkkkkk/hhhhgggggggg/rrrrrrrrr
 
 /** O que muda de um mapa para vários: o endereço de cada quadrado na lista do que cada conta vê, e o nome do mapa em cada linha. */
 interface PropsDosQuadros {
+  dados: Dados;
   contas: ContasDosMapas;
   /** O nome do mapa, ou dos mapas juntos ("Competitive Pool", "Bank, Border"). */
   nome: string;
@@ -52,7 +53,7 @@ interface PropsDosQuadros {
   mapa: string;
 }
 
-function Quadros({ contas, nome, um, mapa }: PropsDosQuadros) {
+function Quadros({ dados, contas, nome, um, mapa }: PropsDosQuadros) {
   const t = useT();
   const { busca } = useEndereco();
   const { ve } = useVisao();
@@ -62,7 +63,7 @@ function Quadros({ contas, nome, um, mapa }: PropsDosQuadros) {
       className="g-mapa"
       molde={ve(`${q}.bombs`) || !ve(`${q}.winrate`) ? MOLDE : SEM_BOMBS}
       quadros={[
-        ['h', `${q}.winrate`, <div className="a-mhero"><Heroi contas={contas} nome={nome} um={um} /></div>],
+        ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ['r', 'geral.ranking', um ? null : <Ranking contas={contas} />],
@@ -122,7 +123,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       {contas.resumo.scrims === 0 ? (
         <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
       ) : (
-        <Quadros contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
+        <Quadros dados={dados} contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={um ? [] : naoContados} />
     </>

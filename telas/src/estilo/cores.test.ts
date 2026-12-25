@@ -193,6 +193,7 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.eixo': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
   '.g-total header span': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
   '.m-ult li': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
+  'a.m-scrim:hover': [NO_BLOCO, 'rgba(255, 255, 255, .12)'],
   '.m-ult .par i': [NO_BLOCO, 'rgba(255, 255, 255, .8)'],
   '.m-adv small': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
   '.m-dia': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
