@@ -102,6 +102,24 @@ describe('claro e escuro', () => {
     expect(principal.indexOf('\nacertarTema();')).toBeLessThan(principal.indexOf('createRoot(raiz)'));
   });
 
+  it('a troca é na hora: a marca que `pintar` põe para as passagens de cor de tudo, e sai em seguida', () => {
+    const css = ler('src/estilo/escuro.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const [, seletor, regra] = /^\s*(\[data-trocando-tema\][^{]*)\{([^}]*)\}/.exec(css)!;
+    expect(seletor!.split(',').map((x) => x.trim())).toEqual(['[data-trocando-tema] *', '[data-trocando-tema] *::before', '[data-trocando-tema] *::after']);
+    expect(regra!.trim()).toBe('transition: none !important;');
+    const p = pagina(null);
+    ligar(p);
+    const postos: string[] = [];
+    const por = p.document.documentElement.setAttribute;
+    p.document.documentElement.setAttribute = (n, v) => {
+      postos.push(n);
+      por(n, v);
+    };
+    pintar('escuro');
+    expect(postos).toEqual(['data-trocando-tema', 'data-tema']);
+    expect(p.estado()).toEqual(ESCURO);
+  });
+
   it('no HTML, o arquivo do tema é de fora e vem depois das metas, sem esperar nada', () => {
     const html = ler('index.html');
     const script = html.indexOf('<script src="/tema.js"></script>');

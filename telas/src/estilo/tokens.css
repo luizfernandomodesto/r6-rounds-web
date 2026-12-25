@@ -72,7 +72,6 @@
   --neutro-s: #ECEFF5;
   /* gráficos */
   --barra-t: #4527DA;
-  --barra-2: #5C6780;
   --trilho: #EEF1F7;
   --trilho-2: #E3E8F2;
   --trilho-na-cor: rgba(16, 23, 41, .1);
@@ -165,7 +164,7 @@
     --referencia: #7C88A8;
     --tinta: #E9ECF5;
     --tinta-2: #B9C0D4;
-    --tinta-3: #98A1B9;
+    --tinta-3: #A3ABC2;
     --sobre-tinta: #0E1220;
     --bt: #1B2135;
     --borda-bt: #343D59;
@@ -209,10 +208,9 @@
     --neutro-2: #56627F;
     --neutro-s: #2A3149;
     --barra-t: #8F80F7;
-    --barra-2: #626E8C;
     --trilho: #2A3149;
     --trilho-2: #323B57;
-    --trilho-na-cor: rgba(255, 255, 255, .13);
+    --trilho-na-cor: rgba(255, 255, 255, .1);
     --area-jogador: rgba(167, 155, 255, .2);
     --area-jogador-forte: rgba(167, 155, 255, .42);
     --area-media: rgba(152, 161, 185, .1);
@@ -224,7 +222,8 @@
     --principal: linear-gradient(160deg, #5337E6 0%, #452BD2 50%, #331DAA 100%);
     --principal-brilho: rgba(190, 160, 255, .38);
     --ficha: #1D1850;
-    --bt-no-principal: #E9ECF5;
+    --bt-no-principal: #C9C0FF;
+    --bt-no-principal-t: #22107C;
     --bloco-atk: linear-gradient(162deg, #E0682F 0%, #D45B1E 100%);
     --bloco-atk-t: #160700;
     --bloco-atk-anel: #D86025;
@@ -257,6 +256,7 @@
     --borda-data: #7783A3;
     --borda-caixinha: #8590AE;
     --caixa-seg: #171C2D;
+    --acao: #614AF0;
     --acao-suave: #37326A;
   }
 }

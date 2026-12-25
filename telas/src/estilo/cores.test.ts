@@ -66,7 +66,7 @@ function contraste(tokens: Tokens, frente: string, fundo: string, atras = 'card'
 }
 
 /** Estas são iguais nos dois temas: o que está em cima do bloco índigo e das cores cheias, que não mudam de cara. */
-const IGUAIS = ['sobre-cor', 'no-principal', 'bt-no-principal-t', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
+const IGUAIS = ['sobre-cor', 'no-principal', 'dica-t', ...Object.keys(CLARO).filter((n) => /^(p-|av-)/.test(n))];
 const temCor = (valor: string) => escritas(valor).length > 0;
 
 describe('os tokens dos dois temas', () => {
@@ -116,6 +116,7 @@ const TEXTO: [string, string[]][] = [
   ['bt-no-principal-t', ['bt-no-principal']],
   ['p-bom-t', ['p-bom']],
   ['p-ruim-t', ['p-ruim']],
+  ['p-empate-t', ['p-empate']],
 ];
 /** Ponto, linha, barra, contorno de campo e foco: 3 ou mais. */
 const DESENHO: [string, string[]][] = [
@@ -126,9 +127,7 @@ const DESENHO: [string, string[]][] = [
   ['foco', ['fundo', 'painel', 'card', 'suave', 'por-cima']],
   ['acao-forte', ['card']],
   ['barra-t', ['card', 'suave', 'trilho']],
-  ['barra-2', ['card']],
-  ['p-bom', ['principal']],
-  ['p-ruim', ['principal']],
+  ...['p-bom', 'p-bom-2', 'p-ruim', 'p-ruim-2', 'p-ruim-3', 'p-empate', 'bt-no-principal'].map((p): [string, string[]] => [p, ['principal']]),
 ];
 const medir = (tokens: Tokens, pares: [string, string[]][], minimo: number) =>
   pares.flatMap(([cor, fundos]) => fundos.map((f) => ({ par: `${cor} em ${f}`, razao: +contraste(tokens, cor, f).toFixed(2) }))).filter((x) => x.razao < minimo);
@@ -140,8 +139,16 @@ describe('dá para ler no escuro', () => {
   it('no menu, na folha e na janela também', () => {
     const dentro = ['por-cima', 'suave', 'bt', 'campo', 'caixa-seg'];
     const texto = ['tinta', 'tinta-2', 'tinta-3', 'acao-t'].map((c): [string, string[]] => [c, dentro]);
-    expect(medir(POR_CIMA, [...texto, ['tinta', ['suave-mouse', 'acao-suave']], ['acao-forte-t', ['acao-suave', 'por-cima']]], 4.5)).toEqual([]);
+    expect(medir(POR_CIMA, [...texto, ['tinta', ['suave-mouse', 'acao-suave']], ['acao-forte-t', ['acao-suave', 'por-cima']], ['sobre-cor', ['acao', 'acao-forte']]], 4.5)).toEqual([]);
     expect(medir(POR_CIMA, ['borda-campo', 'borda-data', 'borda-caixinha', 'foco'].map((c): [string, string[]] => [c, ['por-cima', 'campo']]), 3)).toEqual([]);
+  });
+
+  it('a barra do ataque e a da defesa dentro dos quadros verde e vermelho', () => {
+    for (const quadro of ['bom-s', 'ruim-s']) for (const lado of ['atk', 'def']) expect(contraste(ESCURO, lado, 'trilho-na-cor', quadro), `${lado} em ${quadro}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('os números pequenos de ganho e de perda dentro do bloco índigo', () => {
+    for (const cor of ['p-bom-2', 'p-ruim-3']) expect(contraste(ESCURO, cor, 'no-principal', 'principal'), cor).toBeGreaterThanOrEqual(4.5);
   });
 
   it('o texto fraco não fica mais difícil de ler que no claro', () => {
@@ -159,11 +166,8 @@ const NA_FOTO = 'véu em cima da foto do mapa, para o nome aparecer';
 const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.avatar.grande': [NO_BLOCO, 'rgba(255, 255, 255, .28)'],
   '.principal::after': ['a trama do bloco índigo; o #000 é a máscara dela', 'rgba(255, 255, 255, .09)', '#000'],
-  '.anel .arco.d': [NO_BLOCO, 'rgba(255, 255, 255, .5)'],
   '.anel .arco.trilha': [NO_BLOCO, 'rgba(255, 255, 255, .13)'],
   '.wdl span': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
-  '.wdl .d span::before': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
-  '.t-T': [NO_BLOCO, 'rgba(255, 255, 255, .12)'],
   '.eixo': [NO_BLOCO, 'rgba(255, 255, 255, .92)'],
   '.g-hero header span': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
   '.g-total header span': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
@@ -175,8 +179,10 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.jh-faixa > div': [NO_BLOCO, 'rgba(255, 255, 255, .18)'],
   '.jh-faixa dt': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
   '.jh-faixa dd.sub': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
-  '.jh-faixa .dif.igual': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
-  '.jh-faixa .dif small': [NO_BLOCO, 'rgba(255, 255, 255, .8)'],
+  ':is(.jh-faixa, .jh-duelos) .dif.igual': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
+  ':is(.jh-faixa, .jh-duelos) .dif small': [NO_BLOCO, 'rgba(255, 255, 255, .8)'],
+  '.jh-duelos dt': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
+  '.jh-ic .thumb': ['a moldura da foto do mapa, no bloco índigo', 'rgba(255, 255, 255, .9)'],
   '.jh-ic': [NO_BLOCO, 'rgba(255, 255, 255, .14)'],
   '.jh-info small': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
   '.delta': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
@@ -194,12 +200,37 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.folha::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],
 };
 
+/** No claro muitos pares são a mesma cor, e quem desenha no claro não percebe a troca. O seletor e o motivo de quem pode. */
+const DESENHADOS_COM_TEXTO = ['.faisca.atk', '.faisca.def', '.serie.atk, .ponto.atk', '.serie.def, .ponto.def', '.op-sinal'];
+const PODEM_TROCAR: Record<string, string> = {
+  ...Object.fromEntries(DESENHADOS_COM_TEXTO.map((s) => [s, 'linha, ponto ou sinal que usa currentColor: é desenho, não letra'])),
+  '.graf-pe dt::before': 'o ponto da legenda, na cor da linha do gráfico',
+  '.cx-item .cx i': 'o quadradinho de "alguns marcados", dentro da caixinha',
+  '.cx-item.marcada .cx': 'a caixinha marcada; no escuro, escuro.css põe o contorno claro',
+};
+
 describe('cor nova é token', () => {
   const arquivos = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.css') && f !== 'tokens.css' && f !== 'fontes.css');
   const achadas = arquivos.flatMap((f) =>
     regras(ler(`./${f}`)).flatMap((r) => r.partes.flatMap((p) => escritas(p.slice(p.indexOf(':') + 1)).map((cor) => ({ onde: `${f}: ${r.seletor} { ${p} }`, seletor: r.seletor, cor })))),
   );
   const podem = (seletor: string): readonly string[] => SOLTAS[seletor]?.slice(1) ?? [];
+
+  it('cada token no lugar dele: cor de fundo não vira letra nem contorno, e cor de letra não vira fundo', () => {
+    const CHEIAS = 'acao|acao-forte|atk|def|bom|ruim|perigo|aviso|empate|neutro|neutro-2|barra-t|chave';
+    const errado = (parte: string) => {
+      const [nome, valor] = [parte.slice(0, parte.indexOf(':')), parte.slice(parte.indexOf(':') + 1)];
+      const usa = (tokens: string) => new RegExp(`var\\(--(?:${tokens})\\)`).test(valor);
+      if (/^(?:color|fill|-webkit-text-fill-color)$/.test(nome)) return usa(CHEIAS);
+      if (/^(?:border|outline|stroke)/.test(nome)) return usa('acao|acao-forte');
+      return /^background/.test(nome) && usa('acao-t|acao-forte-t|atk-t|def-t|bom-t|ruim-t|aviso-t');
+    };
+    for (const x of ['color: var(--acao)', 'color: var(--acao-forte)', 'color: var(--atk)', 'border: 1px solid var(--acao)', 'outline-color: var(--acao-forte)', 'background: var(--acao-t)']) expect(errado(x), x).toBe(true);
+    for (const x of ['color: var(--acao-t)', 'background: var(--acao)', 'border-color: var(--acao-t)', 'background: var(--atk)', 'color: var(--atk-t)']) expect(errado(x), x).toBe(false);
+    const trocados = arquivos.flatMap((f) => regras(ler(`./${f}`)).flatMap((r) => r.partes.filter(errado).map((p) => ({ onde: `${f}: ${r.seletor} { ${p} }`, seletor: r.seletor }))));
+    expect(trocados.filter((x) => !(x.seletor in PODEM_TROCAR)).map((x) => x.onde)).toEqual([]);
+    expect(Object.keys(PODEM_TROCAR).filter((s) => !trocados.some((x) => x.seletor === s))).toEqual([]);
+  });
 
   it('acha a cor escrita de qualquer jeito, e não confunde com nome de token', () => {
     const soltas = ['red', '1px solid White', '#123456', '#abc', 'rgba(0, 0, 0, .5)', 'oklch(60% .2 280)', 'color-mix(in srgb, var(--acao) 40%, transparent)', 'hwb(12 0% 0%)', 'light-dark(#fff, var(--card))', 'CanvasText'];

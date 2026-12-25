@@ -474,6 +474,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .co-idioma h2 { font-size: var(--t-g); font-weight: 750; }
 /* no monitor grande a letra cresce e o cartão não: um pouco menor, o título em inglês fica numa linha só */
 @media (min-width: 1600px) { .co-idioma h2 { font-size: 17px; } }
+/* no celular estreito os botões descem uma linha, e o título não quebra em três */
+@media (max-width: 389px) { .co-idioma { flex-wrap: wrap; } }
 @media (max-width: 899px) {
   .co-grade { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .co-botoes .botao { flex: 1; }
@@ -1023,6 +1025,14 @@ a.vod-nome:hover { text-decoration: underline; }
   .menu a { padding: 0 11px; }
   .menu:lang(pt) a { padding: 0 9px; }
 }
+@media (min-width: 1320px) and (max-width: 1379px) { .menu:lang(pt) a { padding: 0 10px; } }
+@media (min-width: 1380px) and (max-width: 1419px) { .menu:lang(pt) a { padding: 0 14px; } }
+/* o que ainda faltar sai do nome ao lado da foto, com reticências: ele está inteiro no menu da conta */
+@media (min-width: 1200px) {
+  .direita, .conta-caixa, .conta, .conta-nome { min-width: 0; }
+  .conta { max-width: 100%; }
+  .conta-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 /* o topo no celular: marca, língua, tema e conta numa linha só. Quanto mais estreito, mais juntos e menores */
 @media (max-width: 429px) {
   .topo-dentro, .direita { gap: 6px; }
@@ -1033,14 +1043,16 @@ a.vod-nome:hover { text-decoration: underline; }
   .topo .logo { gap: 7px; }
   .topo .marca { width: 44px; height: 35px; }
 }
-@media (max-width: 389px) {
+@media (max-width: 399px) {
   .topo .marca { width: 42px; height: 34px; }
   .topo .marca-nome { font-size: 15px; }
   .topo .marca-nome > span:last-child { font-size: 13px; }
 }
-@media (max-width: 369px) {
+@media (max-width: 374px) {
   .topo-dentro, .direita { gap: 4px; }
+  .topo .marca-nome { font-size: 14px; }
   .direita .tema { width: 38px; height: 38px; }
+  .direita .idioma button { gap: 3px; padding: 0 6px 0 5px; }
 }
 @media (max-width: 359px) {
   .direita .bandeira { display: none; }
@@ -1052,7 +1064,6 @@ a.vod-nome:hover { text-decoration: underline; }
   .barra .ic-caixa { width: 48px; }
 }
 @media (max-width: 339px) {
-  .topo .marca-nome { font-size: 14px; }
   .barra a { font-size: 11px; letter-spacing: -.02em; }
 }
 

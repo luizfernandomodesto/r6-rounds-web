@@ -32,10 +32,10 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 | Fundo, cartão, por cima (`--fundo --card --por-cima`) | `#F4F6FB`, `#FFFFFF`, `#FFFFFF` | `#0E1220`, `#171C2D`, `#222942` |
 | Suave: miolo de cartão, trilho de escolha (`--suave`) | `#F5F7FB` | `#1F2539` |
 | Linhas (`--linha --linha-2`) | `#E5E9F2`, `#EEF1F7` | `#2B3249`, `#242B3F` |
-| Texto forte, médio, fraco (`--tinta --tinta-2 --tinta-3`) | `#101729`, `#414C66`, `#5C6780` | `#E9ECF5`, `#B9C0D4`, `#98A1B9` |
+| Texto forte, médio, fraco (`--tinta --tinta-2 --tinta-3`) | `#101729`, `#414C66`, `#5C6780` | `#E9ECF5`, `#B9C0D4`, `#A3ABC2` |
 | Ação como fundo: menu ativo, botão (`--acao`) | `#4527DA` | `#5038DE` |
 | Ação como texto, linha e contorno (`--acao-t`) | `#4527DA` | `#A79BFF` |
-| Barra na cor da ação, e a dos outros (`--barra-t --barra-2`) | `#4527DA`, `#5C6780` | `#8F80F7`, `#626E8C` |
+| Barra na cor da ação (`--barra-t`) | `#4527DA` | `#8F80F7` |
 | Ataque / texto / fundo suave (`--atk --atk-t --atk-s`) | `#E8590C` / `#A84300` / `#FFF0E4` | `#F47A36` / `#FFA26E` / `#3A2519` |
 | Defesa / texto / fundo suave (`--def --def-t --def-s`) | `#1F62E8` / `#1649B8` / `#E8EFFF` | `#5A8DFF` / `#8DB3FF` / `#1B2B50` |
 | Bom / texto / fundo suave (`--bom --bom-t --bom-s`) | `#0F9B6C` / `#07704C` / `#E3F6EE` | `#2FB98A` / `#55D6A5` / `#15332C` |
@@ -170,7 +170,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   jogador. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
   disponível; quadrado escondido some e os outros ocupam o lugar (`componentes/Grade.tsx`).
 - **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
-  deste aparelho ou de todos; idioma.
+  deste aparelho ou de todos; idioma e tema.
 
 A página ocupa a tela toda, com uma margem pequena dos lados (`--margem`), até 2200 px (`--pagina`); de 1600 px para cima
 a letra cresce um pouco. Números enchem a tela; formulários (entrada, conta) não esticam.
