@@ -1,8 +1,14 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 
 /** Onde a faixa encosta, em px: no computador, embaixo do cabeçalho (68) com a folga dela (8); no celular o cabeçalho sai da tela e fica só a folga (6). */
 const NO_COMPUTADOR = 76;
 const NO_CELULAR = 6;
+/** A altura da faixa com uma linha de botões; com duas, passa de 100. */
+const UMA_LINHA = 70;
+/** Os filtros da faixa. */
+const FILTRO = '.escolha, .datas';
+/** Um balão aberto, ou as datas pedidas e ainda sem nada certo escrito: a pessoa está no meio de uma escolha. */
+const NO_MEIO = '[aria-expanded="true"], .datas:is(.sem-data, :has(.campo-errado))';
 /** Daqui para cima o cabeçalho fica preso no alto (o mesmo corte do estilo). */
 const LARGURA_DO_COMPUTADOR = 900;
 
@@ -19,6 +25,9 @@ export function useFaixaPresa<C extends HTMLElement>(): { caixa: RefObject<C | n
   const caixa = useRef<C>(null);
   const faixa = useRef<HTMLDivElement>(null);
   const [presa, setPresa] = useState<Tamanho | null>(null);
+  /** A pessoa está num filtro da faixa. */
+  const mexendo = useRef(false);
+  const [, medirDeNovo] = useReducer((n: number) => n + 1, 0);
   const [largura, setLargura] = useState(() => window.innerWidth);
   // outra largura: a linha volta ao lugar, é medida de novo e, se for o caso, fica presa outra vez (a altura muda sozinha no celular)
   useEffect(() => {
@@ -44,16 +53,41 @@ export function useFaixaPresa<C extends HTMLElement>(): { caixa: RefObject<C | n
     olho.observe(onde);
     return () => olho.disconnect();
   }, [largura]);
-  // presa, a faixa é uma linha só. Tudo não coube (língua, filtros e largura mudam): ela aperta, e o estilo diz o que sai
+  // presa, a faixa é uma linha só. Tudo não coube (língua, filtros e largura mudam): ela aperta, e o estilo diz o que sai. Nem apertada
+  // coube (muitos filtros ligados numa janela estreita): fica cheia, e o que está ligado vira texto, como no celular.
+  // Mas não enquanto a pessoa mexe num filtro dela: ele sumiria da mão; vira texto quando ela sai dali
   useLayoutEffect(() => {
     const linha = faixa.current;
     if (!linha) return;
-    linha.classList.remove('aperta');
+    linha.classList.remove('aperta', 'cheia');
     if (!presa) return;
     const { paddingLeft, paddingRight, columnGap } = getComputedStyle(linha);
     const partes = [...linha.children].map((e) => e.getBoundingClientRect().width).filter((w) => w > 0);
     const falta = partes.reduce((soma, w) => soma + w, (partes.length - 1) * parseFloat(columnGap)) - (linha.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight));
     linha.classList.toggle('aperta', falta > 0.5);
+    linha.classList.toggle('cheia', falta > 0.5 && linha.clientHeight > UMA_LINHA && !mexendo.current && !linha.querySelector(NO_MEIO));
   });
+  useEffect(() => {
+    const linha = faixa.current;
+    if (!presa || !linha) return;
+    const noFiltro = (e: EventTarget | null): boolean => e instanceof Element && linha.contains(e) && e.closest(FILTRO) !== null;
+    const aoEntrar = (e: FocusEvent) => {
+      mexendo.current = noFiltro(e.target);
+    };
+    // de um campo para o outro (a primeira data vale ao sair dela), por um instante o foco não está em nenhum
+    const aoSair = () =>
+      setTimeout(() => {
+        if (!mexendo.current || noFiltro(document.activeElement)) return;
+        mexendo.current = false;
+        medirDeNovo();
+      });
+    linha.addEventListener('focusin', aoEntrar);
+    linha.addEventListener('focusout', aoSair);
+    return () => {
+      mexendo.current = false;
+      linha.removeEventListener('focusin', aoEntrar);
+      linha.removeEventListener('focusout', aoSair);
+    };
+  }, [presa]);
   return { caixa, faixa, presa };
 }

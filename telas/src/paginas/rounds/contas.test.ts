@@ -5,15 +5,18 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha } from '../../../../shared/painel/src/index.ts';
-import { lerFiltros } from '../../nucleo/filtros';
+import { lerFiltros, paraAsContas } from '../../nucleo/filtros';
+import { contasDasStrats } from '../strats/contas';
 import {
   acharRound,
   comResultado,
   duelosDosFiltros,
   enderecoDaLista,
   enderecoDoRound,
+  enderecoDosRoundsDaStrat,
   faixaDosDuelos,
   faixaDosRounds,
+  jaSaoOsRoundsDaStrat,
   NA_FAIXA,
   parametrosDoRound,
   roundsDosFiltros,
@@ -30,7 +33,7 @@ const coluna = (nome: string) => {
 };
 const C = { time: coluna('Team Name'), mapa: coluna('Map'), lado: coluna('Side'), wl: coluna('W OR L'), duelo: coluna('OPK OR \nOPD') };
 const semFiltro = lerFiltros('');
-const nada = { mapa: '', lado: '' as const, bomb: '' };
+const nada = { mapa: '', lado: '' as const, bomb: '', strat: '' };
 /** As linhas cruas de round jogado: com mapa escrito e W ou L. */
 const jogadas = linhas.filter((l) => /^[wl]$/i.test(l[C.wl]!) && l[C.mapa] !== '');
 
@@ -65,6 +68,59 @@ describe('a lista de rounds', () => {
     expect(w.length).toBe(faixaDosRounds(dados, indices).total.w);
     expect(w.every((i) => dados.rounds[i]!.resultado === 'W')).toBe(true);
     expect(comResultado(dados, indices, '')).toEqual(indices);
+  });
+});
+
+describe('os rounds de uma strat', () => {
+  const { strats } = contasDasStrats(dados, paraAsContas(semFiltro));
+
+  it('dá em Rounds os mesmos rounds que a aba Strats conta, para cada strat', () => {
+    expect(strats.length).toBeGreaterThan(20);
+    // o gerador tem strats sem o bomb na planilha: elas também são uma linha à parte
+    expect(strats.some((s) => s.bomb === '')).toBe(true);
+    for (const s of strats) {
+      const p = new URLSearchParams(enderecoDosRoundsDaStrat('', s).split('?')[1]);
+      expect(p.get('strat')).toBe(s.strat);
+      const achados = roundsDosFiltros(dados, semFiltro, { mapa: p.get('mapa')!, lado: s.lado, bomb: p.get('bomb') ?? '', strat: s.strat });
+      // a lista de rounds mostra também os que ainda estão sem tier na planilha; as contas, não
+      const n = achados.filter((i) => dados.rounds[i]!.tier !== null).length;
+      expect(n, s.chave).toBe(s.vezes);
+      for (const i of achados) expect([dados.rounds[i]!.mapa, dados.rounds[i]!.lado, dados.rounds[i]!.strat.toLowerCase()]).toEqual([s.mapa, s.lado, s.strat.toLowerCase()]);
+    }
+  });
+
+  it('maiúscula não conta, e o filtro vale também nos duelos', () => {
+    const s = strats[0]!;
+    const de = (strat: string) => roundsDosFiltros(dados, semFiltro, { ...nada, mapa: s.mapa, strat });
+    expect(de(s.strat.toUpperCase())).toEqual(de(s.strat));
+    expect(de('Strat Que Não Existe')).toEqual([]);
+    const pedido = { ...nada, res: '' as const, jogador: '', situacao: '' as const, primeiros: false, operador: '' };
+    const esperados = duelosDosFiltros(dados, semFiltro, pedido).filter((d) => dados.rounds[d.round]!.strat.toLowerCase() === s.strat.toLowerCase());
+    expect(duelosDosFiltros(dados, semFiltro, { ...pedido, strat: s.strat }).map((d) => d.evento)).toEqual(esperados.map((d) => d.evento));
+    expect(esperados.length).toBeGreaterThan(0);
+  });
+
+  it('leva o período, o tier e o adversário; larga o que era da outra lista', () => {
+    const s = { strat: 'Plano & Cia', mapa: 'Bank', lado: 'atk' as const, bomb: '(Bank) CEO' };
+    const para = enderecoDosRoundsDaStrat('?p=30&tiers=12&adv=1&nome=Lobos&res=W&sd=x&mapa=Lair&ver=y&min=5&r=9', s);
+    const p = new URLSearchParams(para.slice(para.indexOf('?')));
+    expect(para.startsWith('/rounds?')).toBe(true);
+    expect(Object.fromEntries(p)).toEqual({ adv: '1', nome: 'Lobos', tiers: '12', p: '30', mapa: 'Bank', lado: 'atk', bomb: '(Bank) CEO', strat: 'Plano & Cia' });
+    // sem lado conhecido, esse filtro fica de fora; sem bomb na planilha, vazio e "?" são a mesma coisa
+    expect(enderecoDosRoundsDaStrat('', { ...s, lado: null, bomb: '?' })).toBe('/rounds?mapa=Bank&bomb=%3F&strat=Plano+%26+Cia');
+    expect(enderecoDosRoundsDaStrat('', { ...s, lado: null, bomb: '' })).toBe('/rounds?mapa=Bank&bomb=%3F&strat=Plano+%26+Cia');
+    // de uma tela que não filtra por tier, ele não vai junto
+    expect(enderecoDosRoundsDaStrat('?p=30&tiers=12', s, true)).toBe('/rounds?p=30&mapa=Bank&lado=atk&bomb=%28Bank%29+CEO&strat=Plano+%26+Cia');
+  });
+
+  it('sabe quando a lista já é a dela', () => {
+    const s = { strat: 'Plano A', mapa: 'Bank', lado: 'atk' as const, bomb: '(Bank) CEO' };
+    const busca = enderecoDosRoundsDaStrat('?p=30', s).slice('/rounds'.length);
+    expect(jaSaoOsRoundsDaStrat('/rounds', `${busca}&res=W`, s)).toBe(true);
+    expect(jaSaoOsRoundsDaStrat('/rounds/table', busca, s)).toBe(false);
+    expect(jaSaoOsRoundsDaStrat('/rounds', busca, { ...s, lado: 'def' })).toBe(false);
+    expect(jaSaoOsRoundsDaStrat('/rounds', busca, { ...s, strat: 'Plano B' })).toBe(false);
+    expect(jaSaoOsRoundsDaStrat('/rounds', '', s)).toBe(false);
   });
 });
 
@@ -107,7 +163,7 @@ describe('o endereço de um round', () => {
 });
 
 describe('a lista de duelos', () => {
-  const lista = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: '', bomb: '', jogador: '', situacao: '', primeiros: false, operador: '' });
+  const lista = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: '', bomb: '', strat: '', jogador: '', situacao: '', primeiros: false, operador: '' });
 
   it('a faixa conta as kills, as mortes e as primeiras de cada', () => {
     const f = faixaDosDuelos(lista);
@@ -120,7 +176,7 @@ describe('a lista de duelos', () => {
 
   it('o filtro de jogador e o de resultado valem juntos', () => {
     const nome = dados.jogadores[0]!.nome;
-    const so = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: 'L', bomb: '', jogador: nome, situacao: '', primeiros: false, operador: '' });
+    const so = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: 'L', bomb: '', strat: '', jogador: nome, situacao: '', primeiros: false, operador: '' });
     expect(so.length).toBe(lista.filter((d) => d.jogador === 0 && d.resultado === 'L').length);
   });
 });

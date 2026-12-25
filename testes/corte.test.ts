@@ -172,7 +172,9 @@ describe('o que está à vista', () => {
     // a setinha das strats serve às melhores e piores e à lista; sem ela, nada do que há dentro
     expect(estaAVista(new Set<Item>(['strats.destaques', 'strats.lista']), 'strats.jogadores')).toBe(false);
     expect(estaAVista(new Set<Item>(['strats.lista']), 'strats.jogadores')).toBe(true);
-    for (const q of ['strats.jogadores', 'strats.rounds'] as const) expect(estaAVista(new Set<Item>(['strats.abrir']), q)).toBe(false);
+    for (const q of ['strats.jogadores', 'strats.rounds', 'strats.irParaRounds'] as const) expect(estaAVista(new Set<Item>(['strats.abrir']), q)).toBe(false);
+    // o botão para Rounds e a setinha de lá se escondem sozinhos, e não puxam nenhum dado a mais
+    for (const q of ['strats.irParaRounds', 'rounds.setaDaStrat'] as const) expect(partesAVista(new Set<Item>([q]))).toEqual(partesAVista(new Set()));
     expect(estaAVista(new Set<Item>(['strats.destaques', 'strats.lista']), 'strats')).toBe(false);
     // uma tela com todos os quadrados escondidos também some
     expect(estaAVista(so('inicio.mapas'), 'mapas')).toBe(false);

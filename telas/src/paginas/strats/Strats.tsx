@@ -49,7 +49,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
 
   const { ve } = useVisao();
   // uma strat só abre se há o que ver dentro dela
-  const abre = ve('strats.jogadores') || ve('strats.rounds');
+  const abre = ve('strats.jogadores') || ve('strats.rounds') || (ve('strats.irParaRounds') && ve('rounds.lista'));
 
   const lado = ladoDaTela(ladoPedido);
   // ataque e defesa nunca no mesmo quadro: com os dois na tela, um de cada, o ataque primeiro

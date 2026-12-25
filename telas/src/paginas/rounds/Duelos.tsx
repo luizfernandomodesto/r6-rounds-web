@@ -23,8 +23,8 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
-  const { valores, extras, scrim } = useFiltrosDeRounds(dados);
-  const { mapa, lado, res, bomb } = valores;
+  const { valores, extras, scrim } = useFiltrosDeRounds(dados, 'duelos');
+  const { mapa, lado, res, bomb, strat } = valores;
   const [jogador, mudarJogador] = useFiltroDaPagina('j');
   const [tipoPedido, mudarTipo] = useFiltroDaPagina('tipo');
   const [situacaoPedida, mudarSituacao] = useFiltroDaPagina('sit');
@@ -42,9 +42,9 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   );
 
   const semTipo = useMemo(() => {
-    const todos = duelosDosFiltros(dados, filtros, { mapa, lado, res, bomb, jogador, situacao, primeiros: primeiros === '1', operador: comOperador ? operador : '' });
+    const todos = duelosDosFiltros(dados, filtros, { mapa, lado, res, bomb, strat, jogador, situacao, primeiros: primeiros === '1', operador: comOperador ? operador : '' });
     return scrim ? todos.filter((d) => scrim.rounds.has(d.round)) : todos;
-  }, [dados, filtros, mapa, lado, res, bomb, jogador, situacao, primeiros, operador, comOperador, scrim]);
+  }, [dados, filtros, mapa, lado, res, bomb, strat, jogador, situacao, primeiros, operador, comOperador, scrim]);
   const lista = useMemo(() => (tipo ? semTipo.filter((d) => d.tipo === tipo) : semTipo), [semTipo, tipo]);
   const indices = useMemo(() => [...new Set(lista.map((d) => d.round))], [lista]);
   const { linhas, mais, abrir } = useLinhasDaLista();

@@ -459,7 +459,7 @@ test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está l
   const alturas = celular() ? [[390, 844], [360, 740]] : [[1440, 900], [1024, 768], [900, 700]];
   for (const [width, height] of alturas) {
     await page.setViewportSize({ width, height });
-    for (const caminho of ['/?p=30', '/maps?p=30&tiers=12', '/strats?lado=atk&p=30', '/rounds?lado=atk&p=30&tiers=12', '/rounds/duels?p=30&tiers=12', '/rounds/table?p=30&tiers=12']) {
+    for (const caminho of ['/?p=30', '/maps?p=30&tiers=12', '/strats?lado=atk&p=30', '/rounds?lado=atk&p=30&tiers=12', '/rounds/duels?p=30&tiers=12', '/rounds/table?p=30&tiers=12', '/rounds?mapa=Bank&lado=atk&strat=Default&p=30&tiers=12']) {
       await page.goto(caminho);
       await page.locator('main .cartao').first().waitFor();
       await descer(5000);
@@ -472,6 +472,27 @@ test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está l
       if (celular()) await expect(onde.locator('.f-ligados')).toContainText('Last 30 Days');
       else await expect(faixa).toContainText('Last 30 Days');
     }
+  }
+
+  // com muitos filtros ligados, quem pede as datas ali mesmo as recebe, e elas ficam até a pessoa sair dali
+  if (!celular()) {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/rounds?mapa=Bank&lado=atk&strat=Default&p=30');
+    await page.locator('main .cartao').first().waitFor();
+    await descer(5000);
+    await faixa.getByLabel('Period', { exact: true }).selectOption('datas');
+    await expect(faixa.locator('.datas input').first()).toBeInViewport({ ratio: 1 });
+    // a primeira data vale ao sair dela, e a segunda continua à vista para ser escrita
+    await faixa.locator('.datas input').first().click();
+    await page.keyboard.type('01/02/20');
+    await page.keyboard.press('Tab');
+    await expect(page).toHaveURL(/[?&]de=2020-01-02/);
+    await expect(faixa.locator('.datas input').last()).toBeFocused();
+    await expect(faixa.locator('.datas input').last()).toBeInViewport({ ratio: 1 });
+    // fora dali, tudo volta a caber numa linha
+    await page.locator('main .cartao').last().click({ position: { x: 5, y: 5 } });
+    await expect.poll(async () => (await faixa.boundingBox()).height).toBeLessThanOrEqual(58);
+    await expect(faixa).toContainText('Bank');
   }
 
   // nos VODs, o que está filtrado nas colunas também acompanha
@@ -1751,6 +1772,163 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await chefe.contexto.close();
 });
 
+test('da strat para os rounds dela: em Strats, na lista, no round aberto e na tabela, a setinha abre o botão que leva a Rounds já filtrado', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const ir = page.locator('.ir-aos-rounds');
+  const setas = page.locator('.strat-seta > button');
+  const quantos = async () => Number(/of (\d+)/.exec(await page.locator('.lista.rounds .pe-lista span').textContent())[1]);
+  /** Todas as linhas são da mesma strat, mapa, lado e bomb, e os filtros dizem isso. */
+  const soDela = async ({ strat, mapa, lado }) => {
+    await expect(page).toHaveURL(/\/rounds\?/);
+    const p = new URL(page.url()).searchParams;
+    expect([p.get('strat'), p.get('mapa')]).toEqual([strat, mapa]);
+    if (lado) expect(p.get('lado')).toBe(lado);
+    await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+    const nas = async (celula) => [...new Set((await page.locator(`.lista.rounds ol ${celula}`).allTextContents()).map((x) => x.trim()))];
+    expect(await nas('.c-strat')).toEqual([strat]);
+    expect(await nas('.c-map .nome strong')).toEqual([mapa]);
+    expect(await nas('.c-bomb')).toHaveLength(1);
+    // a lista já é a dela: a setinha não teria aonde levar
+    await expect(setas).toHaveCount(0);
+    if (celular()) await expect(page.locator('.f-ativos')).toContainText(strat);
+    else await expect(page.getByLabel('Strat', { exact: true }).first()).toHaveValue(strat);
+    await semSobraNaLargura(page);
+  };
+
+  // em Strats: a que abre mostra o botão no alto; os filtros comuns vão junto, e o "voltar" cai na mesma strat aberta
+  await page.goto('/strats?mapa=Bank&tiers=123&de=2020-01-01');
+  const linha = page.locator('.lista-do-lado.atk .strat-bt').first();
+  const nome = (await linha.locator('b').textContent()).trim();
+  const vezes = Number(await page.locator('.lista-do-lado.atk td.c-vezes').first().textContent());
+  await expect(ir).toHaveCount(0);
+  await linha.click();
+  await expect(ir).toHaveText('Rounds With This Strat');
+  await ir.click();
+  await soDela({ strat: nome, mapa: 'Bank', lado: 'atk' });
+  await expect(page).toHaveURL(/[?&]de=2020-01-01/);
+  // os rounds ainda sem tier também aparecem em Rounds
+  expect(await quantos()).toBeGreaterThanOrEqual(vezes);
+  await page.goBack();
+  await expect(page.locator('.lista-do-lado.atk .strat-bt[aria-expanded="true"] b')).toHaveText(nome);
+  await expect(page.locator('.lista-do-lado.atk .strat-bt[aria-expanded="true"]')).toBeInViewport();
+
+  // na tabela completa: o balão aparece inteiro por cima dela, fecha com Esc e ao rolar, e leva a Rounds
+  await page.goto('/rounds/table');
+  const naTabela = setas.nth(3);
+  const daTabela = (await naTabela.textContent()).trim();
+  const mapaDaTabela = (await naTabela.locator('xpath=ancestor::tr/td[4]').textContent()).trim();
+  await naTabela.scrollIntoViewIfNeeded();
+  await naTabela.click();
+  await expect(ir).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(ir).toHaveCount(0);
+  await expect(naTabela).toBeFocused();
+  await naTabela.click();
+  await expect(ir).toHaveCount(1);
+  await page.locator('.crua').evaluate((e) => e.scrollBy(0, 60));
+  await expect(ir).toHaveCount(0);
+  // o tier não filtra essa aba, então não vai junto; o "voltar" cai na mesma linha da tabela
+  await page.goto('/rounds/table?tiers=1');
+  await expect(page.locator('.crua tbody tr')).toHaveCount(50);
+  const longe = page.locator('.crua tbody tr').nth(40);
+  const linhaDeLonge = await longe.textContent();
+  await longe.locator('.strat-seta > button').click();
+  await ir.click();
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  await expect(page).not.toHaveURL(/tiers=/);
+  await page.goBack();
+  await expect(longe).toHaveText(linhaDeLonge);
+  await expect(longe.locator('.strat-seta > button')).toBeInViewport();
+  await page.goto('/rounds/table');
+  await naTabela.click();
+  await ir.click();
+  await soDela({ strat: daTabela, mapa: mapaDaTabela });
+  // os filtros valem também nos duelos e na tabela, e tirar todos volta à lista inteira
+  await page.locator('.troca a', { hasText: 'Duels' }).click();
+  await expect(page).toHaveURL(/\/rounds\/duels\?.*strat=/);
+  await page.goBack();
+  const filtrados = await quantos();
+  await page.locator('.pe-tabela a').click();
+  await expect(page.locator('.crua tbody tr')).toHaveCount(Math.min(filtrados, 50));
+  await page.goto('/rounds');
+  expect(await quantos()).toBeGreaterThan(filtrados);
+
+  // na lista (onde a coluna Strat cabe): o resto da linha continua abrindo o round, e o "voltar" devolve a lista no mesmo lugar
+  if (await page.locator('.lista.rounds ol .c-strat').first().isVisible()) {
+    await page.getByRole('button', { name: 'Show More' }).click();
+    const la = page.locator('.lista.rounds ol li').nth(40);
+    const daLista = (await la.locator('.c-strat').textContent()).trim();
+    const mapaDela = (await la.locator('.c-map .nome strong').textContent()).trim();
+    await la.locator('.strat-seta > button').click();
+    await expect(page).toHaveURL(/\/rounds$/);
+    await expect(ir).toBeInViewport({ ratio: 1 });
+    // o balão fica por cima da linha de baixo, que também se toca
+    await ir.click();
+    await soDela({ strat: daLista, mapa: mapaDela });
+    await page.goBack();
+    await expect(page.locator('.lista.rounds ol li')).toHaveCount(50);
+    await expect(la).toBeInViewport();
+    await expect(ir).toHaveCount(0);
+  }
+
+  // num round aberto
+  await page.locator('.abre-round').first().click();
+  await expect(page.locator('.um-destaque')).toBeVisible();
+  const doRound = (await setas.textContent()).trim();
+  await setas.click();
+  await expect(ir).toBeInViewport({ ratio: 1 });
+  await semSobraNaLargura(page);
+  await ir.click();
+  await soDela({ strat: doRound, mapa: new URL(page.url()).searchParams.get('mapa') });
+
+  // o administrador esconde cada um por tipo de conta; sem a lista de rounds, nenhum dos dois teria aonde levar
+  const { pedir } = await comoChefe();
+  const mudar = (acao, item) => pedir(`/api/admin/visao/${acao}`, { papel: 'player', item });
+  const ver = async (caminho, seletor) => {
+    await page.goto(caminho);
+    await expect(page.locator(seletor).first()).toBeVisible();
+  };
+  try {
+    await mudar('esconder', 'strats.irParaRounds');
+    await ver('/strats', '.extremo .strat-bt');
+    await page.locator('.extremo.bom.atk .strat-bt').first().click();
+    await expect(page.locator('.strat-dentro .strat-rounds li').first()).toBeVisible();
+    await expect(ir).toHaveCount(0);
+    await ver('/rounds/table', '.strat-seta > button');
+    await mudar('esconder', 'rounds.setaDaStrat');
+    await ver('/rounds/table', '.crua tbody tr');
+    await expect(setas).toHaveCount(0);
+    // sem os jogadores de cada strat, os duelos também não se filtram por strat, nem pelo endereço
+    await ver('/rounds/duels?strat=Default', '.lista');
+    const comStrat = await page.locator('.pe-lista span').first().textContent();
+    await mudar('esconder', 'strats.jogadores');
+    await ver('/rounds/duels?strat=Default', '.lista');
+    await expect(page.locator('.pe-lista span').first()).not.toHaveText(comStrat);
+    if (!celular()) await expect(page.getByLabel('Strat', { exact: true })).toHaveCount(0);
+    await mudar('mostrar', 'strats.jogadores');
+    await mudar('mostrar', 'rounds.setaDaStrat');
+    await mudar('mostrar', 'strats.irParaRounds');
+    // só com o botão dentro, a strat ainda abre; sem a lista de rounds, nem o botão
+    await mudar('esconder', 'strats.jogadores');
+    await mudar('esconder', 'strats.rounds');
+    await ver('/strats', '.extremo button.strat-bt');
+    await page.locator('.extremo.bom.atk .strat-bt').first().click();
+    await expect(ir).toHaveCount(1);
+    await mudar('esconder', 'rounds.lista');
+    await ver('/strats', '.extremo .strat-bt');
+    await expect(page.locator('button.strat-bt')).toHaveCount(0);
+    await ver('/rounds/table', '.crua tbody tr');
+    await expect(setas).toHaveCount(0);
+  } finally {
+    const { escondidos } = await pedir('/api/admin/visao');
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+  }
+  expect(erros).toEqual([]);
+});
+
 test('a setinha das strats: o administrador tira dos players, e nenhuma strat abre, nem por link; o resto da tela fica', async ({ page, browser }) => {
   const erros = vigiar(page);
   const { pedir } = await comoChefe();
@@ -1770,7 +1948,7 @@ test('a setinha das strats: o administrador tira dos players, e nenhuma strat ab
     await chave('Open Strat (Arrow)').click();
     await expect(chave('Open Strat (Arrow)')).toHaveAttribute('aria-checked', 'false');
     // o que há dentro vai junto; o Staff continua abrindo
-    for (const item of ['Players By Strat', 'Rounds By Strat']) await expect(chave(item)).toBeDisabled();
+    for (const item of ['Players By Strat', 'Rounds By Strat', 'Button To Rounds']) await expect(chave(item)).toBeDisabled();
     await expect(chave('Open Strat (Arrow)', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await expect(chave('Strat List')).toHaveAttribute('aria-checked', 'true');
     // o último pedido chegou ao servidor antes de a ana recarregar

@@ -43,7 +43,7 @@ function CampoDeData({ rotulo, valor, aoMudar }: { rotulo: string; valor: string
 export function Datas({ inicio, fim, aoMudar }: { inicio: string; fim: string; aoMudar: (parte: { inicio?: string; fim?: string }) => void }) {
   const t = useT();
   return (
-    <div className="datas">
+    <div className={classes('datas', !inicio && !fim && 'sem-data')}>
       <CampoDeData rotulo={t(F.de)} valor={inicio} aoMudar={(v) => aoMudar({ inicio: v })} />
       <CampoDeData rotulo={t(F.ate)} valor={fim} aoMudar={(v) => aoMudar({ fim: v })} />
     </div>

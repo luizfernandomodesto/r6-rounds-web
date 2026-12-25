@@ -1,6 +1,6 @@
 /** O que as telas de Rounds têm em comum: os filtros da lista, o topo com "Rounds | Duels" e as peças da faixa. */
 import { useMemo } from 'react';
-import { adversariosDoPeriodo, bombCurto, type Dados } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo, bombCurto, type Dados, stratsDisponiveis } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
@@ -18,7 +18,7 @@ import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { PeriodoEAtualizado } from '../comuns/Atualizado';
-import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela } from './contas';
+import { bombDoMotor, type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela, SEM_BOMB } from './contas';
 
 /** O filtro de bomb (no endereço). Os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele. */
 export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; extra: FiltroExtra } {
@@ -35,7 +35,8 @@ export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; ext
     id: 'bomb',
     rotulo: t(T.bomb),
     valor: bomb,
-    opcoes: [{ valor: '', nome: t(T.todosOsBombs) }, ...opcoes],
+    // os sem bomb na planilha só se escolhem vindo de uma strat deles
+    opcoes: [{ valor: '', nome: t(T.todosOsBombs) }, ...(bomb === SEM_BOMB ? [{ valor: SEM_BOMB, nome: SEM_BOMB }] : []), ...opcoes],
     aoMudar: (v) => {
       // sem mapa escolhido, a opção é "Mapa / Bomb": escolhe os dois
       const [m, b] = v.includes('|') ? v.split('|') : [null, v];
@@ -46,17 +47,33 @@ export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; ext
   return { bomb, mapa, extra };
 }
 
-/** Os filtros de lado, resultado e bomb (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
-export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
+/** Onde se vê em que rounds cada strat foi feita. Quem não vê em nenhum lugar também não filtra por ela. */
+const STRAT_POR_ROUND = ['rounds.lista', 'round.destaque', 'tabela.tracker', 'tabela.rounds', 'strats.rounds'] as const;
+
+/** Os filtros de lado, resultado, bomb e strat (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
+export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
   const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
+  const [stratPedida, mudarStrat] = useFiltroDaPagina('strat');
   const [, mudarScrim] = useFiltroDaPagina('sd');
+  const { recebe, ve } = useVisao();
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
   const lado = ladoDaTela(ladoPedido);
   const res = resultadoDaTela(resPedido);
+  // nos duelos o filtro daria os números de cada jogador na strat: é só para quem já os vê em Strats
+  const comStrat = recebe('rounds.strat') && STRAT_POR_ROUND.some((item) => ve(item)) && (tela !== 'duelos' || ve('strats.jogadores'));
+  const strats = useMemo(() => {
+    if (!comStrat) return [];
+    const nomes = stratsDisponiveis(dados, { mapa, lado, bomb: bombDoMotor(bomb) });
+    if (tela === 'tracker') return nomes;
+    // o que a planilha escreve no lugar da strat de um round fora do vídeo só existe no Round Tracker
+    const feitas = new Set(dados.rounds.flatMap((r) => (r.situacao === 'normal' ? [r.strat.toLowerCase()] : [])));
+    return nomes.filter((s) => feitas.has(s.toLowerCase()));
+  }, [comStrat, tela, dados, mapa, lado, bomb]);
+  const strat = comStrat && stratPedida ? (strats.find((s) => s.toLowerCase() === stratPedida.toLowerCase()) ?? stratPedida) : '';
   const extras: FiltroExtra[] = [
     {
       id: 'lado',
@@ -82,6 +99,11 @@ export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTel
     },
     extraDoBomb,
   ];
+  if (comStrat) {
+    // a escolhida continua na lista mesmo que outro filtro a tenha deixado sem rounds: o seletor nunca diz "todas" com uma ligada
+    const nomes = strat && !strats.includes(strat) ? [strat, ...strats] : strats;
+    extras.push({ id: 'strat', rotulo: t(T.strat), valor: strat, opcoes: [{ valor: '', nome: t(T.todasAsStrats) }, ...nomes.map((s) => ({ valor: s, nome: s }))], aoMudar: mudarStrat });
+  }
   // o scrim escolhido aparece como mais um filtro, para dar para tirar
   if (scrim) {
     extras.unshift({
@@ -95,7 +117,7 @@ export function useFiltrosDeRounds(dados: Dados): { valores: FiltroDeRoundsDaTel
       aoMudar: mudarScrim,
     });
   }
-  return { valores: { mapa, lado, res, bomb }, extras, scrim };
+  return { valores: { mapa, lado, res, bomb, strat }, extras, scrim };
 }
 
 /** O período dos rounds da lista, a hora do envio e a troca entre rounds e duelos. */

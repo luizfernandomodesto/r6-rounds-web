@@ -134,7 +134,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), só a lista dele. Tocar numa
   strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
-  OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. A winrate de uma strat conta só os rounds que
+  OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.
 - **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
@@ -154,7 +154,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   situação do round e relógio.
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
   nenhum quadrado de "All": a tela pede para escolher).
-- **Rounds** (`/rounds?mapa=&lado=&res=&bomb=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
+- **Uma strat citada** fora da aba Strats (na lista de Rounds, no round aberto e no Round Tracker da tabela completa) tem uma setinha ao lado do nome: abre um
+  balão com o mesmo botão (`paginas/rounds/StratComSeta.tsx`). O período, o tier e o adversário vão junto; resultado e scrim saem. Quando a lista já é a daquela
+  strat, a setinha some. O filtro de strat existe para quem vê em algum lugar os rounds de cada uma; em Duels, só para quem vê os jogadores por strat.
+- **Rounds** (`/rounds?mapa=&lado=&res=&bomb=&strat=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
   botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.
 - **Duels** (`/rounds/duels`): K/D, duelos por situação, kills, mortes e primeiros; a lista de cada kill e morte, com o
@@ -174,7 +177,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado
   de fora) escondida, os de dentro ficam apagados e a escolha deles fica guardada. O bonequinho marca o que tem dados por
   jogador. A setinha que abre uma strat tem o seu interruptor (`strats.abrir`): sem ela, os jogadores e os rounds de cada strat também não
-  saem do servidor. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
+  saem do servidor. O botão para Rounds (`strats.irParaRounds`) e a setinha de Rounds (`rounds.setaDaStrat`) têm cada um o seu, e só aparecem para quem vê a lista de rounds. Tela escondida sai do menu, os links para ela viram texto (ou somem) e o endereço direto diz que não está
   disponível; quadrado escondido some e os outros ocupam o lugar (`componentes/Grade.tsx`).
 - **Account** (`/account`): nome, usuário, função e jogador; trocar a senha (a regra aparece enquanto se digita); sair
   deste aparelho ou de todos; idioma e tema.

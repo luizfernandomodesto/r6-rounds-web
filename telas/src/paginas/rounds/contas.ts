@@ -4,8 +4,8 @@
  */
 import { type Duelo, type FiltroDeDuelos, jogosDeMapa, listaDeDuelos, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { type Dados, diaISO, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
-import { CAMINHOS } from '../../nucleo/destinos';
-import { type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
+import { CAMINHOS, semBarraNoFim } from '../../nucleo/destinos';
+import { enderecoCom, type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
 
 /** Os filtros só das telas de Rounds; vão no endereço da página. "" = todos. */
 export interface FiltroDeRoundsDaTela {
@@ -13,6 +13,7 @@ export interface FiltroDeRoundsDaTela {
   lado: Lado | '';
   res: Resultado | '';
   bomb: string;
+  strat: string;
 }
 
 export const ladoDaTela = (v: string): Lado | '' => (v === 'atk' || v === 'def' ? v : '');
@@ -32,9 +33,21 @@ function maisNovos(dados: Dados, indices: number[]): number[] {
   return indices.sort((a, b) => (dados.rounds[b]!.dia ?? 0) - (dados.rounds[a]!.dia ?? 0) || b - a);
 }
 
+/** Maiúscula não conta: na planilha a mesma strat aparece escrita dos dois jeitos. */
+const mesmaStrat = (r: Round, strat: string): boolean => !strat || r.strat.toLowerCase() === strat.toLowerCase();
+
+/** O filtro dos rounds sem bomb na planilha: a célula vazia ou com "?". */
+export const SEM_BOMB = '?';
+/** O bomb como o motor filtra (ele não junta os dois jeitos de faltar o bomb), e o que falta conferir depois. */
+export const bombDoMotor = (bomb: string): string => (bomb === SEM_BOMB ? '' : bomb);
+export const noBomb = (r: { bomb: string }, bomb: string): boolean => bomb !== SEM_BOMB || r.bomb === '' || r.bomb === '?';
+
 /** Os rounds dos filtros (sem o de resultado: a faixa conta W e L), mais novos primeiro. `so` = os de um scrim. */
 export function roundsDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<FiltroDeRoundsDaTela, 'res'>, so: ReadonlySet<number> | null = null): number[] {
-  const lista = roundsDaAnalise(dados, { ...filtroBase(comuns), mapa: p.mapa, lado: p.lado, bomb: p.bomb });
+  const lista = roundsDaAnalise(dados, { ...filtroBase(comuns), mapa: p.mapa, lado: p.lado, bomb: bombDoMotor(p.bomb) }).filter((i) => {
+    const r = dados.rounds[i]!;
+    return mesmaStrat(r, p.strat) && noBomb(r, p.bomb);
+  });
   return maisNovos(dados, so ? lista.filter((i) => so.has(i)) : lista);
 }
 
@@ -117,13 +130,16 @@ export function duelosDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<Fi
     ...filtroBase(comuns),
     mapa: p.mapa,
     lado: p.lado,
-    bomb: p.bomb,
+    bomb: bombDoMotor(p.bomb),
     resultado: p.res,
     jogador: p.jogador,
     situacao: p.situacao,
     operador: p.operador,
   });
-  const filtrada = p.primeiros ? lista.filter((d) => d.abertura !== null) : lista;
+  const filtrada = lista.filter((d) => {
+    const r = dados.rounds[d.round]!;
+    return (!p.primeiros || d.abertura !== null) && mesmaStrat(r, p.strat) && noBomb(r, p.bomb);
+  });
   return filtrada.sort((a, b) => (b.dia ?? 0) - (a.dia ?? 0));
 }
 
@@ -156,6 +172,35 @@ export function faixaDosDuelos(lista: readonly Duelo[]): FaixaDeDuelos {
 
 /** Algum operador escrito na planilha? Sem isso o filtro e a coluna não aparecem. */
 export const temOperadores = (dados: Dados): boolean => dados.rounds.some((r) => r.operadores.some((o) => o && o !== '?'));
+
+// ---------------------------------------------------------------- os rounds de uma strat
+
+/** Uma strat citada numa tela: a mesma em outro mapa, lado ou bomb é outra. */
+export interface StratCitada {
+  strat: string;
+  mapa: string;
+  lado: Lado | null;
+  bomb: string;
+}
+
+/** Os filtros de Rounds que mostram só os rounds de uma strat. */
+const filtrosDaStrat = (s: StratCitada): Record<string, string> => ({ mapa: s.mapa, lado: s.lado ?? '', bomb: s.bomb || SEM_BOMB, strat: s.strat });
+
+/**
+ * Rounds só com os da strat. O período, o tier e o adversário continuam; o que era de outra lista (resultado, scrim) sai.
+ * `semTier`: a tela de onde se sai não filtra por tier, e o round tocado tem de estar na lista.
+ */
+export function enderecoDosRoundsDaStrat(busca: string, s: StratCitada, semTier = false): string {
+  const p = new URLSearchParams(busca);
+  if (semTier) p.delete('tiers');
+  return enderecoCom(CAMINHOS.rounds, p.size ? `?${p.toString()}` : '', filtrosDaStrat(s));
+}
+
+/** A lista já é a dos rounds desta strat? */
+export function jaSaoOsRoundsDaStrat(caminho: string, busca: string, s: StratCitada): boolean {
+  const p = new URLSearchParams(busca);
+  return semBarraNoFim(caminho) === CAMINHOS.rounds && Object.entries(filtrosDaStrat(s)).every(([nome, valor]) => (p.get(nome) ?? '').toLowerCase() === valor.toLowerCase());
+}
 
 // ---------------------------------------------------------------- o endereço de um round
 

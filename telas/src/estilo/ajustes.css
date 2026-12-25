@@ -145,6 +145,12 @@ button.link { border: 0; background: none; padding: 0; }
 .barra-f .aperta > .f-onde { justify-content: flex-end; }
 /* do tamanho em que só caberiam duas letras, fica a seta */
 @media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
+/* nem os ligados cabem numa linha: viram texto, como no celular, e mudam no botão de todos */
+.barra-f .cheia > .f-pc > :is(.escolha, .datas):not(:has([aria-expanded='true'])) { display: none; }
+.barra-f .cheia > .f-onde { order: 0; justify-content: flex-start; }
+.barra-f .cheia > .f-pc { flex: none; flex-wrap: nowrap; }
+.barra-f .cheia .f-textos { display: grid; }
+.barra-f .cheia .f-ligados { display: block; }
 /* o teclado e os atalhos param embaixo da faixa, e não atrás dela */
 html { scroll-padding-top: 132px; }
 @media (max-width: 899px) {
@@ -430,6 +436,16 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .abre-round:focus-visible { outline: none; }
 .abre-round:focus-visible::after { outline: 3px solid var(--foco); outline-offset: -3px; border-radius: 10px; }
 .lista .c-ver { position: relative; z-index: 1; }
+/* a strat citada abre um botão para os rounds dela; o resto da linha continua abrindo o round */
+.strat-seta > button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; margin: -6px 0; padding: 6px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.strat-seta > button > span { min-width: 0; overflow-wrap: anywhere; }
+.strat-seta > button .chev { width: 15px; height: 15px; flex: none; color: var(--tinta-3); transition: transform .16s; }
+.strat-seta > button:hover, .strat-seta > button:hover .chev { color: var(--acao-forte-t); }
+.strat-seta > button[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.strat-balao { position: fixed; inset: auto; left: 0; top: 0; margin: 0; width: max-content; max-width: calc(100vw - 16px); padding: 6px; overflow: visible; }
+.botao.ir-aos-rounds { background: var(--acao-suave); border-color: transparent; color: var(--acao-forte-t); }
+.botao.ir-aos-rounds:hover { background: var(--acao); color: var(--sobre-cor); }
+.ir-aos-rounds .ic { width: 16px; height: 16px; }
 .nome-jog { min-width: 0; }
 .nome-jog small { display: block; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
 .ld .c-duelo { flex-wrap: wrap; gap: 4px; }
@@ -454,7 +470,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .um-chips dd { font-weight: 750; }
 .botao.um-ver { background: var(--bt-no-principal); color: var(--bt-no-principal-t); }
 .um-grade { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.um-grade > :only-child, .strat-dentro > :only-child { grid-column: 1 / -1; }
+.um-grade > :only-child, .strat-dentro > section:only-of-type, .strat-ir { grid-column: 1 / -1; }
 .um-aviso { margin-bottom: 10px; font-weight: 600; }
 .um-tempo ol + .nota { margin-top: 10px; }
 /* a lista é uma grade só, para o título de cada coluna ficar em cima dela */

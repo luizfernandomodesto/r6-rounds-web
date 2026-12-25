@@ -18,11 +18,20 @@ export function lugarDaDica(alvo: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'wid
   return { left: dentro(alvo.left + alvo.width / 2 - dica.width / 2, dica.width, tela.width), top: dentro(sobe ? emCima : embaixo, dica.height, tela.height) };
 }
 
+/** O canto de um balão que abre de um botão: embaixo, começando onde o botão começa; sem lugar embaixo, em cima. Nunca sai da tela. */
+export function lugarDoBalao(botao: Pick<DOMRect, 'left' | 'top' | 'bottom'>, balao: Tamanho, tela: Tamanho): { left: number; top: number } {
+  const dentro = (x: number, tamanho: number, total: number) => Math.max(MARGEM, Math.min(x, total - tamanho - MARGEM));
+  const embaixo = botao.bottom + FOLGA;
+  const emCima = botao.top - FOLGA - balao.height;
+  const sobe = embaixo + balao.height > tela.height - MARGEM && emCima >= MARGEM;
+  return { left: dentro(botao.left, balao.width, tela.width), top: dentro(sobe ? emCima : embaixo, balao.height, tela.height) };
+}
+
 /** Põe o balão no lugar, já com o tamanho de verdade dele. */
-export function encaixarDica(balao: HTMLElement, alvo: DOMRect): void {
+export function encaixarDica(balao: HTMLElement, alvo: DOMRect, lugar: typeof lugarDaDica = lugarDaDica): void {
   // a largura sem a barra de rolagem
   const tela = { width: document.documentElement.clientWidth, height: window.innerHeight };
-  const { left, top } = lugarDaDica(alvo, balao.getBoundingClientRect(), tela);
+  const { left, top } = lugar(alvo, balao.getBoundingClientRect(), tela);
   balao.style.left = `${left}px`;
   balao.style.top = `${top}px`;
 }

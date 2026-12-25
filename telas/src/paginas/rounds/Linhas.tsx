@@ -12,6 +12,7 @@ import { cliqueDeDentro } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
+import { StratComSeta } from './StratComSeta';
 
 /** O que aparece no lugar do que a planilha não tem. */
 export const SEM = '\u2013';
@@ -127,7 +128,7 @@ export function LinhaDeRound({ dados, i, para, aoAbrir }: { dados: Dados; i: num
         <LadoTag lado={r.lado} />
       </span>
       <span className="c-bomb">{bombCurto(r.bomb) || SEM}</span>
-      <span className="c-strat">{r.strat || <span className="vazio">{SEM}</span>}</span>
+      <span className="c-strat">{r.strat ? <StratComSeta s={r} ir={aoAbrir} /> : <span className="vazio">{SEM}</span>}</span>
       <span className="c-duelo">
         {r.duelo ? (
           <>

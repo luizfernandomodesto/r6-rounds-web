@@ -9,6 +9,7 @@ import { rounds as R } from '../../textos/rounds';
 import { strats as T } from '../../textos/strats';
 import { enderecoDoRound } from '../rounds/contas';
 import { Res, Ver } from '../rounds/Linhas';
+import { IrParaOsRounds } from '../rounds/StratComSeta';
 import { roundsDaStrat, type Strat } from './contas';
 
 const ANTES = 6;
@@ -23,7 +24,7 @@ interface Props {
   abrir: (para: string) => void;
 }
 
-/** Dentro de uma strat: os números de cada jogador nela e os rounds em que foi feita, com o vídeo. */
+/** Dentro de uma strat: o botão que leva a Rounds só com os dela, os números de cada jogador e os últimos rounds, com o vídeo. */
 export function DetalheDaStrat({ dados, filtro, strat, meia, abrir }: Props) {
   const t = useT();
   const { busca } = useEndereco();
@@ -32,6 +33,11 @@ export function DetalheDaStrat({ dados, filtro, strat, meia, abrir }: Props) {
   const rounds = useMemo(() => roundsDaStrat(dados, filtro, strat), [dados, filtro, strat]);
   return (
     <div className="strat-dentro">
+      {ve('strats.irParaRounds') && ve('rounds.lista') && (
+        <div className="strat-ir">
+          <IrParaOsRounds s={strat} ir={abrir} />
+        </div>
+      )}
       {ve('strats.jogadores') && (
         <section>
           <h3>{t(T.jogadores)}</h3>

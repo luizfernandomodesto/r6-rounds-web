@@ -22,6 +22,7 @@ export const rounds = {
   todosOsBombs: { en: 'All Bombsites', pt: 'Todos Os Bombs' },
   strat: { en: 'Strat', pt: 'Strat' },
   todasAsStrats: { en: 'All Strats', pt: 'Todas As Strats' },
+  roundsDaStrat: { en: 'Rounds With This Strat', pt: 'Rounds Com Essa Strat' },
   jogador: { en: 'Player', pt: 'Jogador' },
   todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },
   tipo: { en: 'Type', pt: 'Tipo' },

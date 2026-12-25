@@ -22,9 +22,9 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
-  const { valores, extras, scrim } = useFiltrosDeRounds(dados);
-  const { mapa, lado, res, bomb } = valores;
-  const indices = useMemo(() => roundsDosFiltros(dados, filtros, { mapa, lado, bomb }, scrim?.rounds ?? null), [dados, filtros, mapa, lado, bomb, scrim]);
+  const { valores, extras, scrim } = useFiltrosDeRounds(dados, 'rounds');
+  const { mapa, lado, res, bomb, strat } = valores;
+  const indices = useMemo(() => roundsDosFiltros(dados, filtros, { mapa, lado, bomb, strat }, scrim?.rounds ?? null), [dados, filtros, mapa, lado, bomb, strat, scrim]);
   const { ve } = useVisao();
   // o resultado só escolhe o que a lista mostra: sem ela, o filtro não teria o que fazer
   const veLista = ve('rounds.lista');

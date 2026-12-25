@@ -62,6 +62,8 @@ export const QUADRADOS = {
   'strats.abrir': [],
   'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
+  // o botão que leva a Rounds com o filtro da strat: só aparece para quem vê a lista de lá
+  'strats.irParaRounds': [],
 
   'jogadores.resumo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
   'jogadores.comparado': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
@@ -83,6 +85,8 @@ export const QUADRADOS = {
 
   'rounds.numeros': ['rounds', 'rounds.duelo'],
   'rounds.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
+  // a setinha ao lado do nome da strat (na lista, no round aberto e na tabela completa), que mostra só os rounds dela
+  'rounds.setaDaStrat': [],
 
   'duelos.numeros': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
   'duelos.lista': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'rounds.video', 'eventos', 'eventos.oponente'],
@@ -107,6 +111,8 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'strats.abrir': ['strats.destaques', 'strats.lista'],
   'strats.jogadores': ['strats.abrir'],
   'strats.rounds': ['strats.abrir'],
+  'strats.irParaRounds': ['strats.abrir'],
+  'rounds.setaDaStrat': ['rounds.lista'],
 };
 
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];

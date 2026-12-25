@@ -15,8 +15,11 @@ export function largarCampo(): void {
   if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
 }
 
-/** Um balão preso a um botão: fecha com um toque fora, com Esc ou quando o foco sai dele. */
-export function useBalao<C extends HTMLElement>(): Balao<C> {
+/**
+ * Um balão preso a um botão: fecha com um toque fora, com Esc ou quando o foco sai dele; com `rolarFecha`, também quando a rolagem
+ * tira o botão do lugar ou a janela muda de tamanho (o celular que gira).
+ */
+export function useBalao<C extends HTMLElement>({ rolarFecha = false }: { rolarFecha?: boolean } = {}): Balao<C> {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<C>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -36,14 +39,28 @@ export function useBalao<C extends HTMLElement>(): Balao<C> {
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key === 'Escape') fechar();
     };
+    // o aviso de uma rolagem de antes do toque chega depois dele: só fecha quando o botão sai mesmo do lugar
+    const onde = () => botao.current?.getBoundingClientRect() ?? { top: 0, left: 0 };
+    const { top, left } = onde();
+    const aoRolar = () => {
+      const agora = onde();
+      if (Math.abs(agora.top - top) + Math.abs(agora.left - left) > 4) setAberto(false);
+    };
     document.addEventListener('pointerdown', aoSair);
     document.addEventListener('focusin', aoSair);
     document.addEventListener('keydown', aoTeclar);
+    const aoMudarDeTamanho = () => setAberto(false);
+    if (rolarFecha) {
+      window.addEventListener('scroll', aoRolar, { passive: true, capture: true });
+      window.addEventListener('resize', aoMudarDeTamanho);
+    }
     return () => {
       document.removeEventListener('pointerdown', aoSair);
       document.removeEventListener('focusin', aoSair);
       document.removeEventListener('keydown', aoTeclar);
+      window.removeEventListener('scroll', aoRolar, { capture: true });
+      window.removeEventListener('resize', aoMudarDeTamanho);
     };
-  }, [aberto, fechar]);
+  }, [aberto, fechar, rolarFecha]);
   return { aberto, alternar, fechar, caixa, botao };
 }

@@ -1,5 +1,5 @@
 /** Um round aberto: o vídeo, as kills e mortes em ordem (Kill Timings) e a linha dele na Round Data. */
-import { type MouseEvent, useMemo } from 'react';
+import { type MouseEvent, type ReactNode, useMemo } from 'react';
 import { linkSeguro } from '../../../../shared/colunas';
 import { lanceDaAbertura } from '../../../../shared/painel/src/analises/duelos.ts';
 import { type LanceDoRound, linhaDoTempo } from '../../../../shared/painel/src/analises/index.ts';
@@ -23,6 +23,7 @@ import type { PaginaDeDados } from '../inicio/Inicio';
 import { acharRound, deOndeVeio, enderecoDaLista, enderecoDoRound, vizinhos } from './contas';
 import { SEM, useQuando, Ver } from './Linhas';
 import { irParaOutroRound, voltarParaALista } from './memoria';
+import { StratComSeta } from './StratComSeta';
 
 export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
@@ -94,10 +95,10 @@ const nomeDo = (dados: Dados, jogador: number | null): string => (jogador === nu
 function Destaque({ dados, r }: { dados: Dados; r: Round }) {
   const t = useT();
   const video = linkSeguro(r.url);
-  const itens: [string, string][] = [
+  const itens: [string, ReactNode][] = [
     [t(T.lado), r.lado ? t(r.lado === 'atk' ? I.ataque : I.defesa) : SEM],
     [t(T.bomb), bombCurto(r.bomb) || SEM],
-    [t(T.strat), r.strat || SEM],
+    [t(T.strat), r.strat ? <StratComSeta key="s" s={r} /> : SEM],
   ];
   if (r.duelo) itens.push([t(r.duelo === 'OPK' ? T.primeiraKill : T.primeiraMorte), nomeDo(dados, r.duelista) || SEM]);
   return (

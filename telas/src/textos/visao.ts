@@ -59,6 +59,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'strats.abrir': { en: 'Open Strat (Arrow)', pt: 'Abrir A Strat (Setinha)' },
   'strats.jogadores': porStrat,
   'strats.rounds': { en: 'Rounds By Strat', pt: 'Rounds Por Strat' },
+  'strats.irParaRounds': { en: 'Button To Rounds', pt: 'Botão Para Rounds' },
 
   jogadores: jogadores.titulo,
   'jogadores.resumo': { en: 'Player Summary', pt: 'Resumo Do Jogador' },
@@ -80,6 +81,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
   rounds: rounds.titulo,
   'rounds.numeros': numeros,
   'rounds.lista': { en: 'Round List', pt: 'Lista De Rounds' },
+  'rounds.setaDaStrat': { en: 'Strat Arrow', pt: 'Setinha Da Strat' },
 
   duelos: rounds.duelos,
   'duelos.numeros': numeros,

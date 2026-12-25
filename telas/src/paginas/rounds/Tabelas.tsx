@@ -2,14 +2,13 @@
  * A tabela completa, para o analista e a comissão: o Round Tracker como a planilha mostra, e a Round Data e a Kill
  * Timings cruas, com os mesmos filtros da lista. Linhas mais novas primeiro.
  */
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, type RefObject, useMemo } from 'react';
 import { linkSeguro } from '../../../../shared/colunas';
 import type { TabelaCrua } from '../../../../shared/contrato';
 import { eventosPorRound } from '../../../../shared/painel/src/analises/index.ts';
-import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker, stratsDisponiveis } from '../../../../shared/painel/src/index.ts';
+import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
-import type { FiltroExtra } from '../../componentes/Filtros';
 import { IconeVolta } from '../../componentes/Icones';
 import { Seg } from '../../componentes/Seg';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -24,9 +23,10 @@ import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { BarraDeFiltros, useFiltrosDeRounds } from './Comum';
-import { comResultado, roundsDosFiltros } from './contas';
+import { bombDoMotor, comResultado, noBomb, roundsDosFiltros } from './contas';
 import { SEM, Ver } from './Linhas';
 import { useLinhasDaLista } from './memoria';
+import { StratComSeta } from './StratComSeta';
 
 const ABAS = ['tracker', 'rounds', 'eventos'] as const;
 type Aba = (typeof ABAS)[number];
@@ -38,48 +38,32 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
-  const { valores, extras, scrim } = useFiltrosDeRounds(dados);
   const [abaPedida, mudarAba] = useFiltroDaPagina('aba');
   const { escolhidos: mapasEscolhidos } = usePool();
-  const [strat, mudarStrat] = useFiltroDaPagina('strat');
   const { ve } = useVisao();
   const primeira = ABAS.find((a) => ve(`tabela.${a}`)) ?? 'tracker';
   const aba: Aba = ABAS.find((a) => a === abaPedida && ve(`tabela.${a}`)) ?? primeira;
-  const { linhas, mais } = useLinhasDaLista();
-  const { mapa, lado, res, bomb } = valores;
+  const { valores, extras, scrim } = useFiltrosDeRounds(dados, aba === 'tracker' ? 'tracker' : 'rounds');
+  const { linhas, mais, abrir, caixa } = useLinhasDaLista();
+  const { mapa, lado, res, bomb, strat } = valores;
 
   // "Voltar": os filtros valem nas duas telas
   const volta = new URLSearchParams(busca);
   volta.delete('aba');
-  volta.delete('strat');
-
-  const comStrat: FiltroExtra[] =
-    aba === 'tracker'
-      ? [
-          ...extras,
-          {
-            id: 'strat',
-            rotulo: t(T.strat),
-            valor: strat,
-            opcoes: [{ valor: '', nome: t(T.todasAsStrats) }, ...stratsDisponiveis(dados, { mapa, lado, bomb }).map((s) => ({ valor: s, nome: s }))],
-            aoMudar: mudarStrat,
-          },
-        ]
-      : extras;
 
   const escolhidos = useMemo(
-    () => comResultado(dados, roundsDosFiltros(dados, filtros, { mapa, lado, bomb }, scrim?.rounds ?? null), res),
-    [dados, filtros, mapa, lado, res, bomb, scrim],
+    () => comResultado(dados, roundsDosFiltros(dados, filtros, { mapa, lado, bomb, strat }, scrim?.rounds ?? null), res),
+    [dados, filtros, mapa, lado, res, bomb, strat, scrim],
   );
   // os mapas não contam: os dados e as abas já chegam só com os escolhidos
-  const semFiltro = !lado && !res && !bomb && !scrim && !temFiltro({ ...filtros, foraDoPool: false });
+  const semFiltro = !lado && !res && !bomb && !strat && !scrim && !temFiltro({ ...filtros, foraDoPool: false });
 
   const tracker = useMemo(() => {
     if (aba !== 'tracker') return [];
     // o Round Tracker da planilha não tem filtro de tier
     const base: FiltroBase = { ...paraAsContas(filtros) };
     delete base.tiers;
-    let todas = painelRoundTracker(dados, { ...base, mapa, lado, bomb, strat }).rounds;
+    let todas = painelRoundTracker(dados, { ...base, mapa, lado, bomb: bombDoMotor(bomb), strat }).rounds.filter((r) => noBomb(r, bomb));
     if (scrim) {
       const linhas = new Set([...scrim.rounds].map((i) => dados.rounds[i]!.linha));
       todas = todas.filter((r) => linhas.has(r.linha));
@@ -123,7 +107,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
         }
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros tela={t(T.tabelaCompleta)} dados={dados} extras={comStrat} />
+      <BarraDeFiltros tela={t(T.tabelaCompleta)} dados={dados} extras={extras} />
       {aba === 'tracker' && !semEscolhaDeTime(filtros) && !filtros.porAdversario && <p className="nota um-aviso">{t(T.semTier)}</p>}
       <section className="cartao completa">
         {total === 0 ? (
@@ -133,6 +117,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
           </div>
         ) : aba === 'tracker' ? (
           <Grade
+            caixa={caixa}
             titulos={[t(T.data), t(T.adversario), t(T.round), t(T.mapa), t(T.lado), t(T.bomb), t(T.strat), t(T.resultado), t(T.link)]}
             linhas={tracker.slice(0, quantas).map((r) => ({
               chave: r.linha,
@@ -143,14 +128,14 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
                 r.mapa,
                 r.lado ? r.lado.toUpperCase() : SEM,
                 bombCurto(r.bomb),
-                r.strat,
+                <StratComSeta key="s" s={r} ir={abrir} semTier />,
                 r.situacao === 'normal' ? r.wl : r.wl || r.situacao,
                 <Ver key="v" url={r.url} rotulo={t(T.assistirDeNovo, { mapa: r.mapa, n: r.numero ?? '?', dia: formatarDia(r.dia) })} />,
               ],
             }))}
           />
         ) : (
-          <Grade titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: l.celulas.map(celulaCrua) }))} />
+          <Grade caixa={caixa} titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: l.celulas.map(celulaCrua) }))} />
         )}
         {total > 0 && (
           <div className="pe-lista">
@@ -187,9 +172,9 @@ function lerCrua(tabela: TabelaCrua, escolhidas?: ReadonlySet<number>) {
 }
 
 /** Uma tabela larga que rola de lado dentro do cartão. */
-function Grade({ titulos, linhas }: { titulos: readonly string[]; linhas: readonly { chave: number; celulas: readonly ReactNode[] }[] }) {
+function Grade({ caixa, titulos, linhas }: { caixa: RefObject<HTMLDivElement | null>; titulos: readonly string[]; linhas: readonly { chave: number; celulas: readonly ReactNode[] }[] }) {
   return (
-    <div className="rolagem crua" tabIndex={0}>
+    <div className="rolagem crua" ref={caixa} tabIndex={0}>
       <table>
         <thead>
           <tr>
