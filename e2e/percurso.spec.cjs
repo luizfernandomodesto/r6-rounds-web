@@ -47,16 +47,16 @@ async function entrar(page, login) {
   await page.locator('form button[type="submit"]').click();
 }
 
-/** Escolhe o tier no computador (fila de cima) ou no celular (folha de baixo). */
-async function escolherTier(page, tier) {
-  if (!celular()) {
-    await page.locator('.f-pc').getByLabel('Opponent Tier').selectOption(tier);
-    return;
-  }
-  await page.getByRole('button', { name: /^Filters/ }).click();
-  await page.locator('.folha').getByLabel('Opponent Tier').selectOption(tier);
-  await page.getByRole('button', { name: 'Show Results' }).click();
+/** Marca ou desmarca tiers no computador (fila de cima) ou no celular (folha de baixo): são caixinhas, e o balão fica aberto. */
+async function escolherTiers(page, ...tiers) {
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+  const onde = page.locator(celular() ? '.folha' : '.f-pc');
+  await onde.getByRole('button', { name: /^Opponent Tier: / }).click();
+  for (const n of tiers) await onde.getByRole('checkbox', { name: `Tier ${n}` }).click();
+  if (celular()) await page.getByRole('button', { name: 'Show Results' }).click();
+  else await page.keyboard.press('Escape');
 }
+const botaoDoTier = (page, texto) => page.locator(celular() ? '.folha' : '.f-pc').locator(`button[aria-label="Opponent Tier: ${texto}"]`);
 
 /** Os filtros da lista de VODs: no computador cada título abre o dele; no celular, uma folha com todas as colunas. */
 async function abrirColuna(page, coluna) {
@@ -131,13 +131,23 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   const tudo = await contagemDeScrims(page);
 
   // o filtro vai para o endereço e continua depois de recarregar
-  await escolherTier(page, '1');
+  await escolherTiers(page, 1);
   await expect(page).toHaveURL(/[?&]tiers=1(&|$)/);
   await expect(page.locator('.g-total header > span:last-child')).not.toHaveText(tudo);
   const comTier = await contagemDeScrims(page);
   await page.reload();
   await expect(page.locator('.g-total header > span:last-child')).toHaveText(comTier);
-  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent Tier')).toHaveValue('1');
+  await expect(botaoDoTier(page, 'Tier 1')).toHaveCount(1);
+
+  // mais de um tier ao mesmo tempo: o 1 e o 2 juntos têm mais scrims que o 1; desmarcados, voltam todos
+  await escolherTiers(page, 2);
+  await expect(page).toHaveURL(/[?&]tiers=12(&|$)/);
+  await expect(botaoDoTier(page, 'Tiers 1, 2')).toHaveCount(1);
+  await expect.poll(async () => parseInt(await contagemDeScrims(page), 10)).toBeGreaterThan(parseInt(comTier, 10));
+  await escolherTiers(page, 1, 2);
+  await expect(page).not.toHaveURL(/tiers=/);
+  await expect(botaoDoTier(page, 'All Tiers')).toHaveCount(1);
+  await expect(page.locator('.g-total header > span:last-child')).toHaveText(tudo);
 
   const nome = await escolherAdversario(page);
   await expect(page).toHaveURL(new RegExp(`[?&]adv=1(&|$)`));
@@ -163,7 +173,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
 
   // um link com filtros abre com os mesmos filtros
   await page.goto('/?tiers=2&p=30');
-  await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Opponent Tier')).toHaveValue('2');
+  await expect(botaoDoTier(page, 'Tier 2')).toHaveCount(1);
   await expect(page.locator(celular() ? '.folha' : '.f-pc').getByLabel('Period')).toHaveValue('30');
 
   // sair: volta para a entrada e o servidor não entrega mais nada

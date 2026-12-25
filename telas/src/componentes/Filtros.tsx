@@ -11,27 +11,15 @@ import { Escolha, type Opcao } from './Campo';
 import { classes } from './classes';
 import { Datas } from './Datas';
 import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
+import { EscolhaDeTier, ListaDeTiers, useTiersEmPalavras } from './EscolhaDeTier';
 import { IconeChevron, IconeFechar, IconeFiltro } from './Icones';
 import { PERIODOS } from './periodos';
 import { useBalao } from './useBalao';
 
-/** O que muda no endereço quando a pessoa escolhe cada coisa. */
-export function mudancaDeTier(valor: string): Partial<FiltrosComuns> | null {
-  if (valor === '') return { tiers: [true, true, true] };
-  if (valor === '1' || valor === '2' || valor === '3') return { tiers: [valor === '1', valor === '2', valor === '3'] };
-  return null;
-}
 export const mudancaDeAdversario = (nomes: readonly string[]): Partial<FiltrosComuns> => ({ porAdversario: nomes.length > 0, adversarios: nomes });
 
 /** Até quantos nomes cabem no botão antes de "3 opponents". */
 const NO_BOTAO = 2;
-
-/** "" = todos; "1", "2", "3" = um só; "x13" = mais de um (só chega por um link). */
-export function valorDoTier(tiers: FiltrosComuns['tiers']): string {
-  if (tiers.every(Boolean)) return '';
-  const lista = tiers.map((l, i) => (l ? String(i + 1) : '')).join('');
-  return lista.length === 1 ? lista : `x${lista}`;
-}
 
 /** Um filtro só de uma tela (mapa, lado...), mostrado junto dos três de sempre. "" é o padrão. */
 export interface FiltroExtra {
@@ -55,16 +43,8 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
   const { filtros: f, mudar, limpar } = useFiltrosComuns();
   const { caminho } = useEndereco();
   const mapas = useMapasEmPalavras();
+  const tier = useTiersEmPalavras(f.tiers);
   const [querDatas, setQuerDatas] = useState(false);
-  const tier = valorDoTier(f.tiers);
-  const opcoesDeTier: Opcao[] = [
-    { valor: '', nome: t(F.todosOsTiers) },
-    { valor: '1', nome: t(F.tierN, { n: 1 }) },
-    { valor: '2', nome: t(F.tierN, { n: 2 }) },
-    { valor: '3', nome: t(F.tierN, { n: 3 }) },
-  ];
-  if (tier.startsWith('x')) opcoesDeTier.push({ valor: tier, nome: tier === 'x' ? t(F.nenhumTier) : t(F.tiersVarios, { lista: [...tier.slice(1)].join(', ') }) });
-
   const comDatas = !f.periodo && (querDatas || f.inicio !== '' || f.fim !== '');
   const periodo = f.periodo || (comDatas ? 'datas' : '');
   const opcoesDePeriodo: Opcao[] = PERIODOS.map(({ valor, nome }) => ({ valor, nome: t(nome) }));
@@ -93,15 +73,10 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     mapas,
     quantos: quantosFiltros(f) + Number(!mapas.padrao) + extras.filter((e) => e.valor !== '').length,
     tier,
-    opcoesDeTier,
     periodo,
     opcoesDePeriodo,
     comDatas,
     mudar,
-    mudarTier: (v: string) => {
-      const m = mudancaDeTier(v);
-      if (m) mudar(m);
-    },
     mudarPeriodo,
     limpar: limparTudo,
   };
@@ -133,7 +108,7 @@ function escolhidos(c: Controles): string[] {
   const lista: string[] = [];
   if (!c.mapas.padrao) lista.push(c.mapas.texto);
   if (c.atual) lista.push(c.atual);
-  else if (c.tier !== '') lista.push(c.opcoesDeTier.find((o) => o.valor === c.tier)?.nome ?? '');
+  else if (!c.tier.padrao) lista.push(c.tier.texto);
   if (c.f.periodo) lista.push(c.opcoesDePeriodo.find((o) => o.valor === c.f.periodo)?.nome ?? '');
   else if (c.f.inicio || c.f.fim) lista.push([dataCurta(c.f.inicio), dataCurta(c.f.fim)].filter(Boolean).join(' / '));
   for (const e of c.extras) if (e.valor !== '') lista.push(e.opcoes.find((o) => o.valor === e.valor)?.nome ?? '');
@@ -145,6 +120,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
   const t = useT();
   const [lista, setLista] = useState(false);
   const [listaDeMapas, setListaDeMapas] = useState(false);
+  const [listaDeTiers, setListaDeTiers] = useState(false);
   const titulo = `folha${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const n = c.quantos;
   const ativos = escolhidos(c);
@@ -166,6 +142,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
         onClose={() => {
           setLista(false);
           setListaDeMapas(false);
+          setListaDeTiers(false);
         }}
         onClick={(e) => {
           if (e.target === folha.current) fechar();
@@ -196,8 +173,20 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
           ))}
           <div className="campo">
             <span className="rot">{t(F.tier)}</span>
-            <Escolha rotulo={t(F.tier)} valor={c.tier} opcoes={c.opcoesDeTier} aoMudar={c.mudarTier} desligada={c.atual !== ''} />
-            {c.atual !== '' && <p className="nota">{t(F.tierNaoConta)}</p>}
+            <span className="escolha">
+              <button
+                type="button"
+                className={classes('escolha-bt', !c.tier.padrao && c.atual === '' && 'ligado')}
+                aria-expanded={listaDeTiers && c.atual === ''}
+                aria-label={`${t(F.tier)}: ${c.tier.texto}`}
+                disabled={c.atual !== ''}
+                onClick={() => setListaDeTiers((a) => !a)}
+              >
+                <span>{c.tier.texto}</span>
+                <IconeChevron />
+              </button>
+            </span>
+            {c.atual !== '' ? <p className="nota">{t(F.tierNaoConta)}</p> : listaDeTiers && <ListaDeTiers tiers={c.f.tiers} aoMudar={c.mudar} />}
           </div>
           <div className="campo">
             <span className="rot">{t(F.adversario)}</span>
@@ -271,7 +260,7 @@ export function Filtros({
           </button>
         ) : (
           <>
-            <Escolha rotulo={t(F.tier)} valor={c.tier} opcoes={c.opcoesDeTier} aoMudar={c.mudarTier} desligada={c.atual !== ''} />
+            <EscolhaDeTier tiers={c.f.tiers} aoMudar={c.mudar} desligada={c.atual !== ''} />
             <EscolhaDeAdversario c={c} />
             <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} />
             {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}

@@ -416,12 +416,29 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .jh-quem h2 { font-family: var(--num); font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
 .jh-quem p { font-weight: 500; color: rgba(255, 255, 255, .9); }
 .jh-quem p b { color: #fff; }
-.jh-kd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 20px; }
-.jh-kd .num { font-family: var(--num); font-size: 112px; font-weight: 800; letter-spacing: -.05em; line-height: .86; }
+.jh-meio { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 40px; margin-bottom: 16px; }
+.jh-kd { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.jh-kd p { display: flex; align-items: baseline; gap: 14px; }
+/* sem apertar as letras: o ponto do 1.24 entrava no 1 e no 2 */
+.jh-kd .num { font-family: var(--num); font-size: 112px; font-weight: 800; letter-spacing: -.01em; line-height: .86; }
 .jh-kd .rot { font-family: var(--num); font-size: 26px; font-weight: 700; }
-.delta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: var(--t-p); background: rgba(255, 255, 255, .16); align-self: center; margin-left: auto; }
+.delta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: var(--t-p); background: rgba(255, 255, 255, .16); }
 .delta.bom { background: #4FE9A6; color: #053A26; }
 .delta.ruim { background: #FF97A0; color: #4A0710; }
+.jh-duelos { background: rgba(14, 6, 66, .34); border-radius: var(--r-in); padding: 14px 16px; }
+.jh-duelos h3 { font-size: var(--t-m); font-weight: 700; }
+.jh-duelos dl { display: flex; justify-content: space-between; margin-top: 8px; }
+.jh-duelos dl > div { display: flex; align-items: baseline; gap: 8px; }
+.jh-duelos dl > div.ruim { flex-direction: row-reverse; }
+.jh-duelos dt { font-size: var(--t-m); font-weight: 600; color: rgba(255, 255, 255, .9); }
+.jh-duelos dd { font-family: var(--num); font-size: 38px; font-weight: 800; line-height: 1; }
+.jh-duelos .bom dd { color: #5CF0B0; }
+.jh-duelos .ruim dd { color: #FFB0B7; }
+.jh-barra { display: flex; gap: 3px; height: 8px; margin: 10px 0 8px; }
+.jh-barra i { border-radius: 99px; }
+.jh-barra .bom { background: #4FE9A6; }
+.jh-barra .ruim { background: #FF97A0; }
+.jh-duelos p { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-p); font-weight: 600; line-height: 1.4; }
 .jh-faixa { display: grid; grid-template-columns: repeat(5, 1fr); background: rgba(14, 6, 66, .34); border-radius: var(--r-in); padding: 14px 6px 12px; }
 .jh-faixa > div { padding: 0 10px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
 .jh-faixa > div:first-child { border-left: 0; }
@@ -699,12 +716,19 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .jh-info li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jh-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .14); flex: none; }
 .jh-info small { display: block; font-size: var(--t-p); line-height: 1.25; color: rgba(255, 255, 255, .86); }
-.jh-info b { display: block; font-size: var(--t-m); line-height: 1.3; }
-.jh-kd { margin-bottom: 16px; }
+.jh-info b { display: block; font-size: 17px; line-height: 1.3; }
+/* a foto do mapa à esquerda; à direita, um embaixo do outro, o que mais houver */
+.jh-info .foto { grid-row: span 2; }
+@media (min-width: 1600px) {
+  .jh-info { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  .jh-info .foto { grid-row: auto; }
+}
+.jh-info .foto .jh-ic { width: auto; height: auto; background: none; }
+.jh-ic .thumb { width: 96px; height: 68px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .9); }
 .jh-faixa dd.sub { font-family: var(--txt); font-size: var(--t-p); font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, .86); margin-top: 2px; }
-.jh-faixa .dif.bom { color: #5CF0B0; }
-.jh-faixa .dif.ruim { color: #FFB0B7; }
-.jh-faixa .dif.igual { color: rgba(255, 255, 255, .86); }
+:is(.jh-faixa, .jh-duelos) .dif.bom { color: #5CF0B0; }
+:is(.jh-faixa, .jh-duelos) .dif.ruim { color: #FFB0B7; }
+:is(.jh-faixa, .jh-duelos) .dif.igual { color: rgba(255, 255, 255, .86); }
 
 /* operadores */
 .g-ops { grid-area: o; }
@@ -942,11 +966,8 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .avatar.grande { width: 64px; height: 64px; font-size: 22px; }
   .jh-quem h2 { font-size: 30px; }
   .jh-quem p { font-size: var(--t-p); }
-  .jh-kd { margin-bottom: 14px; }
+  .jh-meio { grid-template-columns: minmax(0, 1fr); margin-bottom: 12px; }
   .jh-kd .num { font-size: 88px; }
-  .delta { margin-left: 0; width: 100%; justify-content: center; }
-  .jh-faixa { grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
-  .jh-faixa > div:nth-child(3), .jh-faixa > div:nth-child(4), .jh-faixa > div:nth-child(5) { display: none; }
   .radar { display: none; }
   .compara { display: block; }
   .compara li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--linha-2); }
@@ -1121,10 +1142,11 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .jh-info li { gap: 8px; }
   .jh-ic { width: 30px; height: 30px; border-radius: 9px; }
   .jh-info b { font-size: var(--t-p); }
-  .jh-kd { margin-bottom: 12px; }
+  .jh-info .foto { grid-row: auto; }
+  .jh-ic .thumb { width: 56px; height: 42px; border-radius: 9px; border-width: 1.5px; }
+  .jh-info li:not(.foto) .jh-ic { margin: 0 13px; }
   .jh-faixa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .jh-faixa > div:nth-child(3), .jh-faixa > div:nth-child(4), .jh-faixa > div:nth-child(5) { display: flex; }
-  .jh-faixa > div:nth-child(3), .jh-faixa > div:nth-child(4) { display: none; }
+  .jh-faixa > div:nth-child(n + 4) { display: none; }
   .jh-faixa dd.sub { font-size: var(--t-p); }
 
   .ops-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -1153,7 +1175,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 }
 
 .graf-pe dd small { font-family: var(--txt); font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); }
-.jh-faixa .dif small { font-weight: 500; color: rgba(255, 255, 255, .8); }
+:is(.jh-faixa, .jh-duelos) .dif small { font-weight: 500; color: rgba(255, 255, 255, .8); }
 .dobra-ic { display: none; }
 
 @media (min-width: 900px) {

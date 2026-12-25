@@ -1,6 +1,7 @@
-import { formatarDia, formatarRelogio } from '../../../../shared/painel/src/index.ts';
-import { IconeCalendario, IconeLocal, IconePessoa, IconeRelogio } from '../../componentes/Icones';
+import { formatarRelogio } from '../../../../shared/painel/src/index.ts';
+import { IconePessoa, IconeRelogio } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
+import { Miniatura } from '../../componentes/Miniatura';
 import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
 import { numero, porCento } from '../../nucleo/formatos';
@@ -27,18 +28,65 @@ function Pontos({ valor, media }: { valor: number; media: number }) {
   );
 }
 
+/** Os primeiros duelos dele: quantos ganhou (OPK) e perdeu (OPD) e a parte ganha contra a média do time. */
+function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
+  const t = useT();
+  const { lingua } = useLingua();
+  const { opk, opd } = contas.linha;
+  const n = opk + opd;
+  const media = contas.medias.duelos;
+  return (
+    <div className="jh-duelos">
+      <h3>{t(T.primeirosDuelos)}</h3>
+      {n === 0 ? (
+        <p>{t(T.nenhum)}</p>
+      ) : (
+        <>
+          <dl>
+            <div className="bom">
+              <dt>{t(T.opk)}</dt>
+              <dd>{opk}</dd>
+            </div>
+            <div className="ruim">
+              <dt>{t(T.opd)}</dt>
+              <dd>{opd}</dd>
+            </div>
+          </dl>
+          <span className="jh-barra" aria-hidden="true">
+            {opk > 0 && <i className="bom" style={{ flex: opk }} />}
+            {opd > 0 && <i className="ruim" style={{ flex: opd }} />}
+          </span>
+          <p>
+            <b>{t(T.parteGanha, { p: porCento(opk / n, 0, lingua) })}</b>
+            {media !== null && <Pontos valor={opk / n} media={media} />}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Quem é e o número principal: o K/D contra a média do time. */
 export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { p, nome, linha, perfil, kdDoTime, medias, relogioDoDuelo, roundsComKills, rounds } = contas;
+  const { p, nome, linha, perfil, kdDoTime, medias, relogioDoDuelo, roundsComKills, porRound, objetivosDoTime } = contas;
   const dif = linha.kd - (kdDoTime ?? linha.kd);
-  const duelos = linha.opk + linha.opd;
-  const { operadorAtk, operadorDef } = perfil;
+  const { operadorAtk, operadorDef, melhorMapa } = perfil;
   const info = [
-    perfil.ultimoDia !== null && { icone: <IconeCalendario />, titulo: t(T.ultimoTreino), valor: formatarDia(perfil.ultimoDia) },
-    perfil.melhorMapa && { icone: <IconeLocal />, titulo: t(T.melhorMapa), valor: perfil.melhorMapa.mapa },
-    relogioDoDuelo && { icone: <IconeRelogio />, titulo: t(T.relogioDoDuelo), valor: t(T.relogioDeRounds, { hora: formatarRelogio(relogioDoDuelo.media), n: relogioDoDuelo.rounds }) },
+    melhorMapa && {
+      icone: <Miniatura mapa={melhorMapa.mapa} />,
+      foto: true,
+      titulo: t(T.melhorMapa),
+      valor: melhorMapa.mapa,
+      sub: t(T.comKd, { v: numero(melhorMapa.kd, 2, lingua) }),
+    },
+    relogioDoDuelo && {
+      icone: <IconeRelogio />,
+      titulo: t(T.relogioDoDuelo),
+      valor: formatarRelogio(relogioDoDuelo.media),
+      sub: t(T.nRounds, { n: relogioDoDuelo.rounds }),
+    },
     (operadorAtk || operadorDef) && {
       icone: <IconePessoa />,
       titulo: t(T.operadores),
@@ -58,13 +106,14 @@ export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
           <h2>{nome}</h2>
           <ul className="jh-info">
             {info.map((x) => (
-              <li key={x.titulo}>
+              <li key={x.titulo} className={'foto' in x ? 'foto' : undefined}>
                 <span className="jh-ic" aria-hidden="true">
                   {x.icone}
                 </span>
                 <span>
                   <small>{x.titulo}</small>
                   <b>{x.valor}</b>
+                  {'sub' in x && <small>{x.sub}</small>}
                 </span>
               </li>
             ))}
@@ -75,32 +124,37 @@ export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
         <p className="sem-grafico">{t(T.semRounds)}</p>
       ) : (
         <div>
-          <div className="jh-kd">
-            <b className="num">{numero(linha.kd, 2, lingua)}</b>
-            <span className="rot">{t(T.kd)}</span>
-            {kdDoTime !== null && (
-              <span className={classes('delta', Math.abs(dif) >= 0.005 && (dif > 0 ? 'bom' : 'ruim'))}>
-                {Math.abs(dif) < 0.005 ? (
-                  t(T.naMedia)
-                ) : (
-                  <>
-                    <span aria-hidden="true">{dif > 0 ? '\u25b2' : '\u25bc'}</span>
-                    {t(dif > 0 ? T.acimaDaMedia : T.abaixoDaMedia, { v: numero(Math.abs(dif), 2, lingua) })}
-                  </>
-                )}
-              </span>
-            )}
+          <div className="jh-meio">
+            <div className="jh-kd">
+              <p>
+                <b className="num">{numero(linha.kd, 2, lingua)}</b>
+                <span className="rot">{t(T.kd)}</span>
+              </p>
+              {kdDoTime !== null && (
+                <span className={classes('delta', Math.abs(dif) >= 0.005 && (dif > 0 ? 'bom' : 'ruim'))}>
+                  {Math.abs(dif) < 0.005 ? (
+                    t(T.naMedia)
+                  ) : (
+                    <>
+                      <span aria-hidden="true">{dif > 0 ? '\u25b2' : '\u25bc'}</span>
+                      {t(dif > 0 ? T.acimaDaMedia : T.abaixoDaMedia, { v: numero(Math.abs(dif), 2, lingua) })}
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+            <PrimeirosDuelos contas={contas} />
           </div>
           <dl className="jh-faixa">
             <div>
               <dt>{t(T.kills)}</dt>
               <dd>{linha.kills}</dd>
-              <dd className="sub">{t(T.porRound, { v: numero(parteDe(linha.kills, rounds), 2, lingua) })}</dd>
+              <dd className="sub">{t(T.porRound, { v: numero(porRound.kills, 2, lingua) })}</dd>
             </div>
             <div>
               <dt>{t(T.mortes)}</dt>
               <dd>{linha.mortes}</dd>
-              <dd className="sub">{t(T.porRound, { v: numero(parteDe(linha.mortes, rounds), 2, lingua) })}</dd>
+              <dd className="sub">{t(T.porRound, { v: numero(porRound.mortes, 2, lingua) })}</dd>
             </div>
             <div>
               <dt>{t(T.kost)}</dt>
@@ -113,9 +167,9 @@ export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
               <dd className="sub">{medias.srv !== null && <Pontos valor={linha.srv} media={medias.srv} />}</dd>
             </div>
             <div>
-              <dt>{t(T.primeirosDuelos)}</dt>
-              <dd>{duelos ? porCento(linha.opk / duelos, 0, lingua) : <span className="vazio">{t(T.nenhum)}</span>}</dd>
-              <dd className="sub">{duelos > 0 && medias.duelos !== null && <Pontos valor={linha.opk / duelos} media={medias.duelos} />}</dd>
+              <dt>{t(T.objetivos)}</dt>
+              <dd>{linha.objetivos}</dd>
+              <dd className="sub">{objetivosDoTime > 0 && t(T.doTotalDoTime, { p: porCento(parteDe(linha.objetivos, objetivosDoTime), 0, lingua) })}</dd>
             </div>
           </dl>
         </div>

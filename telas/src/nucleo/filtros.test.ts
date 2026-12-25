@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comecoDosUltimos, escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, soComuns, temFiltro } from './filtros';
+import { alternarTier, comecoDosUltimos, escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, soComuns, temFiltro, tiersMarcados } from './filtros';
 
 describe('os filtros comuns no endereço', () => {
   it('sem nada no endereço = sem filtro, e sem filtro não escreve nada', () => {
@@ -20,6 +20,22 @@ describe('os filtros comuns no endereço', () => {
     const f = { ...SEM_FILTRO, tiers: [false, false, false] as const };
     expect(escreverFiltros(f)).toBe('?tiers=0');
     expect(lerFiltros('?tiers=0').tiers).toEqual([false, false, false]);
+  });
+
+  it('os tiers são caixinhas: dá para ver o 1 e o 2 juntos, e sem nenhum marcado volta para todos', () => {
+    const todos = SEM_FILTRO.tiers;
+    expect(tiersMarcados(todos)).toEqual([]);
+    const so1 = alternarTier(todos, 1);
+    expect(so1).toEqual([true, false, false]);
+    const umEDois = alternarTier(so1, 2);
+    expect(tiersMarcados(umEDois)).toEqual([1, 2]);
+    expect(escreverFiltros({ ...SEM_FILTRO, tiers: umEDois })).toBe('?tiers=12');
+    expect(alternarTier(umEDois, 1)).toEqual([false, true, false]);
+    // desmarcar o último e marcar os três são a mesma coisa: todos
+    expect(alternarTier(so1, 1)).toEqual(todos);
+    expect(alternarTier(umEDois, 3)).toEqual(todos);
+    // de "?tiers=0" (nenhum), marcar um deixa só ele
+    expect(alternarTier([false, false, false], 3)).toEqual([false, false, true]);
   });
 
   it('data que não existe ou mal escrita é ignorada', () => {

@@ -117,5 +117,18 @@ export function paraAsContas(f: FiltrosComuns, hoje: Date = new Date()): FiltroB
   };
 }
 
+export type NumeroDoTier = 1 | 2 | 3;
+
+/** Os tiers escolhidos; com os três ligados (o padrão), nenhum: nada foi escolhido. */
+export const tiersMarcados = (tiers: FiltrosComuns['tiers']): NumeroDoTier[] =>
+  tiers.every(Boolean) ? [] : ([1, 2, 3] as const).filter((n) => tiers[n - 1]);
+
+/** Marca ou desmarca um tier. O primeiro marcado deixa só ele, o seguinte se junta; sem nenhum, volta para todos. */
+export function alternarTier(tiers: FiltrosComuns['tiers'], n: NumeroDoTier): FiltrosComuns['tiers'] {
+  const marcados = new Set(tiersMarcados(tiers));
+  if (!marcados.delete(n)) marcados.add(n);
+  return marcados.size ? [marcados.has(1), marcados.has(2), marcados.has(3)] : SEM_FILTRO.tiers;
+}
+
 /** Sem escolha de tier nem de adversário: as listas mostram tudo, até a linha que ainda está sem tier na planilha. */
 export const semEscolhaDeTime = (f: FiltrosComuns): boolean => !f.porAdversario && f.tiers.every(Boolean);

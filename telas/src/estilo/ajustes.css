@@ -87,6 +87,8 @@ button.link { border: 0; background: none; padding: 0; }
 .adv .adv-item:hover { background: var(--suave); }
 .adv .adv-item.ligado { background: var(--acao-suave); color: var(--acao-forte); }
 .mapas-escolha .balao { left: 0; right: auto; width: 250px; padding: 8px; }
+.tier-escolha .balao { left: 0; right: auto; width: 200px; padding: 8px; }
+.escolha-bt:disabled { color: var(--tinta-3); background: var(--suave); cursor: default; }
 .mapas-lista { gap: 0; }
 .mapas-lista ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linha-2); max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
 :is(.mapas-lista, .adv-listas) .cx-item { display: flex; }

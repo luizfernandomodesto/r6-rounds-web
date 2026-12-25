@@ -96,6 +96,10 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     rounds: grupo.rounds,
     roundsComKills: grupo.roundsComKills,
     linha,
+    /** Só os rounds com kills preenchidas contam, como na sobrevivência: um round em branco não é um round com 0 kills. */
+    porRound: { kills: linha.kpr, mortes: parteDe(linha.mortes, grupo.roundsComKills) },
+    /** Plants e desativações do time todo. */
+    objetivosDoTime: grupo.jogadores.reduce((s, l) => s + l.objetivos, 0),
     perfil,
     kdDoTime: kdDoTime(grupo),
     /** Médias entre os jogadores, para as setas do cartão grande. */

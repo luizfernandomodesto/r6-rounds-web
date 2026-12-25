@@ -49,6 +49,22 @@ describe('quem a tela de jogadores mostra', () => {
     expect(escolherJogador(dados, 'Ninguem', null, null)).toBeNull();
   });
 
+  it('kills e mortes por round: o round que ainda não tem kills na planilha não conta como round com 0', () => {
+    // metade dos rounds em branco, como os que ainda não foram preenchidos
+    const rounds = dados.rounds.map((r, i) => (i % 2 ? { ...r, kills: r.kills.map(() => null), mortes: r.mortes.map(() => 0 as const) } : r));
+    const comBrancos = { ...dados, rounds };
+    const painel = painelIndividualStats(comBrancos, {});
+    nomes.forEach((nome, p) => {
+      const c = contasDoJogador(comBrancos, {}, '', p, painel);
+      expect(c.roundsComKills).toBeLessThan(c.rounds * 0.6);
+      expect([nome, c.porRound.kills]).toEqual([nome, c.linha.kills / c.roundsComKills]);
+      // cada round com kills acaba com ele vivo ou morto: os dois números do cartão têm que fechar
+      expect(c.porRound.mortes + c.linha.srv).toBeCloseTo(1, 10);
+    });
+    const c = contasDoJogador(comBrancos, {}, '', 0, painel);
+    expect(c.objetivosDoTime).toBe(painel.total.geral.jogadores.reduce((s, l) => s + l.objetivos, 0));
+  });
+
   it('o lado do endereço só aceita ataque ou defesa', () => {
     expect([lerLado('atk'), lerLado('def'), lerLado(''), lerLado('x')]).toEqual(['atk', 'def', '', '']);
   });

@@ -10,10 +10,9 @@ export const jogadores = {
   semRounds: { en: 'No Rounds With Kills', pt: 'Nenhum Round Com Kills' },
 
   // cartão grande
-  ultimoTreino: { en: 'Last Scrim', pt: 'Último Scrim' },
   melhorMapa: { en: 'Best Map', pt: 'Melhor Mapa' },
+  comKd: { en: '{v} K/D', pt: 'K/D {v}' },
   relogioDoDuelo: { en: 'Average First Duel', pt: '1º Duelo Em Média' },
-  relogioDeRounds: { en: '{hora} ({n} rounds)', pt: '{hora} ({n} rounds)' },
   operadores: { en: 'Most Used Operators', pt: 'Operadores Mais Usados' },
   kd: { en: 'K/D', pt: 'K/D' },
   acimaDaMedia: { en: '{v} above team average', pt: '{v} acima da média do time' },
@@ -25,6 +24,8 @@ export const jogadores = {
   kost: { en: 'KOST', pt: 'KOST' },
   sobrevivencia: { en: 'Survival', pt: 'Sobrevivência' },
   primeirosDuelos: { en: 'First Duels', pt: '1º Duelo' },
+  parteGanha: { en: '{p} won', pt: '{p} ganhos' },
+  doTotalDoTime: { en: '{p} of team', pt: '{p} do time' },
   contraOTime: { en: 'vs team', pt: 'vs time' },
 
   nenhum: { en: 'None', pt: 'Nenhum' },

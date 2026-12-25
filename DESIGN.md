@@ -56,7 +56,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | Componente | Para que |
 | --- | --- |
 | `Moldura`, `Idioma`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, VOD Lookup, Maps, Strats, Players, Rounds; com menos de 1280 px, "VODs"), EN &#124; BR e conta; barra de baixo no celular; título da tela |
-| `Filtros`, `EscolhaDeMapas`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas com caixinhas; adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
+| `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
@@ -102,8 +102,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e
   jogadores por K/D.
-- **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. K/D contra a média do time,
-  kills, mortes e primeiros duelos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
+- **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. O cartão: melhor mapa (com a foto do
+  mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
+  e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
   situação do round, relógio, último vivo e a tabela "All players" (as colunas da aba Individual Stats, por mapa).
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, a tela pede.
@@ -154,7 +155,8 @@ leva adiante: ela usa os das colunas dela).
 - Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais; jogadores só com 12 rounds com kills; a cor do
   winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
   e a tela diz quantos rounds são ao administrador (para os outros, o bomb todo de fora não aparece).
-- Tela do jogador: melhor mapa com 12 rounds com kills; melhor e pior partida com 6; tendência é 5 mapas contra os 5
+- Tela do jogador: kills e mortes por round dividem só pelos rounds com kills preenchidas (como KPR, SRV e KOST): round em
+  branco na planilha não é round com 0 kills. Melhor mapa com 12 rounds com kills; melhor e pior partida com 6; tendência é 5 mapas contra os 5
   antes. A hora média do primeiro duelo
   junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST, sobrevivência e primeiros duelos "do time" são a
   média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes.
@@ -207,9 +209,9 @@ leva adiante: ela usa os das colunas dela).
 - As telas de um round e da tabela completa não estavam desenhadas: seguem as peças do desenho (bloco índigo, cartões,
   linhas, etiquetas).
 - "Traded (estimate)" é conta do site pelo relógio; a planilha não tem essa coluna, e a etiqueta diz que é estimativa.
-- Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). No celular o cartão grande mostra kills,
-  mortes e primeiros duelos, como no desenho; KOST e sobrevivência ficam na comparação com o time e na tabela. No
-  computador os cinco aparecem.
+- Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). O cartão grande tem os primeiros
+  duelos em OPK e OPD (pedido do analista); no celular a faixa mostra kills, mortes e KOST, e sobrevivência e objetivos ficam na
+  comparação com o time e na tabela. No computador os cinco aparecem.
 - O retrato do jogador é a foto do time (`telas/public/jogadores/`); jogador novo, sem foto, fica com um desenho na cor
   dele.
 - A entrada tem só a logo do Rainbow Six (o "6", marca da Ubisoft, em `componentes/LogoR6.tsx`) e "Rainbow Six Stats", nas duas
