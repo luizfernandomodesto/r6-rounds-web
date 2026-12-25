@@ -11,6 +11,7 @@ const PASSO_DOS_TIPOS = 4;
 const PASSO_DOS_VODS = 6;
 const PASSO_DA_SETINHA = 7;
 const PASSO_DOS_MAPAS_IGUAIS = 8;
+const PASSO_SEM_JOGADORES_EM_MAPS = 9;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -130,5 +131,18 @@ describe('o passo dos quadrados iguais nas duas telas de Maps', () => {
       expect(depois(em('player', resto))).toEqual(linhas('player', [...resto, ...(fica === 'geral.tempo' ? [] : ['mapas.tempo'])]));
     }
     expect(depois(em('player', deUm.slice(1)))).not.toContain('player mapas.tempo');
+  });
+});
+
+describe('o passo que tira os jogadores de Maps', () => {
+  const depois = escondidosDepois(PASSO_SEM_JOGADORES_EM_MAPS);
+
+  it('some só o que era do quadrado que saiu, nos dois cargos', () => {
+    expect(depois([['player', 'mapas.jogadores'], ['player', 'geral.jogadores'], ['staff', 'geral.jogadores'], ['player', 'jogadores'], ['player', 'mapas.bombsJogadores'], ['staff', 'geral.bans']])).toEqual([
+      'player jogadores',
+      'player mapas.bombsJogadores',
+      'staff geral.bans',
+    ]);
+    expect(depois([])).toEqual([]);
   });
 });

@@ -159,7 +159,7 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
 describe('o que está à vista', () => {
   it('com a tela escondida, os quadrados dela somem; com o quadrado de fora escondido, o de dentro também', () => {
     expect(estaAVista(new Set<Item>(['jogadores']), 'jogadores.todos')).toBe(false);
-    expect(estaAVista(new Set<Item>(['jogadores']), 'mapas.jogadores')).toBe(true);
+    expect(estaAVista(new Set<Item>(['jogadores']), 'mapas.bombsJogadores')).toBe(true);
     for (const [dentro, foras] of Object.entries(DENTRO_DE) as [Quadrado, readonly Quadrado[]][]) {
       expect(estaAVista(new Set(foras), dentro), dentro).toBe(false);
       for (const fora of foras) {

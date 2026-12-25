@@ -132,9 +132,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   **As duas têm os mesmos quadros, com os mesmos nomes e nos mesmos lugares** (pedido do analista: a que junta é a visão geral das telas de cada
   mapa): a foto, winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos com tendência; o melhor e o pior bomb de cada lado
   (ataque à esquerda, defesa à direita) com um quadradinho por round, e a lista dos bombs (tocar no nome mostra os jogadores daquele
-  bomb, por lado); winrate dos rounds no tempo; jogadores por K/D; **winrate com OPK e com OPD** (quanto o time ganha
-  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; bans e
-  operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats.
+  bomb, por lado); winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
+  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; e os
+  operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
+  deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
 - **Strats** (`/strats`): com todos os mapas, com vários ou com um só no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita; cada linha com a foto do mapa. Sem nenhuma com rounds bastantes (um mapa em 7 dias), uma linha só no lugar dos quadros vazios. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
   esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
@@ -217,7 +218,7 @@ leva adiante: ela usa os das colunas dela).
 - Não existe winrate por jogador: a planilha não diz quem jogou cada round.
 - A % de cada bomb conta só os rounds que já têm W ou L, como a das strats (pedido do analista; a aba Bomb Stats da planilha conta também os sem
   marca, como não ganhos). "N rounds" na lista é quanto o bomb foi jogado, com ou sem marca.
-- Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais com W ou L; jogadores só com 12 rounds com kills; a cor do
+- Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais com W ou L; a cor do
   winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
   e a tela diz quantos rounds são ao administrador (para os outros, o bomb todo de fora não aparece).
 - Tela do jogador: kills e mortes por round dividem só pelos rounds com kills preenchidas (como KPR, SRV e KOST): round em
@@ -268,8 +269,8 @@ leva adiante: ela usa os das colunas dela).
 - People e Account não estavam desenhadas: cartões, linhas, botões e janelas do mesmo jeito das outras.
 - Quem é removido ou bloqueado perde o acesso no servidor na mesma hora; a tela aberta cai no primeiro toque que troca
   de página, ao voltar para a aba ou, parada, em até 2 minutos.
-- Os bans do mapa são quatro listas lado a lado (as nossas e as deles no ataque e na defesa; no celular, ataque em cima
-  e defesa embaixo). Cada uma mostra o top 5, e "Show all" abre todo operador banido pelo menos uma vez: a barra e a
+- Os bans do mapa são quatro listas: o ataque à esquerda e a defesa à direita, com os nossos em cima e os do adversário embaixo, em toda largura (pedido
+  do analista). Cada uma mostra o top 5, e "Show all" abre todo operador banido pelo menos uma vez: a barra e a
   porcentagem são dos scrims com ban marcado naquela metade.
 - Maps ganhou o botão de filtros (o desenho não tinha), os blocos de bans e operadores e, nos rounds perdidos, o link
   "All rounds" (a lista já filtrada no mapa).

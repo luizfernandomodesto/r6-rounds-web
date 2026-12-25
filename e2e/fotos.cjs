@@ -89,8 +89,8 @@ async function principal() {
     await abrirTudo(pagina);
     await pagina.locator('.g-bombs button.link-linha').first().click();
     await inteira(pagina, `mapa-${largura}-abertos_inteira`);
-    // "todos os jogadores" leva à tabela, já no mapa certo
-    await pagina.locator('.g-quem a.link').click();
+    // a tabela dos jogadores, já no mapa certo
+    await pagina.goto('/players?mapa=Bank');
     await pagina.locator('.g-todos table').waitFor();
     await foto(pagina, `mapa-${largura}-para-a-tabela_tela`);
 

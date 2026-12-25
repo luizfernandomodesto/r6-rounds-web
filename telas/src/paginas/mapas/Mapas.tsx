@@ -31,17 +31,16 @@ import { NoTempo } from './NoTempo';
 import { Numeros } from './Numeros';
 import { Perdidos } from './Perdidos';
 import { PorDuelo } from './PorDuelo';
-import { Quem } from './Quem';
 import { Ranking } from './Ranking';
 
 /** O mesmo para um mapa e para vários. O `r` (os mapas por winrate) só existe com mais de um: sem ele, o gráfico ocupa a linha. */
 const MOLDE: Molde = {
-  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/rrrrrggggggg/qqqqddddpppp/nnnnnnnnnnnn/oooooooooooo',
-  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/gggggggggggg/rrrrrrrrrrrr/qqqqqqpppppp/dddddddddddd/nnnnnnnnnnnn/oooooooooooo',
+  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/rrrrrggggggg/nnnnddddpppp/oooooooooooo',
+  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/gggggggggggg/rrrrrrrrrrrr/nnnnnnpppppp/dddddddddddd/oooooooooooo',
 };
 
 /** Para a conta que não vê os bombs: o gráfico sobe para o lado da capa. Sem isso os três números esticavam até embaixo, vazios. */
-const SEM_BOMBS: Molde = { ...MOLDE, larga: 'hhhhkkkkkkkk/hhhhgggggggg/rrrrrrrrrrrr/qqqqddddpppp/nnnnnnnnnnnn/oooooooooooo' };
+const SEM_BOMBS: Molde = { ...MOLDE, larga: 'hhhhkkkkkkkk/hhhhgggggggg/rrrrrrrrrrrr/nnnnddddpppp/oooooooooooo' };
 
 /** O que muda de um mapa para vários: o endereço de cada quadrado na lista do que cada conta vê, e o nome do mapa em cada linha. */
 interface PropsDosQuadros {
@@ -68,10 +67,9 @@ function Quadros({ contas, nome, um, mapa }: PropsDosQuadros) {
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ['r', 'geral.ranking', um ? null : <Ranking contas={contas} />],
         ['g', `${q}.tempo`, <NoTempo contas={contas} />],
-        ['q', `${q}.jogadores`, <Quem contas={contas} mapa={mapa} />],
+        ['n', `${q}.bans`, <Bans contas={contas} />],
         ['d', `${q}.duelos`, <PorDuelo porDuelo={contas.porDuelo} comMapas={!um} />],
         ['p', `${q}.perdidos`, <Perdidos contas={contas} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} um={um} />],
-        ['n', `${q}.bans`, <Bans contas={contas} />],
         [
           'o',
           `${q}.operadores`,

@@ -58,8 +58,6 @@ export const inicio = {
   verPorMapa: { en: 'By Map', pt: 'Por Mapa' },
   fecharPorMapa: { en: 'Hide Maps', pt: 'Esconder Mapas' },
   piorMapa: { en: 'Worst Map', pt: 'Pior Mapa' },
-  mediaDoTime: { en: 'Team Average K/D', pt: 'K/D Médio Do Time' },
-  deRoundsComKills: { en: 'From {n} rounds with kills', pt: 'De {n} rounds com kills' },
 
   semNada: { en: 'No Scrims With These Filters', pt: 'Nenhum Scrim Com Estes Filtros' },
   foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },

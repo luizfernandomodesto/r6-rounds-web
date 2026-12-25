@@ -2,10 +2,10 @@
  * O que a primeira tela mostra, tirado das contas dos painéis (os mesmos números da planilha). Nada aqui inventa
  * uma conta: cada número vem do motor; aqui só se escolhe, ordena e soma o que ele deu.
  */
-import { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
+import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
-import { conversaoDeOpk, type Dados, type FiltroBase, type MapaJogado, painelHomepage, painelIndividualStats, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
+import { conversaoDeOpk, type Dados, type FiltroBase, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
 import { comecoDosUltimos } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
 
@@ -63,14 +63,6 @@ export interface PorDuelo {
   opd: TaxaPorLado;
 }
 
-export interface JogadorNoInicio {
-  nome: string;
-  indice: number;
-  kills: number;
-  mortes: number;
-  kd: number;
-}
-
 export interface ContasDoInicio {
   painel: PainelHomepage;
   totais: { vitorias: number; empates: number; derrotas: number; total: number; winrate: number };
@@ -87,10 +79,6 @@ export interface ContasDoInicio {
   mapas: MapaNaLista[];
   /** Do mais antigo para o mais novo, no máximo 5. */
   tira: MapaJogado[];
-  jogadores: JogadorNoInicio[];
-  /** Média do time: todas as kills / todas as mortes. */
-  kdDoTime: number;
-  roundsComKills: number;
   /** Scrims do período que estão na busca de VODs mas não nos números daqui. */
   naoContados: NaoContados;
   /** O primeiro e o último dia dos scrims que estão nos números (null = nenhum com data). */
@@ -203,14 +191,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     .filter((p) => p.dia !== null)
     .map((p) => ({ dia: p.dia!, atk: taxa(p.atk.w, p.atk.w + p.atk.l), def: taxa(p.def.w, p.def.w + p.def.l), duelos: duelosGanhos(p) }));
   const jogos = jogosDoInicio(dados, filtro, painel);
-
-  const ind = painelIndividualStats(dados, filtro).total.geral;
-  const jogadores = ind.jogadores
-    .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd }))
-    .filter((j) => j.kills + j.mortes > 0)
-    .sort((a, b) => b.kd - a.kd || b.kills - a.kills);
-  const todasAsKills = ind.jogadores.reduce((s, j) => s + j.kills, 0);
-  const todasAsMortes = ind.jogadores.reduce((s, j) => s + j.mortes, 0);
   const t = painel.totais;
   return {
     painel,
@@ -224,9 +204,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     winrateNoTempo: winrateNoTempo(jogos, porDia),
     mapas,
     tira: jogos.slice(0, NA_TIRA).reverse(),
-    jogadores,
-    kdDoTime: todasAsMortes ? todasAsKills / todasAsMortes : todasAsKills,
-    roundsComKills: ind.roundsComKills,
     naoContados: naoContados(dados, filtro),
     periodo: periodoDos(jogos),
   };
@@ -251,6 +228,4 @@ export function ranking(mapas: readonly MapaNaLista[], lado: Lado, minimo = MINI
     .map(({ mapa, valor, poucos }) => ({ mapa, valor, poucos }));
 }
 
-/** O K/D só entra no ranking de jogadores com este mínimo de rounds com kills (o mesmo do "melhor mapa"). */
-export const temAmostraDeJogadores = (roundsComKills: number): boolean => roundsComKills >= MINIMO_DE_ROUNDS_DO_JOGADOR;
-export { MINIMO_DE_ROUNDS_DO_JOGADOR, MINIMO_DE_ROUNDS_DO_MAPA };
+export { MINIMO_DE_ROUNDS_DO_MAPA };

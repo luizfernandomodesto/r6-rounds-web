@@ -1,12 +1,12 @@
 /** A primeira tela não faz conta nova: cada número tem que sair igual ao dos painéis (os mesmos da planilha). */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
-import { lerPlanilha, painelHomepage, painelIndividualStats, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+import { lerPlanilha, painelHomepage, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO, semEscolhaDeTime } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
-import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, temAmostraDeJogadores, type MapaNaLista } from './contas';
+import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, type MapaNaLista } from './contas';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 // o que a tela recebe por padrão: só os mapas do pool
@@ -110,19 +110,6 @@ describe('os números da primeira tela', () => {
     expect(c.periodo!.inicio).toBeLessThanOrEqual(c.periodo!.fim);
   });
 
-  it('o K/D de cada jogador é o da aba Individual Stats e a média é todas as kills por todas as mortes', () => {
-    const c = contasDoInicio(dados, paraAsContas(SEM_FILTRO));
-    const ind = painelIndividualStats(dados, paraAsContas(SEM_FILTRO)).total.geral;
-    expect(c.jogadores.length).toBe(5);
-    for (const j of c.jogadores) expect(j.kd).toBe(ind.jogadores[j.indice]!.kd);
-    expect(c.kdDoTime).toBeCloseTo(soma(ind.jogadores.map((j) => j.kills)) / soma(ind.jogadores.map((j) => j.mortes)), 12);
-    expect(c.jogadores.map((j) => j.kd)).toEqual([...c.jogadores.map((j) => j.kd)].sort((a, b) => b - a));
-  });
-
-  it('jogador só entra no ranking com o mínimo de rounds com kills', () => {
-    expect(temAmostraDeJogadores(11)).toBe(false);
-    expect(temAmostraDeJogadores(12)).toBe(true);
-  });
 });
 
 const mapa = (nome: string, vitorias: number, derrotas: number, rounds: number): MapaNaLista => ({

@@ -141,4 +141,8 @@ export const PASSOS: readonly string[] = [
     GROUP BY papel HAVING COUNT(*) = 6
   ) g, (VALUES ('geral.bombs'), ('geral.bombsJogadores'), ('geral.perdidos'), ('geral.bans'), ('geral.operadores')) n;
   `,
+  `
+  -- o quadrado dos jogadores saiu das duas telas de Maps (os números deles ficam em Players)
+  DELETE FROM escondidos WHERE item IN ('mapas.jogadores', 'geral.jogadores');
+  `,
 ];

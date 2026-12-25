@@ -25,10 +25,6 @@ export const mapas = {
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
 
-  todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },
-  killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
-  menosDeRoundsComKills: { en: 'Under {n} rounds with kills', pt: 'Menos de {n} rounds com kills' },
-
   bans: { en: 'Bans', pt: 'Bans' },
   nVezes: { en: '{op}, {n} of {total}', pt: '{op}, {n} de {total}' },
   todosOsBans: { en: 'Show All', pt: 'Ver Todos' },

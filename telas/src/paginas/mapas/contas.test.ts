@@ -1,5 +1,5 @@
 /**
- * A tela de Maps. Com um mapa: qual ela abre, e se o melhor e o pior bomb, os jogadores e a tira de treinos saem iguais à
+ * A tela de Maps. Com um mapa: qual ela abre, e se o melhor e o pior bomb e a tira de treinos saem iguais à
  * contagem feita de novo, à mão, direto nas tabelas inventadas. Com vários: se é mesmo a soma das telas de cada mapa.
  */
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,6 @@ import { contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUND
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
-const nomes = dados.jogadores.map((j) => j.nome);
 const MAPAS = listaDeMapas(dados);
 /** Como a tela faz: os dados só com os mapas dela. */
 const contasDe = (filtro: FiltroBase, ...mapas: string[]) => contasDosMapas(soDosMapas(dados, (m) => mapas.includes(m)), filtro, mapas.length === 1);
@@ -93,22 +92,6 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
       }
     }
     expect(comDestaque).toBeGreaterThan(0);
-  });
-
-  it('os jogadores do mapa saem da contagem na tabela, do melhor K/D para o pior', () => {
-    for (const mapa of MAPAS) {
-      const c = contasDe(filtro, mapa);
-      const doMapa = linhas.filter((l) => l[C.mapa] === mapa && entra(l[C.tier]!, l[C.data]!));
-      if (!c.jogadores.length) continue;
-      expect([mapa, c.roundsComKills]).toEqual([mapa, doMapa.length]);
-      for (const j of c.jogadores) {
-        const kills = doMapa.reduce((s, l) => s + Number(l[coluna(`${nomes[j.indice]}\nKills`)]), 0);
-        const mortes = doMapa.filter((l) => l[coluna(`${nomes[j.indice]}\nDied`)] === '1').length;
-        expect([mapa, j.nome, j.kills, j.mortes]).toEqual([mapa, nomes[j.indice], kills, mortes]);
-      }
-      expect(c.jogadores).toHaveLength(nomes.length);
-      expect(c.jogadores.map((j) => j.kd)).toEqual(c.jogadores.map((j) => j.kd).toSorted((a, b) => b - a));
-    }
   });
 
   it('o winrate com OPK e com OPD conta só os rounds deste mapa, em cada lado', () => {
@@ -241,12 +224,7 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
       for (const x of [melhor, pior]) if (x) expect(x.linha.bomb).toContain(x.mapa);
     }
 
-    // jogadores, bans e operadores
-    for (const j of juntos.jogadores) {
-      const dele = (c: (typeof cada)[number]) => c.jogadores.find((x) => x.indice === j.indice);
-      expect([j.nome, j.kills, j.mortes]).toEqual([j.nome, soma((c) => dele(c)?.kills ?? 0), soma((c) => dele(c)?.mortes ?? 0)]);
-    }
-    expect(juntos.roundsComKills).toBe(soma((c) => c.roundsComKills));
+    // bans e operadores
     for (const lado of ['atk', 'def'] as const) {
       expect(juntos.bans[lado].mapas).toBe(soma((c) => c.bans[lado].mapas));
       for (const de of ['nossos', 'deles'] as const) expect(somadas([juntos.bans[lado][de]])).toEqual(somadas(cada.map((c) => c.bans[lado][de])));

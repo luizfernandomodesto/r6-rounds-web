@@ -238,12 +238,12 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   await semSobraNaLargura(page);
 
-  // Maps: últimos 5, tendência e jogadores
+  // Maps: últimos 5 e tendência; os números dos jogadores ficam em Players
   await page.goto('/maps');
   await expect(page).toHaveURL(/\/maps\/all$/);
   await expect(page.locator('.g-mhero .tira li')).toHaveCount(5);
   for (const titulo of ['OPK Conversion', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
-  await expect(page.locator('.mini-jog li').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Players' })).toHaveCount(0);
   await semSobraNaLargura(page);
 
   // o winrate com OPK e com OPD, no total e por mapa
@@ -274,12 +274,12 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   grandes.forEach((x, i) => expect(Math.abs(x - doBank[i])).toBeLessThan(0.56));
   await expect(page.getByRole('button', { name: 'By Map' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Strats' })).toHaveCount(0);
-  const vizinhos = await Promise.all(['.g-quem', '.g-opkd', '.g-perd'].map((c) => page.locator(c).boundingBox()));
+  const vizinhos = await Promise.all(['.g-bans', '.g-opkd', '.g-perd'].map((c) => page.locator(c).boundingBox()));
   // no computador, os três lado a lado, com a mesma altura; no celular, um embaixo do outro
   if (celular()) expect(vizinhos.map((c) => c.y)).toEqual(vizinhos.map((c) => c.y).toSorted((a, b) => a - b));
   else {
     expect(new Set(vizinhos.map((c) => `${Math.round(c.y)} ${Math.round(c.height)}`)).size).toBe(1);
-    const titulos = await Promise.all(['.g-quem', '.g-opkd', '.g-perd'].map((c) => page.locator(`${c} h2`).first().boundingBox()));
+    const titulos = await Promise.all(['.g-bans', '.g-opkd', '.g-perd'].map((c) => page.locator(`${c} h2`).first().boundingBox()));
     expect(Math.max(...titulos.map((c) => c.y)) - Math.min(...titulos.map((c) => c.y))).toBeLessThan(2);
   }
   await semSobraNaLargura(page);
@@ -1588,13 +1588,18 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.destaques > .def .dq-rot')).toHaveText(['Best On Defense', 'Worst On Defense']);
   const [ataque, defesa] = await Promise.all(['atk', 'def'].map((lado) => page.locator(`.destaques > .${lado}`).boundingBox()));
   expect(ataque.x + ataque.width).toBeLessThanOrEqual(defesa.x);
-  // os bans: quatro listas lado a lado (no celular, duas a duas), o top 5 de cada, do mais para o menos banido
+  // os bans: ataque à esquerda e defesa à direita, os nossos em cima e os deles embaixo; o top 5 de cada, do mais para o menos banido
   if (celular()) await page.locator('.g-bans .cab label').click();
   await expect(page.locator('.ban-coluna h3')).toHaveText(['Attack', 'Defense']);
   const caixas = await Promise.all([0, 1, 2, 3].map((n) => page.locator('.ban-lista').nth(n).boundingBox()));
-  for (const [a, b] of celular() ? [[0, 1], [2, 3]] : [[0, 1], [1, 2], [2, 3]]) {
-    expect(Math.abs(caixas[a].y - caixas[b].y)).toBeLessThan(1);
-    expect(caixas[b].x).toBeGreaterThan(caixas[a].x + caixas[a].width - 1);
+  await expect(page.locator('.ban-lista h4')).toHaveText(['100T Bans', 'Enemy Bans', '100T Bans', 'Enemy Bans']);
+  for (const [cima, embaixo] of [[0, 1], [2, 3]]) {
+    expect(Math.abs(caixas[cima].x - caixas[embaixo].x)).toBeLessThan(1);
+    expect(caixas[embaixo].y).toBeGreaterThan(caixas[cima].y + caixas[cima].height - 1);
+  }
+  for (const [atk, def] of [[0, 2], [1, 3]]) {
+    expect(Math.abs(caixas[atk].y - caixas[def].y)).toBeLessThan(1);
+    expect(caixas[def].x).toBeGreaterThan(caixas[atk].x + caixas[atk].width - 1);
   }
   for (const n of [0, 1, 2, 3]) await expect(page.locator('.ban-lista').nth(n).locator('li')).toHaveCount(5);
   // o botão mostra todos, e volta para o top 5
@@ -1606,7 +1611,8 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await semSobraNaLargura(page);
   await page.getByRole('button', { name: 'Show Top 5' }).click();
   await expect(page.locator('.ban-lista').first().locator('li')).toHaveCount(5);
-  await page.locator('.g-quem a.link').click();
+  // em Players, a tabela dos cinco já no mesmo mapa
+  await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Players', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/players\\?.*mapa=${mapa}`));
   await expect(page.locator('.g-todos table')).toBeVisible();
 

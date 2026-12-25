@@ -64,15 +64,3 @@ export function BarraWDL({ w, d, l, total }: { w: number; d: number; l: number; 
     />
   );
 }
-
-/** Diferença para a média do time: seta, valor e cor. `texto` recebe a diferença sem sinal. */
-export function Diferenca({ valor, media, texto, menorQue = 0.005 }: { valor: number; media: number; texto: (quanto: number) => string; menorQue?: number }) {
-  if (Math.abs(valor - media) < menorQue) return <span className="dif igual">=</span>;
-  const acima = valor > media;
-  return (
-    <span className={classes('dif', acima ? 'bom' : 'ruim')}>
-      <span aria-hidden="true">{acima ? '\u25b2' : '\u25bc'}</span>
-      <span className="so-leitor">{acima ? '+' : '-'}</span> {texto(Math.abs(valor - media))}
-    </span>
-  );
-}

@@ -41,10 +41,9 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'mapas.bombs': mapas.bombs,
   'mapas.bombsJogadores': porBomb,
   'mapas.tempo': tabelas.noTempo,
-  'mapas.jogadores': inicio.jogadores,
+  'mapas.bans': mapas.bans,
   'mapas.duelos': inicio.porDuelo,
   'mapas.perdidos': mapas.perdidos,
-  'mapas.bans': mapas.bans,
   'mapas.operadores': mapas.operadores,
 
   geral: { en: 'Maps Overview', pt: 'Visão Geral Dos Mapas' },
@@ -54,10 +53,9 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'geral.bombsJogadores': porBomb,
   'geral.ranking': inicio.mapasPorWinrate,
   'geral.tempo': tabelas.noTempo,
-  'geral.jogadores': inicio.jogadores,
+  'geral.bans': mapas.bans,
   'geral.duelos': inicio.porDuelo,
   'geral.perdidos': mapas.perdidos,
-  'geral.bans': mapas.bans,
   'geral.operadores': mapas.operadores,
 
   strats: strats.titulo,

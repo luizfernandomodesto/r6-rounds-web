@@ -69,7 +69,7 @@ function Metade({ lado, bans, tudo }: { lado: 'atk' | 'def'; bans: BansNoMapa; t
   );
 }
 
-/** Os bans dos scrims dos mapas da tela, quatro listas lado a lado: as nossas e as deles no ataque e na defesa. O top 5 de cada, e todos a um toque. */
+/** Os bans dos scrims dos mapas da tela: ataque à esquerda e defesa à direita, em cada um os nossos em cima e os deles embaixo. O top 5 de cada, e todos a um toque. */
 export function Bans({ contas }: { contas: ContasDosMapas }) {
   const t = useT();
   const { bans } = contas;

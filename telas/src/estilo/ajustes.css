@@ -244,12 +244,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .bans { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---------------------------------------------------------------- jogadores na primeira tela */
-.media-time small { display: block; font-weight: 500; font-size: var(--t-p); }
-.mj-nome { min-width: 0; }
-/* a linha dos primeiros duelos quebra em duas antes de cortar */
-.mj-nome span { white-space: normal; overflow-wrap: anywhere; }
-
 /* ---------------------------------------------------------------- tela de um mapa (o que o desenho não cobre) */
 /* o nome do mapa é h2 (o h1 da tela é "Maps"), com o mesmo visual da capa do desenho */
 .capa h2 { position: absolute; z-index: 1; left: 16px; bottom: 10px; font-family: var(--num); font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
@@ -273,38 +267,44 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .link-linha small { display: block; font-weight: 500; font-size: var(--t-p); color: var(--tinta-3); }
 .abre-tudo { margin-top: 12px; align-self: flex-start; }
 .ops-dois.um { grid-template-columns: minmax(0, 1fr); }
-/* os bans do mapa: nossos | deles no ataque, nossos | deles na defesa, um operador por linha */
-.ban-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.ban-coluna { padding: 14px 16px; border-radius: var(--r-in); background: var(--suave); }
-.ban-coluna h3 { margin-bottom: 10px; font-size: 16px; font-weight: 750; }
+/* os bans do mapa: ataque | defesa; em cada um os nossos em cima e os deles embaixo, um operador por linha. As listas dividem as mesmas
+   linhas da grade: com menos operadores de um lado, os bans deles continuam na mesma altura */
+.g-bans { container-type: inline-size; }
+.ban-colunas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 10px; flex: 1; }
+.ban-coluna { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; padding: 12px; border-radius: var(--r-in); background: var(--suave); }
+.ban-coluna h3 { margin-bottom: 8px; font-size: 16px; font-weight: 750; }
 .ban-coluna.atk h3 { color: var(--atk-t); }
 .ban-coluna.def h3 { color: var(--def-t); }
-.ban-listas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.ban-listas { display: contents; }
+.ban-lista + .ban-lista { margin-top: 14px; }
 .ban-todos { margin-top: 12px; }
 .ban-lista h4 { margin: 0 0 2px; padding-bottom: 5px; border-bottom: 1px solid var(--linha); font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
-.ban-lista li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 42px 50px; align-items: center; gap: 10px; min-height: 36px; font-weight: 700; }
+.ban-lista li { display: grid; grid-template-columns: 70px minmax(0, 1fr) 44px; align-items: center; gap: 8px; min-height: 34px; font-weight: 700; }
 .ban-lista li + li { border-top: 1px solid var(--linha-2); }
-.ban-lista :is(.op-ic, .op-logo) { width: 28px; height: 28px; }
+.ban-lista :is(.op-ic, .op-logo) { width: 26px; height: 26px; }
 .ban-lista .trilho { height: 8px; background: var(--trilho-2); }
 .ban-lista b { font-family: var(--num); text-align: center; }
 .ban-lista small { font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); text-align: center; }
 .ban-lista .nota { padding-top: 8px; }
-@media (max-width: 1279px) {
-  .ban-listas { gap: 0 18px; }
-  .ban-lista li { grid-template-columns: 74px minmax(0, 1fr) 40px; gap: 8px; }
-  .ban-lista small { display: none; }
+/* a contagem ao lado da porcentagem só onde a barra continua com um bom tamanho; no title do operador ela está sempre */
+.ban-lista small { display: none; }
+@container (min-width: 520px) {
+  .ban-lista li { grid-template-columns: 70px minmax(0, 1fr) 44px 58px; }
+  .ban-lista small { display: block; }
+}
+/* no cartão estreito (o celular também), a barra vai para baixo da sigla e faz a vez do risco entre as linhas */
+@container (max-width: 399px) {
+  .ban-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; min-height: 0; padding: 4px 0; }
+  .ban-lista :is(.op-ic, .op-logo) { width: 22px; height: 22px; }
+  .ban-lista li + li { border-top: 0; }
+  .ban-lista .trilho { grid-column: 1 / -1; grid-row: 2; height: 5px; }
 }
 .bans-metade h4 { font-size: var(--t-p); color: var(--tinta-3); font-weight: 700; margin-bottom: 4px; }
-.g-quem > .link { margin-top: 12px; }
 @media (max-width: 899px) {
   .capa h2, .capa.de-varios h2 { font-size: 32px; }
   .g-mapa .g-ops .dobra-corpo, .g-mapa .g-bans .dobra-corpo { margin-top: 14px; }
-  /* ataque em cima, defesa embaixo; as nossas e as deles continuam lado a lado, com a barra embaixo da sigla */
-  .ban-colunas { grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0 -6px; }
-  .ban-listas { gap: 0 18px; }
+  .ban-colunas { margin: 0 -6px; }
   .ban-coluna { padding: 12px 10px; }
-  .ban-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 6px; padding: 7px 0; }
-  .ban-lista .trilho { grid-column: 1 / -1; grid-row: 2; height: 6px; }
   .bb { grid-template-columns: 34px minmax(0, 1fr) 46px 62px; }
   .quadrados i { width: 9px; height: 9px; }
   .g-perd li .p-meio .lado-tag { margin-right: 2px; }
