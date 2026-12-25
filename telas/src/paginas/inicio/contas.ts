@@ -69,7 +69,6 @@ export interface JogadorNoInicio {
   kills: number;
   mortes: number;
   kd: number;
-  duelos: Taxa;
 }
 
 export interface ContasDoInicio {
@@ -207,7 +206,7 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
 
   const ind = painelIndividualStats(dados, filtro).total.geral;
   const jogadores = ind.jogadores
-    .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd, duelos: duelosGanhos(j) }))
+    .map((j, indice) => ({ nome: j.jogador, indice, kills: j.kills, mortes: j.mortes, kd: j.kd }))
     .filter((j) => j.kills + j.mortes > 0)
     .sort((a, b) => b.kd - a.kd || b.kills - a.kills);
   const todasAsKills = ind.jogadores.reduce((s, j) => s + j.kills, 0);

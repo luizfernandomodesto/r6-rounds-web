@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo } from 'react';
-import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
+import { adversariosDoPeriodo } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
@@ -40,9 +40,11 @@ const MOLDE: Molde = {
   media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/gggggggggggg/rrrrrrrrrrrr/qqqqqqpppppp/dddddddddddd/nnnnnnnnnnnn/oooooooooooo',
 };
 
+/** Para a conta que não vê os bombs: o gráfico sobe para o lado da capa. Sem isso os três números esticavam até embaixo, vazios. */
+const SEM_BOMBS: Molde = { ...MOLDE, larga: 'hhhhkkkkkkkk/hhhhgggggggg/rrrrrrrrrrrr/qqqqddddpppp/nnnnnnnnnnnn/oooooooooooo' };
+
 /** O que muda de um mapa para vários: o endereço de cada quadrado na lista do que cada conta vê, e o nome do mapa em cada linha. */
 interface PropsDosQuadros {
-  dados: Dados;
   contas: ContasDosMapas;
   /** O nome do mapa, ou dos mapas juntos ("Competitive Pool", "Bank, Border"). */
   nome: string;
@@ -51,23 +53,24 @@ interface PropsDosQuadros {
   mapa: string;
 }
 
-function Quadros({ dados, contas, nome, um, mapa }: PropsDosQuadros) {
+function Quadros({ contas, nome, um, mapa }: PropsDosQuadros) {
   const t = useT();
   const { busca } = useEndereco();
+  const { ve } = useVisao();
   const q = um ? 'mapas' : 'geral';
   return (
     <Grade
       className="g-mapa"
-      molde={MOLDE}
+      molde={ve(`${q}.bombs`) || !ve(`${q}.winrate`) ? MOLDE : SEM_BOMBS}
       quadros={[
-        ['h', `${q}.winrate`, <Heroi contas={contas} nome={nome} um={um} />],
+        ['h', `${q}.winrate`, <div className="a-mhero"><Heroi contas={contas} nome={nome} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ['r', 'geral.ranking', um ? null : <Ranking contas={contas} />],
         ['g', `${q}.tempo`, <NoTempo contas={contas} />],
         ['q', `${q}.jogadores`, <Quem contas={contas} mapa={mapa} />],
         ['d', `${q}.duelos`, <PorDuelo porDuelo={contas.porDuelo} comMapas={!um} />],
-        ['p', `${q}.perdidos`, <Perdidos contas={contas} dados={dados} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} um={um} />],
+        ['p', `${q}.perdidos`, <Perdidos contas={contas} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} um={um} />],
         ['n', `${q}.bans`, <Bans contas={contas} />],
         [
           'o',
@@ -98,7 +101,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
   const mapa = um ? mapaEscolhido(dados, filtro, escolhidos[0] ?? '') : escolhidos.join(',');
   // a tela de um mapa recebe também os outros (é deles que sai o mais jogado, quando o endereço não diz o mapa)
   const daTela = useMemo(() => (um ? soDosMapas(dados, (x) => x !== '' && x.toLowerCase() === mapa.toLowerCase()) : dados), [dados, um, mapa]);
-  const contas = useMemo(() => contasDosMapas(daTela, filtro), [daTela, filtro]);
+  const contas = useMemo(() => contasDosMapas(daTela, filtro, um), [daTela, filtro, um]);
   const naoContados = useLinhaDosNaoContados(contas);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
 
@@ -121,7 +124,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       {contas.resumo.scrims === 0 ? (
         <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
       ) : (
-        <Quadros dados={daTela} contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
+        <Quadros contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={um ? [] : naoContados} />
     </>

@@ -286,7 +286,7 @@ describe('cor nova é token', () => {
     const css = ['tokens.css', ...arquivos].map((f) => ler(`./${f}`)).join('\n');
     const nomes = (achar: RegExp) => new Set([...css.matchAll(achar)].map((m) => m[1]!));
     const criados = nomes(/[{;\s]--([\w-]+)\s*:/g);
-    const postosPelasTelas = ['baixo', 'larga', 'media'];
+    const postosPelasTelas = ['baixo', 'capa', 'larga', 'media'];
     expect([...nomes(/var\(--([\w-]+)/g)].filter((n) => !criados.has(n) && !postosPelasTelas.includes(n))).toEqual([]);
   });
 });

@@ -114,4 +114,21 @@ describe('o passo dos quadrados iguais nas duas telas de Maps', () => {
     expect(depois([['staff', 'geral'], ['staff', 'geral.tempo']])).toEqual(['staff geral', 'staff geral.tempo', 'staff mapas.tempo']);
     expect(depois([['player', 'mapas'], ['player', 'mapas.bans']])).toContain('player geral.bans');
   });
+
+  it('a tela desligada quadrado por quadrado continua desligada', () => {
+    const daGeral = ['duelos', 'jogadores', 'numeros', 'ranking', 'tempo', 'winrate'].map((x) => `geral.${x}`);
+    const deUm = ['bans', 'bombs', 'duelos', 'jogadores', 'numeros', 'operadores', 'perdidos', 'winrate'].map((x) => `mapas.${x}`);
+    const novosDaGeral = ['bans', 'bombs', 'bombsJogadores', 'operadores', 'perdidos'].map((x) => `geral.${x}`);
+    const linhas = (papel: string, itens: string[]) => itens.map((x) => `${papel} ${x}`).sort();
+    const em = (papel: string, itens: string[]) => itens.map((x): [string, string] => [papel, x]);
+
+    expect(depois(em('player', daGeral))).toEqual(linhas('player', [...daGeral, ...novosDaGeral, 'mapas.tempo']));
+    expect(depois(em('staff', deUm))).toEqual(linhas('staff', [...deUm, ...novosDaGeral.filter((x) => x !== 'geral.bombsJogadores'), 'mapas.tempo']));
+    // faltando um só, a tela estava aberta: só vale a cópia de cada quadrado
+    for (const fica of daGeral) {
+      const resto = daGeral.filter((x) => x !== fica);
+      expect(depois(em('player', resto))).toEqual(linhas('player', [...resto, ...(fica === 'geral.tempo' ? [] : ['mapas.tempo'])]));
+    }
+    expect(depois(em('player', deUm.slice(1)))).not.toContain('player mapas.tempo');
+  });
 });

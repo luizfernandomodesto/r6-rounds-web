@@ -320,7 +320,8 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .seletor a[aria-current] { border-color: var(--acao-t); box-shadow: inset 0 0 0 1px var(--acao-t); background: var(--acao-suave); color: var(--acao-forte-t); font-weight: 700; }
 
 .g-mapa { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
-.g-mhero { grid-area: h; display: flex; flex-direction: column; gap: 18px; justify-content: space-between; padding: 14px 24px 24px; }
+.a-mhero { grid-area: h; display: grid; }
+.g-mhero { display: flex; flex-direction: column; gap: 18px; justify-content: space-between; padding: 14px 24px 24px; }
 .g-mapa .g-kpis { grid-area: k; }
 .g-bombs { grid-area: b; }
 .g-quem { grid-area: q; }
@@ -357,13 +358,16 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 
 .destaques { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
 /* o ataque à esquerda e a defesa à direita, como as colunas da lista; em cada lado o melhor em cima do pior */
-.destaques > div { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.destaques > div { display: grid; grid-auto-rows: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
+/* os dois lados com a mesma altura em cada fileira; sem nenhum "pior", nenhum lugar guardado para ele */
+.destaques:has(.dq.ruim) > div { grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
 .dq { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; align-content: start; padding: 14px 16px; border-radius: var(--r-in); }
 .dq.bom { background: var(--bom-s); }
 .dq.ruim { background: var(--ruim-s); }
 .dq-rot { grid-column: 1; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); }
 .dq strong { grid-column: 1; font-family: var(--num); font-size: 21px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
 .dq-lado { grid-column: 1; font-size: var(--t-p); color: var(--tinta-2); }
+.dq-lado i { font-style: normal; }
 .dq b { grid-column: 2; grid-row: 1 / span 3; font-family: var(--num); font-size: 46px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
 .dq b small { font-size: .5em; }
 .dq.bom b { color: var(--bom-t); }
@@ -1190,9 +1194,17 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
   .g-graf { display: flex; flex-direction: column; }
   .g-graf .dobra-corpo { flex: 1; display: flex; flex-direction: column; }
   .g-graf .graf { flex: 1; min-height: 262px; }
+  /* com a lista ou um bomb aberto, a capa fica do tamanho que tinha e acompanha a rolagem, em vez de esticar ou deixar a coluna vazia */
+  .a-mhero:has(~ .g-bombs [aria-expanded='true']) .g-mhero { align-self: start; position: sticky; top: 132px; }
+  .a-mhero:has(~ .g-bombs [aria-expanded='true']) .capa { min-height: var(--capa, 320px); }
+  /* a tabela por mapa aberta não estica os vizinhos */
+  .g-mapa:has(.g-opkd [aria-expanded='true']) :is(.g-quem, .g-perd) { align-self: start; }
 }
 @media (max-width: 899px) {
-  .capa .thumb.grande, .mosaico { height: 192px; }
+  .capa > .thumb.grande, .mosaico { height: 192px; }
+  /* o mapa numa linha e os rounds na outra: numa só, o texto quebrava em alguns celulares e desalinhava a porcentagem */
+  .dq-lado > span { display: block; }
+  .dq-lado i { display: none; }
   .tira.cinco li { max-width: none; }
   .m-tira { max-width: none; }
   .dm-rot.cima { right: auto; left: 10px; }

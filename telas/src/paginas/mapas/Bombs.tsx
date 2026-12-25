@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { type MouseEvent, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Trilho } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
@@ -29,7 +30,19 @@ function Destaque({ tipo, bomb, um }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado; 
     <div className={`dq ${tipo}`}>
       <span className="dq-rot">{t(ROTULO[lado][tipo])}</span>
       <strong>{linha.nome}</strong>
-      <span className="dq-lado">{um ? rounds : `${mapa}, ${rounds}`}</span>
+      <span className="dq-lado">
+        {um ? (
+          rounds
+        ) : (
+          <>
+            <span>
+              {mapa}
+              <i>, </i>
+            </span>
+            <span>{rounds}</span>
+          </>
+        )}
+      </span>
       <b>
         <Grande valor={linha.winPct} />
       </b>
@@ -56,6 +69,13 @@ function Barra({ bomb }: { bomb: BombDoLado }) {
 
 const foraDasContas = (b: BombNosDoisLados): number => (b.atk.linha.naoContados ?? 0) + (b.def.linha.naoContados ?? 0);
 
+/** Antes de abrir algo aqui, guarda a altura da foto do cartão ao lado: enquanto houver algo aberto, ela fica desse tamanho (`--capa`, no css). */
+function guardarACapa(dentro: Element) {
+  const grade = dentro.closest<HTMLElement>('.g-mapa');
+  const capa = grade?.querySelector('.capa');
+  if (grade && capa) grade.style.setProperty('--capa', `${capa.clientHeight}px`);
+}
+
 /**
  * O melhor e o pior bomb de cada lado, com um quadradinho por round: o ataque à esquerda e a defesa à direita, em cima das colunas
  * deles. Embaixo os bombs, e os jogadores de cada um a um toque. Com um mapa, todos os dele (no celular, num botão); com mais de um,
@@ -74,6 +94,19 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   const [aberto, setAberto] = useState('');
   const [tudo, setTudo] = useState(false);
   const comRounds = bombs.some((b) => roundsDoBomb(b) > 0);
+  const abreJogadores = (chave: string, { currentTarget }: MouseEvent<HTMLButtonElement>) => {
+    if (!tudo && !aberto) guardarACapa(currentTarget);
+    setAberto(aberto === chave ? '' : chave);
+  };
+  // o botão fica no fim da lista: ao fechar, a tela vai com ele; senão a pessoa cairia lá embaixo, em outro quadro
+  const abreOuFecha = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
+    if (!tudo && !aberto) guardarACapa(currentTarget);
+    flushSync(() => {
+      setTudo(!tudo);
+      if (tudo) setAberto('');
+    });
+    if (tudo) currentTarget.scrollIntoView({ block: 'center' });
+  };
   const lista = (
     <>
       <ul className={classes('bombs', !um && 'de-varios', tudo && 'tudo')}>
@@ -92,7 +125,7 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
               {!um && <Miniatura mapa={b.mapa} />}
               <span className="b-nome">
                 {rounds > 0 && veJogadores ? (
-                  <button type="button" className="link-linha" aria-expanded={aberto === chave} onClick={() => setAberto(aberto === chave ? '' : chave)}>
+                  <button type="button" className="link-linha" aria-label={um ? undefined : `${b.nome}, ${b.mapa}`} aria-expanded={aberto === chave} onClick={(e) => abreJogadores(chave, e)}>
                     {b.nome}
                   </button>
                 ) : (
@@ -122,7 +155,7 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
       </ul>
       {!um && bombs.length > 3 && (
         <div className="rk-pe">
-          <Botao className={bombs.length <= ANTES ? 'so-cel' : undefined} aria-expanded={tudo} onClick={() => setTudo((a) => !a)}>
+          <Botao className={bombs.length <= ANTES ? 'so-cel' : undefined} aria-expanded={tudo} onClick={abreOuFecha}>
             {tudo ? t(T.menosBombs) : t(T.osNBombs, { n: bombs.length })}
           </Botao>
         </div>

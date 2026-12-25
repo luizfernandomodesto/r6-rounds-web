@@ -14,7 +14,7 @@ const dados = lerPlanilha(remessa.tabelas);
 const nomes = dados.jogadores.map((j) => j.nome);
 const MAPAS = listaDeMapas(dados);
 /** Como a tela faz: os dados só com os mapas dela. */
-const contasDe = (filtro: FiltroBase, ...mapas: string[]) => contasDosMapas(soDosMapas(dados, (m) => mapas.includes(m)), filtro);
+const contasDe = (filtro: FiltroBase, ...mapas: string[]) => contasDosMapas(soDosMapas(dados, (m) => mapas.includes(m)), filtro, mapas.length === 1);
 
 const [titulos, ...linhas] = remessa.tabelas.rounds.linhas;
 const coluna = (nome: string) => {
@@ -80,7 +80,8 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
         }
         comDestaque++;
         expect(melhor!.linha.winPct).toBeCloseTo(Math.max(...partes), 10);
-        if (candidatos.length === 1) expect(pior).toBeNull();
+        // com a mesma porcentagem na tela não há "pior"
+        if (Math.round(100 * Math.min(...partes)) === Math.round(100 * Math.max(...partes))) expect(pior).toBeNull();
         else expect(pior!.linha.winPct).toBeCloseTo(Math.min(...partes), 10);
         for (const x of [melhor!, ...(pior ? [pior] : [])]) {
           expect(x.lado).toBe(lado);
@@ -131,6 +132,17 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
     expect(comRounds).toBeGreaterThan(0);
   });
 
+  it('bans e operadores contam só o que passa no filtro', () => {
+    for (const mapa of MAPAS) {
+      const c = contasDe(filtro, mapa);
+      const doMapa = linhas.filter((l) => l[C.mapa] === mapa && entra(l[C.tier]!, l[C.data]!));
+      const scrims = new Set(doMapa.map((l) => `${l[C.data]}|${l[C.time]}`)).size;
+      const doLado = (lado: string) => doMapa.filter((l) => l[C.lado] === lado).length;
+      expect([mapa, c.bans.atk.mapas, c.bans.def.mapas]).toEqual([mapa, scrims, scrims]);
+      expect([mapa, c.operadores.atk.rounds, c.operadores.def.rounds]).toEqual([mapa, doLado('Attack'), doLado('Defense')]);
+    }
+  });
+
   it('a tira são os últimos treinos do mapa, do mais antigo para o mais novo', () => {
     for (const mapa of MAPAS) {
       const c = contasDe(filtro, mapa);
@@ -138,6 +150,26 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
       expect([mapa, c.tira.map((j) => j.dia)]).toEqual([mapa, dias.slice(-NA_TIRA)]);
     }
   });
+});
+
+it('o scrim ainda sem placar conta nos scrims, no winrate e no período da tela de um mapa, e não na que junta, mesmo com um mapa só', () => {
+  const [mapa] = MAPAS as [string];
+  const novo = dados.mapas.filter((m) => m.mapa === mapa).sort((a, b) => b.dia! - a.dia!)[0]!;
+  const sem = { ...dados, mapas: dados.mapas.map((m) => (m === novo ? { ...m, atk: null, def: null, resultado: null } : m)) };
+  const { resumo, periodo } = contasDosMapas(soDosMapas(sem, (m) => m === mapa), {}, true);
+  expect(resumo.scrims).toBe(resumo.vitorias + resumo.empates + resumo.derrotas + 1);
+  expect(resumo.winrate).toBeCloseTo(resumo.vitorias / resumo.scrims, 12);
+  expect(periodo!.fim).toBe(novo.dia);
+  const junta = contasDosMapas(soDosMapas(sem, (m) => m === mapa), {}, false).resumo;
+  expect(junta.scrims).toBe(junta.vitorias + junta.empates + junta.derrotas);
+  expect(junta.winrate).toBeCloseTo(junta.vitorias / junta.scrims, 12);
+});
+
+it('os rounds sem bomb são os dos dois lados', () => {
+  const [mapa] = MAPAS as [string];
+  const tirados = (['atk', 'def'] as const).map((lado) => dados.rounds.find((r) => r.mapa === mapa && r.lado === lado)!);
+  const sem = { ...dados, rounds: dados.rounds.map((r) => (tirados.includes(r) ? { ...r, bomb: '' } : r)) };
+  expect(contasDosMapas(soDosMapas(sem, (m) => m === mapa), {}, true).semBomb).toBe(contasDe({}, mapa).semBomb + 2);
 });
 
 /** As contagens de várias listas (bans, operadores) somadas por nome. */
@@ -170,16 +202,17 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
       }
     }
 
-    // os bombs: os mesmos, cada um com o seu mapa, e o melhor e o pior são os melhores e piores de todos
+    // os bombs: os mesmos, cada um com o seu mapa; o melhor e o pior saem dos que têm rounds de sobra (ou, faltando, do mínimo de sempre)
     expect(juntos.bombs).toEqual(cada.flatMap((c) => c.bombs));
     expect(juntos.semBomb).toBe(soma((c) => c.semBomb));
     expect(juntos.bombs.reduce((s, b) => s + roundsDoBomb(b), 0) + juntos.semBomb).toBeGreaterThan(0);
     for (const lado of ['atk', 'def'] as const) {
-      const melhores = cada.flatMap((c) => c.destaques[lado].melhor ?? []);
+      const com = (n: number) => juntos.bombs.map((b) => b[lado].linha).filter((x) => x.rounds >= n).map((x) => x.winPct);
+      const partes = com(12).length > 1 ? com(12) : com(MINIMO_DE_ROUNDS_DO_BOMB);
       const { melhor, pior } = juntos.destaques[lado];
-      expect(melhor?.linha.winPct).toBe(melhores.length ? Math.max(...melhores.map((x) => x.linha.winPct)) : undefined);
-      const todos = cada.flatMap((c) => [c.destaques[lado].melhor ?? [], c.destaques[lado].pior ?? []].flat());
-      expect(pior?.linha.winPct).toBe(todos.length > 1 ? Math.min(...todos.map((x) => x.linha.winPct)) : undefined);
+      expect(melhor?.linha.winPct).toBe(partes.length ? Math.max(...partes) : undefined);
+      const [maior, menor] = [Math.max(...partes), Math.min(...partes)];
+      expect(pior?.linha.winPct).toBe(partes.length && Math.round(100 * menor) < Math.round(100 * maior) ? menor : undefined);
       for (const x of [melhor, pior]) if (x) expect(x.linha.bomb).toContain(x.mapa);
     }
 
@@ -199,9 +232,7 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
     // os últimos scrims e os últimos rounds perdidos: os mais novos, de qualquer um dos mapas
     const maisNovos = (dias: (number | null)[], n: number) => dias.map((d) => d ?? 0).sort((a, b) => b - a).slice(0, n);
     expect(juntos.tira.map((j) => j.dia).reverse()).toEqual(maisNovos(cada.flatMap((c) => c.tira.map((j) => j.dia)), NA_TIRA));
-    const daTela = (nomesDosMapas: string[]) => soDosMapas(dados, (m) => nomesDosMapas.includes(m));
-    const diasPerdidos = (c: (typeof cada)[number], nomesDosMapas: string[]) => c.perdidos.map((i) => {
-      const r = daTela(nomesDosMapas).rounds[i]!;
+    const diasPerdidos = (c: (typeof cada)[number], nomesDosMapas: string[]) => c.perdidos.map((r) => {
       expect([r.resultado, nomesDosMapas.includes(r.mapa)]).toEqual(['L', true]);
       return r.dia;
     });

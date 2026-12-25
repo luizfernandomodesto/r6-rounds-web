@@ -1,4 +1,4 @@
-import { bombCurto, type Dados, formatarDia } from '../../../../shared/painel/src/index.ts';
+import { bombCurto, formatarDia } from '../../../../shared/painel/src/index.ts';
 import { linkSeguro } from '../../../../shared/colunas.ts';
 import { classes } from '../../componentes/classes';
 import { IconePlay, IconeSeta } from '../../componentes/Icones';
@@ -9,7 +9,7 @@ import { mapas as T } from '../../textos/mapas';
 import type { ContasDosMapas } from './contas';
 
 /** Os últimos rounds perdidos, cada um com o vídeo; com mais de um mapa na tela, também com o nome do mapa. */
-export function Perdidos({ contas, dados, todos, um }: { contas: ContasDosMapas; dados: Dados; todos: string; um: boolean }) {
+export function Perdidos({ contas, todos, um }: { contas: ContasDosMapas; todos: string; um: boolean }) {
   const t = useT();
   return (
     <section className="cartao g-perd perdidos">
@@ -24,12 +24,11 @@ export function Perdidos({ contas, dados, todos, um }: { contas: ContasDosMapas;
         <p className="sem-grafico">{t(T.semPerdidos)}</p>
       ) : (
         <ol>
-          {contas.perdidos.map((i, k) => {
-            const r = dados.rounds[i]!;
+          {contas.perdidos.map((r, k) => {
             const url = linkSeguro(r.url);
             const bomb = [um ? '' : r.mapa, bombCurto(r.bomb)].filter(Boolean).join(' / ');
             return (
-              <li key={i} className={classes(k >= 2 && 'extra-cel')}>
+              <li key={r.linha} className={classes(k >= 2 && 'extra-cel')}>
                 <span className="p-num">{t(T.roundN, { n: r.numero ?? '' })}</span>
                 <span className="p-meio">
                   <strong>{bomb}</strong>

@@ -129,5 +129,16 @@ export const PASSOS: readonly string[] = [
     ('geral.bans', 'mapas.bans'), ('geral.operadores', 'mapas.operadores'), ('mapas.tempo', 'geral.tempo'))
   INSERT OR IGNORE INTO escondidos (papel, item)
   SELECT e.papel, n.novo FROM escondidos e JOIN novos n ON e.item IN (n.antigo, substr(n.antigo, 1, instr(n.antigo, '.') - 1));
+  -- a tela desligada quadrado por quadrado (todos os que ela tinha) continua desligada: os novos dela também nascem escondidos
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT papel, 'mapas.tempo' FROM escondidos
+  WHERE item IN ('mapas.winrate', 'mapas.numeros', 'mapas.bombs', 'mapas.jogadores', 'mapas.duelos', 'mapas.perdidos', 'mapas.bans', 'mapas.operadores')
+  GROUP BY papel HAVING COUNT(*) = 8;
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT g.papel, n.column1 FROM (
+    SELECT papel FROM escondidos
+    WHERE item IN ('geral.winrate', 'geral.numeros', 'geral.tempo', 'geral.ranking', 'geral.duelos', 'geral.jogadores')
+    GROUP BY papel HAVING COUNT(*) = 6
+  ) g, (VALUES ('geral.bombs'), ('geral.bombsJogadores'), ('geral.perdidos'), ('geral.bans'), ('geral.operadores')) n;
   `,
 ];

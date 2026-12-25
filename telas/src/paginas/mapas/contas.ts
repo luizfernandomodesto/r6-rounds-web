@@ -2,10 +2,10 @@
  * O que a tela de Maps mostra, com um mapa ou com vários: os mesmos quadrados, com as contas dos mapas que a tela recebeu. Cada número
  * vem de um painel da planilha (Homepage, Bomb Stats, Individual Stats) ou das análises do motor; aqui só se escolhe e ordena.
  */
-import { bansDoMapa, derrotasRecentes, painelOperadores, roundsDosBombs } from '../../../../shared/painel/src/analises/index.ts';
+import { bansDoMapa, derrotasRecentes, MINIMO_DE_ROUNDS_DO_MAPA, painelOperadores, roundsDosBombs } from '../../../../shared/painel/src/analises/index.ts';
 import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats } from '../../../../shared/painel/src/index.ts';
-import { contasDoInicio, maisNovosPrimeiro } from '../inicio/contas';
+import { contasDoInicio, maisNovosPrimeiro, periodoDos } from '../inicio/contas';
 
 /** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds. */
 export const MINIMO_DE_ROUNDS_DO_BOMB = 6;
@@ -49,21 +49,27 @@ export interface BombNosDoisLados {
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
-/** O melhor e o pior bomb de um lado. Com um só candidato não há "pior". */
-function destaquesDo(bombs: readonly BombNosDoisLados[], lado: Lado): { melhor: BombDoLado | null; pior: BombDoLado | null } {
-  const ordenados = bombs
-    .map((b) => b[lado])
-    .filter((x) => x.linha.rounds >= MINIMO_DE_ROUNDS_DO_BOMB)
-    .sort((a, b) => b.linha.winPct - a.linha.winPct || b.linha.rounds - a.linha.rounds);
-  return { melhor: ordenados[0] ?? null, pior: ordenados.length > 1 ? ordenados.at(-1)! : null };
+/**
+ * O melhor e o pior bomb de um lado. Entre os bombs de vários mapas, primeiro só os que têm rounds de sobra (o mínimo de um mapa): com
+ * centenas de scrims, um bomb jogado 7 vezes não é o melhor de todos. Se a porcentagem na tela é a mesma, não há "pior".
+ */
+function destaquesDo(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean): { melhor: BombDoLado | null; pior: BombDoLado | null } {
+  const com = (minimo: number) => bombs.map((b) => b[lado]).filter((x) => x.linha.rounds >= minimo);
+  const deSobra = um ? [] : com(MINIMO_DE_ROUNDS_DO_MAPA);
+  const ordenados = (deSobra.length > 1 ? deSobra : com(MINIMO_DE_ROUNDS_DO_BOMB)).sort(
+    (a, b) => b.linha.winPct - a.linha.winPct || b.linha.rounds - a.linha.rounds,
+  );
+  const [melhor = null, ultimo = null] = [ordenados[0], ordenados.at(-1)];
+  const naTela = (x: BombDoLado) => Math.round(100 * x.linha.winPct);
+  return { melhor, pior: melhor && ultimo && naTela(ultimo) < naTela(melhor) ? ultimo : null };
 }
 
-/** `dados` já vêm só com os mapas da tela: um, os marcados, o pool ou todos. */
-export function contasDosMapas(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()) {
+/** `dados` já vêm só com os mapas da tela: um, os marcados, o pool ou todos. `um`: é a tela de um mapa. */
+export function contasDosMapas(dados: Dados, filtro: FiltroBase, um: boolean, hoje: Date = new Date()) {
   const inicio = contasDoInicio(dados, filtro, hoje);
   const { mapas, totais } = inicio;
-  // com um mapa só, os números dele são os da linha dele na Homepage, em que o winrate conta também o scrim sem placar
-  const doMapa = mapas.length === 1 ? mapas[0]! : null;
+  // na tela de um mapa, os números são os da linha dele na Homepage, em que o winrate conta também o scrim sem placar
+  const doMapa = um ? (mapas[0] ?? null) : null;
 
   const daBombStats = new Map(painelBombStats(dados, filtro).mapas.map((m) => [m.mapa.toLowerCase(), m]));
   const nomes = listaDeMapas(dados);
@@ -83,6 +89,8 @@ export function contasDosMapas(dados: Dados, filtro: FiltroBase, hoje: Date = ne
   const jogos = maisNovosPrimeiro(dados.mapas.filter((m) => m.mapa !== '' && peso(m) > 0));
   return {
     ...inicio,
+    // o mesmo recorte do `resumo`: na tela de um mapa, o scrim sem placar também conta
+    periodo: doMapa ? periodoDos(jogos) : inicio.periodo,
     /** O winrate de mapas, as vitórias, os empates e as derrotas, e quantos scrims. */
     resumo: {
       vitorias: totais.vitorias,
@@ -93,10 +101,10 @@ export function contasDosMapas(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     },
     bombs,
     // o melhor e o pior de cada lado: misturados, a defesa quase sempre é o melhor e o ataque o pior
-    destaques: { atk: destaquesDo(bombs, 'atk'), def: destaquesDo(bombs, 'def') },
+    destaques: { atk: destaquesDo(bombs, 'atk', um), def: destaquesDo(bombs, 'def', um) },
     semBomb,
     bans: bansDoMapa(jogos),
-    perdidos: derrotasRecentes(dados, null, filtro, 7),
+    perdidos: derrotasRecentes(dados, null, filtro, 7).map((i) => dados.rounds[i]!),
     operadores: painelOperadores(dados, filtro),
   };
 }

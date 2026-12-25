@@ -146,7 +146,9 @@ diante é computador (menu no topo, grade, tudo aberto).
 - **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
   de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
   bombs mostra os 5 mais jogados, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
-  mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`).
+  mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
+  scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais naquele lado (faltando dois
+  assim, dos com 6 ou mais, o mínimo da tela de um mapa); com a mesma porcentagem, não há "pior".
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
   fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
   colunas da aba Individual Stats, o winrate dos rounds do time, **três pizzas do primeiro duelo** (pedido do analista: OPK contra OPD do

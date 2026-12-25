@@ -87,7 +87,10 @@ export const mapasPedidos = (busca: string): string[] => [
   ),
 ];
 
-/** A tela de um mapa: `mapa` é o que está aberto, e os outros continuam nas contas (a média do jogador). Nas outras telas, `mapa` corta os dados. */
+/**
+ * A tela de um mapa recebe também os outros: é deles que saem o mais jogado, quando o endereço não diz o mapa, e a lista de adversários.
+ * Nas outras telas, `mapa` corta os dados.
+ */
 export const umMapaPorVez = (caminho: string): boolean => semBarraNoFim(caminho) === CAMINHOS.mapas;
 
 /** Que mapas uma tela recebe: todos (não corta nada), o pool e mais os pedidos, ou só os pedidos. */

@@ -13,7 +13,7 @@ import {
   perfilDoJogador,
   roundsDosBombs,
 } from '../src/analises/index.ts';
-import { lerPlanilha, painelBombStats, painelHomepage, painelIndividualStats, tabelaDeMapas, type FiltroBase } from '../src/index.ts';
+import { lerPlanilha, painelBombStats, painelIndividualStats, tabelaDeMapas, type FiltroBase } from '../src/index.ts';
 
 const remessa = inventar({ mapas: 60, semente: 4, estranhezas: true });
 const dados = lerPlanilha(remessa.tabelas);

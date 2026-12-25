@@ -451,8 +451,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-prim .taxas { flex: 1; display: grid; align-content: space-evenly; }
 }
 
-/* com o detalhe de um bomb aberto, o cartão do mapa não estica junto */
-.g-mapa .g-mhero:has(~ .g-bombs [aria-expanded='true']) { align-self: start; }
 /* as palavras do mapa de duelos ficam legíveis por cima das bolinhas */
 .dm-rot { background: var(--atras-da-palavra); padding: 1px 7px; border-radius: 6px; }
 

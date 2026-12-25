@@ -828,7 +828,12 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   const bombs = page.locator('.bombs li:not(.cabecalho)');
   const aVista = bombs.filter({ visible: true });
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
+  // com a lista ou um bomb aberto, a foto dos mapas fica do tamanho que estava; e cada foto cabe na fileira dela
+  const altos = (seletor) => page.locator(seletor).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
+  const [antes] = await altos('.capa');
+  expect(await altos('.mosaico .thumb.grande')).toEqual((await altos('.mosaico > div')).flatMap((h) => Array(3).fill(h)));
   await page.getByRole('button', { name: /^All \d+ Bombsites$/ }).click();
+  expect(await altos('.capa')).toEqual([antes]);
   const total = await bombs.count();
   expect(total).toBeGreaterThan(20);
   await expect(aVista).toHaveCount(total);
@@ -836,7 +841,9 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   expect(jogados).toEqual([...jogados].sort((a, b) => b - a));
   await page.getByRole('button', { name: 'Fewer Bombsites' }).click();
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
+  await expect(page.getByRole('button', { name: /^All \d+ Bombsites$/ })).toBeInViewport();
   await bombs.locator('.link-linha').first().click();
+  expect(await altos('.capa')).toEqual([antes]);
   await expect(page.locator('.b-mais .numeros').first()).toBeVisible();
   const foraDaLinha = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
   expect(Math.max(...foraDaLinha)).toBeLessThanOrEqual(0);
