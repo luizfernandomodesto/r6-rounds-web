@@ -33,7 +33,7 @@ export {
   type DesempenhoNoJogo,
   type Trecho,
 } from './jogos.ts';
-export { painelOperadores, type LinhaDeOperador, type OperadoresDoLado, type PainelOperadores } from './operadores.ts';
+export { operadorMaisUsado, painelOperadores, type LinhaDeOperador, type OperadoresDoLado, type PainelOperadores } from './operadores.ts';
 export {
   MINIMO_DE_ROUNDS_DO_MAPA,
   rankingDeMapas,

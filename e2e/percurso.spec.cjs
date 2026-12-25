@@ -1474,6 +1474,22 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
     await expect(pizzas.nth(n).locator('.fatia text')).toHaveText(partes);
   }
   expect((await linhasDe(1)).map(([nome, , cor]) => [nome, cor])).toEqual((await linhasDe(2)).map(([nome, , cor]) => [nome, cor]));
+  // cada um tem a mesma cor na faixa de jogadores e nas pizzas
+  const naFaixa = await opcoes.evaluateAll((as) => as.slice(1).map((a) => [a.querySelector('span:last-of-type').textContent.trim(), a.className]));
+  expect(new Map(naFaixa)).toEqual(new Map((await linhasDe(1)).map(([nome, , cor]) => [nome, cor])));
+  // o operador mais usado de cada lado, ataque antes: os dois do cartão de cada jogador
+  await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Attacker', 'Most Used Defender']);
+  const operadoresDe = new Map(await page.locator('.g-todos tbody tr').evaluateAll((ls) => ls.map((l) => [l.querySelector('a span:last-of-type').textContent.trim(), [...l.querySelectorAll('.c-op')].map((c) => c.textContent.trim())])));
+  for (const [nome, cor] of naFaixa) {
+    await opcoes.filter({ hasText: nome }).click();
+    const cartao = page.locator('.g-jhero');
+    await expect(cartao.locator('h2')).toHaveText(nome);
+    await expect(cartao).toHaveClass(new RegExp(`\\b${cor}\\b`));
+    expect(await cartao.locator('.jh-ops .operador').allTextContents()).toEqual(operadoresDe.get(nome));
+    const fundo = (l) => l.evaluate((e) => getComputedStyle(e).backgroundImage);
+    expect(await fundo(page.locator('nav.seletor.jogadores a[aria-current]'))).toBe(await fundo(cartao));
+  }
+  await opcoes.first().click();
   // o nome na tabela abre o jogador, e a tabela não fica mais no fim da tela dele; "All" volta para ela, com o lado escolhido
   const daTabela = page.locator('.g-todos tbody a').first();
   const primeiro = (await daTabela.locator('span').last().textContent()).trim();
@@ -1486,6 +1502,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page).toHaveURL(/[?&]jogador=todos(&|$)/);
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
   await expect(page.locator('.g-todos table')).toBeVisible();
+  await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Defender']);
   await expect(page.locator('.g-jogador')).toHaveCount(0);
   await semSobraNaLargura(page);
   // e fica lembrada, como um jogador

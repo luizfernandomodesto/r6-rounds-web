@@ -15,6 +15,8 @@ export const jogadores = {
   comKd: { en: '{v} K/D', pt: 'K/D {v}' },
   relogioDoDuelo: { en: 'Average First Duel', pt: '1º Duelo Em Média' },
   operadores: { en: 'Most Used Operators', pt: 'Operadores Mais Usados' },
+  atacanteMaisUsado: { en: 'Most Used Attacker', pt: 'Atacante Mais Usado' },
+  defensorMaisUsado: { en: 'Most Used Defender', pt: 'Defensor Mais Usado' },
   kd: { en: 'K/D', pt: 'K/D' },
   acimaDaMedia: { en: '{v} above team average', pt: '{v} acima da média do time' },
   abaixoDaMedia: { en: '{v} below team average', pt: '{v} abaixo da média do time' },

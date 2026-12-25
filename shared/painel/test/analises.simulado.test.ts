@@ -9,6 +9,7 @@ import {
   painelAberturas,
   painelGanhosPerdidos,
   painelKost,
+  operadorMaisUsado,
   painelOperadores,
   painelSituacao,
   painelUltimoVivo,
@@ -266,6 +267,14 @@ describe('mapas jogados, operadores e ranking', () => {
     expect(o.atk.rounds + o.def.rounds).toBe(total);
     expect(lados.reduce((s, l) => s + l.rounds, 0)).toBe(total);
     expect(lados.reduce((s, l) => s + l.kills, 0)).toBe(painelIndividualStats(sim.dados).total.geral.jogadores[0]!.kills);
+    // o mais usado de cada lado é o mesmo no cartão do jogador e na tabela dos cinco
+    const perfil = perfilDoJogador(sim.dados, 'Brisa')!;
+    for (const lado of ['atk', 'def'] as const) {
+      const maisUsado = operadorMaisUsado(o, lado)!;
+      expect(maisUsado.rounds).toBe(Math.max(...o[lado].linhas.map((l) => l.rounds)));
+      expect(lado === 'atk' ? perfil.operadorAtk : perfil.operadorDef).toEqual(maisUsado);
+    }
+    expect(operadorMaisUsado({ atk: { rounds: 3, comOperador: 0, linhas: [] }, def: o.def }, 'atk')).toBeNull();
     const time = painelOperadores(sim.dados);
     expect(time.atk.linhas.reduce((s, l) => s + l.rounds, 0)).toBe(5 * time.atk.rounds);
   });

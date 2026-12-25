@@ -1,7 +1,8 @@
-import type { GanhosEPerdas } from '../../../../shared/painel/src/analises/index.ts';
+import { type GanhosEPerdas, operadorMaisUsado, type PainelOperadores } from '../../../../shared/painel/src/analises/index.ts';
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
 import { useCamposDeNumeros } from '../../componentes/camposDeNumeros';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
+import { Operador } from '../../componentes/Operador';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
@@ -11,8 +12,16 @@ import { NomeDoJogador } from './NomeDoJogador';
 
 type Linha = LinhaIndividual & { indice: number };
 
+interface Props {
+  painel: PainelIndividualStats;
+  rounds: GanhosEPerdas;
+  lado: LadoDaTela;
+  /** Os operadores de cada um, na ordem dos jogadores do painel. */
+  operadores: readonly PainelOperadores[];
+}
+
 /** A aba Individual Stats: os cinco jogadores lado a lado, nos mapas do filtro. Os nomes abrem a tela de cada um. */
-export function Todos({ painel, rounds, lado }: { painel: PainelIndividualStats; rounds: GanhosEPerdas; lado: LadoDaTela }) {
+export function Todos({ painel, rounds, lado, operadores }: Props) {
   const t = useT();
   const { lingua } = useLingua();
   const { texto } = useMapasEmPalavras();
@@ -28,6 +37,21 @@ export function Todos({ painel, rounds, lado }: { painel: PainelIndividualStats;
       pe: t(T.time),
     },
     ...campos.map((c) => ({ id: c.id, titulo: t(c.titulo), conta: c.conta, valor: c.valor, celula: c.celula, pe: c.time })),
+    // com um lado escolhido, só o operador dele
+    ...(['atk', 'def'] as const)
+      .filter((l) => !lado || l === lado)
+      .map((l): Coluna<Linha> => {
+        const maisUsado = ({ indice }: Linha) => operadorMaisUsado(operadores[indice]!, l)?.operador ?? '';
+        return {
+          id: `op-${l}`,
+          titulo: t(l === 'atk' ? T.atacanteMaisUsado : T.defensorMaisUsado),
+          classe: 'c-op',
+          texto: true,
+          valor: maisUsado,
+          celula: (linha) => (maisUsado(linha) ? <Operador operador={maisUsado(linha)} lado={l} /> : '-'),
+          pe: '',
+        };
+      }),
   ];
   return (
     <section className="cartao g-todos">

@@ -307,6 +307,9 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .todos-win b { font-family: var(--num); font-size: 22px; font-weight: 750; color: var(--tinta); margin-left: 6px; }
 /* as duas contas do OPK numa tabela que ordena: o nome em duas linhas, com o "i" logo depois; a célula inteira abre o balão */
 .g-todos .mapas thead th { vertical-align: bottom; }
+/* o operador mais usado: o nome em duas linhas e a logo com a sigla, começando na mesma linha de cima a baixo */
+.g-todos .c-op button { justify-content: center; width: 6.4em; line-height: 1.2; text-align: center; white-space: normal; }
+.g-todos .c-op .operador { min-width: 76px; font-weight: 600; vertical-align: middle; }
 .explica.ordena { display: block; position: relative; margin: -10px -8px; padding: 10px 24px; }
 .explica.ordena > button:first-child { justify-content: center; width: 5.8em; line-height: 1.2; text-align: center; white-space: normal; }
 .explica.ordena .chev { top: 4px; }
@@ -317,20 +320,26 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .explica.ordena > .explica-ajuda { width: 36px; margin-left: -10px; }
   .explica.ordena .ajuda { left: 12px; }
 }
-@media (min-width: 600px) and (max-width: 969px) {
+/* tela média: colunas mais juntas e a sigla embaixo da logo, para a tabela caber sem rolar para o lado */
+@media (min-width: 600px) and (max-width: 1149px) {
   .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 5px; padding-right: 5px; }
   .g-todos .explica.ordena { margin-left: -5px; margin-right: -5px; }
+  .g-todos .mapas .c-op { padding-top: 6px; padding-bottom: 6px; }
+  .g-todos .c-op button { width: 4.6em; }
+  .g-todos .c-op .operador { flex-direction: column; gap: 1px; min-width: 0; font-size: var(--t-p); line-height: 1.1; }
+  .g-todos .c-op :is(.op-logo, .op-ic) { width: 26px; height: 26px; }
 }
 /* as três pizzas do primeiro duelo, uma ao lado da outra; quem esconde uma deixa as outras maiores */
 .g-pizzas { display: grid; gap: 20px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .pizza { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 32px; padding: 6px 0 4px; }
 .pizza-disco { flex: none; width: 216px; aspect-ratio: 1; overflow: visible; }
 .pizza-disco.com-fora { margin: 20px 26px; }
-.jog-azul { --cor: var(--jog-azul); }
-.jog-laranja { --cor: var(--jog-laranja); --na-fatia: var(--sobre-viva); }
-.jog-verde { --cor: var(--jog-verde); --na-fatia: var(--sobre-viva); }
-.jog-rosa { --cor: var(--jog-rosa); }
-.jog-vermelho { --cor: var(--jog-vermelho); }
+.jog-azul { --cor: var(--jog-azul); --bloco: var(--p-jog-azul); --brilho: var(--p-jog-azul-brilho); }
+.jog-laranja { --cor: var(--jog-laranja); --na-fatia: var(--sobre-viva); --bloco: var(--p-jog-laranja); --brilho: var(--p-jog-laranja-brilho); }
+.jog-verde { --cor: var(--jog-verde); --na-fatia: var(--sobre-viva); --bloco: var(--p-jog-verde); --brilho: var(--p-jog-verde-brilho); }
+.jog-rosa { --cor: var(--jog-rosa); --bloco: var(--p-jog-rosa); --brilho: var(--p-jog-rosa-brilho); }
+.jog-vermelho { --cor: var(--jog-vermelho); --bloco: var(--p-jog-vermelho); --brilho: var(--p-jog-vermelho-brilho); }
+.principal[class*="jog-"] { --principal: var(--bloco); --principal-brilho: var(--brilho); --no-principal: var(--p-no-jog); --sombra-principal: var(--sombra-jogador); }
 :is(.fatia, .pizza-leg li).bom { --cor: var(--bom); --na-fatia: var(--sobre-tinta); }
 :is(.fatia, .pizza-leg li).ruim { --cor: var(--ruim); --na-fatia: var(--sobre-tinta); }
 .fatia { transition: opacity .16s; }
@@ -388,6 +397,10 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .ponto-mapa .thumb { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .jh-faixa dd .vazio { font-size: var(--t-m); }
 .seletor.jogadores a { min-height: 44px; }
+/* a foto leva a cor do jogador em volta; o escolhido fica cheio, no tom do cartão que ele abre */
+.seletor.jogadores a[class*="jog-"] .avatar { box-shadow: 0 0 0 2px var(--cor); }
+.seletor.jogadores a[aria-current] { background: var(--bloco, var(--principal)); border-color: transparent; background-origin: border-box; box-shadow: none; color: var(--sobre-cor); }
+.seletor.jogadores a[aria-current] .avatar { box-shadow: 0 0 0 2px var(--sobre-cor); }
 .seletor.jogadores .marca { width: 38px; height: 30px; }
 /* no celular os nomes quebram em linhas: todos à vista, sem rolar de lado */
 @media (max-width: 899px) {

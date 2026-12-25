@@ -75,3 +75,9 @@ export function painelOperadores(dados: Dados, filtro: FiltroDeAnalise = {}, jog
   });
   return { atk: pronto(lados.atk), def: pronto(lados.def) };
 }
+
+/** O operador com mais rounds de um lado; null = a planilha não tem. */
+export function operadorMaisUsado(painel: PainelOperadores, lado: Lado): { operador: string; rounds: number } | null {
+  const primeiro = painel[lado].linhas[0];
+  return primeiro ? { operador: primeiro.operador, rounds: primeiro.rounds } : null;
+}

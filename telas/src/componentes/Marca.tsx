@@ -2,8 +2,8 @@ import { useTema } from '../nucleo/tema';
 import { MARCA } from '../planilha/nomes';
 
 /** Só a logo do time, sem texto alternativo: vem sempre ao lado de um nome. No escuro, a mesma logo com a tinta preta em branco. */
-export function LogoDa100T() {
-  const logo = useTema() === 'escuro' ? '/marca/100t-escuro.webp' : '/marca/100t.webp';
+export function LogoDa100T({ noBloco }: { noBloco?: boolean }) {
+  const logo = useTema() === 'escuro' || noBloco ? '/marca/100t-escuro.webp' : '/marca/100t.webp';
   return <img className="marca" src={logo} width={54} height={43} alt="" />;
 }
 

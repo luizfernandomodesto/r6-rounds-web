@@ -2,7 +2,7 @@
 import { painelIndividualStats, type BlocoIndividual, type GrupoIndividual, type LinhaIndividual } from '../paineis/individualStats.ts';
 import type { Dados, Dia, Opcoes } from '../tipos.ts';
 import { kd, parte } from '../valores.ts';
-import { painelOperadores } from './operadores.ts';
+import { operadorMaisUsado, painelOperadores } from './operadores.ts';
 import { posicaoDoJogador, roundsDaAnalise } from './selecao.ts';
 import type { FiltroDeAnalise, GanhosEPerdas } from './tipos.ts';
 
@@ -113,10 +113,6 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
   const media = (f: (x: LinhaIndividual) => number): number => parte(soma(f), grupo.jogadores.length);
 
   const ops = painelOperadores(dados, semBomb, nome);
-  const maisUsado = (lado: 'atk' | 'def'): { operador: string; rounds: number } | null => {
-    const x = ops[lado].linhas[0];
-    return x ? { operador: x.operador, rounds: x.rounds } : null;
-  };
 
   return {
     jogador: dados.jogadores[p]!.nome,
@@ -133,8 +129,8 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
     umContraX: l.umContraX,
     objetivos: l.objetivos,
     melhorMapa: mapas.filter((m) => m.roundsComKills >= MINIMO_DE_ROUNDS_DO_JOGADOR).sort((a, b) => b.kd - a.kd || b.roundsComKills - a.roundsComKills)[0] ?? null,
-    operadorAtk: maisUsado('atk'),
-    operadorDef: maisUsado('def'),
+    operadorAtk: operadorMaisUsado(ops, 'atk'),
+    operadorDef: operadorMaisUsado(ops, 'def'),
     ultimoDia,
     mapas,
   };

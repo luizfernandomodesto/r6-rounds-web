@@ -73,8 +73,8 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
   );
 }
 
-/** Quem é e o número principal: o K/D contra a média do time. */
-export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
+/** Quem é e o número principal: o K/D contra a média do time. `cor`: a classe da cor dele (coresDosJogadores). */
+export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: string }) {
   const t = useT();
   const { lingua } = useLingua();
   const { p, nome, linha, perfil, kdDoTime, medias, relogioDoDuelo, roundsComKills, porRound, objetivosDoTime } = contas;
@@ -106,7 +106,7 @@ export function HeroiDoJogador({ contas }: { contas: ContasDoJogador }) {
     },
   ].filter((x) => !!x);
   return (
-    <section className="principal g-jhero">
+    <section className={classes('principal g-jhero', cor)}>
       <div className="jh-quem">
         <Retrato nome={nome} indice={p} />
         <div className="jh-txt">

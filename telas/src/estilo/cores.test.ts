@@ -146,6 +146,18 @@ describe('dá para ler no escuro', () => {
     for (const tokens of [CLARO, ESCURO]) expect(medir(tokens, NA_FATIA, 3)).toEqual([]);
   });
 
+  it('o cartão e o botão na cor de cada jogador, nos dois temas: o branco e os números de ganho e de perda', () => {
+    const blocos = Object.keys(CLARO).filter((n) => /^p-jog-[a-z]+$/.test(n));
+    expect(blocos).toHaveLength(5);
+    for (const tokens of [CLARO, ESCURO]) {
+      expect(medir(tokens, [['sobre-cor', blocos]], 4.5)).toEqual([]);
+      expect(medir(tokens, ['p-bom', 'p-ruim'].map((p): [string, string[]] => [p, blocos]), 3)).toEqual([]);
+      for (const bloco of blocos) for (const cor of ['p-bom-2', 'p-ruim-3']) expect(contraste(tokens, cor, 'p-no-jog', bloco), `${cor} em ${bloco}`).toBeGreaterThanOrEqual(4.5);
+      // o vermelho é de um jogador, não de uma perda: o que é perda fica bem mais claro que o cartão dele
+      expect(contraste(tokens, 'p-ruim', 'p-jog-vermelho')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('no menu, na folha e na janela também', () => {
     const dentro = ['por-cima', 'suave', 'bt', 'campo', 'caixa-seg'];
     const texto = ['tinta', 'tinta-2', 'tinta-3', 'acao-t'].map((c): [string, string[]] => [c, dentro]);

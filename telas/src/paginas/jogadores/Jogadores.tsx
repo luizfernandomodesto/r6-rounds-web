@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { painelAberturas, painelUltimoVivo, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
+import { painelAberturas, painelOperadores, painelUltimoVivo, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { adversariosDoPeriodo, type Dados, type FiltroBase, painelIndividualStats, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
@@ -8,6 +8,7 @@ import { Vazio } from '../../componentes/Estados';
 import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
 import { IconePessoa } from '../../componentes/Icones';
+import { coresDosJogadores } from '../../componentes/jogadores';
 import { LogoDa100T } from '../../componentes/Marca';
 import { Operadores } from '../../componentes/Operadores';
 import { Seg } from '../../componentes/Seg';
@@ -52,9 +53,10 @@ function DoTime({ dados, filtro, lado, painel }: { dados: Dados; filtro: FiltroB
   const { ve } = useVisao();
   const rounds = useMemo(() => painelAberturas(dados, { ...filtro, lado }).geral, [dados, filtro, lado]);
   const ultimo = useMemo(() => painelUltimoVivo(dados, { ...filtro, lado }), [dados, filtro, lado]);
+  const operadores = useMemo(() => dados.jogadores.map((j) => painelOperadores(dados, filtro, j.nome)), [dados, filtro]);
   return (
     <div className="g-time">
-      {ve('jogadores.todos') && <Todos painel={painel} rounds={rounds} lado={lado} />}
+      {ve('jogadores.todos') && <Todos painel={painel} rounds={rounds} lado={lado} operadores={operadores} />}
       {PIZZAS.some(ve) && <Pizzas painel={painel} lado={lado} />}
       {ve('jogadores.ultimoVivo') && <UltimoVivo painel={ultimo} lado={lado} />}
     </div>
@@ -83,6 +85,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
   // o período é o dos rounds do filtro, mesmo os ainda sem kills preenchidas
   const dias = useMemo(() => roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []), [dados, filtro]);
+  const cores = coresDosJogadores(dados.jogadores.map((j) => j.nome));
   const seletor = useRef<HTMLElement>(null);
   // a partida tocada no gráfico filtra o mapa de duelos; mudou o jogador ou um filtro, ela sai
   const [tocada, setTocada] = useState<{ busca: string; jogo: JogoEscolhido } | null>(null);
@@ -133,12 +136,12 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
         <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
           {temTodos && (
             <Link para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, lado, mapa: escolhidos.join(',') })} aria-current={quem === TODOS_OS_JOGADORES ? 'page' : undefined}>
-              <LogoDa100T />
+              <LogoDa100T noBloco={quem === TODOS_OS_JOGADORES} />
               <span>{t(T.todos)}</span>
             </Link>
           )}
           {dados.jogadores.map((j, n) => (
-            <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
+            <Link key={j.nome} className={cores[n]} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
               <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
               <span>{j.nome}</span>
             </Link>
@@ -156,7 +159,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
           key={`${contas.p}-${lado}`}
           molde={MOLDE}
           quadros={[
-            ['h', 'jogadores.resumo', <HeroiDoJogador contas={contas} />],
+            ['h', 'jogadores.resumo', <HeroiDoJogador contas={contas} cor={cores[contas.p]!} />],
             ['r', 'jogadores.comparado', <Comparado contas={contas} />],
             ['t', 'jogadores.tempo', <Tempo key={busca} contas={contas} escolhido={jogo} aoEscolher={ve('jogadores.mapaDeDuelos') ? (j) => setTocada({ busca, jogo: j }) : undefined} />],
             ['f', 'jogadores.aberturas', <Aberturas key={busca} contas={contas} />],
