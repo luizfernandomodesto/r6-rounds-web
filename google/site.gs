@@ -8,13 +8,14 @@
  *   Atualizar agora                        manda já
  *   Ligar/Desligar atualização automática  confere a cada 10 minutos e só manda quando algo mudou
  *   Endereço e senha do site...            a senha é digitada uma vez e fica guardada na sua conta, nunca neste código
- *   Situação                               quando foi a última vez e o que aconteceu
+ *   Situação                               quando foi a última vez, o que aconteceu e se está em pausa
  *
  * A linha de baixo é uma ordem para o Google: este script só pode mexer com ESTA planilha, nenhuma outra da conta.
  * @OnlyCurrentDoc
  */
 const SITE_ = {
   minutos: 10,             // de quanto em quanto tempo confere (o Google só aceita 1, 5, 10, 15 ou 30)
+  pausaMaxima: 42,         // leitura demorando: a pausa, em minutos, nunca passa disto (a conta está em sitePausa_)
   falhasParaAvisar: 3,     // falhou tantas vezes seguidas: aí o Google manda o e-mail de erro
   maximoDeLetras: 5000,    // o que o site aceita numa célula
   // Onde está cada tabela. "abas": o nome de hoje e os antigos. "titulos": como reconhecer a linha dos títulos (cada grupo
@@ -85,14 +86,21 @@ function siteConfigurar() {
 }
 
 function siteSituacao() {
+  siteInterrompida_();
   const u = siteUltima_();
+  const ligada = siteRelogios_().length > 0;
   const linhas = [
-    'Atualização automática: ' + (siteRelogios_().length ? 'ligada (a cada ' + SITE_.minutos + ' minutos)' : 'desligada'),
+    'Atualização automática: ' + (ligada ? 'ligada (a cada ' + SITE_.minutos + ' minutos)' : 'desligada'),
     'Endereço do site: ' + (siteGuardado_('endereco') || 'ainda não digitado'),
     'Senha do site: ' + (siteGuardado_('senha') ? 'guardada' : 'ainda não digitada'),
     '',
     u ? 'Última vez: ' + siteQuando_(u.quando) + '\n' + u.mensagem : 'Ainda não mandou nada.',
   ];
+  if (u && u.duracao) linhas.push('Demorou ' + Math.round(u.duracao / 1000) + ' segundos.');
+  const pausa = sitePausa_();
+  if (ligada && pausa > Date.now()) linhas.push('Próxima: depois das ' + siteQuando_(pausa, 'HH:mm') + ' (a leitura está demorando).');
+  const comecou = Number(siteGuardado_('comecou'));
+  if (comecou) linhas.push('Está lendo a planilha agora, desde as ' + siteQuando_(comecou, 'HH:mm') + '.');
   siteDizer_('Situação', linhas.join('\n'));
 }
 
@@ -100,13 +108,45 @@ function siteSituacao() {
 
 /** Quem chama é o relógio do Google. Falha solta não incomoda; várias seguidas viram erro, e o Google avisa por e-mail. */
 function siteAutomatico() {
-  const antes = siteUltima_();
-  // o Google dá 90 minutos de relógio por dia para a conta toda: este script nunca passa de 1 minuto a cada 20
-  if (antes && antes.duracao && Date.now() - antes.quando < antes.duracao * 20) return;
-  const r = siteMandar_();
-  if (r.ocupado) return;
-  const falhas = siteAnotar_(r);
-  if (falhas >= SITE_.falhasParaAvisar) throw new Error('Site dos treinos: ' + r.mensagem + ' (falhou ' + falhas + ' vezes seguidas)');
+  let falhas = siteInterrompida_();
+  if (Date.now() >= sitePausa_()) {
+    const r = siteMandar_();
+    if (r.ocupado) return;
+    falhas = siteAnotar_(r);
+  }
+  if (falhas >= SITE_.falhasParaAvisar) throw new Error('Site dos treinos: ' + siteUltima_().mensagem + ' (falhou ' + falhas + ' vezes seguidas)');
+}
+
+/**
+ * Até que hora o relógio espera sem ler; 0 = não está em pausa. São 20 vezes a duração típica, contando do começo da última
+ * leitura. Típica é a do meio das últimas 3: uma vez lenta sozinha não pausa nada, duas pausam.
+ *
+ * Por que pausar: o Google dá 90 minutos de relógio por dia para a conta toda. O normal (144 leituras de uns 20 segundos)
+ * gasta 48, e com 20 vezes a duração nunca passa de 72. Cada lenta solta gasta mais uns 5: cabem umas 7 por dia.
+ * Por que o teto: 42 de pausa + 10 até o relógio passar + 6 de leitura = 58, e com 60 o site avisa que a planilha parou.
+ * O preço: com o teto são 29 leituras por dia, e se TODAS demorarem mais de 3 minutos passa dos 90 (200 segundos: 96;
+ * 6 minutos: 173). Aí o Google para o relógio até o dia seguinte. Pausar mais faria o site avisar o dia inteiro.
+ */
+function sitePausa_() {
+  const u = siteUltima_();
+  const tipica = ((u && u.duracoes) || []).sort((a, b) => b - a)[1] || 0;
+  const pausa = Math.min(tipica * 20, SITE_.pausaMaxima * 60000);
+  return pausa > SITE_.minutos * 60000 ? u.quando - u.duracao + pausa : 0;
+}
+
+/**
+ * O Google corta o script aos 6 minutos sem deixar anotar nada: só sobra a marca de que começou. Marca com mais de 7 minutos
+ * vira falha anotada (mais nova que isso, pode ser uma leitura que ainda está andando). Devolve como siteAnotar_.
+ */
+function siteInterrompida_() {
+  const comecou = Number(siteGuardado_('comecou'));
+  if (!comecou || Date.now() - comecou < 7 * 60000) return 0;
+  return siteAnotar_({
+    certo: false,
+    mensagem: 'A leitura não terminou: passou de 6 minutos e o Google interrompeu. O site fica com os últimos dados que recebeu.',
+    comeco: comecou,
+    duracao: 6 * 60000,
+  });
 }
 
 function siteRelogios_() {
@@ -121,6 +161,7 @@ function siteMandar_() {
   const trava = LockService.getDocumentLock();
   if (!trava.tryLock(2000)) return { certo: false, ocupado: true, mensagem: 'A planilha já está falando com o site. Espere um minuto.' };
   try {
+    PropertiesService.getUserProperties().setProperty('site_comecou', String(comeco)); // siteAnotar_ apaga
     const remessa = siteLer_();
     const texto = JSON.stringify(remessa);
     const versao = siteHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8));
@@ -150,7 +191,7 @@ function siteMandar_() {
 
 /** "esperado": não está certo, mas também não é defeito (ninguém precisa receber e-mail de erro por isso). */
 function siteResultado_(comeco, certo, mensagem, esperado) {
-  return { certo: certo, mensagem: mensagem, esperado: !!esperado, duracao: Date.now() - comeco };
+  return { certo: certo, mensagem: mensagem, esperado: !!esperado, comeco: comeco, duracao: Date.now() - comeco };
 }
 
 /** As três tabelas, como a planilha mostra. */
@@ -217,14 +258,16 @@ function siteLinks_(aba, primeira, linhas) {
     if (!linhas.slice(1).some(falta)) return;
     const coluna = aba.getRange(primeira + 1, j + 1, linhas.length - 1, 1);
     const ricos = coluna.getRichTextValues();
-    const formulas = coluna.getFormulas();
+    let formulas = null;
     linhas.slice(1).forEach((linha, k) => {
       if (!falta(linha)) return;
+      // cada pergunta ao Google demora: os pedaços e as fórmulas só quando o link não está na célula inteira
       const rico = ricos[k][0];
-      const pedacos = rico ? [rico].concat(rico.getRuns()) : [];
-      const doTexto = pedacos.map((p) => p.getLinkUrl()).filter((u) => u)[0];
-      const daFormula = (/^=\s*HYPERLINK\(\s*"([^"]+)"/i.exec(formulas[k][0]) || [])[1];
-      const url = doTexto || daFormula;
+      let url = rico && (rico.getLinkUrl() || rico.getRuns().map((p) => p.getLinkUrl()).filter((u) => u)[0]);
+      if (!url) {
+        formulas = formulas || coluna.getFormulas();
+        url = (/^=\s*HYPERLINK\(\s*"([^"]+)"/i.exec(formulas[k][0]) || [])[1];
+      }
       if (url && /^https:\/\/\S+$/.test(url)) linha[j] = url;
     });
   });
@@ -340,8 +383,14 @@ function siteAnotar_(r) {
   if (r.ocupado) return 0;
   const antes = siteUltima_();
   const falhas = r.certo || r.esperado ? 0 : ((antes && antes.falhas) || 0) + 1;
-  PropertiesService.getUserProperties().setProperty('site_ultima',
-    JSON.stringify({ quando: Date.now(), certo: r.certo, mensagem: r.mensagem.slice(0, 1000), falhas: falhas, duracao: r.duracao }));
+  // o que foi guardado antes de existir a lista tem só a última duração
+  const duracoes = (antes ? antes.duracoes || [antes.duracao] : []).concat(r.duracao).slice(-3);
+  const guardar = PropertiesService.getUserProperties();
+  guardar.setProperty('site_ultima', JSON.stringify({
+    quando: r.comeco + r.duracao, certo: r.certo, mensagem: r.mensagem.slice(0, 1000), falhas: falhas, duracao: r.duracao, duracoes: duracoes,
+  }));
+  // só a marca desta vez: outra leitura pode ter começado agora mesmo
+  if (siteGuardado_('comecou') === String(r.comeco)) guardar.deleteProperty('site_comecou');
   return falhas;
 }
 
@@ -362,8 +411,8 @@ function siteNumero_(n) {
   return String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 }
 
-function siteQuando_(ms) {
-  return Utilities.formatDate(new Date(ms), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'MM/dd/yy HH:mm');
+function siteQuando_(ms, formato) {
+  return Utilities.formatDate(new Date(ms), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), formato || 'MM/dd/yy HH:mm');
 }
 
 function siteDizer_(titulo, texto) {

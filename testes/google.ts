@@ -48,8 +48,12 @@ export class Google {
   ocupada = false;
   celulasLidas = 0;
   agora = Date.now();
-  /** Quanto o relógio anda a cada leitura (para fingir uma planilha lenta). */
+  /** Quanto demora uma leitura inteira da planilha, em milissegundos. */
   demora = 0;
+  /** Quantas vezes o script pediu ao Google estas duas, que são as mais demoradas. */
+  readonly pedidas = { getRuns: 0, getFormulas: 0 };
+  private comecou = 0;
+  private cortado = false;
   private readonly contexto: vm.Context;
 
   constructor(readonly abas: Record<string, Folha>) {
@@ -65,7 +69,26 @@ export class Google {
   }
 
   rodar<T = unknown>(funcao: string): T {
-    return vm.runInContext(`${funcao}()`, this.contexto) as T;
+    this.comecou = this.agora;
+    this.cortado = false;
+    try {
+      return vm.runInContext(`${funcao}()`, this.contexto) as T;
+    } catch (erro) {
+      if (this.cortado) return undefined as T;
+      throw erro;
+    }
+  }
+
+  /**
+   * O relógio anda. Aos 6 minutos o Google corta o script ali mesmo, sem catch nem finally. Aqui eles rodam (não dá para
+   * evitar), mas depois do corte nada do que o script faz vale: não guarda, não apaga e não avisa.
+   */
+  private andar(): void {
+    this.agora += this.demora;
+    if (this.agora - this.comecou < 6 * 60_000) return;
+    this.agora = this.comecou + 6 * 60_000;
+    this.cortado = true;
+    throw new Error('Exceeded maximum execution time');
   }
 
   private servicos(): Record<string, unknown> {
@@ -77,7 +100,9 @@ export class Google {
     const ui = soEstes('Ui', {
       Button: botoes,
       ButtonSet: { OK: 'ok', OK_CANCEL: 'ok_cancelar' },
-      alert: (titulo: string, texto: string) => void this.avisos.push(`${titulo}: ${texto}`),
+      alert: (titulo: string, texto: string) => {
+        if (!this.cortado) this.avisos.push(`${titulo}: ${texto}`);
+      },
       prompt: (titulo: string) => {
         this.perguntas.push(titulo);
         const digitado = this.digitar.shift() ?? null;
@@ -93,7 +118,10 @@ export class Google {
       },
     });
     const planilha = soEstes('Spreadsheet', {
-      getSheets: () => Object.entries(this.abas).map(([nome, folha]) => this.aba(nome, folha)),
+      getSheets: () => {
+        this.andar();
+        return Object.entries(this.abas).map(([nome, folha]) => this.aba(nome, folha));
+      },
       toast: () => undefined,
       getSpreadsheetTimeZone: () => 'America/Sao_Paulo',
     });
@@ -105,9 +133,11 @@ export class Google {
             getProperty: (n: string) => this.propriedades.get(n) ?? null,
             setProperty: (n: string, v: string) => {
               if (Buffer.byteLength(v) > 9 * 1024) throw new Error('propriedade grande demais'); // o limite do Google
-              this.propriedades.set(n, v);
+              if (!this.cortado) this.propriedades.set(n, v);
             },
-            deleteProperty: (n: string) => void this.propriedades.delete(n),
+            deleteProperty: (n: string) => {
+              if (!this.cortado) this.propriedades.delete(n);
+            },
           }),
       }),
       LockService: { getDocumentLock: () => ({ tryLock: () => !this.ocupada, releaseLock: () => undefined }) },
@@ -134,7 +164,10 @@ export class Google {
           return comSinal(createHash('sha256').update(typeof dado === 'string' ? dado : deBytes(dado)).digest());
         },
         computeHmacSha256Signature: (texto: string, chave: string) => comSinal(createHmac('sha256', chave).update(texto).digest()),
-        formatDate: (d: Date) => d.toISOString(),
+        formatDate: (d: Date, _: string, formato: string) => {
+          const [ano, MM, dd, HH, mm] = d.toISOString().split(/\D/) as [string, string, string, string, string];
+          return formato.replace(/MM|dd|yy|HH|mm/g, (p) => ({ MM, dd, yy: ano.slice(2), HH, mm })[p]!);
+        },
       }),
       UrlFetchApp: soEstes('UrlFetchApp', {
         fetch: (url: string, o: { method: string; contentType: string; payload: number[]; headers: Record<string, string>; muteHttpExceptions: boolean; followRedirects: boolean }) => {
@@ -166,14 +199,19 @@ export class Google {
         return soEstes('Range', {
           getDisplayValues: () => {
             this.celulasLidas += linhas * colunas;
-            this.agora += this.demora;
             return mapa((c) => c.texto);
           },
-          getFormulas: () => mapa((c) => c.formula ?? ''),
+          getFormulas: () => {
+            this.pedidas.getFormulas++;
+            return mapa((c) => c.formula ?? '');
+          },
           getRichTextValues: () =>
             mapa((c) => ({
               getLinkUrl: () => (c.links?.length === 1 ? c.links[0] : null),
-              getRuns: () => (c.links ?? []).map((l) => ({ getLinkUrl: () => l })),
+              getRuns: () => {
+                this.pedidas.getRuns++;
+                return (c.links ?? []).map((l) => ({ getLinkUrl: () => l }));
+              },
             })),
         });
       },

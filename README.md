@@ -60,6 +60,10 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | Alguém esqueceu a senha | Na lista de usuários, gere um link de senha nova e mande para a pessoa. Vale um dia e uma vez. |
 | **Você** esqueceu a senha | Na Cloudflare, troque `CODIGO_INSTALACAO` por outro texto. Abra o site em `/instalar` e use o código novo com o seu mesmo usuário. |
 | O site diz que segurou uma remessa | A planilha veio com muito menos dados que antes. Se foi de propósito, clique em usar. Se não, descarte e veja o que sumiu. |
+| O site diz que a planilha está sem envio | Na planilha, **Site > Situação** diz o que aconteceu na última vez e se está em pausa. **Site > Atualizar agora** manda na hora. |
+| A Situação diz que a leitura está demorando | O Google está lento. Ele dá 90 minutos por dia para o script, então a planilha passa a mandar com menos frequência, sem chegar a uma hora, e volta sozinha ao normal. Se ficar lento o dia inteiro, os 90 minutos podem acabar: aí ela só volta no dia seguinte. |
+| A Situação diz que a leitura não terminou | O Google corta o script aos 6 minutos. Ele tenta de novo sozinho, e na 3ª falha seguida o Google manda um e-mail. |
+| Saiu uma versão nova do `google/site.gs` | Em **Extensões > Apps Script**, abra o arquivo do site, apague tudo, cole a versão nova e salve. Não precisa digitar a senha, dar permissão nem ligar de novo. (Se você apagou o `onOpen` deste arquivo ao instalar, apague de novo.) |
 | Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
 | A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
 | Encheram a fila com pedidos falsos | **People > Delete all requests**: apaga quem está esperando e reabre os cadastros do dia. |
