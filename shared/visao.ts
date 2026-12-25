@@ -39,8 +39,6 @@ export const QUADRADOS = {
   'inicio.tempo': [],
   'inicio.opens': ['rounds', 'rounds.duelo'],
 
-  'vods.lista': ['scrims.bans', 'scrims.video'],
-
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
@@ -77,6 +75,8 @@ export const QUADRADOS = {
   'jogadores.situacao': ['rounds', 'rounds.kills', 'eventos'],
   'jogadores.todos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'jogadores.ultimoVivo': ['rounds', 'rounds.kills', 'eventos'],
+
+  'vods.lista': ['scrims.bans', 'scrims.video'],
 
   'rounds.numeros': ['rounds', 'rounds.duelo'],
   'rounds.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],

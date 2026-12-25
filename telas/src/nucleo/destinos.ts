@@ -21,7 +21,7 @@ export const CAMINHOS = {
   instalar: '/instalar',
 } as const;
 
-export type Destino = 'inicio' | 'vods' | 'mapas' | 'strats' | 'jogadores' | 'rounds';
+export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
@@ -37,13 +37,16 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   tabela: CAMINHOS.tabelaDeRounds,
 };
 
-/** O nome no menu (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver. */
+/**
+ * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds). O nome (chave em
+ * textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver.
+ */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'inicio', telas: ['inicio'] },
-  { id: 'vods', telas: ['vods'] },
   { id: 'mapas', telas: ['mapas', 'geral'] },
   { id: 'strats', telas: ['strats'] },
   { id: 'jogadores', telas: ['jogadores'] },
+  { id: 'vods', telas: ['vods'] },
   { id: 'rounds', telas: ['rounds', 'duelos', 'tabela'] },
 ];
 

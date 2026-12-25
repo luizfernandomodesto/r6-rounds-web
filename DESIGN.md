@@ -9,7 +9,7 @@ instrução.
 1. **Uma tela, uma pergunta.** A Home responde "como o time está". A resposta fica no bloco índigo; o resto é apoio, em
    cartões. No celular, a primeira tela mostra poucos números e os cartões secundários começam fechados, com uma
    linha que já diz o resultado.
-2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VOD Lookup", "Maps By Winrate"). Título,
+2. **Texto seco.** Só rótulo que diz o que é o número ("Winrate", "VODs", "Maps By Winrate"). Título,
    coluna, aba, rótulo e botão têm maiúscula em **cada palavra**, nas duas línguas; contagem ("81 scrims"), nota explicativa e
    frase com ponto ficam como frase. Sem frase de efeito, sem conversa, sem exclamação ou pergunta, sem dica fofa, sem travessão. Nada de "we / our / you / your" nem
    "nós / nosso / você / seu". Vale também para erro, aviso e estado vazio. `testes/textos.test.ts` reprova o texto que
@@ -88,7 +88,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Tema`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, VOD Lookup, Maps, Strats, Players, Rounds; com menos de 1280 px, "VODs"), EN &#124; BR, claro / escuro e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Tema`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds: uma palavra cada, os números antes das listas; pedido do analista), EN &#124; BR, claro / escuro e conta; barra de baixo no celular; título da tela |
 | `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo) |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
@@ -112,7 +112,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 - **Home:** a Homepage da planilha. No alto, lado a lado e sempre abertos, **Map winrate** (o anel com V, E, D e a tabela
   de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
   Embaixo, a winrate no tempo e OPK / OPD por mapa (fechados no celular). No celular, os botões do alto pulam para cada parte.
-- **VOD Lookup** (`/vods`, pedido do analista: era um quadrado da Home): acha pelo adversário, pelo mapa ou pela data (todas as
+- **VODs** (`/vods`, pedido do analista: era um quadrado da Home e se chamou VOD Lookup): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. O nome do adversário
   nunca é cortado (pedido do analista: "DarkZero AC" sem o AC vira outro time). **Cada coluna
@@ -178,7 +178,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 A página ocupa a tela toda, com uma margem pequena dos lados (`--margem`), até 2200 px (`--pagina`); de 1600 px para cima
 a letra cresce um pouco. Números enchem a tela; formulários (entrada, conta) não esticam.
 
-Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela (a VOD Lookup só os
+Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela (a VODs só os
 leva adiante: ela usa os das colunas dela).
 
 ## Regras de dados
@@ -218,7 +218,7 @@ leva adiante: ela usa os das colunas dela).
   maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta
   a tela só para eles e vale só naquela aba; em Maps é um mapa por vez, pelos botões com foto. O corte é feito antes das
   contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da
-  aba Individual Stats com "All maps". Na VOD Lookup quem manda é a coluna Map: nada marcado é o pool; o Consulate aparece
+  aba Individual Stats com "All maps". Na VODs quem manda é a coluna Map: nada marcado é o pool; o Consulate aparece
   marcado, em "All Maps" ou escrito na busca.
 - O pé da Home e de Overview diz ao administrador, numa linha, o que está na busca de VODs e não entra nos números ("Not counted:
   no tier (2)"), e a soma fecha.

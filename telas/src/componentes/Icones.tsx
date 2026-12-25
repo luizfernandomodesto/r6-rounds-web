@@ -9,12 +9,12 @@ function Ic({ children, classe = 'ic', traco = 1.9 }: { children: ReactNode; cla
   );
 }
 
+/** Uma casa. */
 export const IconeInicio = () => (
   <Ic>
-    <rect x="3.5" y="3.5" width="7" height="9" rx="2" />
-    <rect x="13.5" y="3.5" width="7" height="5.5" rx="2" />
-    <rect x="13.5" y="12.5" width="7" height="8" rx="2" />
-    <rect x="3.5" y="16" width="7" height="4.5" rx="2" />
+    <path d="M3 11.2 12 3.8l9 7.4" />
+    <path d="M5.5 9.3v9.2a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V9.3" />
+    <path d="M9.8 20.5V15a1 1 0 0 1 1-1h2.4a1 1 0 0 1 1 1v5.5" />
   </Ic>
 );
 /** Uma tela com um vídeo. */
@@ -45,10 +45,13 @@ export const IconeJogadores = () => (
     <path d="M15.5 5.3a3.4 3.4 0 0 1 0 6.5M17.5 14.8c2 .6 3.3 2.2 3.8 4.7" />
   </Ic>
 );
+/** Uma lista: o play é só dos VODs, que ficam ao lado. */
 export const IconeRounds = () => (
   <Ic>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="m10.2 8.6 5.4 3.4-5.4 3.4z" />
+    <path d="M10 6h10.5M10 12h10.5M10 18h10.5" />
+    <circle cx="4.8" cy="6" r="1.3" />
+    <circle cx="4.8" cy="12" r="1.3" />
+    <circle cx="4.8" cy="18" r="1.3" />
   </Ic>
 );
 export const IconeFiltro = () => (

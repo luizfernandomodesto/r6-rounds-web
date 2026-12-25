@@ -87,9 +87,6 @@ const situacaoDe = (page, caminho) => page.evaluate((c) => fetch(c).then((r) => 
 
 const contagemDeScrims = (page) => page.locator('.g-total header > span:last-child').textContent();
 
-/** O nome da busca de VODs no menu: o curto onde o inteiro não cabe. */
-const VODS_NO_MENU = () => (celular() ? 'VODs' : 'VOD Lookup');
-
 test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a língua', async ({ page }) => {
   const erros = vigiar(page);
   const pedidosDeDados = [];
@@ -155,7 +152,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
 
   // o filtro acompanha a pessoa de tela em tela. A busca de VODs tem os das colunas: guarda o de lá sem usar
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
-  await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
+  await menu.getByRole('link', { name: 'VODs', exact: true }).click();
   await expect(page).toHaveURL(/\/vods\?.*adv=1/);
   await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
   expect(new Set(await page.locator('.vod .vod-adv').allTextContents()).size).toBeGreaterThan(1);
@@ -192,16 +189,11 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
 
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await expect(menu).toBeVisible();
-  for (const [link, titulo] of [
-    [VODS_NO_MENU(), 'VOD Lookup'],
-    ['Maps', 'Maps'],
-    ['Strats', 'Strats'],
-    ['Players', 'Players'],
-    ['Rounds', 'Rounds'],
-    ['Home', 'Home'],
-  ]) {
-    await menu.getByRole('link', { name: link, exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+  // os números vêm antes das listas, e as duas listas ficam lado a lado
+  await expect(menu.getByRole('link')).toHaveText(['Home', 'Maps', 'Strats', 'Players', 'VODs', 'Rounds']);
+  for (const name of ['Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Home']) {
+    await menu.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
     await semSobraNaLargura(page);
   }
 
@@ -555,7 +547,7 @@ test('os filtros das outras telas não valem na busca de VODs e voltam intactos;
   await page.goto(`/${deFora}`);
   await expect(page.locator('.g-home')).toBeVisible();
   const naHome = await contagemDeScrims(page);
-  await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
+  await menu.getByRole('link', { name: 'VODs', exact: true }).click();
   await expect(quantos).toHaveText(total);
   await expect(page.locator('.filtros')).toHaveCount(0);
   await expect(page.locator('.vod-filtrados')).toHaveCount(0);
@@ -688,7 +680,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   await page.reload();
   expect(parseInt(await contagemDeScrims(page), 10)).toBe(dois);
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
-  await menu.getByRole('link', { name: VODS_NO_MENU(), exact: true }).click();
+  await menu.getByRole('link', { name: 'VODs', exact: true }).click();
   await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
   expect((await page.locator('.vod .vod-adv').allTextContents()).some((nome) => !nomes.includes(nome))).toBe(true);
   await menu.getByRole('link', { name: 'Rounds', exact: true }).click();

@@ -14,7 +14,7 @@ import { Marca } from './Marca';
 import { Idioma } from './Idioma';
 import { Tema } from './Tema';
 
-const ICONES = { inicio: IconeInicio, vods: IconeVods, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, rounds: IconeRounds } as const;
+const ICONES = { inicio: IconeInicio, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, vods: IconeVods, rounds: IconeRounds } as const;
 
 /** O menu da conta: pessoas (só administrador), dados da conta e sair. Fecha ao tocar fora, com Esc e ao trocar de tela. */
 function Conta() {
@@ -103,9 +103,7 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
         <span className="ic-caixa">
           <Icone />
         </span>
-        <span className={id === 'vods' ? 'nome-longo' : undefined}>{t(comum[id])}</span>
-        {/* onde o nome inteiro não cabe (celular e tela média) */}
-        {id === 'vods' && <span className="nome-curto">{t(comum.vodsCurto)}</span>}
+        <span>{t(comum[id])}</span>
       </Link>
     );
   });
