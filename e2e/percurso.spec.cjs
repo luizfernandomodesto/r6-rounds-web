@@ -908,6 +908,79 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
   expect(erros).toEqual([]);
 });
 
+test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no celular, o toque', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const balao = page.locator('body > .dica:not(.explica-dica)');
+  // 5 px acima da cor: a faixa que recebe o mouse é mais alta que a barra
+  const apontar = async (parte) => {
+    const { x, y, width } = await parte.boundingBox();
+    await (celular() ? page.touchscreen.tap(x + width / 2, y + 2) : page.mouse.move(x + width / 2, y - 5));
+    await expect(balao).toBeVisible();
+    return balao.textContent();
+  };
+  const partesDe = async (barra) => {
+    await barra.scrollIntoViewIfNeeded();
+    const textos = [];
+    for (const parte of await barra.locator('.parte').all()) textos.push(await apontar(parte));
+    return textos;
+  };
+
+  // na Home, a mesma conta das colunas da linha (a barra só existe no computador)
+  if (!celular()) {
+    const linhas = page.locator('.g-mapas tr:has(.wdl-barra)');
+    expect(await linhas.count()).toBeGreaterThan(5);
+    for (const linha of await linhas.all()) {
+      const [w, d, l] = (await linha.locator('th, td').allTextContents()).slice(2, 5).map(Number);
+      const certas = [['Win', w], ['Draw', d], ['Loss', l]].filter(([, n]) => n > 0).map(([nome, n]) => `${nome}: ${((100 * n) / (w + d + l)).toFixed(1)}%`);
+      expect(await partesDe(linha.locator('.wdl-barra'))).toEqual(certas);
+    }
+    // entre uma cor e outra o balão não pisca; fora da barra, some
+    await page.mouse.move(5, 5);
+    await expect(balao).toHaveCount(0);
+  }
+
+  // o anel: cada cor pelo ângulo; no meio, nada
+  const anel = page.locator('.g-total .anel');
+  await anel.scrollIntoViewIfNeeded();
+  const [w, d, l] = (await page.locator('.g-total .wdl b').allTextContents()).map(Number);
+  const { x, y, width } = await anel.boundingBox();
+  const noAnel = async (parteDaVolta, raio = 0.45) => {
+    const angulo = parteDaVolta * 2 * Math.PI;
+    const ponto = [x + width * (0.5 + raio * Math.sin(angulo)), y + width * (0.5 - raio * Math.cos(angulo))];
+    await (celular() ? page.touchscreen.tap(...ponto) : page.mouse.move(...ponto));
+  };
+  const total = w + d + l;
+  for (const [nome, n, meio] of [['Win', w, w / 2], ['Draw', d, w + d / 2], ['Loss', l, w + d + l / 2]]) {
+    await noAnel(meio / total);
+    await expect(balao).toHaveText(`${nome}: ${Math.round((100 * n) / total)}%`);
+    await expect(anel.locator('.arco.apagado')).toHaveCount(2);
+  }
+  await noAnel(0, 0);
+  await expect(balao).toHaveCount(0);
+  await expect(anel.locator('.arco.apagado')).toHaveCount(0);
+
+  // a situação dos duelos: o balão diz o mesmo da legenda
+  await page.goto('/rounds/duels');
+  await expect(page.locator('.sit-leg li')).toHaveCount(3);
+  const legenda = await page.locator('.sit-leg li').evaluateAll((lis) => lis.map((li) => `${li.firstChild.textContent}: ${li.querySelector('b').textContent}`));
+  expect(await partesDe(page.locator('.bd-sit .sit-barra'))).toEqual(legenda);
+  await expect(page.locator('.bd-nums')).toContainText('OPK');
+  await semSobraNaLargura(page);
+
+  // o primeiro duelo de cada round tem os nomes da planilha: OPK e OPD
+  await page.goto('/rounds');
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  const nomes = new Set(await page.locator('.lista.rounds .duelo-tag').allTextContents());
+  expect([...nomes].toSorted()).toEqual(['OPD', 'OPK']);
+  for (const tela of ['/rounds', '/rounds/duels', '/players?jogador=Pipoca']) {
+    await page.goto(tela);
+    await expect(page.locator('main .principal').first()).toBeVisible();
+    expect(await page.locator('main').textContent()).not.toMatch(/First (Kill|Death)/);
+  }
+});
+
 test('números no meio da coluna, bem embaixo do título, em todas as tabelas', async ({ page }) => {
   await page.goto('/');
   await entrar(page, 'ana');
@@ -1856,23 +1929,22 @@ test('da strat para os rounds dela: em Strats, na lista, no round aberto e na ta
   await page.goto('/rounds');
   expect(await quantos()).toBeGreaterThan(filtrados);
 
-  // na lista (onde a coluna Strat cabe): o resto da linha continua abrindo o round, e o "voltar" devolve a lista no mesmo lugar
-  if (await page.locator('.lista.rounds ol .c-strat').first().isVisible()) {
-    await page.getByRole('button', { name: 'Show More' }).click();
-    const la = page.locator('.lista.rounds ol li').nth(40);
-    const daLista = (await la.locator('.c-strat').textContent()).trim();
-    const mapaDela = (await la.locator('.c-map .nome strong').textContent()).trim();
-    await la.locator('.strat-seta > button').click();
-    await expect(page).toHaveURL(/\/rounds$/);
-    await expect(ir).toBeInViewport({ ratio: 1 });
-    // o balão fica por cima da linha de baixo, que também se toca
-    await ir.click();
-    await soDela({ strat: daLista, mapa: mapaDela });
-    await page.goBack();
-    await expect(page.locator('.lista.rounds ol li')).toHaveCount(50);
-    await expect(la).toBeInViewport();
-    await expect(ir).toHaveCount(0);
-  }
+  // na lista, no celular também: o resto da linha continua abrindo o round, e o "voltar" devolve a lista no mesmo lugar
+  await expect(page.locator('.lista.rounds ol .c-strat').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Show More' }).click();
+  const la = page.locator('.lista.rounds ol li').nth(40);
+  const daLista = (await la.locator('.c-strat').textContent()).trim();
+  const mapaDela = (await la.locator('.c-map .nome strong').textContent()).trim();
+  await la.locator('.strat-seta > button').click();
+  await expect(page).toHaveURL(/\/rounds$/);
+  await expect(ir).toBeInViewport({ ratio: 1 });
+  // o balão fica por cima da linha de baixo, que também se toca
+  await ir.click();
+  await soDela({ strat: daLista, mapa: mapaDela });
+  await page.goBack();
+  await expect(page.locator('.lista.rounds ol li')).toHaveCount(50);
+  await expect(la).toBeInViewport();
+  await expect(ir).toHaveCount(0);
 
   // num round aberto
   await page.locator('.abre-round').first().click();

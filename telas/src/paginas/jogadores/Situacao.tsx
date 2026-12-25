@@ -1,3 +1,4 @@
+import { BarraDividida } from '../../componentes/Barras';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeEscudo } from '../../componentes/Icones';
 import { porCento } from '../../nucleo/formatos';
@@ -28,11 +29,7 @@ export function Situacao({ contas }: { contas: ContasDoJogador }) {
         {rotulo}
         <b>{total}</b>
       </span>
-      <span className="sit-barra" aria-hidden="true">
-        {PARTES.map(([c, k]) => (
-          <i key={c} className={c} style={{ flex: meu[k][campo] || 0.001 }} />
-        ))}
-      </span>
+      <BarraDividida classe="sit-barra" partes={PARTES.map(([cor, k, nome]) => ({ cor, nome: t(nome), v: meu[k][campo] }))} />
     </div>
   );
   return (

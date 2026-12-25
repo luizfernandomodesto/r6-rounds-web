@@ -100,6 +100,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que a conta é, numa frase, sem exemplo). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. Aberto pelo mouse ou pelo teclado, ele não recebe o clique: o botão que ficar embaixo dele continua funcionando. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
 | `Dobra` | Cartão que no celular abre com um toque |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
+| `BarraDividida`, `BarraWDL` | Barra de várias cores: o mouse (ou o dedo) numa cor mostra o nome e a % dela, com as casas do número ao lado; as outras clareiam. O `Anel` faz igual. Barra nova de mais de uma cor usa a `BarraDividida` |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
 | `Tabela` | Primeira coluna fixa, tocar no título ordena |
 | `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
@@ -156,10 +157,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   nenhum quadrado de "All": a tela pede para escolher).
 - **Uma strat citada** fora da aba Strats (na lista de Rounds, no round aberto e no Round Tracker da tabela completa) tem uma setinha ao lado do nome: abre um
   balão com o mesmo botão (`paginas/rounds/StratComSeta.tsx`). O período, o tier e o adversário vão junto; resultado e scrim saem. Quando a lista já é a daquela
-  strat, a setinha some. O filtro de strat existe para quem vê em algum lugar os rounds de cada uma; em Duels, só para quem vê os jogadores por strat.
+  strat, a setinha some. A lista de Rounds mostra a strat em toda largura, no celular também (pedido do analista). O filtro de strat existe para quem vê em algum lugar os rounds de cada uma; em Duels, só para quem vê os jogadores por strat.
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=&strat=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
-  botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.
+  botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista. A primeira kill e a primeira morte se chamam OPK e OPD no site inteiro.
 - **Duels** (`/rounds/duels`): K/D, duelos por situação, kills, mortes e primeiros; a lista de cada kill e morte, com o
   vídeo no momento. No computador ficam à vista os filtros do desenho (jogador, tipo, mapa, lado, primeiro duelo) e os
   outros em "More filters".

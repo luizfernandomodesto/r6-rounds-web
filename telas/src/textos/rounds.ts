@@ -48,8 +48,6 @@ export const rounds = {
   duelosPorSituacao: { en: 'Duels By Situation', pt: 'Duelos Por Situação' },
   kills: { en: 'Kills', pt: 'Kills' },
   mortes: { en: 'Deaths', pt: 'Mortes' },
-  primeirasKills: { en: 'First Kills', pt: 'Primeiras Kills' },
-  primeirasMortes: { en: 'First Deaths', pt: 'Primeiras Mortes' },
   deRoundsComKills: { en: 'From {n} rounds with kills', pt: 'De {n} rounds com kills' },
 
   // linhas
@@ -63,8 +61,9 @@ export const rounds = {
   morte: { en: 'Death', pt: 'Morte' },
   plant: { en: 'Plant', pt: 'Plant' },
   plantDoAdversario: { en: 'Opponent', pt: 'Adversário' },
-  primeiraKill: { en: 'First Kill', pt: 'Primeira Kill' },
-  primeiraMorte: { en: 'First Death', pt: 'Primeira Morte' },
+  // a primeira kill e a primeira morte do round, com os nomes da planilha
+  opk: { en: 'OPK', pt: 'OPK' },
+  opd: { en: 'OPD', pt: 'OPD' },
   primeiro: { en: 'First Duel', pt: '1º Duelo' },
   trocada: { en: 'Traded (Estimate)', pt: 'Trocada (Estimativa)' },
   matou: { en: 'killed {x}', pt: 'matou {x}' },

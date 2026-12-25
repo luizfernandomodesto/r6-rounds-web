@@ -1,4 +1,5 @@
 import { conversaoDeOpk, formatarRelogio } from '../../../../shared/painel/src/index.ts';
+import { BarraDividida } from '../../componentes/Barras';
 import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { IconePessoa, IconeRelogio } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
@@ -53,10 +54,13 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
               <dd>{opd}</dd>
             </div>
           </dl>
-          <span className="jh-barra" aria-hidden="true">
-            {opk > 0 && <i className="bom" style={{ flex: opk }} />}
-            {opd > 0 && <i className="ruim" style={{ flex: opd }} />}
-          </span>
+          <BarraDividida
+            classe="jh-barra"
+            partes={[
+              { cor: 'bom', nome: t(T.opk), v: opk },
+              { cor: 'ruim', nome: t(T.opd), v: opd },
+            ]}
+          />
           <p>
             <span>
               <TituloExplicado qual="opk" /> <b>{porCento(conversao, 0, lingua)}</b>

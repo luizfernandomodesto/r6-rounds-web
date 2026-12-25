@@ -145,6 +145,11 @@ button.link { border: 0; background: none; padding: 0; }
 .barra-f .aperta > .f-onde { justify-content: flex-end; }
 /* do tamanho em que só caberiam duas letras, fica a seta */
 @media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
+/* na janela mais estreita com a lista em colunas, a foto do mapa dá lugar à strat */
+@media (min-width: 900px) and (max-width: 979px) {
+  .lr .c-map .thumb { display: none; }
+  .lr { grid-template-columns: 66px minmax(74px, 1fr) 42px 122px 66px minmax(76px, 1fr) minmax(104px, 1.3fr) minmax(128px, 1fr) 40px; }
+}
 /* nem os ligados cabem numa linha: viram texto, como no celular, e mudam no botão de todos */
 .barra-f .cheia > .f-pc > :is(.escolha, .datas):not(:has([aria-expanded='true'])) { display: none; }
 .barra-f .cheia > .f-onde { order: 0; justify-content: flex-start; }

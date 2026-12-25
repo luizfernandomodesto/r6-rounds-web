@@ -55,8 +55,6 @@ export const jogadores = {
 
   // primeiros duelos
   aberturas: { en: 'First Duels', pt: '1º Duelo' },
-  primeirasKills: { en: 'First Kills', pt: 'Primeiras Kills' },
-  primeirasMortes: { en: 'First Deaths', pt: 'Primeiras Mortes' },
   parteDoTime: { en: 'Share of team: {p}', pt: 'Parte do time: {p}' },
   winrateComOpd: { en: 'Winrate With OPD', pt: 'Winrate Com OPD' },
   winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate De Rounds Do Time' },

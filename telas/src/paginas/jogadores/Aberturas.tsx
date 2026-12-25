@@ -29,12 +29,12 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
     <Dobra classe="g-prim" titulo={t(T.aberturas)} icone={<IconeAlvo />} resumo={t(T.ganhosEPerdidos, { w: opk, l: opd })}>
       <div className="pd-dois">
         <div className="bom">
-          <span>{t(T.primeirasKills)}</span>
+          <span>{t(T.opk)}</span>
           <b>{opk}</b>
           <small>{t(T.parteDoTime, { p: porCento(meu.parteDosOpk, 0, lingua) })}</small>
         </div>
         <div className="ruim">
-          <span>{t(T.primeirasMortes)}</span>
+          <span>{t(T.opd)}</span>
           <b>{opd}</b>
           <small>{t(T.parteDoTime, { p: porCento(meu.parteDosOpd, 0, lingua) })}</small>
         </div>

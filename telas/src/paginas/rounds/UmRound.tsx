@@ -100,7 +100,7 @@ function Destaque({ dados, r }: { dados: Dados; r: Round }) {
     [t(T.bomb), bombCurto(r.bomb) || SEM],
     [t(T.strat), r.strat ? <StratComSeta key="s" s={r} /> : SEM],
   ];
-  if (r.duelo) itens.push([t(r.duelo === 'OPK' ? T.primeiraKill : T.primeiraMorte), nomeDo(dados, r.duelista) || SEM]);
+  if (r.duelo) itens.push([t(r.duelo === 'OPK' ? T.opk : T.opd), nomeDo(dados, r.duelista) || SEM]);
   return (
     <section className="principal um-destaque" aria-label={t(T.resultado)}>
       <Miniatura mapa={r.mapa} tamanho="grande" />

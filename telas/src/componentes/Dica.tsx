@@ -13,10 +13,17 @@ export function useDica() {
   useEffect(() => {
     if (!dica) return;
     const tirar = () => setDica(null);
+    const aoTocar = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') tirar();
+    };
     window.addEventListener('scroll', tirar, { passive: true, capture: true });
-    return () => window.removeEventListener('scroll', tirar, { capture: true });
+    document.addEventListener('pointerdown', aoTocar);
+    return () => {
+      window.removeEventListener('scroll', tirar, { capture: true });
+      document.removeEventListener('pointerdown', aoTocar);
+    };
   }, [dica]);
-  const abrir = (alvo: HTMLElement, texto: string) => setDica({ texto, alvo: alvo.getBoundingClientRect() });
+  const abrir = (alvo: HTMLElement | DOMRect, texto: string) => setDica({ texto, alvo: alvo instanceof DOMRect ? alvo : alvo.getBoundingClientRect() });
   return { dica, abrir, fechar: () => setDica(null) };
 }
 

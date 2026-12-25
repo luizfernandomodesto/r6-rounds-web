@@ -26,7 +26,7 @@ export function MapWinrate({ contas }: { contas: ContasDoInicio }) {
   const l = coluna('l', t(T.derrotas), (m) => m.losses, (m) => m.losses, derrotas);
   const d = coluna('d', t(T.empates), (m) => m.draws, (m) => m.draws, empates);
   const wp = coluna('wp', t(T.pctVitorias), (m) => m.winPct, (m) => <b>{pct(m.winPct)}</b>, pct(winrate), 'c-pct');
-  const barra = coluna('barra', t(T.resultado), (m) => m.winPct, (m) => <BarraWDL w={m.wins} d={m.draws} l={m.losses} />, <BarraWDL w={vitorias} d={empates} l={derrotas} />, 'so-pc c-wdl');
+  const barra = coluna('barra', t(T.resultado), (m) => m.winPct, (m) => <BarraWDL w={m.wins} d={m.draws} l={m.losses} casas={1} />, <BarraWDL w={vitorias} d={empates} l={derrotas} casas={1} />, 'so-pc c-wdl');
   const colunas: Coluna<Linha>[] = todas
     ? [
         mapa,

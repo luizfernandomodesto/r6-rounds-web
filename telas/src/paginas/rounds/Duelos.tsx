@@ -1,6 +1,7 @@
 /** Cada kill e cada morte nossa, com o vídeo no momento. */
 import { useMemo } from 'react';
 import { kd } from '../../../../shared/painel/src/valores.ts';
+import { BarraDividida } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
 import type { FiltroExtra } from '../../componentes/Filtros';
 import { numero, porCento } from '../../nucleo/formatos';
@@ -113,8 +114,8 @@ function Faixa({ faixa, quem }: { faixa: FaixaDeDuelos; quem: string }) {
   const numeros = [
     [T.kills, faixa.kills],
     [T.mortes, faixa.mortes],
-    [T.primeirasKills, faixa.primeirasKills],
-    [T.primeirasMortes, faixa.primeirasMortes],
+    [T.opk, faixa.primeirasKills],
+    [T.opd, faixa.primeirasMortes],
   ] as const;
   return (
     <section className="principal banda banda-d">
@@ -129,11 +130,7 @@ function Faixa({ faixa, quem }: { faixa: FaixaDeDuelos; quem: string }) {
           <p>{SEM}</p>
         ) : (
           <>
-            <span className="sit-barra" aria-hidden="true">
-              {partes.map(([classe, , n]) => (
-                <i key={classe} className={classe} style={{ flex: n || 0.001 }} />
-              ))}
-            </span>
+            <BarraDividida classe="sit-barra" partes={partes.map(([cor, nome, v]) => ({ cor, nome: t(nome), v }))} />
             <ul className="sit-leg">
               {partes.map(([classe, nome, n]) => (
                 <li key={classe} className={classe}>

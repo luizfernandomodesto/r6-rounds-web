@@ -128,11 +128,11 @@ export function LinhaDeRound({ dados, i, para, aoAbrir }: { dados: Dados; i: num
         <LadoTag lado={r.lado} />
       </span>
       <span className="c-bomb">{bombCurto(r.bomb) || SEM}</span>
-      <span className="c-strat">{r.strat ? <StratComSeta s={r} ir={aoAbrir} /> : <span className="vazio">{SEM}</span>}</span>
+      <span className={classes('c-strat', !r.strat && 'sem')}>{r.strat ? <StratComSeta s={r} ir={aoAbrir} /> : <span className="vazio">{SEM}</span>}</span>
       <span className="c-duelo">
         {r.duelo ? (
           <>
-            <span className={classes('duelo-tag', r.duelo === 'OPK' ? 'bom' : 'ruim')}>{t(r.duelo === 'OPK' ? T.primeiraKill : T.primeiraMorte)}</span>
+            <span className={classes('duelo-tag', r.duelo === 'OPK' ? 'bom' : 'ruim')}>{t(r.duelo === 'OPK' ? T.opk : T.opd)}</span>
             <span className="quem">{duelista}</span>
           </>
         ) : (
