@@ -8,8 +8,8 @@ import { encaixarDica } from './lugarDaDica';
 
 /** As duas contas do OPK: o nome e a explicação de cada uma são os mesmos em todo lugar. */
 const CONTAS = {
-  opk: { nome: C.deOpk, curto: C.deOpkCurta, linhas: [C.deOpkConta, C.deOpkExemplo, C.deOpkOutra] },
-  round: { nome: C.deRound, curto: C.deRoundCurta, linhas: [C.deRoundConta, C.deRoundExemplo, C.deRoundOutra] },
+  opk: { nome: C.deOpk, curto: C.deOpkCurta, explica: C.deOpkExplica },
+  round: { nome: C.deRound, curto: C.deRoundCurta, explica: C.deRoundExplica },
 } as const;
 export type Conversao = keyof typeof CONTAS;
 
@@ -110,9 +110,7 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
       {createPortal(
         <div className={classes('dica explica-dica', como)} role="tooltip" id={id} ref={balao} hidden={!como}>
           <strong>{t(conta.nome)}</strong>
-          {conta.linhas.map((linha) => (
-            <p key={linha.en}>{t(linha)}</p>
-          ))}
+          <p>{t(conta.explica)}</p>
         </div>,
         document.body,
       )}

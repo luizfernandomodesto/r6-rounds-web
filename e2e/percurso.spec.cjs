@@ -1079,14 +1079,14 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
 
   const balao = page.locator('.explica-dica:visible');
   const EXPLICA = {
-    'OPK Conversion': ['First duels won (OPK), divided by first duels won plus lost (OPK + OPD).', '6 of 10 = 60%', 'OPK Round Conversion counts rounds.'],
-    'OPK Round Conversion': ['Rounds won when the player gets the OPK, divided by all rounds with an OPK by the player.', '3 of 6 = 50%', 'OPK Conversion counts duels.'],
+    'OPK Conversion': 'Percentage of first duels (OPK + OPD) won.',
+    'OPK Round Conversion': 'Percentage of rounds the team won when the player got the OPK.',
   };
-  /** Um balão só, com o nome por extenso, a explicação, o exemplo e a diferença para a outra, inteiro dentro da tela. */
+  /** Um balão só, com o nome por extenso e a explicação em uma frase, inteiro dentro da tela. */
   const explica = async (nome) => {
     await expect(balao).toHaveCount(1);
     await expect(balao.locator('strong')).toHaveText(nome);
-    for (const parte of EXPLICA[nome]) await expect(balao).toContainText(parte);
+    await expect(balao.locator('p')).toHaveText([EXPLICA[nome]]);
     const fora = await balao.evaluate((e) => {
       const r = e.getBoundingClientRect();
       return Math.max(-r.left, -r.top, r.right - window.innerWidth, r.bottom - window.innerHeight, e.scrollWidth - e.clientWidth);
@@ -1124,20 +1124,17 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
       await titulo(nome).hover();
       await explica(nome);
     }
-    // o balão não atrapalha o clique: o mouse que sai do título e sobe até um botão que ele tampava abre esse botão
+    // o balão não atrapalha o clique: o que está embaixo dele continua recebendo o mouse, e sair do título o fecha
     await titulo('OPK Conversion').hover();
     await explica('OPK Conversion');
-    const area = await balao.evaluate((e) => e.getBoundingClientRect().toJSON());
-    const botoes = await page.locator('nav.seletor.jogadores a').evaluateAll((es) => es.map((e) => ({ ...e.getBoundingClientRect().toJSON(), nome: new URL(e.href).searchParams.get('jogador') })));
-    const tampado = botoes.find((b) => b.left > area.left && b.right < area.right && b.bottom > area.top + 4);
-    expect(tampado).toBeTruthy();
-    await page.mouse.move(tampado.x + tampado.width / 2, (area.top + tampado.bottom) / 2, { steps: 12 });
+    const meio = await balao.evaluate((e) => {
+      const { left, top, width, height } = e.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      return { x, y, segura: e.contains(document.elementFromPoint(x, y)) };
+    });
+    expect(meio.segura).toBe(false);
+    await page.mouse.move(meio.x, meio.y, { steps: 12 });
     await expect(balao).toHaveCount(0);
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(page).toHaveURL(new RegExp(`jogador=${tampado.nome}`));
-    await page.goBack();
-    await expect(tabela).toBeVisible();
     // o clique no título continua ordenando, da maior para a menor
     await titulo('OPK Conversion').click();
     await ordenadaPor('OPK Conversion');
