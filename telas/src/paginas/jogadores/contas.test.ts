@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../../shared/painel/src/index.ts';
+import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { contasDoJogador, escolherJogador, lerLado, type LadoDaTela } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
@@ -41,12 +42,26 @@ const LADOS: [LadoDaTela, string | null][] = [
 
 describe('quem a tela de jogadores mostra', () => {
   it('o do endereço, depois o ligado à conta, depois o lembrado; nome que não existe não vale', () => {
-    expect(escolherJogador(dados, nomes[3]!, nomes[1]!, nomes[2]!)).toBe(3);
-    expect(escolherJogador(dados, '', nomes[1]!, nomes[2]!)).toBe(1);
-    expect(escolherJogador(dados, '', null, nomes[2]!)).toBe(2);
-    expect(escolherJogador(dados, 'Ninguem', 'Fulano', nomes[4]!)).toBe(4);
-    expect(escolherJogador(dados, '', null, null)).toBeNull();
-    expect(escolherJogador(dados, 'Ninguem', null, null)).toBeNull();
+    for (const temTodos of [true, false]) {
+      expect(escolherJogador(dados, nomes[3]!, nomes[1]!, nomes[2]!, temTodos)).toBe(3);
+      expect(escolherJogador(dados, '', nomes[1]!, nomes[2]!, temTodos)).toBe(1);
+      expect(escolherJogador(dados, '', null, nomes[2]!, temTodos)).toBe(2);
+      expect(escolherJogador(dados, 'Ninguem', 'Fulano', nomes[4]!, temTodos)).toBe(4);
+    }
+  });
+
+  it('"All": pelo endereço ou lembrado; é também o que abre quando ninguém foi escolhido', () => {
+    expect(escolherJogador(dados, TODOS_OS_JOGADORES, nomes[1]!, nomes[2]!, true)).toBe(TODOS_OS_JOGADORES);
+    expect(escolherJogador(dados, '', null, TODOS_OS_JOGADORES, true)).toBe(TODOS_OS_JOGADORES);
+    expect(escolherJogador(dados, '', nomes[1]!, TODOS_OS_JOGADORES, true)).toBe(1);
+    expect(escolherJogador(dados, '', null, null, true)).toBe(TODOS_OS_JOGADORES);
+    expect(escolherJogador(dados, 'Ninguem', null, null, true)).toBe(TODOS_OS_JOGADORES);
+  });
+
+  it('conta que não vê a tabela de todos: "All" não vale, e sem ninguém escolhido a tela pede para escolher', () => {
+    expect(escolherJogador(dados, TODOS_OS_JOGADORES, nomes[1]!, null, false)).toBe(1);
+    expect(escolherJogador(dados, '', null, TODOS_OS_JOGADORES, false)).toBeNull();
+    expect(escolherJogador(dados, '', null, null, false)).toBeNull();
   });
 
   it('kills e mortes por round: o round que ainda não tem kills na planilha não conta como round com 0', () => {

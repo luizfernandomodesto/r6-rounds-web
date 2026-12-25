@@ -18,6 +18,7 @@ import {
   type Medida,
 } from '../../../../shared/painel/src/analises/index.ts';
 import { painelIndividualStats, painelRelogio, type Dados, type FiltroBase, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
+import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 
 export type LadoDaTela = '' | 'atk' | 'def';
 
@@ -25,14 +26,21 @@ export const lerLado = (texto: string): LadoDaTela => (texto === 'atk' || texto 
 
 /**
  * Quem a tela mostra: o do endereço, senão o jogador ligado à conta (só o administrador liga), senão o último
- * escolhido neste aparelho. Nenhum: null, e a tela pede para escolher.
+ * escolhido neste aparelho. Nenhum: a tabela com todos; se esta conta não vê a tabela, null, e a tela pede para escolher.
  */
-export function escolherJogador(dados: Dados, pedido: string, ligado: string | null, lembrado: string | null): number | null {
+export function escolherJogador(
+  dados: Dados,
+  pedido: string,
+  ligado: string | null,
+  lembrado: string | null,
+  temTodos: boolean,
+): number | typeof TODOS_OS_JOGADORES | null {
   for (const nome of [pedido, ligado, lembrado]) {
+    if (temTodos && nome === TODOS_OS_JOGADORES) return TODOS_OS_JOGADORES;
     const p = posicaoDoJogador(dados, nome);
     if (p !== null && p >= 0) return p;
   }
-  return null;
+  return temTodos ? TODOS_OS_JOGADORES : null;
 }
 
 /** Parte das kills, mortes etc. de um jogador no total. */

@@ -91,7 +91,7 @@ async function principal() {
     await inteira(pagina, `mapa-${largura}-abertos_inteira`);
     // "todos os jogadores" leva à tabela, já no mapa certo
     await pagina.locator('.g-quem a.link').click();
-    await pagina.locator('#todos table').waitFor();
+    await pagina.locator('.g-todos table').waitFor();
     await foto(pagina, `mapa-${largura}-para-a-tabela_tela`);
 
     await pagina.goto('/players');

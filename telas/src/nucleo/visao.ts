@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { estaAVista, type Item, TELAS } from '../../../shared/visao';
-import { CAMINHO_DA_TELA, DESTINOS, telaDoCaminho } from './destinos';
+import { CAMINHO_DA_TELA, DESTINOS, telaDoCaminho, TODOS_OS_JOGADORES } from './destinos';
 import { useSessao } from './sessao';
 
 export interface Visao {
@@ -28,7 +28,9 @@ export function useVisao(): Visao {
     const ve = (item: Item): boolean => estaAVista(escondidos, item);
     const abre = (para: string): boolean => {
       const tela = telaDoCaminho(para);
-      if (tela === 'jogadores' && /[?&]jogador=[^&#]/.test(para)) return DE_UM_JOGADOR.some(ve);
+      const jogador = tela === 'jogadores' ? /[?&]jogador=([^&#]+)/.exec(para)?.[1] : undefined;
+      if (jogador === TODOS_OS_JOGADORES) return ve('jogadores.todos');
+      if (jogador) return DE_UM_JOGADOR.some(ve);
       return tela === null || ve(tela);
     };
     const menu = DESTINOS.flatMap(({ id, telas }) => {

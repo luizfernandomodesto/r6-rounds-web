@@ -54,3 +54,6 @@ const TELA_DO_CAMINHO: ReadonlyMap<string, Tela> = new Map((Object.entries(CAMIN
 
 /** A tela de um endereço de dentro do site ("/rounds?de=..."); null = não é das que se escondem (Pessoas, conta). */
 export const telaDoCaminho = (para: string): Tela | null => TELA_DO_CAMINHO.get(semBarraNoFim(para.replace(/[?#].*$/, ''))) ?? null;
+
+/** O valor de "jogador" no endereço que mostra a tabela com todos (o botão "All" da tela dos jogadores). */
+export const TODOS_OS_JOGADORES = 'todos';

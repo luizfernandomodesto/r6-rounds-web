@@ -1048,12 +1048,34 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.ban-lista').first().locator('li')).toHaveCount(5);
   await page.locator('.g-quem a.link').click();
   await expect(page).toHaveURL(new RegExp(`/players\\?.*mapa=${mapa}`));
-  await expect(page.locator('#todos table')).toBeVisible();
+  await expect(page.locator('.g-todos table')).toBeVisible();
 
-  // sem jogador ligado à conta nem escolhido antes, a tela pede para escolher
+  // "All" é a primeira opção, e é o que abre sem jogador ligado à conta nem escolhido antes: a tabela com os cinco
+  await page.evaluate(() => localStorage.removeItem('jogador'));
   await page.goto('/players');
+  const opcoes = page.locator('nav.seletor.jogadores a');
+  await expect(opcoes.first()).toHaveText('All');
+  await expect(opcoes.first()).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.g-jogador')).toHaveCount(0);
-  const chip = page.locator('nav.seletor.jogadores a').nth(2);
+  await expect(page.locator('.g-todos tbody tr')).toHaveCount(5);
+  await expect(page.locator('.g-todos tfoot')).toContainText('Team');
+  // o nome na tabela abre o jogador, e a tabela não fica mais no fim da tela dele; "All" volta para ela, com o lado escolhido
+  const daTabela = page.locator('.g-todos tbody a').first();
+  const primeiro = (await daTabela.locator('span').last().textContent()).trim();
+  await daTabela.click();
+  await expect(page.locator('.g-jogador h2').first()).toHaveText(primeiro);
+  await expect(page.locator('.g-todos')).toHaveCount(0);
+  await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
+  await opcoes.first().click();
+  await expect(page).toHaveURL(/[?&]jogador=todos(&|$)/);
+  await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
+  await expect(page.locator('.g-todos table')).toBeVisible();
+  await expect(page.locator('.g-jogador')).toHaveCount(0);
+  await semSobraNaLargura(page);
+  // e fica lembrada, como um jogador
+  await page.goto('/players');
+  await expect(page.locator('.g-todos table')).toBeVisible();
+  const chip = opcoes.nth(2);
   const nome = (await chip.locator('span').last().textContent()).trim();
   await chip.click();
   await expect(page.locator('.g-jogador h2').first()).toHaveText(nome);
@@ -1076,7 +1098,7 @@ test('os nomes dos jogadores ficam todos à vista e o round aberto diz o que é 
   // nenhum nome escondido fora da tela (no celular eles quebram em linhas)
   await page.goto('/players');
   const nomes = page.locator('nav.seletor.jogadores a');
-  await expect(nomes).toHaveCount(5);
+  await expect(nomes).toHaveCount(6);
   for (const nome of await nomes.all()) await expect(nome).toBeInViewport({ ratio: 1 });
   await semSobraNaLargura(page);
 
@@ -1436,8 +1458,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
 
     // o nome do jogador não é link quando a tela dele não tem o que mostrar
     await page.goto('/players');
-    const tabela = page.locator('.todos-caixa');
-    if (celular()) await tabela.locator('.dobra-cx').first().evaluate((e) => e.checked || e.click());
+    const tabela = page.locator('.g-todos');
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
 

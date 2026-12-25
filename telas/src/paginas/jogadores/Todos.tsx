@@ -1,9 +1,6 @@
-import { useEffect } from 'react';
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
-import { Dobra } from '../../componentes/Dobra';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
-import { IconeJogadores } from '../../componentes/Icones';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { enderecoCom } from '../../nucleo/filtros';
@@ -28,11 +25,6 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
   const soma = (f: (l: Linha) => number) => linhas.reduce((s, l) => s + f(l), 0);
   const mortes = soma((l) => l.mortes);
   const kills = soma((l) => l.kills);
-
-  // quem chega pelo link "todos os jogadores" de um mapa vai direto para a tabela
-  useEffect(() => {
-    if (window.location.hash === '#todos') document.getElementById('todos')?.scrollIntoView();
-  }, []);
 
   const pct = (v: number) => porCento(v, 0, lingua);
   // sem nenhum round com kills preenchidas, 0,00 pareceria um número de verdade
@@ -71,14 +63,15 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
     n('obj', t(T.objetivos), (l) => l.objetivos, (l) => l.objetivos, soma((l) => l.objetivos)),
   ];
   return (
-    <div id="todos" className="g-todos">
-      <Dobra classe="todos-caixa" titulo={t(T.todosOsJogadores)} icone={<IconeJogadores />} resumo={t(T.resumoDaTabela)} aberto={escolhidos.length > 0}>
-        <div className="todos-filtro">
-          <strong>{texto}</strong>
-          <p className="nota">{t(T.roundsNaTabela, { n: grupo.rounds, k: grupo.roundsComKills })}</p>
-        </div>
-        <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.todosOsJogadores)} inicial={{ id: 'kd', sentido: 'descending' }} />
-      </Dobra>
-    </div>
+    <section className="cartao g-todos">
+      <div className="cab">
+        <h2>{t(T.todosOsJogadores)}</h2>
+      </div>
+      <div className="todos-filtro">
+        <strong>{texto}</strong>
+        <p className="nota">{t(T.roundsNaTabela, { n: grupo.rounds, k: grupo.roundsComKills })}</p>
+      </div>
+      <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.todosOsJogadores)} inicial={{ id: 'kd', sentido: 'descending' }} />
+    </section>
   );
 }

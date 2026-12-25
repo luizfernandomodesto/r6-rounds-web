@@ -166,5 +166,4 @@ export const jogadores = {
   objetivos: { en: 'Objectives', pt: 'Objetivos' },
   time: { en: 'Team', pt: 'Time' },
   roundsNaTabela: { en: '{n} rounds, {k} with kills', pt: '{n} rounds, {k} com kills' },
-  resumoDaTabela: { en: 'K/D, KOST, OPK and more', pt: 'K/D, KOST, OPK e mais' },
 } satisfies Record<string, Texto>;

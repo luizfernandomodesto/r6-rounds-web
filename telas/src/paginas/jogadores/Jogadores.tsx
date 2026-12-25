@@ -7,10 +7,10 @@ import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
-import { IconePessoa } from '../../componentes/Icones';
+import { IconeJogadores, IconePessoa } from '../../componentes/Icones';
 import { Operadores } from '../../componentes/Operadores';
 import { Seg } from '../../componentes/Seg';
-import { CAMINHOS } from '../../nucleo/destinos';
+import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
 import { guardar, lerGuardado } from '../../nucleo/guardado';
 import { useT } from '../../nucleo/lingua';
@@ -45,7 +45,7 @@ const MOLDE: Molde = {
   media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
 };
 
-/** Um jogador por vez: como ele está, contra a média do time. */
+/** Um jogador por vez (como ele está, contra a média do time) ou, em "All", os cinco lado a lado. */
 export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
@@ -56,21 +56,24 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const lado = lerLado(ladoPedido);
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
-  const p = escolherJogador(dados, pedido, pessoa.jogador, lerGuardado(LEMBRADO));
+  const { ve } = useVisao();
+  const deUm = DE_UM_JOGADOR.some(ve);
+  const temTodos = ve('jogadores.todos');
+  // conta que só vê a tabela: não há jogador para escolher
+  const quem = deUm ? escolherJogador(dados, pedido, pessoa.jogador, lerGuardado(LEMBRADO), temTodos) : TODOS_OS_JOGADORES;
+  const p = quem === TODOS_OS_JOGADORES ? null : quem;
   const painel = useMemo(() => painelIndividualStats(dados, filtro), [dados, filtro]);
   const contas = useMemo(() => (p === null ? null : contasDoJogador(dados, filtro, lado, p, painel)), [dados, filtro, lado, p, painel]);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
   // o período é o dos rounds do filtro, mesmo os ainda sem kills preenchidas
   const dias = useMemo(() => roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []), [dados, filtro]);
   const seletor = useRef<HTMLElement>(null);
-  const { ve } = useVisao();
-  const deUm = DE_UM_JOGADOR.some(ve);
   // a partida tocada no gráfico filtra o mapa de duelos; mudou o jogador ou um filtro, ela sai
   const [tocada, setTocada] = useState<{ busca: string; jogo: JogoEscolhido } | null>(null);
   const jogo = tocada?.busca === busca ? tocada.jogo : null;
 
   // quem foi escolhido neste aparelho abre direto da próxima vez
-  const escolhido = p !== null && pedido ? dados.jogadores[p]!.nome : '';
+  const escolhido = pedido && deUm && quem !== null ? (p === null ? TODOS_OS_JOGADORES : dados.jogadores[p]!.nome) : '';
   useEffect(() => {
     if (escolhido) guardar(LEMBRADO, escolhido);
   }, [escolhido]);
@@ -80,7 +83,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
     const faixa = seletor.current;
     const atual = faixa?.querySelector<HTMLElement>('[aria-current]');
     if (faixa && atual) faixa.scrollLeft = atual.offsetLeft - (faixa.clientWidth - atual.offsetWidth) / 2;
-  }, [p]);
+  }, [quem]);
 
   const operadores = contas ? [contas.perfil.operadorAtk, contas.perfil.operadorDef].flatMap((o) => (o ? [o.operador.toUpperCase()] : [])) : [];
 
@@ -107,6 +110,12 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
       <EnvioParado conferidaEm={conferidaEm} />
       {deUm && (
         <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
+          {temTodos && (
+            <Link className="todos" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, lado, mapa: escolhidos.join(',') })} aria-current={quem === TODOS_OS_JOGADORES ? 'page' : undefined}>
+              <IconeJogadores />
+              <span>{t(T.todos)}</span>
+            </Link>
+          )}
           {dados.jogadores.map((j, n) => (
             <Link key={j.nome} para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: j.nome, lado, mapa: escolhidos.join(',') })} aria-current={n === p ? 'page' : undefined}>
               <AvatarDoJogador nome={j.nome} indice={n} tamanho="mini" />
@@ -115,8 +124,10 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
           ))}
         </nav>
       )}
-      {!contas ? (
-        deUm && <Vazio titulo={t(T.semJogador)} />
+      {quem === TODOS_OS_JOGADORES && temTodos ? (
+        <Todos painel={painel} lado={lado} />
+      ) : !contas ? (
+        <Vazio titulo={t(T.semJogador)} />
       ) : (
         <Grade
           className="g-jogador"
@@ -144,7 +155,6 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
           ]}
         />
       )}
-      {ve('jogadores.todos') && <Todos painel={painel} lado={lado} />}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );

@@ -103,12 +103,15 @@ diante é computador (menu no topo, grade, tudo aberto).
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e
   jogadores por K/D.
-- **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense. O cartão: melhor mapa (com a foto do
+- **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
+  fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
+  colunas da aba Individual Stats e o nome abrindo a tela dele. O cartão: melhor mapa (com a foto do
   mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
   e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
-  situação do round, relógio, último vivo e a tabela "All players" (as colunas da aba Individual Stats, por mapa).
-  Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, a tela pede.
+  situação do round, relógio e último vivo.
+  Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
+  a tabela: a tela pede para escolher).
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
   botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.

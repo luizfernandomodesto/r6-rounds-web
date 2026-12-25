@@ -3,7 +3,7 @@ import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Diferenca } from '../../componentes/Barras';
 import { classes } from '../../componentes/classes';
 import { IconeSeta } from '../../componentes/Icones';
-import { CAMINHOS } from '../../nucleo/destinos';
+import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { enderecoCom } from '../../nucleo/filtros';
 import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
@@ -57,7 +57,7 @@ export function Quem({ contas }: { contas: ContasDoMapa }) {
         </>
       )}
       {ve('jogadores.todos') && (
-        <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { mapa }) + '#todos'}>
+        <Link className="link" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, mapa })}>
           {t(T.todosOsJogadores)}
           <IconeSeta />
         </Link>
