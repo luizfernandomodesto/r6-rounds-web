@@ -573,7 +573,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .g-vods { --ban: clamp(26px, calc(26px + (100vw - 1280px) * .0375), 48px); --bans: calc(var(--ban) * 3 + 8px); }
 .vod-linha {
   position: relative; display: grid; align-items: center; gap: 10px; padding: 9px 0;
-  grid-template-columns: 76px minmax(138px, .5fr) 56px minmax(70px, .4fr) minmax(48px, .3fr) minmax(66px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(74px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(104px, .4fr) 104px;
+  grid-template-columns: 76px minmax(150px, .5fr) 56px minmax(70px, .4fr) minmax(48px, .3fr) minmax(66px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(74px, .4fr) repeat(2, minmax(var(--bans), 1fr)) minmax(104px, .4fr) 104px;
 }
 .vod-topo { margin-top: 8px; padding: 8px 0 6px; border-bottom: 1px solid var(--linha); }
 /* a lista é longa: os títulos (com o filtro e a ordem de cada coluna) ficam à vista, embaixo do menu */
@@ -594,7 +594,8 @@ a.vod-nome { display: flex; align-items: center; }
 a.vod-nome:hover { text-decoration: underline; }
 .vod-abre:focus-visible::after { outline: 3px solid rgba(69, 39, 218, .55); outline-offset: -2px; }
 .vod-adv { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
-.vod-adv > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* o nome do adversário nunca é cortado ("DarkZero AC" sem o AC é outro time): se faltar largura, ele desce para a linha de baixo */
+.vod-adv > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
 .time-logo { flex: none; width: 40px; height: 32px; object-fit: contain; }
 .vod-dia, .vod-tier { color: var(--tinta-2); white-space: nowrap; }
 .vod-atk, .vod-def { font-weight: 700; white-space: nowrap; color: var(--tinta-3); }
@@ -692,7 +693,9 @@ a.vod-nome:hover { text-decoration: underline; }
   .vod-alto { flex-wrap: wrap; }
   .vod-alto > .vod-barra { flex: 1 0 100%; }
   .vod-filtrar { display: inline-flex; }
-  .vod-linha { grid-template-columns: 78px minmax(0, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .7fr) minmax(66px, .8fr) minmax(70px, .8fr) minmax(104px, .9fr) 108px; }
+  .vod-linha { grid-template-columns: 76px minmax(130px, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .5fr) minmax(66px, .6fr) minmax(70px, .6fr) minmax(104px, .7fr) 104px; }
+  .vod-adv { gap: 8px; }
+  .vod-adv .time-logo { width: 32px; height: 28px; }
 }
 @media (max-width: 1199px) and (min-width: 900px) {
   .g-home { grid-template-areas: var(--media); }
@@ -790,7 +793,9 @@ a.vod-nome:hover { text-decoration: underline; }
   .g-total .anel { width: 84px; }
   .g-total .anel-dentro b { font-size: 26px; }
   .g-total .wdl b { font-size: 23px; }
-  .vod-linha { grid-template-columns: 44px minmax(0, 1fr) auto 44px; column-gap: 8px; }
+  /* no celular mais estreito o dia desce uma linha, e o nome do adversário fica com a largura toda */
+  .vod-linha { grid-template-columns: 44px minmax(0, 1fr) auto 44px; grid-template-areas: "f m r v" "f o o v" "f d d v"; column-gap: 8px; }
+  .vod-dia { justify-self: start; }
   .vod .thumb { width: 44px; height: 38px; }
   .vod-ver { width: 44px; }
 }
@@ -858,7 +863,7 @@ a.vod-nome:hover { text-decoration: underline; }
 .strat-rounds li > a:not(.ver) { font-weight: 700; color: var(--acao-forte); }
 .strat-rounds li > .linha-item { font-weight: 700; }
 .strat-rounds .s-dia { color: var(--tinta-2); }
-.strat-rounds .s-adv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.strat-rounds .s-adv { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; font-weight: 600; }
 .strat-dentro .link { margin-top: 8px; }
 /* aqui o mapa, o lado e o bomb ficam embaixo do nome também no computador */
 .tab-extremos .strat-bt small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; margin-top: 1px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }

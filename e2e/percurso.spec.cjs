@@ -878,6 +878,29 @@ test('placar com dois dígitos fica numa linha só', async ({ page }) => {
   if (!celular()) expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
 });
 
+test('o nome do adversário nunca sai cortado: "DarkZero AC" inteiro, numa linha só, em toda largura', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  await page.goto('/vods');
+  await expect(page.locator('.vod').first()).toBeVisible();
+  const tamanho = page.viewportSize();
+  for (const width of celular() ? [430, 390, 360, 320] : [1920, 1440, 1280, 1279, 1000, 900]) {
+    await page.setViewportSize({ width, height: tamanho.height });
+    const nome = await page.locator('.vod-lista .vod-adv > span').first().evaluate((e) => {
+      e.textContent = 'DarkZero AC';
+      const trecho = document.createRange();
+      trecho.selectNodeContents(e);
+      const partes = [...trecho.getClientRects()];
+      return { linhas: new Set(partes.map((r) => Math.round(r.top))).size, passa: Math.max(...partes.map((r) => r.right)) - e.getBoundingClientRect().right };
+    });
+    expect(nome.linhas, `${width} px`).toBe(1);
+    expect(nome.passa, `${width} px`).toBeLessThanOrEqual(1);
+    await semSobraNaLargura(page);
+  }
+  await page.setViewportSize(tamanho);
+});
+
 test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e os rounds dela, e voltar de um round para o mesmo lugar', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');

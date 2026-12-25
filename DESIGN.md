@@ -80,7 +80,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   Embaixo, a winrate no tempo e OPK / OPD por mapa (fechados no celular). No celular, os botões do alto pulam para cada parte.
 - **VOD Lookup** (`/vods`, pedido do analista: era um quadrado da Home): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
-  coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. **Cada coluna
+  coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. O nome do adversário
+  nunca é cortado (pedido do analista: "DarkZero AC" sem o AC vira outro time). **Cada coluna
   tem o filtro da planilha**: o título abre a ordem (dia crescente e decrescente, A a Z, melhor placar...) e a lista de valores com
   caixinhas e quantos scrims cada um tem (o dia vem por mês, o resultado abre os placares). **A coluna Date tem o período**
   ("All Time", "Last 30 Days", "Last 7 Days" e "Custom Dates", com de e até): ou ele, ou os meses e dias das caixinhas. A tela **não
