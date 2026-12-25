@@ -23,7 +23,7 @@ import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { BarraDeFiltros, useFiltrosDeRounds } from './Comum';
-import { bombDoMotor, comResultado, noBomb, roundsDosFiltros } from './contas';
+import { comResultado, dosBombs, roundsDosFiltros } from './contas';
 import { SEM, Ver } from './Linhas';
 import { useLinhasDaLista } from './memoria';
 import { StratComSeta } from './StratComSeta';
@@ -63,7 +63,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
     // o Round Tracker da planilha não tem filtro de tier
     const base: FiltroBase = { ...paraAsContas(filtros) };
     delete base.tiers;
-    let todas = painelRoundTracker(dados, { ...base, mapa, lado, bomb: bombDoMotor(bomb), strat }).rounds.filter((r) => noBomb(r, bomb));
+    let todas = painelRoundTracker(dados, { ...base, mapa, lado, strat }).rounds.filter(dosBombs(bomb));
     if (scrim) {
       const linhas = new Set([...scrim.rounds].map((i) => dados.rounds[i]!.linha));
       todas = todas.filter((r) => linhas.has(r.linha));

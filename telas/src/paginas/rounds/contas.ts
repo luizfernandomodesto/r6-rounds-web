@@ -4,6 +4,7 @@
  */
 import { type Duelo, type FiltroDeDuelos, jogosDeMapa, listaDeDuelos, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { type Dados, diaISO, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
+import { marcadasEm } from '../../componentes/marcadas';
 import { CAMINHOS, semBarraNoFim } from '../../nucleo/destinos';
 import { enderecoCom, type FiltrosComuns, paraAsContas, semEscolhaDeTime } from '../../nucleo/filtros';
 
@@ -12,6 +13,7 @@ export interface FiltroDeRoundsDaTela {
   mapa: string;
   lado: Lado | '';
   res: Resultado | '';
+  /** Os marcados, separados por vírgula ("(Bank) CEO,(Bank) Tellers"). */
   bomb: string;
   strat: string;
 }
@@ -38,15 +40,20 @@ const mesmaStrat = (r: Round, strat: string): boolean => !strat || r.strat.toLow
 
 /** O filtro dos rounds sem bomb na planilha: a célula vazia ou com "?". */
 export const SEM_BOMB = '?';
-/** O bomb como o motor filtra (ele não junta os dois jeitos de faltar o bomb), e o que falta conferir depois. */
-export const bombDoMotor = (bomb: string): string => (bomb === SEM_BOMB ? '' : bomb);
-export const noBomb = (r: { bomb: string }, bomb: string): boolean => bomb !== SEM_BOMB || r.bomb === '' || r.bomb === '?';
+/** Se o round é de um dos bombs marcados; nenhum marcado = todos. O motor só filtra por um, então isto se confere por cima dele. */
+export function dosBombs(marcados: string): (r: { bomb: string }) => boolean {
+  const pedidos = new Set(marcadasEm(marcados.toLowerCase()));
+  return (r) => !pedidos.size || pedidos.has((r.bomb || SEM_BOMB).toLowerCase());
+}
+/** Os dados só com os rounds dos bombs marcados, para as contas que olham só os rounds (os eventos ficam como estão). */
+export const roundsDosBombs = (dados: Dados, marcados: string): Dados => (marcados ? { ...dados, rounds: dados.rounds.filter(dosBombs(marcados)) } : dados);
 
 /** Os rounds dos filtros (sem o de resultado: a faixa conta W e L), mais novos primeiro. `so` = os de um scrim. */
 export function roundsDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<FiltroDeRoundsDaTela, 'res'>, so: ReadonlySet<number> | null = null): number[] {
-  const lista = roundsDaAnalise(dados, { ...filtroBase(comuns), mapa: p.mapa, lado: p.lado, bomb: bombDoMotor(p.bomb) }).filter((i) => {
+  const noBomb = dosBombs(p.bomb);
+  const lista = roundsDaAnalise(dados, { ...filtroBase(comuns), mapa: p.mapa, lado: p.lado }).filter((i) => {
     const r = dados.rounds[i]!;
-    return mesmaStrat(r, p.strat) && noBomb(r, p.bomb);
+    return mesmaStrat(r, p.strat) && noBomb(r);
   });
   return maisNovos(dados, so ? lista.filter((i) => so.has(i)) : lista);
 }
@@ -130,15 +137,15 @@ export function duelosDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<Fi
     ...filtroBase(comuns),
     mapa: p.mapa,
     lado: p.lado,
-    bomb: bombDoMotor(p.bomb),
     resultado: p.res,
     jogador: p.jogador,
     situacao: p.situacao,
     operador: p.operador,
   });
+  const noBomb = dosBombs(p.bomb);
   const filtrada = lista.filter((d) => {
     const r = dados.rounds[d.round]!;
-    return (!p.primeiros || d.abertura !== null) && mesmaStrat(r, p.strat) && noBomb(r, p.bomb);
+    return (!p.primeiros || d.abertura !== null) && mesmaStrat(r, p.strat) && noBomb(r);
   });
   return filtrada.sort((a, b) => (b.dia ?? 0) - (a.dia ?? 0));
 }

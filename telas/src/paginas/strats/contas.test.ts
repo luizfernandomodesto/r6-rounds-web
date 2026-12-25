@@ -59,6 +59,11 @@ describe.each(FILTROS)('as strats: %s', (_nome, filtro, entra) => {
     expect(ataque.semNome + defesa.semNome).toBe(semNome);
     const { bomb } = strats[0]!;
     expect(contasDasStrats(dados, filtro, '', bomb).strats).toEqual(strats.filter((s) => s.bomb === bomb));
+    // mais de um bomb marcado, de mapas diferentes: as strats de todos eles, com os mesmos números, e os rounds sem strat somados
+    const outro = strats.find((s) => s.bomb && s.mapa !== strats[0]!.mapa)!.bomb;
+    const dosDois = contasDasStrats(dados, filtro, '', `${bomb},${outro}`);
+    expect(dosDois.strats).toEqual(strats.filter((s) => s.bomb === bomb || s.bomb === outro));
+    expect(dosDois.semNome).toBe(contasDasStrats(dados, filtro, '', bomb).semNome + contasDasStrats(dados, filtro, '', outro).semNome);
   });
 
   it('são as mesmas do cartão de Maps', () => {

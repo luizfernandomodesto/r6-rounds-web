@@ -4,8 +4,11 @@ import { adversariosDoPeriodo, bombCurto, type Dados, stratsDisponiveis } from '
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
+import type { GrupoDeOpcoes } from '../../componentes/EscolhaDeVarios';
 import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
 import { IconeSeta } from '../../componentes/Icones';
+import { estaMarcada, marcadasEm } from '../../componentes/marcadas';
+import { Miniatura } from '../../componentes/Miniatura';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { paraAsContas } from '../../nucleo/filtros';
 import { type ScrimEscolhido, scrimDoEndereco } from '../../nucleo/scrim';
@@ -18,31 +21,38 @@ import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { PeriodoEAtualizado } from '../comuns/Atualizado';
-import { bombDoMotor, type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela, SEM_BOMB } from './contas';
+import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela, roundsDosBombs } from './contas';
 
-/** O filtro de bomb (no endereço). Os dados já vêm só com os mapas escolhidos; com um só, os bombs são os dele. */
+/** Até quantos bombs de um mapa cabem no botão antes de "3 Bombsites". */
+const NO_BOTAO = 2;
+
+/**
+ * O filtro de bombs (no endereço), com caixinhas: um ou mais. Os dados já vêm só com os mapas escolhidos; com um só, a lista é a dele,
+ * e com mais de um os bombs ficam debaixo do nome de cada mapa.
+ */
 export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; extra: FiltroExtra } {
   const t = useT();
-  const [, mudarMapa] = useFiltroDaPagina('mapa');
   const [bomb, mudarBomb] = useFiltroDaPagina('bomb');
   const mapas = useMemo(() => mapasEBombsDosDados(dados), [dados]);
   const { escolhidos } = usePool();
   const mapa = escolhidos.length === 1 ? escolhidos[0]! : '';
-  const opcoes = mapa
-    ? (mapas.get(mapa) ?? []).map((b) => ({ valor: b, nome: bombCurto(b) }))
-    : [...mapas].flatMap(([m, bombs]) => bombs.map((b) => ({ valor: `${m}|${b}`, nome: `${m} / ${bombCurto(b)}` })));
+  const doMapa = (m: string) => (mapas.get(m) ?? []).map((b) => ({ valor: b, nome: bombCurto(b) }));
+  const grupos: GrupoDeOpcoes[] = mapa
+    ? [{ nome: '', opcoes: doMapa(mapa) }]
+    : [...mapas.keys()].map((m) => ({ nome: m, imagem: <Miniatura mapa={m} tamanho="mini" />, opcoes: doMapa(m) })).filter((g) => g.opcoes.length > 0);
+  const marcados = marcadasEm(bomb);
+  // o que veio num link e não está na lista (os rounds sem bomb de uma strat) aparece nela enquanto estiver marcado, para dar para tirar
+  const deFora = marcados.filter((b) => !grupos.some((g) => g.opcoes.some((o) => estaMarcada(o.valor, b))));
+  if (deFora.length) grupos.unshift({ nome: '', opcoes: deFora.map((b) => ({ valor: b, nome: bombCurto(b) })) });
+  const nomes = grupos.flatMap((g) => g.opcoes.filter((o) => estaMarcada(bomb, o.valor)).map((o) => (g.nome ? `${g.nome} / ${o.nome}` : o.nome)));
   const extra: FiltroExtra = {
     id: 'bomb',
     rotulo: t(T.bomb),
     valor: bomb,
-    // os sem bomb na planilha só se escolhem vindo de uma strat deles
-    opcoes: [{ valor: '', nome: t(T.todosOsBombs) }, ...(bomb === SEM_BOMB ? [{ valor: SEM_BOMB, nome: SEM_BOMB }] : []), ...opcoes],
-    aoMudar: (v) => {
-      // sem mapa escolhido, a opção é "Mapa / Bomb": escolhe os dois
-      const [m, b] = v.includes('|') ? v.split('|') : [null, v];
-      if (m) mudarMapa(m);
-      mudarBomb(b ?? '');
-    },
+    texto: !nomes.length ? t(T.todosOsBombs) : nomes.length > (mapa ? NO_BOTAO : 1) ? t(T.nBombs, { n: nomes.length }) : nomes.join(', '),
+    todos: t(T.todosOsBombs),
+    grupos,
+    aoMudar: mudarBomb,
   };
   return { bomb, mapa, extra };
 }
@@ -67,7 +77,7 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tr
   const comStrat = recebe('rounds.strat') && STRAT_POR_ROUND.some((item) => ve(item)) && (tela !== 'duelos' || ve('strats.jogadores'));
   const strats = useMemo(() => {
     if (!comStrat) return [];
-    const nomes = stratsDisponiveis(dados, { mapa, lado, bomb: bombDoMotor(bomb) });
+    const nomes = stratsDisponiveis(roundsDosBombs(dados, bomb), { mapa, lado });
     if (tela === 'tracker') return nomes;
     // o que a planilha escreve no lugar da strat de um round fora do vídeo só existe no Round Tracker
     const feitas = new Set(dados.rounds.flatMap((r) => (r.situacao === 'normal' ? [r.strat.toLowerCase()] : [])));

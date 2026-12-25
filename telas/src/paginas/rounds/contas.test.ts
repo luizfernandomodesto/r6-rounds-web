@@ -71,6 +71,35 @@ describe('a lista de rounds', () => {
   });
 });
 
+describe('os bombs marcados', () => {
+  const de = (bomb: string) => roundsDosFiltros(dados, semFiltro, { ...nada, bomb });
+  const bombs = [...new Set(dados.rounds.map((r) => r.bomb))].filter((b) => b && b !== '?');
+
+  it('mais de um junta os rounds de cada um, de um mapa ou de vários; nenhum = todos', () => {
+    const [a, b] = [bombs[0]!, bombs.find((x) => x.slice(0, 4) !== bombs[0]!.slice(0, 4))!];
+    expect(de(a).length * de(b).length).toBeGreaterThan(0);
+    expect(new Set(de(`${a},${b}`))).toEqual(new Set([...de(a), ...de(b)]));
+    expect(de(` ${b.toUpperCase()} , ${a}`)).toEqual(de(`${a},${b}`));
+    expect(de('')).toHaveLength(de([...bombs, '?'].join(',')).length);
+    expect(de('Bomb Que Não Existe')).toEqual([]);
+  });
+
+  it('"?" são os rounds sem bomb na planilha, vazio ou "?", e soma com os outros', () => {
+    const sem = de('?');
+    expect(sem.length).toBeGreaterThan(0);
+    expect(sem.every((i) => ['', '?'].includes(dados.rounds[i]!.bomb))).toBe(true);
+    expect(de(`${bombs[0]!},?`)).toHaveLength(sem.length + de(bombs[0]!).length);
+  });
+
+  it('valem também nos duelos', () => {
+    const pedido = { ...nada, res: '' as const, jogador: '', situacao: '' as const, primeiros: false, operador: '' };
+    const marcados = bombs.slice(0, 2);
+    const esperados = duelosDosFiltros(dados, semFiltro, pedido).filter((d) => marcados.includes(dados.rounds[d.round]!.bomb));
+    expect(esperados.length).toBeGreaterThan(0);
+    expect(duelosDosFiltros(dados, semFiltro, { ...pedido, bomb: marcados.join(',') }).map((d) => d.evento)).toEqual(esperados.map((d) => d.evento));
+  });
+});
+
 describe('os rounds de uma strat', () => {
   const { strats } = contasDasStrats(dados, paraAsContas(semFiltro));
 

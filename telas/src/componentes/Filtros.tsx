@@ -13,6 +13,7 @@ import { classes } from './classes';
 import { Datas } from './Datas';
 import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
 import { EscolhaDeTier, ListaDeTiers, useTiersEmPalavras } from './EscolhaDeTier';
+import { EscolhaDeVarios, type FiltroDeVarios, ListaDeVarios } from './EscolhaDeVarios';
 import { IconeChevron, IconeFechar, IconeFiltro, IconeSubir } from './Icones';
 import { PERIODOS } from './periodos';
 import { useBalao } from './useBalao';
@@ -22,8 +23,8 @@ export const mudancaDeAdversario = (nomes: readonly string[]): Partial<FiltrosCo
 /** Até quantos nomes cabem no botão antes de "3 opponents". */
 const NO_BOTAO = 2;
 
-/** Um filtro só de uma tela (mapa, lado...), mostrado junto dos três de sempre. "" é o padrão. */
-export interface FiltroExtra {
+/** Um filtro só de uma tela em que se escolhe uma opção (lado, resultado...). "" é o padrão. */
+interface FiltroDeUma {
   /** O nome no endereço. */
   id: string;
   rotulo: string;
@@ -32,8 +33,15 @@ export interface FiltroExtra {
   aoMudar: (v: string) => void;
 }
 
+/** Um filtro só de uma tela, mostrado junto dos três de sempre: de uma opção ou, com `grupos`, de várias. */
+export type FiltroExtra = FiltroDeUma | FiltroDeVarios;
+
 /** O que está escolhido num filtro da tela, em palavras. */
-const nomeDoExtra = (e: FiltroExtra): string => e.opcoes.find((o) => o.valor === e.valor)?.nome ?? '';
+const nomeDoExtra = (e: FiltroExtra): string => ('grupos' in e ? e.texto : (e.opcoes.find((o) => o.valor === e.valor)?.nome ?? ''));
+
+/** Um filtro da tela à vista, no computador. */
+export const EscolhaExtra = ({ filtro: e }: { filtro: FiltroExtra }) =>
+  'grupos' in e ? <EscolhaDeVarios filtro={e} /> : <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />;
 
 /** 2031-01-05 -> 01/05/31 */
 const dataCurta = (iso: string): string => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(2, 4)}` : '');
@@ -141,6 +149,10 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
   const [lista, setLista] = useState(false);
   const [listaDeMapas, setListaDeMapas] = useState(false);
   const [listaDeTiers, setListaDeTiers] = useState(false);
+  // o filtro da tela com a lista aberta
+  const [listaDoExtra, setListaDoExtra] = useState('');
+  // o filtro que saiu da tela (os bombs, sem mapa escolhido) volta fechado
+  if (listaDoExtra && !c.extras.some((e) => e.id === listaDoExtra)) setListaDoExtra('');
   const titulo = `folha${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const fechar = () => folha.current?.close();
   return (
@@ -152,6 +164,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
         setLista(false);
         setListaDeMapas(false);
         setListaDeTiers(false);
+        setListaDoExtra('');
       }}
       onClick={(e) => {
         if (e.target === folha.current) fechar();
@@ -177,7 +190,19 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
         {c.extras.map((e) => (
           <div className="campo" key={e.id}>
             <span className="rot">{e.rotulo}</span>
-            <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
+            {'grupos' in e ? (
+              <>
+                <span className="escolha">
+                  <button type="button" className={classes('escolha-bt', e.valor !== '' && 'ligado')} aria-expanded={listaDoExtra === e.id} aria-label={`${e.rotulo}: ${e.texto}`} onClick={() => setListaDoExtra((a) => (a === e.id ? '' : e.id))}>
+                    <span>{e.texto}</span>
+                    <IconeChevron />
+                  </button>
+                </span>
+                {listaDoExtra === e.id && <ListaDeVarios filtro={e} aoFechar={() => setListaDoExtra('')} />}
+              </>
+            ) : (
+              <EscolhaExtra filtro={e} />
+            )}
           </div>
         ))}
         <div className="campo">
@@ -318,7 +343,7 @@ export function Filtros({
           )}
           <EscolhaDeMapas />
           {aVista.map((e) => (
-            <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
+            <EscolhaExtra key={e.id} filtro={e} />
           ))}
           {principais ? (
             <button type="button" className="bt-mais" aria-haspopup="dialog" onClick={abrirFolha}>

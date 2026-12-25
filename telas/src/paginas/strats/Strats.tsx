@@ -7,9 +7,8 @@ import { useMemo } from 'react';
 import { adversariosDoPeriodo, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
-import { Escolha } from '../../componentes/Campo';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
-import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
+import { EscolhaExtra, type FiltroExtra, Filtros } from '../../componentes/Filtros';
 import { IconeBusca, IconeFechar } from '../../componentes/Icones';
 import { Seg } from '../../componentes/Seg';
 import { paraAsContas } from '../../nucleo/filtros';
@@ -62,8 +61,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const achadas = useMemo(() => buscarStrats(strats, texto), [strats, texto]);
 
   const extras: FiltroExtra[] = [
-    // sem um mapa, a lista de bombs teria os de todos eles
-    ...(mapa || bomb ? [extraDoBomb] : []),
+    // sem nenhum mapa escolhido, a lista de bombs teria os de todos eles
+    ...(escolhidos.length || bomb ? [extraDoBomb] : []),
     {
       id: 'min',
       rotulo: t(T.vezesFiltro),
@@ -108,7 +107,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
           ]}
         />
         {extras.map((e) => (
-          <Escolha key={e.id} rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />
+          <EscolhaExtra key={e.id} filtro={e} />
         ))}
       </div>
       {strats.length === 0 ? (

@@ -7,8 +7,10 @@ const NO_CELULAR = 6;
 const UMA_LINHA = 70;
 /** Os filtros da faixa. */
 const FILTRO = '.escolha, .datas';
+/** Um filtro com a lista aberta. */
+const ABERTO = '[aria-expanded="true"]';
 /** Um balão aberto, ou as datas pedidas e ainda sem nada certo escrito: a pessoa está no meio de uma escolha. */
-const NO_MEIO = '[aria-expanded="true"], .datas:is(.sem-data, :has(.campo-errado))';
+const NO_MEIO = `${ABERTO}, .datas:is(.sem-data, :has(.campo-errado))`;
 /** Daqui para cima o cabeçalho fica preso no alto (o mesmo corte do estilo). */
 const LARGURA_DO_COMPUTADOR = 900;
 
@@ -55,16 +57,20 @@ export function useFaixaPresa<C extends HTMLElement>(): { caixa: RefObject<C | n
   }, [largura]);
   // presa, a faixa é uma linha só. Tudo não coube (língua, filtros e largura mudam): ela aperta, e o estilo diz o que sai. Nem apertada
   // coube (muitos filtros ligados numa janela estreita): fica cheia, e o que está ligado vira texto, como no celular.
-  // Mas não enquanto a pessoa mexe num filtro dela: ele sumiria da mão; vira texto quando ela sai dali
+  // Mas não enquanto a pessoa mexe num filtro dela: ele sumiria da mão; vira texto quando ela sai dali. E com uma lista aberta nenhum
+  // botão entra nem sai: a lista em que ela está marcando andaria debaixo do mouse. O que não couber desce de linha até ela fechar
   useLayoutEffect(() => {
     const linha = faixa.current;
     if (!linha) return;
-    linha.classList.remove('aperta', 'cheia');
+    const escondia = linha.classList.contains('aperta') && !linha.classList.contains('inteira');
+    linha.classList.remove('aperta', 'inteira', 'cheia');
     if (!presa) return;
     const { paddingLeft, paddingRight, columnGap } = getComputedStyle(linha);
     const partes = [...linha.children].map((e) => e.getBoundingClientRect().width).filter((w) => w > 0);
     const falta = partes.reduce((soma, w) => soma + w, (partes.length - 1) * parseFloat(columnGap)) - (linha.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight));
-    linha.classList.toggle('aperta', falta > 0.5);
+    const aberto = linha.querySelector(ABERTO) !== null;
+    linha.classList.toggle('aperta', falta > 0.5 || (aberto && escondia));
+    linha.classList.toggle('inteira', falta > 0.5 && aberto && !escondia);
     linha.classList.toggle('cheia', falta > 0.5 && linha.clientHeight > UMA_LINHA && !mexendo.current && !linha.querySelector(NO_MEIO));
   });
   useEffect(() => {
@@ -81,10 +87,14 @@ export function useFaixaPresa<C extends HTMLElement>(): { caixa: RefObject<C | n
         mexendo.current = false;
         medirDeNovo();
       });
+    // a lista fechou: agora sim a faixa se arruma
+    const listas = new MutationObserver(medirDeNovo);
+    listas.observe(linha, { subtree: true, attributeFilter: ['aria-expanded'] });
     linha.addEventListener('focusin', aoEntrar);
     linha.addEventListener('focusout', aoSair);
     return () => {
       mexendo.current = false;
+      listas.disconnect();
       linha.removeEventListener('focusin', aoEntrar);
       linha.removeEventListener('focusout', aoSair);
     };

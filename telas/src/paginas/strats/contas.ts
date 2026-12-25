@@ -5,6 +5,7 @@
 import { passa } from '../../../../shared/painel/src/filtros.ts';
 import { bombCurto, type Dados, type FiltroBase, type Lado, type LinhaDeStrat, painelStratsStats } from '../../../../shared/painel/src/index.ts';
 import { mapasDosDados } from '../../nucleo/pool';
+import { dosBombs, roundsDosBombs } from '../rounds/contas';
 
 export interface Strat extends LinhaDeStrat {
   chave: string;
@@ -20,13 +21,14 @@ export interface ContasDasStrats {
 
 const chaveDe = (mapa: string, lado: Lado, bomb: string, strat: string): string => `${mapa}|${lado}|${bomb}|${strat}`.toLowerCase();
 
-/** Da mais feita para a menos; no empate, a de melhor winrate. */
-export function contasDasStrats(dados: Dados, filtro: FiltroBase, lado: Lado | '' = '', bomb = ''): ContasDasStrats {
+/** Da mais feita para a menos; no empate, a de melhor winrate. `bombs` são os marcados no filtro, como no endereço. */
+export function contasDasStrats(todos: Dados, filtro: FiltroBase, lado: Lado | '' = '', bombs = ''): ContasDasStrats {
+  const dados = roundsDosBombs(todos, bombs);
   const lados = lado ? [lado] : (['atk', 'def'] as const);
   const strats: Strat[] = [];
   let semNome = 0;
   for (const mapa of mapasDosDados(dados)) {
-    const painel = painelStratsStats(dados, { ...filtro, mapa, bomb });
+    const painel = painelStratsStats(dados, { ...filtro, mapa });
     for (const l of lados) {
       semNome += painel.semStrat[l];
       for (const linha of painel[l]) strats.push({ ...linha, mapa, lado: l, chave: chaveDe(mapa, l, linha.bomb, linha.strat) });
@@ -87,13 +89,13 @@ export function extremosDasStrats(strats: readonly Strat[], minimo = 0): Extremo
 }
 
 /** O primeiro e o último dia dos rounds do filtro. */
-export function diasDasStrats(dados: Dados, filtro: FiltroBase, lado: Lado | '' = '', bomb = ''): { inicio: number; fim: number } | null {
+export function diasDasStrats(dados: Dados, filtro: FiltroBase, lado: Lado | '' = '', bombs = ''): { inicio: number; fim: number } | null {
   const ok = passa(filtro);
-  const doBomb = bomb.toLowerCase();
+  const noBomb = dosBombs(bombs);
   let inicio = Infinity;
   let fim = -Infinity;
   for (const r of dados.rounds) {
-    if (r.dia === null || r.lado === null || (lado && r.lado !== lado) || (doBomb && r.bomb.toLowerCase() !== doBomb) || !ok(r)) continue;
+    if (r.dia === null || r.lado === null || (lado && r.lado !== lado) || !noBomb(r) || !ok(r)) continue;
     inicio = Math.min(inicio, r.dia);
     fim = Math.max(fim, r.dia);
   }

@@ -98,6 +98,12 @@ button.link { border: 0; background: none; padding: 0; }
   .mapas-escolha .escolha-bt { min-width: 167px; }
 }
 .tier-escolha .balao { left: 0; right: auto; width: 200px; padding: 8px; }
+.varios-escolha .balao { left: 0; right: auto; width: 230px; padding: 8px; }
+.varios-escolha .adv-listas { max-height: 420px; overscroll-behavior: contain; }
+.varios { gap: 6px; }
+.varios .adv-listas { padding-top: 6px; border-top: 1px solid var(--linha-2); }
+.varios h3 { display: flex; align-items: center; gap: 9px; }
+.varios h3 .thumb { width: 34px; height: 24px; border-radius: 6px; }
 .escolha-bt:disabled { color: var(--tinta-3); background: var(--suave); cursor: default; }
 .mapas-lista { gap: 0; }
 .mapas-lista ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linha-2); max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
@@ -112,6 +118,8 @@ button.link { border: 0; background: none; padding: 0; }
 .data.campo-errado input { border-color: var(--ruim); }
 .data small { color: var(--ruim-t); }
 .limpar-pc { align-self: center; margin-right: 6px; }
+/* na fila que começa na esquerda (Rounds) ele vai para o fim: ao aparecer, não empurra a lista em que se está marcando */
+.barra-f .limpar-pc { order: 1; margin: 0 0 0 6px; }
 /* um filtro ligado tem a mesma cor em toda parte, seja botão ou lista */
 .escolha.ligada select { border-color: var(--acao-t); color: var(--acao-forte-t); background: var(--acao-suave); }
 .escolha.ligada .chev, .escolha-bt.ligado .chev { color: var(--acao-forte-t); }
@@ -145,8 +153,9 @@ button.link { border: 0; background: none; padding: 0; }
 .aperta .f-tela b:not(:last-child) { display: none; }
 .aperta .f-tela b + *::before { content: none; }
 .barra-f .aperta > .f-pc { justify-content: flex-start; }
-.barra-f .aperta > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])) { display: none; }
-.barra-f .aperta .bt-mais.f-todos { display: inline-flex; }
+/* ("inteira": há uma lista aberta, e nada entra nem sai da fila enquanto isso) */
+.barra-f .aperta:not(.inteira) > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])) { display: none; }
+.barra-f .aperta:not(.inteira) .bt-mais.f-todos { display: inline-flex; }
 .barra-f .aperta > .f-onde { justify-content: flex-end; }
 /* do tamanho em que só caberiam duas letras, fica a seta */
 @media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
@@ -560,6 +569,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .folha .campo .rot { margin-bottom: 6px; }
   .folha .escolha .escolha-bt { width: 100%; max-width: none; }
   .folha .datas { margin-top: 8px; }
+  /* os botões vão até a borda de baixo: nada da lista aparece por trás deles */
+  .folha .folha-pe { bottom: -22px; margin-bottom: -22px; padding-bottom: 22px; }
   .folha-topo { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-g); }
   .folha-topo button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--suave); }
 }

@@ -20,6 +20,7 @@ export const rounds = {
   derrota: { en: 'Lost', pt: 'Perdidos' },
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   todosOsBombs: { en: 'All Bombsites', pt: 'Todos Os Bombs' },
+  nBombs: { en: '{n} Bombsites', pt: '{n} Bombs' },
   strat: { en: 'Strat', pt: 'Strat' },
   todasAsStrats: { en: 'All Strats', pt: 'Todas As Strats' },
   roundsDaStrat: { en: 'Rounds With This Strat', pt: 'Rounds Com Essa Strat' },

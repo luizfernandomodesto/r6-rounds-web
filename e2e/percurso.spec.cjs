@@ -1993,6 +1993,160 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await chefe.contexto.close();
 });
 
+test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Rounds, Duels e Strats', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const quantos = async () => Number(/of (\d+)/.exec(await page.locator('.lista.rounds .pe-lista span').textContent())[1]);
+  const daUrl = () => new URL(page.url()).searchParams.get('bomb') ?? '';
+  const botao = page.locator('button[aria-label^="Bombsite:"]:visible');
+  const lista = page.locator('.varios:visible');
+  const caixa = (nome, grupo = 'Bombsite') => lista.getByRole('group', { name: grupo, exact: true }).getByRole('checkbox', { name: nome, exact: true });
+  const abrir = async (folha = celular()) => {
+    if (folha) await page.locator('.bt-filtro:visible, .bt-mais:visible').first().click();
+    await botao.click();
+    await expect(lista).toBeVisible();
+  };
+  const fechar = async (folha = celular()) => {
+    if (folha) await page.getByRole('button', { name: 'Show Results' }).click();
+    else await page.keyboard.press('Escape');
+    await expect(lista).toHaveCount(0);
+  };
+  /** O que está escrito nestas células, sem repetir, com a tela já carregada. */
+  const escritos = async (celulas) => {
+    await expect(celulas.first()).toBeVisible();
+    return [...new Set((await celulas.allTextContents()).map((x) => x.trim()))].sort();
+  };
+  const nasLinhas = (celula) => escritos(page.locator(`.lista.rounds ol ${celula}`));
+
+  // o link de um bomb só, como era, continua valendo
+  await page.goto('/rounds?mapa=Bank');
+  const doMapa = await quantos();
+  await page.goto('/rounds?mapa=Bank&bomb=%28Bank%29+CEO');
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  const doCeo = await quantos();
+  expect(await nasLinhas('.c-bomb')).toEqual(['CEO']);
+  await abrir();
+  await expect(botao).toHaveText('CEO');
+  await expect(caixa('CEO')).toBeChecked();
+  // marcar outro soma os rounds dele; a lista continua aberta
+  await caixa('Tellers').check();
+  await expect(botao).toHaveText('CEO, Tellers');
+  expect(daUrl()).toBe('(Bank) CEO,(Bank) Tellers');
+  await caixa('CEO').uncheck();
+  await expect(botao).toHaveText('Tellers');
+  await fechar();
+  const doTellers = await quantos();
+  expect(await nasLinhas('.c-bomb')).toEqual(['Tellers']);
+  await abrir();
+  await caixa('CEO').check();
+  await fechar();
+  expect(await quantos()).toBe(doCeo + doTellers);
+  expect(await nasLinhas('.c-bomb')).toEqual(['CEO', 'Tellers']);
+  if (celular()) await expect(page.locator('.f-ativos')).toHaveText('Bank, CEO, Tellers');
+  await abrir();
+  await caixa('Basement').check();
+  await expect(botao).toHaveText('3 Bombsites');
+  // "All Bombsites" tira todos e fecha a lista
+  await lista.getByRole('button', { name: 'All Bombsites' }).click();
+  await expect(lista).toHaveCount(0);
+  if (celular()) await page.getByRole('button', { name: 'Show Results' }).click();
+  expect(daUrl()).toBe('');
+  expect(await quantos()).toBe(doMapa);
+
+  // sem um mapa só, os bombs ficam debaixo do nome de cada mapa, e marcar não mexe no filtro de mapas nem tira a lista do lugar
+  await page.goto('/rounds');
+  await abrir();
+  await expect(lista.locator('h3').first()).toHaveText('Bank');
+  const antes = await lista.boundingBox();
+  await caixa('CEO', 'Bank').check();
+  await expect(botao).toHaveText('Bank / CEO');
+  if (!celular()) {
+    const depois = await lista.boundingBox();
+    expect([depois.x, depois.y]).toEqual([antes.x, antes.y]);
+  }
+  await caixa('Kitchen', 'Kafe').check();
+  await expect(caixa('Kitchen', 'Villa')).not.toBeChecked();
+  await expect(botao).toHaveText('2 Bombsites');
+  await fechar();
+  expect(new URL(page.url()).searchParams.get('mapa')).toBeNull();
+  const dosDois = await quantos();
+  await page.goto('/rounds?bomb=%28Kafe%29+Kitchen');
+  expect(await nasLinhas('.c-map .nome strong')).toEqual(['Kafe']);
+  expect(await quantos()).toBe(dosDois - doCeo);
+  await semSobraNaLargura(page);
+
+  // em Duels o filtro fica em "More Filters"; a tabela completa e a volta levam os mesmos bombs
+  await page.goto('/rounds/duels?mapa=Bank&bomb=%28Bank%29+CEO');
+  await abrir(true);
+  await caixa('Tellers').check();
+  await expect(page.locator('dialog[open]').getByRole('button', { name: 'Show Results' })).toBeInViewport();
+  await fechar(true);
+  await expect.poll(daUrl).toBe('(Bank) CEO,(Bank) Tellers');
+  await page.locator('.troca a', { hasText: 'Rounds' }).click();
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  expect(await quantos()).toBe(doCeo + doTellers);
+
+  // em Strats, com um mapa ou com vários: só as strats dos marcados. Os rounds sem bomb de uma strat se tiram pela lista
+  const bombsDasStrats = () => escritos(page.locator('.lista-do-lado .strat-bt small'));
+  await page.goto('/strats?mapa=Bank&lado=atk');
+  await abrir();
+  await caixa('CEO').check();
+  await caixa('Tellers').check();
+  await fechar();
+  await expect.poll(daUrl).toBe('(Bank) CEO,(Bank) Tellers');
+  expect(await bombsDasStrats()).toEqual(['CEO', 'Tellers']);
+  await page.goto('/strats?mapa=Bank,Kafe');
+  await abrir();
+  await expect(lista.locator('h3')).toHaveText(['Bank', 'Kafe']);
+  await caixa('CEO', 'Bank').check();
+  await caixa('Kitchen', 'Kafe').check();
+  await fechar();
+  for (const onde of await bombsDasStrats()) expect(onde).toMatch(/Bank.*CEO|Kafe.*Kitchen/);
+  await semSobraNaLargura(page);
+  await page.goto('/strats');
+  await expect(page.locator('.strats-f')).toBeVisible();
+  await expect(page.locator('button[aria-label^="Bombsite:"]')).toHaveCount(0);
+
+  // com a faixa presa no alto também: o que entra na fila ao marcar não tira a lista do lugar, e o clique seguinte não cai num round
+  if (!celular()) {
+    const tamanho = page.viewportSize();
+    for (const width of [1366, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/rounds');
+      await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await expect(page.locator('.filtros.presa')).toBeVisible();
+      await botao.click();
+      const onde = await lista.boundingBox();
+      for (const nome of ['Basement', 'CEO', 'Tellers']) {
+        await caixa(nome, 'Bank').check();
+        const agora = await lista.boundingBox();
+        expect([nome, agora.x, agora.y]).toEqual([nome, onde.x, onde.y]);
+      }
+      await expect(botao).toHaveText('3 Bombsites');
+      // fechada a lista, a faixa volta a ser uma linha só
+      await page.keyboard.press('Escape');
+      await expect(lista).toHaveCount(0);
+      await expect.poll(async () => (await page.locator('.f-faixa').boundingBox()).height).toBeLessThan(70);
+    }
+    await page.setViewportSize(tamanho);
+  } else {
+    // o filtro que sai da folha (Strats sem nenhum mapa) volta fechado
+    await page.goto('/strats?mapa=Bank');
+    await abrir(true);
+    await caixa('CEO').check();
+    await page.getByRole('button', { name: 'Clear Filters' }).click();
+    await expect(botao).toHaveCount(0);
+    await page.locator('dialog[open] button[aria-label^="Map:"], dialog[open] button[aria-label^="Maps:"]').first().click();
+    await page.locator('dialog[open] .mapas-lista').getByRole('checkbox', { name: 'Kafe' }).check();
+    await expect(botao).toBeVisible();
+    await expect(lista).toHaveCount(0);
+  }
+  expect(erros).toEqual([]);
+});
+
 test('da strat para os rounds dela: em Strats, na lista, no round aberto e na tabela, a setinha abre o botão que leva a Rounds já filtrado', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
