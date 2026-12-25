@@ -237,7 +237,7 @@
     --sombra-principal: 0 20px 38px -24px rgba(0, 0, 0, .7);
     --sombra-atk: none;
     --sombra-def: none;
-    --sombra-coluna: 6px 0 10px -8px rgba(0, 0, 0, .7);
+    --sombra-coluna: 1px 0 0 #242B3F;
     --sombra-por-cima: 0 18px 40px -14px rgba(0, 0, 0, .75);
     --sombra-janela: 0 30px 60px -20px rgba(0, 0, 0, .8);
     --sombra-folha: 0 -20px 50px -20px rgba(0, 0, 0, .7);

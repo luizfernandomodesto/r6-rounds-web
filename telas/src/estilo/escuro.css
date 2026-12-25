@@ -21,6 +21,8 @@
   /* time da liga sem jogo: apagado como no claro, mas ainda dá para ver que está lá */
   [data-tema='escuro'] .vod-times button:disabled { opacity: .35; }
   [data-tema='escuro'] ::placeholder { color: var(--tinta-3); }
+  /* "Round Perdido" no celular fica em cima do canto claro do bloco: o rosa mais claro dos três */
+  [data-tema='escuro'] .um-res.perdido { color: var(--p-ruim-3); }
   /* a data escrita não pode parecer a dica "mm/dd/yy" */
   [data-tema='escuro'] .data input { color: var(--tinta); }
   /* o preenchimento automático do navegador pinta o campo por conta própria */
