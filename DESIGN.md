@@ -105,13 +105,14 @@ diante é computador (menu no topo, grade, tudo aberto).
   jogadores por K/D.
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
   fila, `jogador=todos`; pedido do analista: antes a tabela ficava no fim da tela de cada jogador), com os cinco lado a lado nas
-  colunas da aba Individual Stats e o nome abrindo a tela dele. O cartão: melhor mapa (com a foto do
+  colunas da aba Individual Stats, o winrate dos rounds do time, quem ficou por último (Last Alive) e o nome abrindo a tela dele. O que
+  é do time todo fica só em "All", nunca na tela de um jogador (pedido do analista); o botão leva a logo do time. O cartão: melhor mapa (com a foto do
   mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
   e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
-  situação do round, relógio e último vivo.
+  situação do round e relógio.
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
-  a tabela: a tela pede para escolher).
+  nem a tabela nem o Last Alive: a tela pede para escolher).
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
   botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista.
@@ -166,7 +167,7 @@ leva adiante: ela usa os das colunas dela).
   média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes.
 - Último vivo: enquanto há round de cinco mortes sem a hora de cada uma (não dá para saber quem ficou por último),
   o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
-  sobrevivente, o 1vX da planilha) e o número do time. Com todos os rounds sabidos, a porcentagem sai a partir de 10
+  sobrevivente) e o número do time; o 1vX da planilha está na tabela de cima. Com todos os rounds sabidos, a porcentagem sai a partir de 10
   vezes (antes disso, "x of y").
 - **Mapas:** o padrão de todas as telas é o pool competitivo (os mapas da Homepage; hoje, tudo menos o Consulate). "All
   maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta

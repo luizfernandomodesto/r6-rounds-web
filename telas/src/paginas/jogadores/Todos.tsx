@@ -1,24 +1,19 @@
+import type { GanhosEPerdas } from '../../../../shared/painel/src/analises/index.ts';
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
-import { AvatarDoJogador } from '../../componentes/Avatar';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { CAMINHOS } from '../../nucleo/destinos';
-import { enderecoCom } from '../../nucleo/filtros';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { Link, useEndereco } from '../../nucleo/rota';
-import { usePool } from '../../nucleo/usePool';
 import { jogadores as T } from '../../textos/jogadores';
 import type { LadoDaTela } from './contas';
+import { NomeDoJogador } from './NomeDoJogador';
 
 type Linha = LinhaIndividual & { indice: number };
 
 /** A aba Individual Stats: os cinco jogadores lado a lado, nos mapas do filtro. Os nomes abrem a tela de cada um. */
-export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: LadoDaTela }) {
+export function Todos({ painel, rounds, lado }: { painel: PainelIndividualStats; rounds: GanhosEPerdas; lado: LadoDaTela }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { busca } = useEndereco();
-  const { escolhidos } = usePool();
   const { texto } = useMapasEmPalavras();
   const grupo = painel.total[lado || 'geral'];
   const linhas: Linha[] = grupo.jogadores.map((l, indice) => ({ ...l, indice }));
@@ -42,12 +37,7 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
       id: 'jogador',
       titulo: t(T.jogador),
       valor: (l) => l.jogador,
-      celula: (l) => (
-        <Link className="nome-do-mapa" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: l.jogador, lado, mapa: escolhidos.join(',') })}>
-          <AvatarDoJogador nome={l.jogador} indice={l.indice} tamanho="mini" />
-          <span>{l.jogador}</span>
-        </Link>
-      ),
+      celula: (l) => <NomeDoJogador nome={l.jogador} indice={l.indice} lado={lado} />,
       pe: t(T.time),
     },
     n('kd', t(T.kd), (l) => l.kd, (l) => k(numero(l.kd, 2, lingua)), k(numero(mortes ? kills / mortes : kills, 2, lingua))),
@@ -66,6 +56,11 @@ export function Todos({ painel, lado }: { painel: PainelIndividualStats; lado: L
     <section className="cartao g-todos">
       <div className="cab">
         <h2>{t(T.todosOsJogadores)}</h2>
+        {rounds.w + rounds.l > 0 && (
+          <p className="todos-win">
+            {t(T.winrateDoTime)} <b>{pct(rounds.w / (rounds.w + rounds.l))}</b>
+          </p>
+        )}
       </div>
       <div className="todos-filtro">
         <strong>{texto}</strong>

@@ -233,28 +233,30 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 }
 
 /* ---------------------------------------------------------------- tela de um jogador (o que o desenho não cobre) */
-.g-ultimo { grid-area: u; }
-/* a opção "All": a tabela com os cinco */
+/* a opção "All": a tabela com os cinco e quem ficou por último */
+.g-time { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.g-time .cab .nota { font-size: var(--t-m); }
+.todos-win { color: var(--tinta-2); font-weight: 600; }
+.todos-win b { font-family: var(--num); font-size: 22px; font-weight: 750; color: var(--tinta); margin-left: 6px; }
 .todos-filtro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 0 10px; }
-.g-todos .rolagem { margin: 0 -20px; }
-.minis.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+.g-time .rolagem { margin: 0 -20px; }
+.uv-barra { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.uv-barra .trilho { flex: 1; min-width: 70px; }
+.uv-barra b { min-width: 28px; }
+/* o total fica embaixo dos números, não no meio das barras */
+.uv-total::before { content: ''; flex: 1; min-width: 70px; }
+.g-ultimo .c-uv { width: 38%; }
+.uv-media { display: inline-flex; align-items: baseline; gap: 6px; }
+.uv-media small { font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
+.uv-semsaber { margin-top: 10px; }
 .dm-area { touch-action: manipulation; }
 .dp { display: block; pointer-events: none; }
 .dm-sel dl { margin: 0; }
-.g-ultimo .minis + .nota { margin-top: 10px; }
-.uv-titulo { margin: 16px 0 6px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
-.uv-barras li { display: grid; grid-template-columns: minmax(70px, 130px) minmax(0, 1fr) 34px; align-items: center; gap: 10px; padding: 4px 0; }
-.uv-barras li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.uv-barras li.este > span:first-child { font-weight: 700; }
-.uv-barras li:not(.este) .trilho i { background: var(--tinta-3); }
-.uv-barras b { text-align: right; }
-.uv-time { margin-top: 12px; font-weight: 600; color: var(--tinta); }
 .ponto-mapa { display: block; }
 .ponto-mapa .thumb { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .jh-faixa dd .vazio { font-size: var(--t-m); }
 .seletor.jogadores a { min-height: 44px; }
-.seletor.jogadores a.todos { min-width: 0; padding: 0 18px 0 13px; }
-.seletor.jogadores a.todos .ic { width: 20px; height: 20px; }
+.seletor.jogadores .marca { width: 38px; height: 30px; }
 /* no celular os nomes quebram em linhas: todos à vista, sem rolar de lado */
 @media (max-width: 899px) {
   .seletor.jogadores { flex-wrap: wrap; overflow-x: visible; }
@@ -265,10 +267,18 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: #1B1E2B; 
 .g-ganhos .nota, .g-sit .nota + .nota { margin-top: 8px; }
 .g-sit .sit-tres + .nota { margin-top: 12px; }
 @media (max-width: 899px) {
-  .g-jogador .g-ultimo { order: 10; }
-  .g-todos .rolagem { margin: 0 -16px; }
-  .g-todos .mapas :is(th, td):first-child { padding-left: 16px; }
-  .minis.tres { grid-template-columns: 1fr 1fr; }
+  .g-time { gap: 12px; }
+  .g-time .rolagem { margin: 0 -16px; }
+  .g-time .mapas :is(th, td):first-child { padding-left: 16px; }
+  .g-ultimo .c-uv { width: auto; }
+  .uv-barra .trilho, .uv-total::before { display: none; }
+  /* os títulos quebram em linhas, e as quatro colunas cabem na tela */
+  .g-ultimo .mapas thead button { white-space: normal; line-height: 1.2; text-align: center; }
+  .g-ultimo .mapas thead .c-mapa button { text-align: left; }
+  .g-ultimo .mapas :is(th, td):not(:first-child) { padding-left: 4px; padding-right: 4px; }
+  .g-ultimo .mapas :is(th, td):last-child { padding-right: 14px; }
+  .g-ultimo .mapas .c-uv button { margin-right: 10px; }
+  .uv-media { display: inline-grid; justify-items: center; gap: 0; }
 }
 
 /* com o detalhe de um bomb aberto, o cartão do mapa não estica junto */

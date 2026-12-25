@@ -12,8 +12,11 @@ export interface Visao {
   menu: readonly { id: (typeof DESTINOS)[number]['id']; caminho: string }[];
 }
 
-/** Os quadrados da tela dos jogadores que são de um jogador por vez: todos, menos a tabela do time inteiro. */
-export const DE_UM_JOGADOR: readonly Item[] = TELAS.get('jogadores')!.filter((q) => q !== 'jogadores.todos');
+/** Os quadrados da tela dos jogadores que são do time inteiro (a opção "All"). */
+export const DO_TIME: readonly Item[] = ['jogadores.todos', 'jogadores.ultimoVivo'];
+
+/** E os que são de um jogador por vez: todos os outros. */
+export const DE_UM_JOGADOR: readonly Item[] = TELAS.get('jogadores')!.filter((q) => !DO_TIME.includes(q));
 
 /**
  * O que esta conta vê, pelo que o servidor disse. A tela só esconde: quem garante é o servidor, que não manda os dados do que
@@ -29,7 +32,7 @@ export function useVisao(): Visao {
     const abre = (para: string): boolean => {
       const tela = telaDoCaminho(para);
       const jogador = tela === 'jogadores' ? /[?&]jogador=([^&#]+)/.exec(para)?.[1] : undefined;
-      if (jogador === TODOS_OS_JOGADORES) return ve('jogadores.todos');
+      if (jogador === TODOS_OS_JOGADORES) return DO_TIME.some(ve);
       if (jogador) return DE_UM_JOGADOR.some(ve);
       return tela === null || ve(tela);
     };

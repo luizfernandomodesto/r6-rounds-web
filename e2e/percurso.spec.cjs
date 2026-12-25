@@ -1059,12 +1059,18 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.g-jogador')).toHaveCount(0);
   await expect(page.locator('.g-todos tbody tr')).toHaveCount(5);
   await expect(page.locator('.g-todos tfoot')).toContainText('Team');
+  await expect(opcoes.first().locator('img')).toHaveAttribute('src', /100t/);
+  // o que é do time todo fica em "All": o winrate dos rounds e quem ficou por último, os cinco lado a lado
+  await expect(page.locator('.g-todos')).toContainText(/Team Round Winrate \d+%/);
+  await expect(page.locator('.g-ultimo tbody tr')).toHaveCount(5);
+  await expect(page.locator('.g-ultimo')).toContainText(/Team: \d+ of \d+ rounds won with 1 or 0 players left/);
   // o nome na tabela abre o jogador, e a tabela não fica mais no fim da tela dele; "All" volta para ela, com o lado escolhido
   const daTabela = page.locator('.g-todos tbody a').first();
   const primeiro = (await daTabela.locator('span').last().textContent()).trim();
   await daTabela.click();
   await expect(page.locator('.g-jogador h2').first()).toHaveText(primeiro);
-  await expect(page.locator('.g-todos')).toHaveCount(0);
+  await expect(page.locator('.g-todos, .g-ultimo')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('Team Round Winrate');
   await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
   await opcoes.first().click();
   await expect(page).toHaveURL(/[?&]jogador=todos(&|$)/);
@@ -1461,6 +1467,20 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     const tabela = page.locator('.g-todos');
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
+
+    // "All" existe enquanto a conta vê a tabela ou o Last Alive, e mostra só o que ela vê; sem nenhum dos dois, o botão some
+    await mudar('esconder', 'jogadores.todos');
+    await mudar('mostrar', 'jogadores.ultimoVivo', 'jogadores.resumo');
+    await page.goto('/players?jogador=todos');
+    await expect(page.locator('.g-ultimo tbody tr')).toHaveCount(5);
+    await expect(tabela).toHaveCount(0);
+    await expect(page.locator('nav.seletor.jogadores a')).toHaveCount(6);
+    await mudar('esconder', 'jogadores.ultimoVivo');
+    await page.goto('/players?jogador=todos');
+    await expect(page.locator('nav.seletor.jogadores a')).toHaveCount(5);
+    await expect(page.locator('.g-ultimo, .g-todos')).toHaveCount(0);
+    await mudar('esconder', 'jogadores.resumo');
+    await mudar('mostrar', 'jogadores.todos');
 
     // sem a lista, o filtro que só escolhe o que ela mostra sai, e o endereço dele não muda os números
     await page.goto('/rounds');

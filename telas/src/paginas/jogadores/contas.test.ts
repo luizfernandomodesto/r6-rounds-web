@@ -109,7 +109,7 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       expect(c.linha).toEqual(painel.total[lado || 'geral'].jogadores[p]);
 
       const duelos = (tipo: string) => doFiltro.filter((l) => l[C.duelo] === tipo && l[C.quem] === nome);
-      expect([nome, c.aberturas.meu.opk, c.aberturas.meu.opd]).toEqual([nome, duelos('OPK').length, duelos('OPD').length]);
+      expect([nome, c.aberturas.opk, c.aberturas.opd]).toEqual([nome, duelos('OPK').length, duelos('OPD').length]);
 
       // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio
       const horas = [...duelos('OPK'), ...duelos('OPD')]

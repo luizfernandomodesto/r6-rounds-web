@@ -10,9 +10,9 @@ import { type ContasDoJogador, parteDe } from './contas';
 export function Aberturas({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { meu, geral } = contas.aberturas;
+  const meu = contas.aberturas;
   const { opk, opd } = contas.linha;
-  const taxa = (rotulo: string, w: number, n: number, cor?: 'bom' | 'ruim') => (
+  const taxa = (rotulo: string, w: number, n: number, cor: 'bom' | 'ruim') => (
     <li>
       <span className="bt-rot">
         {rotulo}
@@ -39,7 +39,6 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
       <ul className="taxas">
         {taxa(t(T.winrateComOpk), meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
         {taxa(t(T.winrateComOpd), meu.comOpd.w, meu.comOpd.w + meu.comOpd.l, 'ruim')}
-        {taxa(t(T.winrateDoTime), geral.w, geral.w + geral.l)}
       </ul>
     </Dobra>
   );

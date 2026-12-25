@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
-import { adversariosDoPeriodo, painelIndividualStats } from '../../../../shared/painel/src/index.ts';
+import { painelAberturas, painelUltimoVivo, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
+import { adversariosDoPeriodo, type Dados, type FiltroBase, painelIndividualStats, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
-import { IconeJogadores, IconePessoa } from '../../componentes/Icones';
+import { IconePessoa } from '../../componentes/Icones';
+import { LogoDa100T } from '../../componentes/Marca';
 import { Operadores } from '../../componentes/Operadores';
 import { Seg } from '../../componentes/Seg';
 import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
@@ -18,7 +19,7 @@ import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
-import { DE_UM_JOGADOR, useVisao } from '../../nucleo/visao';
+import { DE_UM_JOGADOR, DO_TIME, useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
@@ -41,9 +42,22 @@ import { UltimoVivo } from './UltimoVivo';
 const LEMBRADO = 'jogador';
 
 const MOLDE: Molde = {
-  larga: 'hhhhhhhrrrrr/tttttttfffff/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
-  media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss/uuuuuuuuuuuu',
+  larga: 'hhhhhhhrrrrr/tttttttfffff/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss',
+  media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss',
 };
+
+/** "All": o que é do time todo, com os cinco lado a lado. Fica aqui, e não repetido na tela de cada jogador. */
+function DoTime({ dados, filtro, lado, painel }: { dados: Dados; filtro: FiltroBase; lado: LadoDaTela; painel: PainelIndividualStats }) {
+  const { ve } = useVisao();
+  const rounds = useMemo(() => painelAberturas(dados, { ...filtro, lado }).geral, [dados, filtro, lado]);
+  const ultimo = useMemo(() => painelUltimoVivo(dados, { ...filtro, lado }), [dados, filtro, lado]);
+  return (
+    <div className="g-time">
+      {ve('jogadores.todos') && <Todos painel={painel} rounds={rounds} lado={lado} />}
+      {ve('jogadores.ultimoVivo') && <UltimoVivo painel={ultimo} lado={lado} />}
+    </div>
+  );
+}
 
 /** Um jogador por vez (como ele está, contra a média do time) ou, em "All", os cinco lado a lado. */
 export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
@@ -58,8 +72,8 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
   const { ve } = useVisao();
   const deUm = DE_UM_JOGADOR.some(ve);
-  const temTodos = ve('jogadores.todos');
-  // conta que só vê a tabela: não há jogador para escolher
+  const temTodos = DO_TIME.some(ve);
+  // conta que só vê os quadrados do time: não há jogador para escolher
   const quem = deUm ? escolherJogador(dados, pedido, pessoa.jogador, lerGuardado(LEMBRADO), temTodos) : TODOS_OS_JOGADORES;
   const p = quem === TODOS_OS_JOGADORES ? null : quem;
   const painel = useMemo(() => painelIndividualStats(dados, filtro), [dados, filtro]);
@@ -112,7 +126,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
         <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>
           {temTodos && (
             <Link className="todos" para={enderecoCom(CAMINHOS.jogadores, busca, { jogador: TODOS_OS_JOGADORES, lado, mapa: escolhidos.join(',') })} aria-current={quem === TODOS_OS_JOGADORES ? 'page' : undefined}>
-              <IconeJogadores />
+              <LogoDa100T />
               <span>{t(T.todos)}</span>
             </Link>
           )}
@@ -125,7 +139,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
         </nav>
       )}
       {quem === TODOS_OS_JOGADORES && temTodos ? (
-        <Todos painel={painel} lado={lado} />
+        <DoTime dados={dados} filtro={filtro} lado={lado} painel={painel} />
       ) : !contas ? (
         <Vazio titulo={t(T.semJogador)} />
       ) : (
@@ -151,7 +165,6 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
             ['c', 'jogadores.relogio', <Relogio contas={contas} />],
             ['w', 'jogadores.ganhos', <Ganhos contas={contas} />],
             ['s', 'jogadores.situacao', <Situacao contas={contas} />],
-            ['u', 'jogadores.ultimoVivo', <UltimoVivo contas={contas} />],
           ]}
         />
       )}

@@ -12,7 +12,6 @@ import {
   painelGanhosPerdidos,
   painelOperadores,
   painelSituacao,
-  painelUltimoVivo,
   perfilDoJogador,
   posicaoDoJogador,
   type Medida,
@@ -95,7 +94,6 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
   const relogio = painelRelogio(dados, comLado);
   const ganhos = painelGanhosPerdidos(dados, comLado);
   const situacao = painelSituacao(dados, comLado);
-  const ultimo = painelUltimoVivo(dados, comLado);
 
   return {
     p,
@@ -118,12 +116,11 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     },
     tempo,
     eixos,
-    aberturas: { geral: aberturas.geral, time: aberturas.time, meu: minhas },
+    aberturas: minhas,
     relogioDoDuelo,
     relogio: { painel: relogio, meu: relogio.jogadores[p]! },
     ganhos: ganhos.jogadores[p]!,
     situacao: { painel: situacao, meu: situacao.jogadores[p]! },
-    ultimo: { painel: ultimo, meu: ultimo.jogadores[p]! },
     operadores: painelOperadores(dados, comLado, nome),
     /** As kills e mortes dele, da mais nova para a mais antiga. */
     duelos: listaDeDuelos(dados, { ...comLado, jogador: nome }),

@@ -149,7 +149,6 @@ export const jogadores = {
   semKill: { en: 'Rounds Without Kill', pt: 'Rounds Sem Kill' },
   sobreviveuSozinho: { en: 'Only Survivor', pt: 'Único Sobrevivente' },
   sobreviveuEPerdeu: { en: 'Only Survivor, Round Lost', pt: 'Único Sobrevivente, Round Perdido' },
-  umContraX: { en: '1vX', pt: '1vX' },
   doTime: { en: 'Team: {w} of {n} rounds won with 1 or 0 players left ({p})', pt: 'Time: {w} de {n} rounds ganhos com 1 ou 0 jogadores vivos ({p})' },
   semSaber: { en: 'Last alive unknown: {n} rounds', pt: 'Último vivo desconhecido: {n} rounds' },
   nVezes: { en: '{n} times', pt: '{n} vezes' },
