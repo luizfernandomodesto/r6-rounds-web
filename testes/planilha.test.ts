@@ -43,21 +43,25 @@ const aceitar = (p: Pedido) =>
     : { codigo: 200, texto: '{"situacao":"gravada","linhas":{"mapas":40,"rounds":3210,"eventos":7654}}' };
 const MINUTO = 60_000;
 /**
- * O relógio do Google, uma passada a cada 10 minutos. "segundos": quanto demora a leitura, se a passada i ler. Devolve quais
- * passadas leram, o maior tempo que o site ficou sem notícia e quanto o script gastou, os dois em minutos.
+ * O relógio do Google, uma passada a cada 10 minutos. "segundos": quanto demora a leitura, se a passada i ler ("lidas": quantas
+ * vezes já leu). "caiu": o site não responde na passada i. Devolve quais passadas leram, o maior tempo que o site ficou sem
+ * notícia e quanto o script gastou, os dois em minutos.
  */
-function relogio(g: Google, passadas: number, segundos: (i: number) => number) {
+function relogio(g: Google, passadas: number, segundos: (i: number, lidas: number) => number, caiu: (i: number) => boolean = () => false) {
   const inicio = g.agora;
   const noticias: number[] = [];
   const leram: number[] = [];
   let ligado = 0;
+  let passada = 0;
   g.responder = (p) => {
+    if (caiu(passada)) return 'caiu';
     if (p.caminho === '/api/envio/conferir') noticias.push(g.agora);
     return { codigo: 200, texto: '{"precisa":false,"situacao":"atual"}' };
   };
   for (let i = 0; i < passadas; i++) {
     g.agora = inicio + i * 10 * MINUTO;
-    g.demora = segundos(i) * 1000;
+    g.demora = segundos(i, leram.length) * 1000;
+    passada = i;
     g.rodar('siteAutomatico');
     const gastou = g.agora - (inicio + i * 10 * MINUTO);
     if (gastou) leram.push(i);
@@ -280,6 +284,35 @@ describe('o script da planilha, sozinho', () => {
     expect(relogio(configurado(planilha(pequena)), 144, (i) => (i % 3 ? 350 : 5)).silencio).toBeLessThan(60);
   });
 
+  it('falhou no meio de um período lento: tenta já na passada seguinte, sem somar a pausa', () => {
+    const CORTADA = 999;
+    const casos: [string, (i: number) => number, ((i: number) => boolean)?][] = [
+      ['sempre lento, uma cortada', (i) => (i === 11 ? CORTADA : 200)],
+      ['sempre lento, o site não respondeu uma vez', () => 200, (i) => i === 11],
+      ['lenta, cortada, lenta', (i) => [200, CORTADA][i] ?? (i < 7 ? 340 : 16)],
+      ['noite normal, duas cortadas seguidas', (i) => (i === 2 || i === 3 ? CORTADA : 20)],
+    ];
+    for (const [nome, segundos, caiu] of casos) {
+      const { silencio } = relogio(configurado(planilha(pequena)), 40, segundos, caiu);
+      expect([nome, silencio, silencio <= 60]).toEqual([nome, silencio, true]); // o site avisa quando PASSA de 60
+    }
+    // "Atualizar agora" que falha no meio da pausa também não deixa o site esperando
+    const g = configurado(planilha(pequena));
+    relogio(g, 2, () => 200);
+    g.responder = () => 'caiu';
+    g.rodar('siteAtualizarAgora');
+    expect(relogio(g, 1, () => 200).leram).toEqual([0]);
+  });
+
+  it('lentas soltas o dia inteiro: a conta cabe nos 90 minutos que o Google dá por dia', () => {
+    for (const lenta of [200, 340]) {
+      for (const cada of [3, 4, 5, 7, 8, 10, 20]) {
+        const { silencio, ligado } = relogio(configurado(planilha(pequena)), 144, (_, lidas) => (lidas % cada === cada - 1 ? lenta : 20));
+        expect([lenta, cada, silencio < 60, ligado <= 80]).toEqual([lenta, cada, true, true]);
+      }
+    }
+  });
+
   it('Situação: quanto demorou e, se está em pausa, até quando', () => {
     const g = configurado(planilha(pequena));
     g.relogios = [{ funcao: 'siteAutomatico', minutos: 10 }];
@@ -295,6 +328,29 @@ describe('o script da planilha, sozinho', () => {
     g.relogios = [];
     g.rodar('siteSituacao');
     expect(g.avisos.at(-1)).not.toContain('Próxima');
+  });
+
+  it('Situação: diz quando o Google parou de chamar o script', () => {
+    const g = configurado(planilha(pequena));
+    g.relogios = [{ funcao: 'siteAutomatico', minutos: 10 }];
+    const situacao = () => {
+      g.rodar('siteSituacao');
+      return g.avisos.at(-1)!;
+    };
+    relogio(g, 5, () => 200); // leu duas vezes e entrou em pausa até o minuto 52
+    expect(situacao()).toContain('Próxima'); // em pausa, meia hora sem ler é o combinado
+    g.agora += 5 * 60 * MINUTO;
+    const parou = 'O Google parou de chamar o script desde então. Os 90 minutos que ele dá por dia podem ter acabado';
+    expect(situacao()).toContain(parou);
+    g.rodar('siteLigarOuDesligar'); // desligada, é assim mesmo
+    expect(situacao()).not.toContain(parou);
+    g.rodar('siteLigarOuDesligar'); // acabou de ligar: ainda não deu tempo de ninguém chamar
+    expect(situacao()).not.toContain(parou);
+    g.agora += 30 * MINUTO;
+    expect(situacao()).toContain(parou);
+    // no dia a dia ela nunca aparece
+    relogio(g, 20, () => 20);
+    expect(situacao()).not.toContain(parou);
   });
 
   it('o Google interrompeu no meio: vira falha com frase clara, e a 3ª seguida avisa por e-mail', () => {
@@ -315,22 +371,44 @@ describe('o script da planilha, sozinho', () => {
     expect(guardada(g)).toEqual(boa);
     g.agora += 2 * MINUTO;
     g.rodar('siteSituacao');
-    expect(g.avisos.at(-1)).toContain('A leitura não terminou: passou de 6 minutos');
+    expect(g.avisos.at(-1)).toContain('A leitura não terminou: o Google corta aos 6 minutos, ou alguém cancelou.');
+    expect(g.avisos.at(-1)).not.toContain('Demorou'); // ninguém sabe quanto
     expect(g.avisos.at(-1)).not.toContain('Está lendo');
     expect(guardada(g)).toMatchObject({ certo: false, falhas: 1, quando: inicio + 16 * MINUTO });
-    passada(2); // uma sozinha não pausa: lê de novo, e é cortada de novo
-    passada(3); // a segunda: conta e entra em pausa
+    passada(2); // lê de novo, e é cortada de novo
+    passada(3); // idem: duas falhas ainda não pausam
     expect(guardada(g)).toMatchObject({ falhas: 2, duracoes: [0, 6 * MINUTO, 6 * MINUTO] });
+    expect(() => passada(4)).toThrow(/^Site dos treinos: A leitura não terminou: .*\(falhou 3 vezes seguidas\)$/); // e entra em pausa
     expect(g.propriedades.has('site_comecou')).toBe(false);
-    for (const i of [4, 5, 6]) passada(i);
-    expect(guardada(g)!.falhas).toBe(2); // em pausa ninguém lê nem conta de novo
-    passada(7); // cortada
-    expect(() => passada(8)).toThrow('A leitura não terminou: passou de 6 minutos e o Google interrompeu. O site fica com os últimos dados que recebeu. (falhou 3 vezes seguidas)');
-    passada(9); // já avisou: não repete a cada passada
+    for (const i of [5, 6, 7]) passada(i); // já avisou: não repete a cada passada
+    expect(guardada(g)!.falhas).toBe(3); // em pausa ninguém lê nem conta de novo
     g.demora = 20_000;
-    passada(12);
+    passada(8);
     expect(guardada(g)).toMatchObject({ certo: true, falhas: 0 });
     expect(g.propriedades.has('site_comecou')).toBe(false);
+  });
+
+  it('leitura cortada não some quando outra começa logo depois', () => {
+    const g = configurado(planilha(pequena));
+    const inicio = g.agora;
+    const em = (minutos: number, funcao: string, demora: number) => {
+      g.agora = inicio + minutos * MINUTO;
+      g.demora = demora;
+      g.rodar(funcao);
+    };
+    g.responder = aceitar;
+    em(0, 'siteAutomatico', 20_000);
+    em(10, 'siteAutomatico', 10 * MINUTO); // cortada
+    em(16.5, 'siteAtualizarAgora', 10 * MINUTO); // cortada também, antes de alguém anotar a primeira
+    em(20, 'siteAutomatico', 10 * MINUTO); // o relógio encontra a marca com menos de 7 minutos, mas com a trava na mão
+    expect(guardada(g)).toMatchObject({ falhas: 2, duracoes: [20_000, 6 * MINUTO, 6 * MINUTO] });
+    em(30, 'siteSituacao', 0);
+    expect(guardada(g)!.falhas).toBe(3);
+    // só solta a trava depois de anotar: a leitura seguinte nunca confunde a que acabou com uma cortada
+    let marca: boolean | null = null;
+    g.aoSoltar = () => (marca = g.propriedades.has('site_comecou'));
+    em(40, 'siteAtualizarAgora', 20_000);
+    expect([marca, guardada(g)!.falhas]).toEqual([false, 0]);
   });
 
   it('enquanto outra leitura está andando, não inventa falha nem apaga a marca dela', () => {

@@ -8,7 +8,7 @@
  *   Atualizar agora                        manda já
  *   Ligar/Desligar atualização automática  confere a cada 10 minutos e só manda quando algo mudou
  *   Endereço e senha do site...            a senha é digitada uma vez e fica guardada na sua conta, nunca neste código
- *   Situação                               quando foi a última vez, o que aconteceu e se está em pausa
+ *   Situação                               quando foi a última vez, o que aconteceu, se está em pausa ou se o Google parou
  *
  * A linha de baixo é uma ordem para o Google: este script só pode mexer com ESTA planilha, nenhuma outra da conta.
  * @OnlyCurrentDoc
@@ -16,6 +16,7 @@
 const SITE_ = {
   minutos: 10,             // de quanto em quanto tempo confere (o Google só aceita 1, 5, 10, 15 ou 30)
   pausaMaxima: 42,         // leitura demorando: a pausa, em minutos, nunca passa disto (a conta está em sitePausa_)
+  folga: 10,               // gastou mais que isto além do que cabe no dia, em minutos: a pausa fica mais cuidadosa
   falhasParaAvisar: 3,     // falhou tantas vezes seguidas: aí o Google manda o e-mail de erro
   maximoDeLetras: 5000,    // o que o site aceita numa célula
   // Onde está cada tabela. "abas": o nome de hoje e os antigos. "titulos": como reconhecer a linha dos títulos (cada grupo
@@ -63,7 +64,6 @@ function siteAtualizarAgora() {
   }
   SpreadsheetApp.getActive().toast('Lendo a planilha e falando com o site...', 'Site', 60);
   const r = siteMandar_();
-  siteAnotar_(r);
   SpreadsheetApp.getActive().toast(r.certo ? 'Pronto.' : 'Não deu certo.', 'Site', 3);
   siteDizer_(r.certo ? 'Site' : 'Não deu certo', r.mensagem);
 }
@@ -77,6 +77,7 @@ function siteLigarOuDesligar() {
   }
   if ((!siteGuardado_('endereco') || !siteGuardado_('senha')) && !sitePerguntar_()) return;
   ScriptApp.newTrigger('siteAutomatico').timeBased().everyMinutes(SITE_.minutos).create();
+  PropertiesService.getUserProperties().setProperty('site_ligada', String(Date.now()));
   siteDizer_('Atualização automática ligada',
     'A cada ' + SITE_.minutos + ' minutos a planilha confere se algo mudou e, se mudou, manda para o site. Pode fechar a planilha: continua funcionando.');
 }
@@ -96,11 +97,18 @@ function siteSituacao() {
     '',
     u ? 'Última vez: ' + siteQuando_(u.quando) + '\n' + u.mensagem : 'Ainda não mandou nada.',
   ];
-  if (u && u.duracao) linhas.push('Demorou ' + Math.round(u.duracao / 1000) + ' segundos.');
+  // da que não terminou não dá para saber quanto demorou: o que está guardado é o máximo
+  if (u && u.duracao < SITE_CORTE_) linhas.push('Demorou ' + Math.round(u.duracao / 1000) + ' segundos.');
   const pausa = sitePausa_();
-  if (ligada && pausa > Date.now()) linhas.push('Próxima: depois das ' + siteQuando_(pausa, 'HH:mm') + ' (a leitura está demorando).');
   const comecou = Number(siteGuardado_('comecou'));
-  if (comecou) linhas.push('Está lendo a planilha agora, desde as ' + siteQuando_(comecou, 'HH:mm') + '.');
+  if (comecou) {
+    linhas.push('Está lendo a planilha agora, desde as ' + siteQuando_(comecou, 'HH:mm') + '.');
+  } else if (ligada && pausa > Date.now()) {
+    linhas.push('Próxima: depois das ' + siteQuando_(pausa, 'HH:mm') + ' (a leitura está demorando).');
+  } else if (ligada && u && Date.now() - Math.max(u.quando, pausa, Number(siteGuardado_('ligada'))) > 25 * 60000) {
+    linhas.push('O Google parou de chamar o script desde então. Os 90 minutos que ele dá por dia podem ter acabado: volta sozinho em até ' +
+      '24 horas. Se não voltar, desligue e ligue de novo. Para mandar já, use "Atualizar agora".');
+  }
   siteDizer_('Situação', linhas.join('\n'));
 }
 
@@ -112,40 +120,51 @@ function siteAutomatico() {
   if (Date.now() >= sitePausa_()) {
     const r = siteMandar_();
     if (r.ocupado) return;
-    falhas = siteAnotar_(r);
+    falhas = r.falhas;
   }
   if (falhas >= SITE_.falhasParaAvisar) throw new Error('Site dos treinos: ' + siteUltima_().mensagem + ' (falhou ' + falhas + ' vezes seguidas)');
 }
 
 /**
  * Até que hora o relógio espera sem ler; 0 = não está em pausa. São 20 vezes a duração típica, contando do começo da última
- * leitura. Típica é a do meio das últimas 3: uma vez lenta sozinha não pausa nada, duas pausam.
+ * leitura. Típica é a do meio das últimas 3: uma vez lenta sozinha não pausa nada, duas pausam. Depois de uma ou duas falhas
+ * não há pausa: o site ficou sem notícia, e o certo é tentar já na passada seguinte.
  *
- * Por que pausar: o Google dá 90 minutos de relógio por dia para a conta toda. O normal (144 leituras de uns 20 segundos)
- * gasta 48, e com 20 vezes a duração nunca passa de 72. Cada lenta solta gasta mais uns 5: cabem umas 7 por dia.
+ * Por que pausar: o Google dá 90 minutos de relógio por dia para a conta toda, somando todos os scripts dela. O normal (144
+ * leituras de uns 20 segundos) gasta 48. Lentas soltas não pausam, mas somam: uma de 340 segundos a cada 8 daria 144, e a
+ * cada 3, 300. Por isso siteAnotar_ vai somando o gasto e descontando 60 minutos por dia: passou de 10 de sobra, a típica
+ * vira a MAIOR das últimas 3. Assim as soltas gastam de 60 a 80 por dia (96 se for uma sim, uma não).
  * Por que o teto: 42 de pausa + 10 até o relógio passar + 6 de leitura = 58, e com 60 o site avisa que a planilha parou.
- * O preço: com o teto são 29 leituras por dia, e se TODAS demorarem mais de 3 minutos passa dos 90 (200 segundos: 96;
- * 6 minutos: 173). Aí o Google para o relógio até o dia seguinte. Pausar mais faria o site avisar o dia inteiro.
+ * Se a leitura falhar logo depois da pausa, são mais 10 por falha: aí o site pode avisar por uns minutos.
+ * O que não cabe nos 90: o dia inteiro lento. Com o teto são 29 leituras por dia: de 3 minutos dá 90, de 200 segundos 100,
+ * todas cortadas uns 180, lenta e cortada alternadas uns 270. Aí o Google para o relógio até o dia seguinte, e a Situação
+ * diz. Pausar mais faria o site avisar o dia inteiro.
  */
 function sitePausa_() {
   const u = siteUltima_();
-  const tipica = ((u && u.duracoes) || []).sort((a, b) => b - a)[1] || 0;
+  if (!u || (u.falhas && u.falhas < SITE_.falhasParaAvisar)) return 0;
+  const maiores = (u.duracoes || []).sort((a, b) => b - a);
+  const tipica = maiores[u.gasto > SITE_.folga * 60000 ? 0 : 1] || 0;
   const pausa = Math.min(tipica * 20, SITE_.pausaMaxima * 60000);
   return pausa > SITE_.minutos * 60000 ? u.quando - u.duracao + pausa : 0;
 }
 
+const SITE_CORTE_ = 6 * 60000; // o Google corta o script aos 6 minutos
+
 /**
- * O Google corta o script aos 6 minutos sem deixar anotar nada: só sobra a marca de que começou. Marca com mais de 7 minutos
- * vira falha anotada (mais nova que isso, pode ser uma leitura que ainda está andando). Devolve como siteAnotar_.
+ * O corte do Google não deixa anotar nada: só sobra a marca de que começou. (Se alguém cancela, também.) A marca vira falha
+ * anotada quando tem mais de 7 minutos; mais nova que isso, pode ser uma leitura que ainda está andando. Quem está com a trava
+ * na mão não precisa esperar: ninguém mais está lendo. Devolve como siteAnotar_.
  */
-function siteInterrompida_() {
+function siteInterrompida_(comTrava) {
   const comecou = Number(siteGuardado_('comecou'));
-  if (!comecou || Date.now() - comecou < 7 * 60000) return 0;
+  if (!comecou || (!comTrava && Date.now() - comecou < SITE_CORTE_ + 60000)) return 0;
   return siteAnotar_({
     certo: false,
-    mensagem: 'A leitura não terminou: passou de 6 minutos e o Google interrompeu. O site fica com os últimos dados que recebeu.',
+    mensagem: 'A leitura não terminou: o Google corta aos 6 minutos, ou alguém cancelou. O site fica com os últimos dados que recebeu. ' +
+      'Com a atualização automática ligada, tenta de novo sozinho.',
     comeco: comecou,
-    duracao: 6 * 60000,
+    duracao: SITE_CORTE_,
   });
 }
 
@@ -155,12 +174,24 @@ function siteRelogios_() {
 
 // ---------------------------------------------------------------- ler e mandar
 
-/** Lê, pergunta ao site se ele já tem isto e só manda se não tiver. Nunca dá erro: devolve { certo, mensagem }. */
+/** Uma leitura de cada vez, já anotada. Devolve { certo, mensagem, falhas }. */
 function siteMandar_() {
-  const comeco = Date.now();
   const trava = LockService.getDocumentLock();
   if (!trava.tryLock(2000)) return { certo: false, ocupado: true, mensagem: 'A planilha já está falando com o site. Espere um minuto.' };
   try {
+    const r = siteLerEMandar_();
+    r.falhas = siteAnotar_(r); // antes de soltar a trava: assim, marca que a próxima encontrar é de uma que não terminou
+    return r;
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+/** Lê, pergunta ao site se ele já tem isto e só manda se não tiver. Nunca dá erro: devolve { certo, mensagem }. */
+function siteLerEMandar_() {
+  const comeco = Date.now();
+  try {
+    siteInterrompida_(true);
     PropertiesService.getUserProperties().setProperty('site_comecou', String(comeco)); // siteAnotar_ apaga
     const remessa = siteLer_();
     const texto = JSON.stringify(remessa);
@@ -184,8 +215,6 @@ function siteMandar_() {
     return siteResultado_(comeco, false, siteExplicar_(resposta), resposta.corpo.erro === 'muito_menor');
   } catch (erro) {
     return siteResultado_(comeco, false, erro && erro.site ? erro.message : 'Algo deu errado aqui no script: ' + (erro && erro.message ? erro.message : erro));
-  } finally {
-    trava.releaseLock();
   }
 }
 
@@ -380,14 +409,16 @@ function siteUltima_() {
 
 /** Guarda o que aconteceu e devolve quantas vezes seguidas já falhou. */
 function siteAnotar_(r) {
-  if (r.ocupado) return 0;
-  const antes = siteUltima_();
-  const falhas = r.certo || r.esperado ? 0 : ((antes && antes.falhas) || 0) + 1;
+  const antes = siteUltima_() || {};
+  const quando = r.comeco + r.duracao;
+  const falhas = r.certo || r.esperado ? 0 : (antes.falhas || 0) + 1;
   // o que foi guardado antes de existir a lista tem só a última duração
-  const duracoes = (antes ? antes.duracoes || [antes.duracao] : []).concat(r.duracao).slice(-3);
+  const duracoes = (antes.duracoes || [antes.duracao || 0]).concat(r.duracao).slice(-3);
+  // o que gastou, descontando 1 minuto a cada 24 que passam (60 por dia): sitePausa_ explica
+  const gasto = Math.max(0, (antes.gasto || 0) - Math.max(0, quando - (antes.quando || 0)) / 24) + r.duracao;
   const guardar = PropertiesService.getUserProperties();
   guardar.setProperty('site_ultima', JSON.stringify({
-    quando: r.comeco + r.duracao, certo: r.certo, mensagem: r.mensagem.slice(0, 1000), falhas: falhas, duracao: r.duracao, duracoes: duracoes,
+    quando: quando, certo: r.certo, mensagem: r.mensagem.slice(0, 1000), falhas: falhas, duracao: r.duracao, duracoes: duracoes, gasto: Math.round(gasto),
   }));
   // só a marca desta vez: outra leitura pode ter começado agora mesmo
   if (siteGuardado_('comecou') === String(r.comeco)) guardar.deleteProperty('site_comecou');

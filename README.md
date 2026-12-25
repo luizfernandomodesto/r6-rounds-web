@@ -39,8 +39,8 @@ vale uma vez só.
 
 1. No site: **People > Sheet data > Create new key** (em português: Pessoas > Dados da planilha > Gerar senha nova).
    Copie: ela aparece uma vez só.
-2. Na planilha: **Extensões > Apps Script**. Se já houver código ali, crie um arquivo novo no **+**. Cole o conteúdo de
-   [`google/site.gs`](google/site.gs) e salve.
+2. Na planilha: **Extensões > Apps Script**. Se já houver código ali, crie um arquivo novo no **+**, com o nome
+   `site`. Cole o conteúdo de [`google/site.gs`](google/site.gs) e salve.
    (Se o código que já estava lá tiver um `function onOpen`, apague o `onOpen` do arquivo novo e escreva `siteMenu_();`
    dentro do antigo.)
 3. Feche e abra a planilha. Aparece o menu **Site**. Clique em **Atualizar agora**.
@@ -60,10 +60,11 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | Alguém esqueceu a senha | Na lista de usuários, gere um link de senha nova e mande para a pessoa. Vale um dia e uma vez. |
 | **Você** esqueceu a senha | Na Cloudflare, troque `CODIGO_INSTALACAO` por outro texto. Abra o site em `/instalar` e use o código novo com o seu mesmo usuário. |
 | O site diz que segurou uma remessa | A planilha veio com muito menos dados que antes. Se foi de propósito, clique em usar. Se não, descarte e veja o que sumiu. |
-| O site diz que a planilha está sem envio | Na planilha, **Site > Situação** diz o que aconteceu na última vez e se está em pausa. **Site > Atualizar agora** manda na hora. |
-| A Situação diz que a leitura está demorando | O Google está lento. Ele dá 90 minutos por dia para o script, então a planilha passa a mandar com menos frequência, sem chegar a uma hora, e volta sozinha ao normal. Se ficar lento o dia inteiro, os 90 minutos podem acabar: aí ela só volta no dia seguinte. |
-| A Situação diz que a leitura não terminou | O Google corta o script aos 6 minutos. Ele tenta de novo sozinho, e na 3ª falha seguida o Google manda um e-mail. |
-| Saiu uma versão nova do `google/site.gs` | Em **Extensões > Apps Script**, abra o arquivo do site, apague tudo, cole a versão nova e salve. Não precisa digitar a senha, dar permissão nem ligar de novo. (Se você apagou o `onOpen` deste arquivo ao instalar, apague de novo.) |
+| O site diz que a planilha está sem envio | Na planilha, **Site > Situação** diz o que aconteceu na última vez, se está em pausa ou se o Google parou de chamar o script. **Site > Atualizar agora** manda na hora. |
+| A Situação diz que a leitura está demorando | O Google está lento. A planilha passa a mandar com menos frequência (uns 50 minutos entre uma vez e outra, no máximo) e volta sozinha ao normal. Se uma leitura falhar nessa hora, o site pode avisar por uns minutos que está sem envio. |
+| A Situação diz que o Google parou de chamar o script | O Google dá 90 minutos por dia para todos os scripts da sua conta. Com ele lento o dia inteiro, podem acabar: a planilha volta sozinha em até 24 horas, e **Site > Atualizar agora** funciona assim mesmo. |
+| A Situação diz que a leitura não terminou | O Google corta o script aos 6 minutos (ou alguém cancelou). A planilha tenta de novo sozinha. O Google pode mandar um e-mail com "Exceeded maximum execution time": se foi uma vez ou outra, não precisa fazer nada. |
+| Saiu uma versão nova do `google/site.gs` | Siga [Trocar o código da planilha](#trocar-o-código-da-planilha), logo abaixo. |
 | Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
 | A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
 | Encheram a fila com pedidos falsos | **People > Delete all requests**: apaga quem está esperando e reabre os cadastros do dia. |
@@ -71,6 +72,22 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | "Muitas tentativas" ao entrar, sem ser você errando | Alguém está chutando a senha do seu usuário: entre pelo celular ou computador de sempre (ele não é travado por isso) ou espere uma hora. |
 
 A senha da planilha fica guardada na sua conta do Google, não no código: as outras pessoas que editam a planilha não a veem.
+
+### Trocar o código da planilha
+
+1. No GitHub, abra o arquivo [`google/site.gs`](google/site.gs) e clique em **Copy raw file** (copiar o arquivo).
+2. Na planilha: **Extensões > Apps Script**. Na lista da esquerda, abra o arquivo do site (se você seguiu o passo a passo,
+   ele se chama `site`). A segunda linha dele diz "Manda os dados desta planilha para o site dos treinos". Se não diz isso, é
+   outro script: não mexa nele.
+3. Apague tudo dentro desse arquivo e cole a versão nova. Não crie outro arquivo: com o código do site em dois, nenhum script
+   do projeto funciona.
+4. Algum **outro** arquivo da lista tem uma linha que começa com `function onOpen`? Então, no arquivo do site, apague o bloco
+   `onOpen` (as três linhas, de `function onOpen() {` até a `}`). Com dois, o menu do outro script pode sumir. O outro tem que
+   ter `siteMenu_();` dentro, que você pôs ao instalar.
+5. Salve (Ctrl+S). Se apagou o arquivo errado, não salve: feche a página e abra de novo.
+6. Volte para a planilha e abra **Site > Situação**. Deu certo se aparecer "Demorou" e os segundos da última vez.
+
+Não precisa digitar a senha, dar permissão nem ligar de novo.
 
 ## Rodar no computador (para quem programa)
 

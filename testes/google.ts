@@ -46,6 +46,8 @@ export class Google {
   responder: (p: Pedido) => Resposta = () => ({ codigo: 200, texto: '{}' });
   relogios: { funcao: string; minutos: number }[] = [];
   ocupada = false;
+  /** Chamada quando o script solta a trava. */
+  aoSoltar: () => void = () => undefined;
   celulasLidas = 0;
   agora = Date.now();
   /** Quanto demora uma leitura inteira da planilha, em milissegundos. */
@@ -140,7 +142,7 @@ export class Google {
             },
           }),
       }),
-      LockService: { getDocumentLock: () => ({ tryLock: () => !this.ocupada, releaseLock: () => undefined }) },
+      LockService: { getDocumentLock: () => ({ tryLock: () => !this.ocupada, releaseLock: () => this.aoSoltar() }) },
       ScriptApp: soEstes('ScriptApp', {
         getProjectTriggers: () => this.relogios.map((r) => ({ getHandlerFunction: () => r.funcao, r })),
         deleteTrigger: (g: { r: unknown }) => void (this.relogios = this.relogios.filter((r) => r !== g.r)),
