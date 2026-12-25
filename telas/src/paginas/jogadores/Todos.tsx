@@ -12,12 +12,15 @@ import { NomeDoJogador } from './NomeDoJogador';
 
 type Linha = LinhaIndividual & { indice: number };
 
+/** O valor de quem tem "-", só para ordenar: de A a Z, depois de todos. */
+const SEM_OPERADOR = '\uffff';
+
 interface Props {
   painel: PainelIndividualStats;
   rounds: GanhosEPerdas;
   lado: LadoDaTela;
-  /** Os operadores de cada um, na ordem dos jogadores do painel. */
-  operadores: readonly PainelOperadores[];
+  /** Os operadores de cada um, na ordem dos jogadores do painel; null = esta conta não recebe operadores. */
+  operadores: readonly PainelOperadores[] | null;
 }
 
 /** A aba Individual Stats: os cinco jogadores lado a lado, nos mapas do filtro. Os nomes abrem a tela de cada um. */
@@ -39,16 +42,19 @@ export function Todos({ painel, rounds, lado, operadores }: Props) {
     ...campos.map((c) => ({ id: c.id, titulo: t(c.titulo), conta: c.conta, valor: c.valor, celula: c.celula, pe: c.time })),
     // com um lado escolhido, só o operador dele
     ...(['atk', 'def'] as const)
-      .filter((l) => !lado || l === lado)
+      .filter((l) => operadores && (!lado || l === lado))
       .map((l): Coluna<Linha> => {
-        const maisUsado = ({ indice }: Linha) => operadorMaisUsado(operadores[indice]!, l)?.operador ?? '';
+        const maisUsado = ({ indice }: Linha) => operadorMaisUsado(operadores![indice]!, l)?.operador;
         return {
           id: `op-${l}`,
           titulo: t(l === 'atk' ? T.atacanteMaisUsado : T.defensorMaisUsado),
           classe: 'c-op',
           texto: true,
-          valor: maisUsado,
-          celula: (linha) => (maisUsado(linha) ? <Operador operador={maisUsado(linha)} lado={l} /> : '-'),
+          valor: (linha) => maisUsado(linha) ?? SEM_OPERADOR,
+          celula: (linha) => {
+            const operador = maisUsado(linha);
+            return operador ? <Operador operador={operador} lado={l} /> : '-';
+          },
           pe: '',
         };
       }),

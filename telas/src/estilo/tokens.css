@@ -103,13 +103,13 @@
   /* o mesmo bloco na cor de cada jogador (o cartão dele e o botão que o escolhe): a cor vira um tom fundo, para o branco e os
      números de ganho e de perda continuarem fáceis de ler. O vermelho é vinho: vermelho claro ou rosa quer dizer perda no site */
   --p-jog-azul: linear-gradient(160deg, #0F50D2 0%, #0B3FAF 50%, #07256F 100%);
-  --p-jog-azul-brilho: rgba(96, 160, 255, .55);
+  --p-jog-azul-brilho: rgba(96, 160, 255, .4);
   --p-jog-laranja: linear-gradient(160deg, #9A4504 0%, #853A03 50%, #552404 100%);
-  --p-jog-laranja-brilho: rgba(255, 160, 40, .6);
+  --p-jog-laranja-brilho: rgba(255, 160, 40, .4);
   --p-jog-verde: linear-gradient(160deg, #076A39 0%, #065A32 50%, #043A24 100%);
-  --p-jog-verde-brilho: rgba(60, 230, 130, .5);
+  --p-jog-verde-brilho: rgba(60, 230, 130, .34);
   --p-jog-rosa: linear-gradient(160deg, #A013B6 0%, #870D9C 50%, #520A66 100%);
-  --p-jog-rosa-brilho: rgba(240, 110, 255, .55);
+  --p-jog-rosa-brilho: rgba(240, 110, 255, .42);
   --p-jog-vermelho: linear-gradient(160deg, #870E2C 0%, #680A24 50%, #350616 100%);
   --p-jog-vermelho-brilho: rgba(255, 90, 120, .34);
   --p-no-jog: rgba(8, 6, 16, .34);
@@ -131,6 +131,7 @@
   --jog-verde: #0FBD59;
   --jog-rosa: #D100EB;
   --jog-vermelho: #D00016;
+  --jog-vermelho-anel: #96123A;
   --sobre-viva: #101729;
   /* sombras */
   --sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 12px 30px -20px rgba(16, 24, 40, .18);
@@ -254,6 +255,7 @@
     --jog-verde: #22D463;
     --jog-rosa: #E02BEC;
     --jog-vermelho: #E8112B;
+    --jog-vermelho-anel: #BF2C56;
     --bloco-def-anel: #2253CC;
     --sombra: 0 1px 2px rgba(0, 0, 0, .25);
     --sombra-escolhido: 0 1px 2px rgba(0, 0, 0, .35);

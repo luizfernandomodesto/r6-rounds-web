@@ -320,7 +320,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .explica.ordena > .explica-ajuda { width: 36px; margin-left: -10px; }
   .explica.ordena .ajuda { left: 12px; }
 }
-/* tela média: colunas mais juntas e a sigla embaixo da logo, para a tabela caber sem rolar para o lado */
+/* tela média: colunas mais juntas e a sigla embaixo da logo; assim a tabela cabe sem rolar para o lado a partir de uns 1024 px */
 @media (min-width: 600px) and (max-width: 1149px) {
   .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 5px; padding-right: 5px; }
   .g-todos .explica.ordena { margin-left: -5px; margin-right: -5px; }
@@ -338,7 +338,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .jog-laranja { --cor: var(--jog-laranja); --na-fatia: var(--sobre-viva); --bloco: var(--p-jog-laranja); --brilho: var(--p-jog-laranja-brilho); }
 .jog-verde { --cor: var(--jog-verde); --na-fatia: var(--sobre-viva); --bloco: var(--p-jog-verde); --brilho: var(--p-jog-verde-brilho); }
 .jog-rosa { --cor: var(--jog-rosa); --bloco: var(--p-jog-rosa); --brilho: var(--p-jog-rosa-brilho); }
-.jog-vermelho { --cor: var(--jog-vermelho); --bloco: var(--p-jog-vermelho); --brilho: var(--p-jog-vermelho-brilho); }
+.jog-vermelho { --cor: var(--jog-vermelho); --anel: var(--jog-vermelho-anel); --bloco: var(--p-jog-vermelho); --brilho: var(--p-jog-vermelho-brilho); }
 .principal[class*="jog-"] { --principal: var(--bloco); --principal-brilho: var(--brilho); --no-principal: var(--p-no-jog); --sombra-principal: var(--sombra-jogador); }
 :is(.fatia, .pizza-leg li).bom { --cor: var(--bom); --na-fatia: var(--sobre-tinta); }
 :is(.fatia, .pizza-leg li).ruim { --cor: var(--ruim); --na-fatia: var(--sobre-tinta); }
@@ -398,8 +398,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .jh-faixa dd .vazio { font-size: var(--t-m); }
 .seletor.jogadores a { min-height: 44px; }
 /* a foto leva a cor do jogador em volta; o escolhido fica cheio, no tom do cartão que ele abre */
-.seletor.jogadores a[class*="jog-"] .avatar { box-shadow: 0 0 0 2px var(--cor); }
-.seletor.jogadores a[aria-current] { background: var(--bloco, var(--principal)); border-color: transparent; background-origin: border-box; box-shadow: none; color: var(--sobre-cor); }
+.seletor.jogadores a[class*="jog-"] .avatar { box-shadow: 0 0 0 2px var(--anel, var(--cor)); }
+.seletor.jogadores a[aria-current] { background: var(--bloco, var(--principal)); border-color: transparent; background-origin: border-box; box-shadow: none; color: var(--sobre-cor); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .seletor.jogadores a[aria-current] .avatar { box-shadow: 0 0 0 2px var(--sobre-cor); }
 .seletor.jogadores .marca { width: 38px; height: 30px; }
 /* no celular os nomes quebram em linhas: todos à vista, sem rolar de lado */

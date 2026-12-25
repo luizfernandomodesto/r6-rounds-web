@@ -1503,6 +1503,13 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
   await expect(page.locator('.g-todos table')).toBeVisible();
   await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Defender']);
+  // a ordem por uma coluna que saiu volta para o K/D, com a seta no título
+  await page.locator('.g-todos th.c-op button').click();
+  await expect(page.locator('.g-todos th.c-op')).toHaveAttribute('aria-sort', 'ascending');
+  await page.locator('.lado-seg label', { hasText: 'Attack' }).click();
+  await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Attacker']);
+  await expect(page.locator('.g-todos th[aria-sort]')).toHaveText('K/D');
+  await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
   await expect(page.locator('.g-jogador')).toHaveCount(0);
   await semSobraNaLargura(page);
   // e fica lembrada, como um jogador
@@ -2116,6 +2123,10 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     const tabela = page.locator('.g-todos');
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
+
+    // o operador mais usado não aparece para quem não recebe operadores em nenhum outro quadrado
+    await expect(tabela.locator('thead th').last()).toHaveText('Objectives');
+    await expect(tabela.locator('.c-op')).toHaveCount(0);
 
     // "All" existe enquanto a conta vê algum quadrado do time, e mostra só o que ela vê; sem nenhum, o botão some
     await mudar('esconder', 'jogadores.todos');

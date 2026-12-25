@@ -50,10 +50,11 @@ const MOLDE: Molde = {
 
 /** "All": o que é do time todo, com os cinco lado a lado. Fica aqui, e não repetido na tela de cada jogador. */
 function DoTime({ dados, filtro, lado, painel }: { dados: Dados; filtro: FiltroBase; lado: LadoDaTela; painel: PainelIndividualStats }) {
-  const { ve } = useVisao();
+  const { ve, recebe } = useVisao();
+  const comOperadores = recebe('rounds.operadores');
   const rounds = useMemo(() => painelAberturas(dados, { ...filtro, lado }).geral, [dados, filtro, lado]);
   const ultimo = useMemo(() => painelUltimoVivo(dados, { ...filtro, lado }), [dados, filtro, lado]);
-  const operadores = useMemo(() => dados.jogadores.map((j) => painelOperadores(dados, filtro, j.nome)), [dados, filtro]);
+  const operadores = useMemo(() => (comOperadores ? dados.jogadores.map((j) => painelOperadores(dados, filtro, j.nome)) : null), [dados, filtro, comOperadores]);
   return (
     <div className="g-time">
       {ve('jogadores.todos') && <Todos painel={painel} rounds={rounds} lado={lado} operadores={operadores} />}

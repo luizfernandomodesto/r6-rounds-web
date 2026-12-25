@@ -11,7 +11,7 @@
   /* ligado: a peça é pequena e a cor é o que diz, então um tom mais claro que o dos botões; a caixinha leva também o contorno lilás */
   [data-tema='escuro'] :is(.cx-item.marcada .cx, .vi-chave[aria-checked='true'] i) { background: var(--acao-forte); }
   [data-tema='escuro'] .cx-item.marcada .cx { border-color: var(--acao-t); }
-  /* o botão escolhido fica como o mapa e o jogador escolhidos: com a tinta clara de fundo seria a peça mais acesa da tela */
+  /* o botão escolhido fica como o mapa escolhido: com a tinta clara de fundo seria a peça mais acesa da tela */
   [data-tema='escuro'] .chips button[aria-pressed='true'] { background: var(--acao-suave); border-color: var(--acao-t); color: var(--acao-forte-t); }
   /* o botão da faixa de erro é da cor da faixa, só um pouco mais claro */
   [data-tema='escuro'] .erro .botao.suave { background: var(--trilho-na-cor); border-color: transparent; }

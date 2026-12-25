@@ -323,7 +323,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .media-time b { font-family: var(--num); font-size: 21px; font-weight: 750; color: var(--tinta); }
 
 /* ================================================================ MAPA */
-.seletor { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: -2px -2px 16px; scrollbar-width: none; }
+.seletor { display: flex; gap: 8px; overflow-x: auto; padding: 5px 5px 6px; margin: -5px -5px 16px; scrollbar-width: none; }
 .seletor::-webkit-scrollbar { display: none; }
 .seletor a { display: inline-flex; flex: 1 0 auto; justify-content: center; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 9px; border-radius: var(--r-bt); background: var(--bt); border: 1px solid var(--borda-bt); font-weight: 600; white-space: nowrap; }
 .seletor a[aria-current] { border-color: var(--acao-t); box-shadow: inset 0 0 0 1px var(--acao-t); background: var(--acao-suave); color: var(--acao-forte-t); font-weight: 700; }
@@ -740,7 +740,7 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .jh-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .jh-info li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jh-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .14); flex: none; }
-.jh-info small { display: block; font-size: var(--t-p); line-height: 1.25; color: rgba(255, 255, 255, .86); }
+.jh-info small { display: block; font-size: var(--t-p); line-height: 1.25; color: rgba(255, 255, 255, .94); }
 .jh-info b { display: block; font-size: 17px; line-height: 1.3; }
 /* a foto do mapa à esquerda; à direita, um embaixo do outro, o que mais houver */
 .jh-info .foto { grid-row: span 2; }

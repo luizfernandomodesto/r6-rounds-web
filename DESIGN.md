@@ -149,9 +149,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   jogadores, não na do tamanho, para as duas se compararem de olho. A cor de cada jogador é a que o analista escolheu: Atom azul, GMZ
   laranja, Hotancold verde, Spiritz rosa, Kason vermelho (`componentes/jogadores.ts`, tokens `--jog-...`); jogador novo fica com a que sobrar. A mesma cor
   aparece no anel da foto na fila de jogadores, no botão de quem está escolhido e no fundo do cartão dele (pedido do analista), em tons fundos
-  (tokens `--p-jog-...`) para o branco, o verde de ganho e o rosa de perda continuarem fáceis de ler. O do Kason é vinho, e não vermelho vivo, para ninguém
+  (tokens `--p-jog-...`) para o branco, o verde de ganho e o rosa de perda continuarem fáceis de ler. O do Kason (e o anel dele) é vinho, e não vermelho vivo, para ninguém
   ler como coisa ruim: ganho e perda continuam só nos números, dentro dos quadros escuros. "All" e a comparação com o time seguem roxos. A tabela de "All"
-  termina no **operador mais usado no ataque e na defesa** de cada um (pedido do analista), os mesmos do cartão; com um lado escolhido, só o dele. O que
+  termina no **operador mais usado no ataque e na defesa** de cada um (pedido do analista), os mesmos do cartão; com um lado escolhido, só o dele, e só para a conta que já recebe operadores por outro quadrado. O que
   é do time todo fica só em "All", nunca na tela de um jogador (pedido do analista); o botão leva a logo do time. O cartão: melhor mapa (com a foto do
   mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
   e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no

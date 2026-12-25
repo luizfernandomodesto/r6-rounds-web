@@ -206,7 +206,7 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.jh-duelos dt': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
   '.jh-ic .thumb': ['a moldura da foto do mapa, no bloco índigo', 'rgba(255, 255, 255, .9)'],
   '.jh-ic': [NO_BLOCO, 'rgba(255, 255, 255, .14)'],
-  '.jh-info small': [NO_BLOCO, 'rgba(255, 255, 255, .86)'],
+  '.jh-info small': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
   '.delta': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
   '.bd-num > span': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
   '.bd-sit .sit-barra .e': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],

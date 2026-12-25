@@ -41,7 +41,9 @@ interface Props<L> {
 /** Tabela com a primeira coluna fixa; tocar no título ordena. */
 export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPagina, aoOrdenar, classe, ate, fixa, detalhe }: Props<L>) {
   const [propria, setPropria] = useState(inicial);
-  const ordem = daPagina ?? propria;
+  const pedida = daPagina ?? propria;
+  // a coluna da ordem pode ter saído (o lado mudou): vale a ordem do começo
+  const ordem = colunas.some((c) => c.id === pedida.id) ? pedida : inicial;
   const setOrdem = aoOrdenar ?? setPropria;
   const coluna = colunas.find((c) => c.id === ordem.id) ?? colunas[0]!;
   const ordenadas = ordenarLinhas(linhas, coluna.valor, ordem.sentido);
