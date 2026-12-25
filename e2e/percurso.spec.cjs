@@ -1722,5 +1722,14 @@ test('o botão do tema cabe do celular mais estreito ao monitor, nas duas língu
       expect(conta.x).toBeGreaterThanOrEqual(botao.x + botao.width);
       expect(conta.x + conta.width).toBeLessThanOrEqual(width - 8);
     }
+    if (celular()) continue;
+    // um nome comprido ao lado da foto encolhe com reticências, em vez de passar da margem
+    await page.locator('.conta-nome').evaluate((e) => (e.firstChild.data = 'Maximiliano'));
+    for (const width of [1240, 1280, 1320, 1380, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const conta = await page.locator('.conta').boundingBox();
+      expect(conta.x + conta.width, `${lingua} ${width}`).toBeLessThanOrEqual(width - 24);
+      await semSobraNaLargura(page);
+    }
   }
 });

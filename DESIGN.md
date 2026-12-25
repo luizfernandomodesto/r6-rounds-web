@@ -77,7 +77,8 @@ abas abertas.
 **Cor nova** é sempre token em `tokens.css`, com o valor dos dois temas: fundo, texto e desenho são tokens separados quando a mesma
 cor não serve para os três. `telas/src/estilo/cores.test.ts` reprova: cor solta fora de `tokens.css` (as exceções, quase todas em
 cima do bloco índigo, estão lá com o motivo), token que só existe num tema, texto com contraste abaixo de 4,5 e ponto, linha,
-contorno de campo ou foco abaixo de 3. Cor solta é código, função (`rgb`, `oklch`, `color-mix`...) ou nome (`white`), no CSS e nas
+contorno de campo ou foco abaixo de 3; e token no lugar errado (cor cheia em letra ou contorno, cor de letra em fundo: no claro muitas
+são a mesma cor, e o erro só aparece no escuro). Cor solta é código, função (`rgb`, `oklch`, `color-mix`...) ou nome (`white`), no CSS e nas
 telas; a lista de exceções diz também quais cores cada seletor pode ter.
 
 Larguras: até 899 px é celular (uma coluna, menu embaixo, filtros numa folha que sobe, cartões que abrem); de 900 px em
