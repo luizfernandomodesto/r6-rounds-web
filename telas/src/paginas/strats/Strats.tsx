@@ -1,6 +1,6 @@
 /**
- * As strats, com a mesma faixa de mapas de Maps. "Overview" (todos os mapas, ou os marcados no filtro) mostra as melhores e as piores e,
- * embaixo, a lista para achar qualquer uma; num mapa, a lista dele. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
+ * As strats. Com todos os mapas, ou com vários marcados no filtro, mostra as melhores e as piores e, embaixo, a lista para achar
+ * qualquer uma; com um mapa só, a lista dele. Ataque e defesa nunca se misturam: cada um tem os seus quadros.
  * Cada strat abre onde está, nas melhores e nas piores como na lista; uma por vez.
  */
 import { useMemo } from 'react';
@@ -8,15 +8,14 @@ import { adversariosDoPeriodo, type Lado } from '../../../../shared/painel/src/i
 import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
 import { Escolha } from '../../componentes/Campo';
-import { FaixaDeMapas } from '../../componentes/FaixaDeMapas';
+import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
 import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
 import { IconeBusca, IconeFechar } from '../../componentes/Icones';
 import { Seg } from '../../componentes/Seg';
-import { CAMINHOS } from '../../nucleo/destinos';
-import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
+import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
-import { useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { strats as T } from '../../textos/strats';
@@ -36,14 +35,14 @@ const EM_CIMA = 'top:';
 
 export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
-  const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
   const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
   const [minimoPedido, mudarMinimo] = useFiltroDaPagina('min');
   // a strat aberta, a busca e a ordem ficam no endereço: dá para mandar o link, e o "voltar" de um round cai no mesmo lugar
   const [pedida, abrir] = useFiltroDaPagina('ver');
-  // um mapa só = a aba dele; nenhum ou vários = "Overview"
   const { bomb, mapa, extra: extraDoBomb } = useFiltroDeBomb(dados);
+  const { escolhidos } = usePool();
+  const { texto: mapasEmPalavras } = useMapasEmPalavras();
   const [texto, setTexto] = useTextoDaPagina('q');
   const { de, maisDe, abrir: abrirRound } = useLinhasDaLista('ver');
 
@@ -74,8 +73,6 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
     },
   ];
 
-  // o lado e as vezes acompanham a pessoa de um mapa para o outro
-  const daqui = { lado, min: minimo };
   // num mapa, a lista já tem todas; sem ela na tela, as melhores e as piores dele
   const extremos = ve('strats.destaques') && (!mapa || !ve('strats.lista'));
   const pedidaEmCima = pedida.startsWith(EM_CIMA);
@@ -99,7 +96,6 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
         lado={<Filtros tela={t(T.titulo)} escolhas={lado ? [t(lado === 'atk' ? I.ataque : I.defesa)] : []} adversarios={adversarios} extras={extras} extrasNaPagina />}
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <FaixaDeMapas mapa={mapa || null} todos={enderecoCom(CAMINHOS.strats, busca, daqui)} doMapa={(m) => enderecoCom(CAMINHOS.strats, busca, { ...daqui, mapa: m })} />
       <div className="strats-f">
         <Seg
           classe="lado-seg"
@@ -135,7 +131,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
           {ve('strats.lista') && (
             <div className="lista-de-strats">
               <div className="strats-topo">
-                <h2>{mapa || t(T.todas)}</h2>
+                <h2>{escolhidos.length ? mapasEmPalavras : t(T.todas)}</h2>
                 <div className="vod-busca entrada">
                   <IconeBusca />
                   <input

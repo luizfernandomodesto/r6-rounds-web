@@ -69,6 +69,24 @@ const fecharColuna = (page) => (celular() ? page.getByRole('button', { name: /^S
 /** "01/05/31" -> "2031-01-05". */
 const emISO = (dia) => `20${dia.slice(6)}-${dia.slice(0, 2)}-${dia.slice(3, 5)}`;
 
+/** O filtro de mapas aberto: na página, ou na folha do celular. */
+async function abrirMapas(page) {
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+  const onde = page.locator(celular() ? 'dialog[open]' : '.f-pc');
+  await onde.getByRole('button', { name: /^Maps:/ }).click();
+  return onde.locator('.mapas-lista');
+}
+
+/** Fecha o que `abrirMapas` abriu. */
+const fecharMapas = (page) => (celular() ? page.getByRole('button', { name: 'Show Results' }).click() : page.keyboard.press('Escape'));
+
+/** Marca (ou desmarca) mapas no filtro de mapas. */
+async function marcarMapas(page, ...nomes) {
+  const lista = await abrirMapas(page);
+  for (const nome of nomes) await lista.getByRole('checkbox', { name: nome, exact: true }).click();
+  await fecharMapas(page);
+}
+
 /** Escolhe um adversário pela busca e devolve o nome. */
 async function escolherAdversario(page) {
   const onde = page.locator(celular() ? '.folha' : '.f-pc');
@@ -157,7 +175,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
   expect(new Set(await page.locator('.vod .vod-adv').allTextContents()).size).toBeGreaterThan(1);
   await menu.getByRole('link', { name: 'Maps', exact: true }).click();
-  await expect(page).toHaveURL(/\/maps\?.*adv=1/);
+  await expect(page).toHaveURL(/\/maps\/all\?.*adv=1/);
 
   // EN | BR à vista, e a escolha fica no aparelho
   await page.getByRole('button', { name: 'BR', exact: true }).click();
@@ -222,8 +240,7 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
 
   // o que era da primeira tela antiga: últimos 10, tendência e jogadores
   await page.goto('/maps');
-  await page.getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(page).toHaveURL(/\/maps\/all/);
+  await expect(page).toHaveURL(/\/maps\/all$/);
   await expect(page.locator('.g-hero .tira li')).toHaveCount(10);
   for (const titulo of ['OPK Conversion', 'Maps By Winrate', 'Round Winrate By Week']) await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   if (celular()) await page.locator('.g-jog-home .cab label').click();
@@ -702,6 +719,75 @@ test('os filtros das outras telas não valem na busca de VODs e voltam intactos;
   expect(erros).toEqual([]);
 });
 
+test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que continua aberto enquanto a pessoa marca', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/maps');
+  await entrar(page, 'ana');
+  // sem mapa escolhido, a tela que junta todos
+  await expect(page).toHaveURL(/\/maps\/all$/);
+  await expect(page.locator('.g-geral')).toBeVisible();
+  const botao = page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: /^Maps:/ });
+
+  // um mapa abre a tela dele, dois voltam para a que junta: a lista não fecha nem sai do lugar
+  const lista = await abrirMapas(page);
+  const marcar = (nome) => lista.getByRole('checkbox', { name: nome, exact: true }).click();
+  const lugar = async () => Object.values(await lista.boundingBox()).slice(0, 2).map(Math.round);
+  const antes = await lugar();
+  await expect(lista.locator('.so-este')).toHaveCount(0);
+  await marcar('Bank');
+  await expect(page.locator('.g-mhero h2')).toHaveText('Bank');
+  await expect(page).toHaveURL(/\/maps\?mapa=Bank$/);
+  await expect(botao).toHaveAccessibleName('Maps: Bank');
+  // com a lista inteira aberta no celular, o botão de ver o resultado continua à vista
+  if (celular()) await expect(page.getByRole('button', { name: 'Show Results' })).toBeInViewport({ ratio: 1 });
+  if (!celular()) expect(await lugar()).toEqual(antes);
+  await marcar('Kafe');
+  await expect(page).toHaveURL(/\/maps\/all\?mapa=Bank%2CKafe$/);
+  await expect(page.locator('.g-geral')).toBeAttached();
+  await expect(botao).toHaveAccessibleName('Maps: Bank, Kafe');
+  if (!celular()) expect(await lugar()).toEqual(antes);
+  await marcar('Bank');
+  await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
+  await expect(lista).toBeVisible();
+
+  // "Only" troca de mapa de uma vez
+  await expect(lista.locator('.so-este')).toHaveCount(await lista.locator('li').count() - 1);
+  await lista.getByRole('button', { name: 'Only Club' }).click();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Club');
+  if (celular()) await fecharMapas(page);
+  await expect(lista).toHaveCount(0);
+  await expect(page).toHaveURL(/\/maps\?mapa=Club$/);
+
+  // rolando, o mapa continua dito e dá para trocar dali; limpar volta para todos
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(page.locator('.presa')).toContainText('Club');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+  await page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: 'Clear Filters' }).click();
+  await expect(page).toHaveURL(/\/maps\/all$/);
+  await expect(page.locator('.g-geral')).toBeAttached();
+
+  // um endereço que não combina com os mapas dele é corrigido, sem prender o "voltar"
+  await page.goto('/strats');
+  await expect(page.locator('.extremo').first()).toBeVisible();
+  await page.goto('/maps?mapa=Bank,Kafe&p=30');
+  await expect(page).toHaveURL(/\/maps\/all\?mapa=Bank,Kafe&p=30$/);
+  await page.goto('/maps/all?mapa=Bank');
+  await expect(page).toHaveURL(/\/maps\?mapa=Bank$/);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/strats$/);
+
+  // só o filtro escolhe o mapa: nenhuma das telas tem outra lista deles
+  for (const caminho of ['/maps', '/maps?mapa=Bank', '/strats', '/strats?mapa=Bank']) {
+    await page.goto(caminho);
+    await page.locator('main .cartao').first().waitFor();
+    await expect(page.locator('main nav.seletor')).toHaveCount(0);
+    await semSobraNaLargura(page);
+  }
+  expect(erros).toEqual([]);
+});
+
 test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e dá para marcar vários', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
@@ -728,9 +814,11 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
 
   // vai junto para as outras telas, e voltar para o pool tira
   await page.locator(celular() ? 'nav.barra' : 'header nav.menu').getByRole('link', { name: 'Maps', exact: true }).click();
-  await expect(page.locator('nav.seletor')).toContainText('Consulate');
+  await expect(page).toHaveURL(/\/maps\/all\?fora=1/);
+  await expect(page.locator('main')).toContainText('Consulate');
   await page.goto('/maps');
-  await expect(page.locator('nav.seletor')).not.toContainText('Consulate');
+  await expect(page.locator('.g-geral')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('Consulate');
   await page.goto('/maps?mapa=Consulate');
   await expect(page.locator('.g-mhero h2')).toHaveText('Consulate');
 
@@ -1064,7 +1152,7 @@ test('placar com dois dígitos fica numa linha só', async ({ page }) => {
     for (const onde of ['.vod-atk', '.vod-def']) expect(await letra(onde), onde).toEqual(await letra('.vod-res'));
   }
   await semSobraNaLargura(page);
-  await page.goto('/maps');
+  await page.goto('/maps?mapa=Bank');
   await expect(page.locator('.g-mhero')).toBeVisible();
   if (!celular()) expect(await linhas(page.locator('.m-ult b').first())).toBe(1);
 });
@@ -1100,9 +1188,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
 
   await page.goto('/strats');
   const linhas = page.locator('.lista-de-strats .strat-bt');
-  // ataque e defesa nunca no mesmo quadro: em "Overview", as melhores e as piores de cada lado (o ataque à esquerda)
-  const faixa = page.locator('nav.seletor');
-  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
+  // ataque e defesa nunca no mesmo quadro: com todos os mapas, as melhores e as piores de cada lado (o ataque à esquerda)
   await expect(page.locator('.extremo h2')).toHaveText(['Best Attack Strats', 'Worst Attack Strats', 'Best Defense Strats', 'Worst Defense Strats']);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Attack Strats', 'Defense Strats']);
   await expect(page.locator('.extremo.bom.atk thead th')).toHaveText(['Strat', 'Winrate', 'OPK / OPD', 'Played']);
@@ -1217,31 +1303,24 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
   expect((await doQuadro('.extremo.bom.def')).slice(0, defesaAntes.length)).toEqual(defesaAntes);
 
-  // a faixa de mapas: num mapa, só a lista dele; o lado escolhido vai junto, e "Overview" volta para todos
-  await faixa.getByRole('link', { name: 'Bank' }).click();
+  // num mapa, só a lista dele; o lado escolhido fica, e tirar o mapa volta para todos
+  await marcarMapas(page, 'Bank');
   await expect(page).toHaveURL(/\/strats\?.*lado=def.*mapa=Bank/);
-  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
   await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
   await expect(page.locator('.extremo')).toHaveCount(0);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
   await semSobraNaLargura(page);
-  await faixa.getByRole('link', { name: 'Overview' }).click();
+  await marcarMapas(page, 'Bank');
   await expect(page.locator('.extremo')).toHaveCount(2);
   await expect(page.locator('.do-lado.atk')).toHaveCount(0);
   // mais de um mapa no filtro: as melhores e as piores só deles
-  await page.goto('/strats?mapa=Bank,Kafe');
-  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Overview');
+  await page.goto('/strats');
+  await marcarMapas(page, 'Bank', 'Kafe');
+  await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank, Kafe');
   await expect(page.locator('.extremo')).toHaveCount(4);
   const deQuais = (await page.locator('.extremo .strat-bt small').allTextContents()).map((x) => x.split(',')[0]);
   expect(deQuais.length).toBeGreaterThan(1);
   expect(deQuais.filter((m) => m !== 'Bank' && m !== 'Kafe')).toEqual([]);
-
-  // a aba guarda o mapa no endereço
-  await faixa.getByRole('link', { name: 'Bank' }).click();
-  await expect(page).toHaveURL(/\/strats\?.*mapa=Bank/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Strats' })).toBeVisible();
-  await expect(faixa.locator('a[aria-current="page"]')).toHaveText('Bank');
-  await expect(page.locator('.lista-de-strats h2')).toHaveText('Bank');
   expect(erros).toEqual([]);
 });
 
@@ -1378,7 +1457,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   await abrir(page.locator('.kpi.duelo .explica button'), 'OPK Conversion');
 
   // na tabela de um bomb, as duas colunas de novo, com o nome curto no título e o inteiro no balão; nada rola para o lado
-  await page.goto('/maps');
+  await page.goto('/maps?mapa=Bank');
   await abrir(page.locator('.kpi.duelo .explica button'), 'OPK Conversion');
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
   await page.locator('.g-bombs .link-linha').first().click();
@@ -1399,11 +1478,10 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
 
-  // um mapa por vez: o escolhido vai para o endereço e os blocos fechados abrem com um toque
+  // o mapa escolhido vai para o endereço e os blocos fechados abrem com um toque
   await page.goto('/maps');
-  const outro = page.locator('nav.seletor a').nth(1);
-  const mapa = (await outro.textContent()).trim();
-  await outro.click();
+  const mapa = 'Border';
+  await marcarMapas(page, mapa);
   await expect(page).toHaveURL(new RegExp(`[?&]mapa=${mapa}(&|$)`));
   await expect(page.locator('.g-mhero h2')).toHaveText(mapa);
   if (celular()) {
@@ -2117,6 +2195,29 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await page.goto('/maps/all');
     const pior = page.locator('.rk-pior .linha-item');
     if (await pior.count()) expect((await pior.boundingBox()).height).toBeGreaterThanOrEqual(44);
+
+    // com só uma das telas de Maps: a que junta os mapas continua nela com um mapa marcado...
+    await page.goto('/maps/all?mapa=Bank');
+    await expect(page.locator('.g-geral')).toBeVisible();
+    await expect(page).toHaveURL(/\/maps\/all\?mapa=Bank$/);
+    // ...e a de um mapa tem sempre um aberto, e a lista troca um pelo outro
+    await mudar('mostrar', 'mapas');
+    await mudar('esconder', 'geral');
+    await page.goto('/maps');
+    await expect(page).toHaveURL(/\/maps\?mapa=\w+$/);
+    await expect(page.locator('.g-mhero h2')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clear Filters' })).toHaveCount(0);
+    const umPorVez = await abrirMapas(page);
+    await expect(umPorVez.getByRole('checkbox')).toHaveCount(0);
+    await umPorVez.getByRole('button', { name: 'Kafe' }).click();
+    await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
+    // limpar os outros filtros não troca o mapa aberto
+    await page.goto('/maps?mapa=Kafe&p=7');
+    if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+    await page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: 'Clear Filters' }).click();
+    await expect(page).toHaveURL(/\/maps\?mapa=Kafe$/);
+    await mudar('mostrar', 'geral');
+    await mudar('esconder', 'mapas');
 
     // o nome do jogador não é link quando a tela dele não tem o que mostrar
     await page.goto('/players');

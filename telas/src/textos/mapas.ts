@@ -3,8 +3,6 @@ import type { Texto } from './tipos';
 /** Textos da tela "Mapas". */
 export const mapas = {
   titulo: { en: 'Maps', pt: 'Mapas' },
-  mapa: { en: 'Map', pt: 'Mapa' },
-  todosOsMapas: { en: 'Overview', pt: 'Visão Geral' },
   porTreino: { en: 'By Scrim', pt: 'Por Scrim' },
   semNoMapa: { en: 'No Scrims On This Map With These Filters', pt: 'Nenhum Scrim No Mapa Com Estes Filtros' },
 

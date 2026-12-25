@@ -1,22 +1,13 @@
-/** "Overview", dentro de Maps: a tendência do time juntando todos os mapas. */
-import { useMemo } from 'react';
-import { adversariosDoPeriodo } from '../../../../shared/painel/src/index.ts';
-import { Botao } from '../../componentes/Botao';
-import { Cabeca } from '../../componentes/Cabeca';
+/** Maps com todos os mapas, ou com vários marcados: a tendência do time juntando todos eles. */
+import type { ReactNode } from 'react';
 import { Vazio } from '../../componentes/Estados';
-import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
-import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
-import { useFiltrosComuns } from '../../nucleo/useFiltros';
-import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
-import { mapas as M } from '../../textos/mapas';
-import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
-import { contasDoInicio } from '../inicio/contas';
+import { Rodape } from '../comuns/Atualizado';
+import type { contasDoInicio } from '../inicio/contas';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { useLinhaDosNaoContados } from '../inicio/naoContados';
-import { SeletorDeMapa } from '../mapas/SeletorDeMapa';
 import { Heroi } from './Heroi';
 import { Jogadores } from './Jogadores';
 import { Numeros } from './Numeros';
@@ -29,25 +20,13 @@ const MOLDE: Molde = {
   media: 'hhhhhhhhhhhh/kkkkkkkkkkkk/gggggggggggg/rrrrrrrrrrrr/dddddddddddd/jjjjjjjjjjjj',
 };
 
-export function TodosOsMapas({ dados, conferidaEm }: PaginaDeDados) {
+export function VariosMapas({ dados, conferidaEm, contas, limpar }: PaginaDeDados & { contas: ReturnType<typeof contasDoInicio>; limpar: ReactNode }) {
   const t = useT();
-  const { filtros, limpar } = useFiltrosComuns();
-  const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
-  const contas = useMemo(() => contasDoInicio(dados, filtro), [dados, filtro]);
-  const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
-  const { periodo, totais } = contas;
   const naoContados = useLinhaDosNaoContados(contas);
   return (
     <>
-      <Cabeca
-        titulo={t(M.titulo)}
-        sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros tela={t(M.titulo)} adversarios={adversarios} />}
-      />
-      <EnvioParado conferidaEm={conferidaEm} />
-      <SeletorDeMapa mapa={null} />
-      {totais.total === 0 ? (
-        <Vazio titulo={t(I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
+      {contas.totais.total === 0 ? (
+        <Vazio titulo={t(I.semNada)} acao={limpar} />
       ) : (
         <Grade
           className="g-geral"

@@ -43,7 +43,7 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
  */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'inicio', telas: ['inicio'] },
-  { id: 'mapas', telas: ['mapas', 'geral'] },
+  { id: 'mapas', telas: ['geral', 'mapas'] },
   { id: 'strats', telas: ['strats'] },
   { id: 'jogadores', telas: ['jogadores'] },
   { id: 'vods', telas: ['vods'] },

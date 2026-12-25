@@ -124,12 +124,15 @@ diante é computador (menu no topo, grade, tudo aberto).
   continuam no endereço, intactos para quando a pessoa volta. Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 30 linhas por vez, e os títulos das colunas ficam
   presos no alto da janela. O texto, a ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...; o período é `vdia=30d` ou `vdia=2031-01-05..2031-02-01`).
-- **Maps** (`/maps?mapa=`): um mapa por vez. Winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
+- **Maps** (`/maps`): o mapa se escolhe só no filtro de mapas, a mesma lista das outras telas (pedido do analista: uma faixa com os mapas em
+  fila repetia o filtro, e saiu daqui e de Strats). Nenhum marcado, ou vários, é a tela que junta os mapas (`/maps/all`, abaixo); um marcado é a
+  tela dele (`/maps?mapa=`); o endereço que não combina com os mapas dele se corrige sozinho. A lista continua aberta enquanto se
+  marca, e "Only" troca de mapa com um clique. Com uma das duas telas escondida para o cargo: sem a que junta, a lista mostra um
+  mapa por vez; sem a de um mapa, um só marcado também abre na que junta. Na tela de um mapa: winrate, V, E, D e os últimos 5; ataque, defesa e primeiros duelos; o melhor
   e o pior bomb de cada lado (ataque à esquerda, defesa à direita) com um quadradinho por round; jogadores no mapa; **winrate com OPK e com OPD** naquele mapa, por lado; últimos rounds perdidos com o link. Em blocos que abrem:
   todos os bombs (tocar no nome mostra os jogadores daquele bomb, por lado), bans e operadores. As strats do mapa ficam só na aba
-  Strats. Sem mapa no endereço, abre o mais jogado.
-- **Strats** (`/strats`): a mesma faixa de mapas de Maps, com "Overview" na frente. Em "Overview" (todos os mapas, ou os
-  marcados no filtro), as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
+  Strats.
+- **Strats** (`/strats`): com todos os mapas, ou com vários marcados no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
   esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
   ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
@@ -137,7 +140,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
   OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bomb (num mapa) e vezes feita.
-- **Overview** (`/maps/all`), o primeiro botão de Maps: todos os mapas juntos. Os últimos 10, ataque, defesa e primeiros
+- **Todos os mapas juntos** (`/maps/all`, "Overview" para o administrador), a primeira tela de Maps. Os últimos 10, ataque, defesa e primeiros
   duelos com tendência, winrate dos rounds no tempo, mapas por winrate, **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado; "By map" abre mapa a mapa) e
   jogadores por K/D.
@@ -228,11 +231,11 @@ leva adiante: ela usa os das colunas dela).
   vezes (antes disso, "x of y").
 - **Mapas:** o padrão de todas as telas é o pool competitivo (os mapas da Homepage; hoje, tudo menos o Consulate). "All
   maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta
-  a tela só para eles e vale só naquela aba; em Maps é um mapa por vez, pelos botões com foto. O corte é feito antes das
+  a tela só para eles e vale só naquela aba; em Maps, um marcado abre a tela dele. O corte é feito antes das
   contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da
   aba Individual Stats com "All maps". Na VODs quem manda é a coluna Map: nada marcado é o pool; o Consulate aparece
   marcado, em "All Maps" ou escrito na busca.
-- O pé da Home e de Overview diz ao administrador, numa linha, o que está na busca de VODs e não entra nos números ("Not counted:
+- O pé da Home e da tela de todos os mapas diz ao administrador, numa linha, o que está na busca de VODs e não entra nos números ("Not counted:
   no tier (2)"), e a soma fecha.
 
 ## Onde o site difere ou vai além do desenho

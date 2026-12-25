@@ -1,5 +1,5 @@
 /**
- * Os quadros de "Overview": as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas.
+ * Os quadros de quando não há um mapa só: as melhores strats e as piores, com a winrate, os primeiros duelos e quantas vezes foram feitas.
  * Ataque e defesa nunca dividem um quadro: com os dois lados, ataque à esquerda e defesa à direita; com um lado só, melhores e piores lado a lado.
  * Tocar numa strat abre ela ali mesmo, com os jogadores e os rounds, como na lista.
  */

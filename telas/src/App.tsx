@@ -23,7 +23,6 @@ import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
 import { Strats } from './paginas/strats/Strats';
 import { Visao } from './paginas/visao/Visao';
-import { TodosOsMapas } from './paginas/todos/Todos';
 import { BuscaDeVods } from './paginas/vods/BuscaDeVods';
 import { NOME_DO_SITE } from './planilha/nomes';
 import { comum } from './textos/comum';
@@ -78,7 +77,7 @@ interface Rota {
 const ROTAS: Record<string, Rota> = {
   [CAMINHOS.inicio]: { destino: 'inicio', titulo: comum.inicio, classe: 'pg-home', comDados: (p) => <Inicio {...p} /> },
   [CAMINHOS.vods]: { destino: 'vods', titulo: vods.titulo, classe: 'pg-vods', comDados: (p) => <BuscaDeVods {...p} /> },
-  [CAMINHOS.todosOsMapas]: { destino: 'mapas', titulo: mapas.todosOsMapas, classe: 'pg-todos', comDados: (p) => <TodosOsMapas {...p} /> },
+  [CAMINHOS.todosOsMapas]: { destino: 'mapas', titulo: mapas.titulo, classe: 'pg-mapa', comDados: (p) => <Mapas {...p} /> },
   [CAMINHOS.mapas]: { destino: 'mapas', titulo: mapas.titulo, classe: 'pg-mapa', comDados: (p) => <Mapas {...p} /> },
   [CAMINHOS.strats]: { destino: 'strats', titulo: strats.titulo, classe: 'pg-strats', comDados: (p) => <Strats {...p} /> },
   [CAMINHOS.jogadores]: { destino: 'jogadores', titulo: jogadores.titulo, classe: 'pg-jogador', comDados: (p) => <Jogadores {...p} /> },

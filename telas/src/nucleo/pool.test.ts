@@ -84,13 +84,6 @@ describe('os mapas que o endereço pede', () => {
   it('em Maps o mapa do endereço é o que está aberto: os outros continuam, e um link para o de fora abre', () => {
     expect(mostra('/maps', '?mapa=Labs')).toEqual(['Bank', 'Labs', 'Lair', '']);
     expect(mostra('/maps/', '?mapa=consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
-    expect(semFiltros('/maps', '?mapa=Labs&tiers=1&fora=1')).toBe('?mapa=Labs');
-    // limpar com o Consulate aberto volta para o pool; trocar entre o pool e todos não troca o mapa aberto
-    expect(semFiltros('/maps', '?mapa=Consulate&tiers=1')).toBe('');
-    expect(comMapas('/maps', '?mapa=Labs&tiers=1', [], true)).toBe('?mapa=Labs&tiers=1&fora=1');
-    expect(comMapas('/maps', '?mapa=Labs&fora=1', [], false)).toBe('?mapa=Labs');
-    expect(comMapas('/maps', '?mapa=Consulate&fora=1', [], true)).toBe('?mapa=Consulate&fora=1');
-    expect(comMapas('/maps', '?mapa=Consulate&fora=1', [], false)).toBe('');
   });
 
   it('mapa que não existe nos dados não conta', () => {
@@ -113,10 +106,12 @@ describe('os mapas que o endereço pede', () => {
 
   it('mudar os mapas tira o bomb e o scrim, e guarda o resto', () => {
     expect(mapasPedidos('?mapa=Labs, lair,,Labs')).toEqual(['labs', 'lair']);
-    expect(comMapas('/rounds', '?mapa=Bank&bomb=x&sd=2031-01-05&sc=A&lado=atk&tiers=1', ['Labs', 'Lair'], false)).toBe('?mapa=Labs%2CLair&lado=atk&tiers=1');
-    expect(comMapas('/rounds', '?mapa=Bank&lado=atk', [], true)).toBe('?lado=atk&fora=1');
-    expect(comMapas('/rounds', '?lado=atk&fora=1', [], false)).toBe('?lado=atk');
-    expect(comMapas('/rounds/duels', '?mapa=Bank&op=ash&strat=x&bomb=y', ['Labs'], false)).toBe('?mapa=Labs');
-    expect(semFiltros('/rounds', '?mapa=Labs&bomb=x&tiers=1&fora=1&lado=atk')).toBe('?lado=atk');
+    expect(comMapas('?mapa=Bank&bomb=x&sd=2031-01-05&sc=A&lado=atk&tiers=1', ['Labs', 'Lair'], false)).toBe('?mapa=Labs%2CLair&lado=atk&tiers=1');
+    expect(comMapas('?mapa=Bank&lado=atk', [], true)).toBe('?lado=atk&fora=1');
+    expect(comMapas('?lado=atk&fora=1', [], false)).toBe('?lado=atk');
+    expect(comMapas('?mapa=Bank&op=ash&strat=x&bomb=y', ['Labs'], false)).toBe('?mapa=Labs');
+    expect(semFiltros('?mapa=Labs&bomb=x&tiers=1&fora=1&lado=atk')).toBe('?lado=atk');
+    // com um mapa por vez, o aberto continua
+    expect(semFiltros('?mapa=Labs&tiers=1&p=30', ['Labs'])).toBe('?mapa=Labs');
   });
 });

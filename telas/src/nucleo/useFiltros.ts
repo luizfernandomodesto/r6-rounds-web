@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { escreverFiltros, type FiltrosComuns, lerFiltros, temFiltro } from './filtros';
 import { semFiltros } from './pool';
 import { navegar, useEndereco } from './rota';
+import { usePool } from './usePool';
 
 export interface FiltrosDaPagina {
   filtros: FiltrosComuns;
   mudar: (parte: Partial<FiltrosComuns>) => void;
-  /** Tira os filtros comuns e os mapas escolhidos. */
+  /** Tira os filtros comuns e os mapas escolhidos; com um mapa por vez, o que está aberto continua. */
   limpar: () => void;
   tem: boolean;
 }
@@ -14,12 +15,13 @@ export interface FiltrosDaPagina {
 /** Os filtros comuns, lidos do endereço. Mudou um, muda o endereço (sem criar entrada no histórico) e a página refaz as contas. */
 export function useFiltrosComuns(): FiltrosDaPagina {
   const { caminho, busca } = useEndereco();
+  const { umSo, escolhidos } = usePool();
   const filtros = useMemo(() => lerFiltros(busca), [busca]);
   const mudar = useCallback(
     (parte: Partial<FiltrosComuns>) => navegar(caminho + escreverFiltros({ ...lerFiltros(window.location.search), ...parte }, window.location.search), { trocar: true }),
     [caminho],
   );
-  const limpar = useCallback(() => navegar(caminho + semFiltros(caminho, window.location.search), { trocar: true }), [caminho]);
+  const limpar = useCallback(() => navegar(caminho + semFiltros(window.location.search, umSo ? escolhidos : []), { trocar: true }), [caminho, umSo, escolhidos]);
   return { filtros, mudar, limpar, tem: temFiltro(filtros) };
 }
 

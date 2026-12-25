@@ -93,14 +93,28 @@ button.link { border: 0; background: none; padding: 0; }
 .adv .adv-item:hover { background: var(--suave); }
 .adv .adv-item.ligado { background: var(--acao-suave); color: var(--acao-forte-t); }
 .mapas-escolha .balao { left: 0; right: auto; width: 250px; padding: 8px; }
+/* o nome no botão muda a cada mapa marcado: com a largura do nome padrão, a lista aberta não anda embaixo do mouse */
+@media (min-width: 1100px) {
+  .mapas-escolha .escolha-bt { min-width: 167px; }
+}
 .tier-escolha .balao { left: 0; right: auto; width: 200px; padding: 8px; }
 .escolha-bt:disabled { color: var(--tinta-3); background: var(--suave); cursor: default; }
 .mapas-lista { gap: 0; }
 .mapas-lista ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--linha-2); max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
 :is(.mapas-lista, .adv-listas) .cx-item { display: flex; }
 .folha .mapas-lista ul { max-height: none; }
-.folha :is(.mapas-lista, .adv-listas) .cx-item { min-height: 44px; }
+.folha :is(.mapas-lista, .adv-listas) .cx-item { min-height: 44px; margin: 0; }
 .mapas-lista .thumb { width: 34px; height: 24px; border-radius: 6px; }
+.mapas-lista.um-so .adv-item { display: flex; align-items: center; gap: 9px; }
+.mapas-lista li { display: flex; align-items: center; border-radius: 10px; }
+.mapas-lista li:hover { background: var(--suave); }
+.so-este { flex: none; min-height: 32px; margin-right: 4px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--acao-t); font-size: var(--t-p); font-weight: 700; line-height: 1; }
+.so-este:hover { background: var(--acao-suave); color: var(--acao-forte-t); }
+/* com mouse, "Only" aparece na linha em que ele está (ou com o foco nela); sem mouse, sempre */
+@media (hover: hover) {
+  .mapas-lista li:not(:hover, :focus-within) .so-este { opacity: 0; }
+}
+.folha .so-este { min-height: 44px; padding: 0 14px; }
 .datas { display: flex; gap: 8px; flex-wrap: wrap; }
 .data { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
 .data input { width: 108px; height: 40px; padding: 0 10px; border: 1px solid var(--borda-data); border-radius: var(--r-bt); background: var(--campo); font-size: var(--t-m); font-weight: 600; }
@@ -870,6 +884,10 @@ a.vod-nome:hover { text-decoration: underline; }
 .folha-colunas :is(.cx-item, .col-periodo button) { min-height: 44px; }
 .folha-colunas .col-abre { width: 44px; height: 44px; }
 .folha-pe { position: sticky; bottom: 0; display: grid; gap: 10px; padding-top: 10px; background: var(--por-cima); }
+/* no celular, o pé cobre a margem de baixo da folha: o botão preso não encosta na beira da tela */
+@media (max-width: 899px) {
+  .folha-pe { margin-bottom: calc(-22px - env(safe-area-inset-bottom)); padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+}
 
 @media (max-width: 1379px) { .g-lados .p .trilho { display: none; } }
 /* na tela larga a linha dos VODs já mostra tudo: nada para abrir ("not": sem vão entre 1279 e 1280 px com zoom) */

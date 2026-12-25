@@ -83,7 +83,7 @@ async function principal() {
   }
   /** As telas de um mapa e de um jogador. */
   async function mapaEJogador(pagina, largura) {
-    await pagina.goto('/maps');
+    await pagina.goto('/maps?mapa=Bank');
     await pagina.locator('.g-mapa').waitFor();
     await duas(pagina, `mapa-${largura}`);
     await abrirTudo(pagina);
@@ -197,7 +197,7 @@ async function principal() {
         const { contexto, pagina } = await abrir(largura, 'pt');
         await entrar(pagina);
         await duas(pagina, `home-pt-${largura}`);
-        await pagina.goto('/maps');
+        await pagina.goto('/maps?mapa=Bank');
         await pagina.locator('.g-mapa').waitFor();
         await duas(pagina, `mapa-pt-${largura}`);
         await pagina.goto('/players');

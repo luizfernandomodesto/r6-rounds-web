@@ -65,7 +65,7 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     if (!extras.length) return limpar();
     const p = new URLSearchParams(window.location.search);
     for (const e of extras) p.delete(e.id);
-    navegar(caminho + semFiltros(caminho, p.toString()), { trocar: true });
+    navegar(caminho + semFiltros(p.toString()), { trocar: true });
   };
   return {
     f,
@@ -172,7 +172,7 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
               <IconeChevron />
             </button>
           </span>
-          {listaDeMapas && <ListaDeMapas />}
+          {listaDeMapas && <ListaDeMapas aoFechar={() => setListaDeMapas(false)} />}
         </div>
         {c.extras.map((e) => (
           <div className="campo" key={e.id}>
@@ -214,14 +214,16 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
           <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
           {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
         </div>
-        <Botao variante="primario" grande onClick={fechar}>
-          {t(F.verResultado)}
-        </Botao>
-        {c.quantos > 0 && (
-          <Botao className="limpar" onClick={c.limpar}>
-            {t(F.limpar)}
+        <div className="folha-pe">
+          <Botao variante="primario" grande onClick={fechar}>
+            {t(F.verResultado)}
           </Botao>
-        )}
+          {c.quantos > 0 && (
+            <Botao className="limpar" onClick={c.limpar}>
+              {t(F.limpar)}
+            </Botao>
+          )}
+        </div>
       </div>
     </dialog>
   );

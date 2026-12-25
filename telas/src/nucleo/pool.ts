@@ -87,7 +87,7 @@ export const mapasPedidos = (busca: string): string[] => [
   ),
 ];
 
-/** Um mapa por vez (a tela Maps): `mapa` é o que está aberto. Nas outras telas, `mapa` corta os dados. */
+/** A tela de um mapa: `mapa` é o que está aberto, e os outros continuam nas contas (a média do jogador). Nas outras telas, `mapa` corta os dados. */
 export const umMapaPorVez = (caminho: string): boolean => semBarraNoFim(caminho) === CAMINHOS.mapas;
 
 /** Que mapas uma tela recebe: todos (não corta nada), o pool e mais os pedidos, ou só os pedidos. */
@@ -115,21 +115,14 @@ export const passaNoCorte =
   (mapa: string): boolean =>
     modo === 'todos' || mapas.includes(mapa.toLowerCase()) || (modo === 'pool' && !ehDeFora(mapa));
 
-/**
- * A busca com outros mapas escolhidos (lista vazia = nenhum em particular) e o pool ou todos. Na tela de um mapa por vez
- * o mapa aberto continua, a não ser que ele fique de fora do pool.
- */
-export function comMapas(caminho: string, busca: string, mapas: readonly string[], todos: boolean): string {
+/** A busca com outros mapas escolhidos (lista vazia = nenhum em particular) e o pool ou todos. */
+export function comMapas(busca: string, mapas: readonly string[], todos: boolean): string {
   const p = new URLSearchParams(busca);
-  if (umMapaPorVez(caminho)) {
-    if (!todos && mapasPedidos(busca).some(ehDeFora)) p.delete(MAPAS_NO_ENDERECO);
-  } else {
-    for (const nome of DO_MAPA) p.delete(nome);
-    if (mapas.length) p.set(MAPAS_NO_ENDERECO, mapas.join(','));
-    else p.delete(MAPAS_NO_ENDERECO);
-  }
+  for (const nome of DO_MAPA) p.delete(nome);
+  if (mapas.length) p.set(MAPAS_NO_ENDERECO, mapas.join(','));
+  else p.delete(MAPAS_NO_ENDERECO);
   return escreverFiltros({ ...lerFiltros(busca), foraDoPool: todos }, p.toString());
 }
 
-/** A busca sem os filtros comuns e sem os mapas escolhidos. */
-export const semFiltros = (caminho: string, busca: string): string => escreverFiltros(SEM_FILTRO, comMapas(caminho, busca, [], false));
+/** A busca sem os filtros comuns e sem os mapas escolhidos, menos os que têm que ficar. */
+export const semFiltros = (busca: string, ficam: readonly string[] = []): string => escreverFiltros(SEM_FILTRO, comMapas(busca, ficam, false));
