@@ -27,15 +27,15 @@ export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: L
   const soma = (f: (l: Linha) => number) => linhas.reduce((s, l) => s + f(l), 0);
   const vezes = (l: Linha) => (completo ? l.vezes : l.sobreviveuSozinho);
   const maior = Math.max(1, ...linhas.map(vezes));
-  const ganhos = (w: number, n: number) => (n >= MINIMO_PARA_A_PARTE ? porCento(w / n, 0, lingua) : t(T.xDeY, { x: w, y: n }));
-  // sem média: ou o jogador nunca ficou sozinho, ou faltam as horas
-  const sozinho = (media: number | null, n: number) =>
+  const ganhos = (w: number, n: number) => (n === 0 ? '-' : n >= MINIMO_PARA_A_PARTE ? porCento(w / n, 0, lingua) : t(T.xDeY, { x: w, y: n }));
+  // sem média: ou o jogador nunca ficou sozinho, ou faltam as horas; quantas vezes foram, só se outra coluna já não diz
+  const sozinho = (media: number | null, n: number, jaDito: number) =>
     media === null ? (
       '-'
     ) : (
       <span className="uv-media">
         {numero(media, 2, lingua)}
-        <small>{t(T.nVezes, { n })}</small>
+        {(!completo || n !== jaDito) && <small>{n === 1 ? t(T.umaVez) : t(T.nVezes, { n })}</small>}
       </span>
     );
   const comHora = soma((l) => l.killsSozinho.quantos);
@@ -53,11 +53,7 @@ export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: L
           <b>{vezes(l)}</b>
         </span>
       ),
-      pe: (
-        <span className="uv-barra uv-total">
-          <b>{soma(vezes)}</b>
-        </span>
-      ),
+      pe: soma(vezes),
       classe: 'c-uv',
     },
     ...(completo
@@ -75,26 +71,26 @@ export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: L
           { id: 'semKill', titulo: t(T.semKill), valor: (l: Linha) => l.semKill, celula: (l: Linha) => l.semKill, pe: soma((l) => l.semKill) },
         ]
       : []),
-    // ao lado de "Only Survivor", o título não repete o que é
-    { id: 'perdeu', titulo: t(completo ? T.sobreviveuEPerdeu : T.roundPerdido), valor: (l) => l.sobreviveuEPerdeu, celula: (l) => l.sobreviveuEPerdeu, pe: soma((l) => l.sobreviveuEPerdeu) },
+    { id: 'perdeu', titulo: t(T.sobreviveuEPerdeu), valor: (l) => l.sobreviveuEPerdeu, celula: (l) => l.sobreviveuEPerdeu, pe: soma((l) => l.sobreviveuEPerdeu) },
     {
       id: 'kills',
       titulo: t(T.killsSozinho),
       valor: (l) => l.killsSozinho.media ?? -1,
-      celula: (l) => sozinho(l.killsSozinho.media, l.killsSozinho.quantos),
-      pe: sozinho(mediaDoTime, comHora),
+      celula: (l) => sozinho(l.killsSozinho.media, l.killsSozinho.quantos, l.vezes),
+      pe: sozinho(mediaDoTime, comHora, soma((l) => l.vezes)),
     },
   ];
   return (
     <section className="cartao g-ultimo">
       <div className="cab">
         <h2>{t(T.ultimoVivo)}</h2>
-        {painel.comUmOuNenhum > 0 && (
+        {/* com todas as horas, a linha do time já diz isto */}
+        {!completo && painel.comUmOuNenhum > 0 && (
           <p className="nota">{t(T.doTime, { w: painel.ganhos, n: painel.comUmOuNenhum, p: porCento(painel.ganhos / painel.comUmOuNenhum, 0, lingua) })}</p>
         )}
       </div>
       {painel.comUmOuNenhum === 0 ? (
-        <p className="sem-grafico">{t(T.semRounds)}</p>
+        <p className="sem-grafico">{t(painel.rounds > 0 ? T.semUltimoVivo : T.semRounds)}</p>
       ) : (
         <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.ultimoVivo)} inicial={{ id: 'vezes', sentido: 'descending' }} />
       )}

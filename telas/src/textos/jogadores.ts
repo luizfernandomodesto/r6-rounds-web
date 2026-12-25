@@ -8,6 +8,7 @@ export const jogadores = {
   escolher: { en: 'Player', pt: 'Jogador' },
   semJogador: { en: 'No Player Selected', pt: 'Nenhum Jogador Escolhido' },
   semRounds: { en: 'No Rounds With Kills', pt: 'Nenhum Round Com Kills' },
+  semUltimoVivo: { en: 'No Rounds With 1 Or 0 Players Left', pt: 'Nenhum Round Com 1 Ou 0 Vivos' },
 
   // cartão grande
   melhorMapa: { en: 'Best Map', pt: 'Melhor Mapa' },
@@ -148,9 +149,10 @@ export const jogadores = {
   killsSozinho: { en: 'Kills While Alone', pt: 'Kills Sozinho' },
   semKill: { en: 'Rounds Without Kill', pt: 'Rounds Sem Kill' },
   sobreviveuSozinho: { en: 'Only Survivor', pt: 'Único Sobrevivente' },
-  sobreviveuEPerdeu: { en: 'Only Survivor, Round Lost', pt: 'Único Sobrevivente, Round Perdido' },
+  sobreviveuEPerdeu: { en: 'Lost As Only Survivor', pt: 'Perdeu Como Único Vivo' },
   doTime: { en: 'Team: {w} of {n} rounds won with 1 or 0 players left ({p})', pt: 'Time: {w} de {n} rounds ganhos com 1 ou 0 jogadores vivos ({p})' },
   semSaber: { en: 'Last alive unknown: {n} rounds', pt: 'Último vivo desconhecido: {n} rounds' },
+  umaVez: { en: '1 time', pt: '1 vez' },
   nVezes: { en: '{n} times', pt: '{n} vezes' },
 
   // tabela de todos
