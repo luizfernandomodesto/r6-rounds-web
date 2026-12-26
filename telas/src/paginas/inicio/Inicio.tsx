@@ -6,7 +6,6 @@ import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
-import { Grade } from '../../componentes/Grade';
 import { Topo } from '../../componentes/Topo';
 import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
@@ -23,7 +22,7 @@ import { useGoals } from '../goals/useGoals';
 import { Agenda } from './Agenda';
 import { situacaoDaAgenda } from './agenda';
 import { Cartoes } from './Cartoes';
-import { contasDoInicio, moldeDoMeio } from './contas';
+import { contasDoInicio } from './contas';
 import { GoalsDoInicio } from './GoalsDoInicio';
 import { MapRanking } from './MapRanking';
 import { useLinhaDosNaoContados } from './naoContados';
@@ -65,7 +64,6 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   const { goals, erro: erroDosGoals, recarregar } = useGoals(comGoals);
   const deTodos = mexeEmGoals(pessoa.papel);
   const doQuadro = goals && goalsDoInicio(goals, deTodos ? null : (pessoa.jogador ?? ''), hoje);
-  const poucos = doQuadro !== null && doQuadro.lista.length < 2;
 
   const agenda = useAgenda(ve('inicio.agenda'));
   const situacao = situacaoDaAgenda(agenda.resposta, agenda.erro !== null, hoje);
@@ -74,27 +72,21 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   const comAgenda = ve('inicio.agenda') && (veAvisos || existe || !(daPlanilha || comGoals));
   const comTempo = comNumeros && ve('inicio.tempo');
 
-  const quadros = {
-    tempo: ['t', 'inicio.tempo', comTempo && <NoTempo contas={contas} />],
-    goals: [
-      'g',
-      'inicio.goals',
-      comGoals && (
-        <GoalsDoInicio
-          lista={doQuadro?.lista ?? null}
-          atrasados={doQuadro?.atrasados ?? 0}
-          cabem={noCelular ? 3 : comTempo && comAgenda ? 5 : 4}
-          deTodos={deTodos}
-          deuErro={erroDosGoals !== null}
-          hoje={hoje}
-          indiceDe={(nome) => dados.jogadores.findIndex((j) => j.nome === nome)}
-          aoTentar={recarregar}
-        />
-      ),
-    ],
-    agenda: ['a', 'inicio.agenda', comAgenda && <Agenda resposta={agenda.resposta} situacao={situacao} hoje={hoje} aoTentar={agenda.recarregar} />],
-  } as const;
-  const molde = moldeDoMeio({ tempo: comTempo, poucos });
+  const quadroDoTempo = comTempo && <NoTempo key="tempo" contas={contas} />;
+  const quadroDosGoals = comGoals && (
+    <GoalsDoInicio
+      key="goals"
+      lista={doQuadro?.lista ?? null}
+      atrasados={doQuadro?.atrasados ?? 0}
+      cabem={noCelular ? 3 : 4}
+      deTodos={deTodos}
+      deuErro={erroDosGoals !== null}
+      hoje={hoje}
+      indiceDe={(nome) => dados.jogadores.findIndex((j) => j.nome === nome)}
+      aoTentar={recarregar}
+    />
+  );
+  const quadroDaAgenda = comAgenda && <Agenda key="agenda" resposta={agenda.resposta} situacao={situacao} hoje={hoje} aoTentar={agenda.recarregar} />;
   const sub = <PeriodoEAtualizado dias={periodo && daPlanilha ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />;
 
   return (
@@ -105,7 +97,9 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
         {comNumeros && <Cartoes contas={contas} />}
         {daPlanilha && !comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />}
         {/* no celular o dia e os goals vêm antes do gráfico, na tela e para o leitor de tela */}
-        <Grade className="hm-meio" molde={{ larga: molde, media: molde }} quadros={noCelular ? [quadros.agenda, quadros.goals, quadros.tempo] : [quadros.tempo, quadros.goals, quadros.agenda]} />
+        {(comTempo || comGoals || comAgenda) && (
+          <div className="hm-meio">{noCelular ? [quadroDaAgenda, quadroDosGoals, quadroDoTempo] : [quadroDoTempo, quadroDosGoals, quadroDaAgenda]}</div>
+        )}
         {comNumeros && <MapRanking contas={contas} />}
       </div>
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={daPlanilha ? naoContados : []} />

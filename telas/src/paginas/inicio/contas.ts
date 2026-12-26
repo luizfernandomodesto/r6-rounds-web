@@ -237,11 +237,4 @@ export function eixoDoGrafico(valores: readonly (number | null)[]): { faixa: rea
   return perto ? { faixa: [0.25, 0.75], marcas: [0.25, 0.5, 0.75] } : { faixa: [0, 1], marcas: [0, 0.25, 0.5, 0.75, 1] };
 }
 
-/**
- * O lugar do gráfico (t), dos goals (g) e da agenda (a). Os goals são altos e ficam ao lado dos outros dois; com um ou nenhum, eles
- * são baixos, e o gráfico fica com a largura toda.
- */
-export const moldeDoMeio = ({ tempo, poucos }: { tempo: boolean; poucos: boolean }): string =>
-  !tempo ? 'gggggggaaaaa' : poucos ? 'tttttttttttt/aaaaaaaagggg' : 'ttttttttgggg/aaaaaaaagggg';
-
 export { MINIMO_DE_ROUNDS_DO_MAPA };

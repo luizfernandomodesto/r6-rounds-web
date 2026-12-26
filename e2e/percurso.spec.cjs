@@ -3965,6 +3965,20 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     // o que começou ontem diz só até quando vai: com a hora de começar, pareceria de hoje à noite
     await expect(eventos).toHaveText(['Media DayAll Day', 'FlightUntil 01:00', 'Scrim vs Lobos14:00 to 17:00', 'VOD Review18:30 to 19:15']);
     await semSobraNaLargura(page);
+    // dia com pouca coisa: embaixo, o que vem depois. No computador a agenda é uma coluna estreita, em pé
+    const depois = quadro.locator('.ha-depois li');
+    await responder(await umaAgenda([await com(0, 'DZ 5 maps', [17], [22]), await com(2, 'Team Meeting', [20], [21]), await com(4, 'SSG 3 maps', [17], [20])]));
+    await expect(eventos).toHaveText(['DZ 5 maps17:00 to 22:00']);
+    await expect(depois).toHaveText([/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\d+Team Meeting20:00 to 21:00$/, /SSG 3 maps17:00 to 20:00$/]);
+    for (const linha of await depois.all()) await expect(linha).toBeInViewport({ ratio: 1 });
+    if (!celular()) {
+      const caixa = await quadro.boundingBox();
+      expect(caixa.width).toBeLessThan(caixa.height + 40);
+    }
+    await semSobraNaLargura(page);
+    await responder(await umaAgenda([await com(2, 'Team Meeting', [20], [21])]));
+    await expect(quadro).toContainText('Nothing Scheduled Yet');
+    await expect(depois).toHaveCount(1);
     const dia = quadro.locator('.ha-dia strong');
     await expect(dia).toHaveText('Today');
     const seguinte = quadro.getByRole('button', { name: 'Next Day' });
@@ -3984,7 +3998,8 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     // dia cheio: os primeiros, e um botão com o resto
     const cheio = await Promise.all(Array.from({ length: 11 }, (_, i) => com(0, `Block ${i + 1}`, [8 + i], [8 + i, 45])));
     await responder(await umaAgenda(cheio));
-    const cabem = celular() ? 5 : 8;
+    const cabem = 5;
+    await expect(depois).toHaveCount(0);
     await expect(eventos).toHaveCount(cabem);
     await quadro.getByRole('button', { name: `${11 - cabem} More` }).click();
     await expect(eventos).toHaveCount(11);

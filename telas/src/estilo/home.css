@@ -1,6 +1,14 @@
 /* A Home: os cartões, o gráfico, os goals, a agenda e a tabela por mapa. */
 .g-home, .hm-meio { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-.hm-meio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; }
+/* o gráfico, os goals e a agenda, na ordem em que aparecem: o gráfico fica com o que sobra, e a agenda é sempre uma coluna estreita (o
+   que o time escreve lá é curto). Os três só cabem lado a lado a partir de 1280 px; antes disso o gráfico fica em cima */
+.hm-meio:has(> .hm-tempo + .hg:last-child) { grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 480px); }
+.hm-meio:has(> * + .ha) { grid-template-columns: minmax(0, 1fr) clamp(312px, 22%, 330px); }
+.hm-meio > :nth-last-child(3) { grid-column: 1 / -1; }
+@media (min-width: 1280px) {
+  .hm-meio:has(> .hm-tempo + .hg + .ha) { grid-template-columns: minmax(0, 1fr) clamp(340px, 28%, 480px) clamp(312px, 22%, 330px); }
+  .hm-meio > :nth-last-child(3) { grid-column: auto; }
+}
 .g-home .cab .icq { margin: 0; }
 .g-home .cab .link { padding: 0; border: 0; background: none; }
 .hm-nada { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; min-height: 66px; padding: 12px; border-radius: var(--r-in); background: var(--suave); color: var(--tinta-2); font-weight: 600; text-align: center; }
@@ -26,7 +34,7 @@
 .hm-ved .l::before { background: var(--p-ruim); }
 
 /* ================================================================ Winrate Over Time */
-.hm-tempo { grid-area: t; display: flex; flex-direction: column; padding-bottom: 14px; }
+.hm-tempo { display: flex; flex-direction: column; padding-bottom: 14px; }
 .hm-tempo .cab { gap: 4px 16px; margin-bottom: 10px; }
 .hm-tempo .cab h2 { margin-right: auto; }
 .hm-tempo .seg span { min-height: 30px; font-size: var(--t-p); }
@@ -48,7 +56,7 @@
 .graf-area:has(.graf-coluna:hover, .graf-coluna:focus-visible) .graf-guia { opacity: 1; }
 
 /* ================================================================ Goals */
-.hg { grid-area: g; display: flex; flex-direction: column; container-type: inline-size; }
+.hg { display: flex; flex-direction: column; container-type: inline-size; }
 :is(.hg, .ha) .cab { flex-wrap: nowrap; margin-bottom: 10px; }
 :is(.hg, .ha) .cab h2 { display: flex; align-items: center; gap: 10px; }
 .hg-osso { flex: 1; min-height: 120px; border-radius: var(--r-in); }
@@ -91,7 +99,7 @@
 }
 
 /* ================================================================ Schedule */
-.ha { grid-area: a; display: flex; flex-direction: column; container-type: inline-size; }
+.ha { display: flex; flex-direction: column; container-type: inline-size; }
 .ha .dm-nav { flex: none; }
 .ha .dm-nav button { width: 36px; height: 36px; }
 .ha .dm-nav [aria-disabled='true'] { cursor: default; }
@@ -99,23 +107,54 @@
 .ha .dm-nav .ha-dia { display: block; width: auto; min-width: 92px; height: auto; padding: 2px 8px; border: 0; border-radius: 10px; background: none; color: inherit; line-height: 1.2; }
 .ha .dm-nav .ha-dia[aria-disabled='false']:hover { background: var(--suave); }
 .ha .dm-nav strong { font-size: var(--t-m); }
+.ha .cab { flex-wrap: nowrap; }
+@container (max-width: 330px) {
+  .ha .cab { gap: 6px; }
+  .ha .cab h2 { gap: 8px; }
+  .ha .dm-nav { gap: 1px; }
+  .ha .dm-nav button { width: 30px; height: 30px; }
+  .ha .dm-nav .ha-dia { min-width: 78px; padding: 2px 0; }
+}
 .ha-osso { flex: 1; min-height: 66px; border-radius: var(--r-in); }
 .ha-lista { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .ha-lista li { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 66px; padding: 10px 14px 10px 26px; border-radius: var(--r-in); background: var(--acao-suave); }
 .ha-lista li::before { content: ''; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 4px; border-radius: 9px; background: var(--acao); }
 .ha-lista b { font-size: var(--t-m); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .ha-lista span { font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
-/* um ou dois: o nome à esquerda e a hora à direita, na mesma linha; a hora comprida, com o dia, desce para não espremer o nome */
-.ha-poucos li { flex-flow: row wrap; align-items: center; align-content: center; justify-content: space-between; gap: 2px 14px; }
-.ha-poucos b { flex: 1 1 110px; }
-.ha-poucos span { flex: none; }
 .ha .ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
 .ha-parada { font-weight: 600; color: var(--aviso-t); }
 .ha > .ha-parada { margin-top: 8px; font-size: var(--t-p); }
-/* quatro que não cabem numa linha: dois e dois */
-@container (min-width: 521px) and (max-width: 669px) { .ha-lista:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } }
-@container (max-width: 520px) {
-  .ha-lista { grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+/* os próximos dias: a data num quadradinho, o nome e a hora do lado */
+.ha-depois { flex: 1; display: flex; flex-direction: column; margin-top: 14px; }
+.ha-depois h3 { margin-bottom: 8px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
+.ha-depois ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
+.ha-depois li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; }
+.ha-depois li:nth-child(n + 4) { display: none; }
+.ha-data { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; border-radius: 11px; background: var(--suave); line-height: 1.1; }
+.ha-data small { font-size: 11px; font-weight: 700; color: var(--tinta-3); }
+.ha-data strong { font-family: var(--num); font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
+.ha-depois p { line-height: 1.3; }
+.ha-depois p > * { display: block; overflow-wrap: anywhere; }
+.ha-depois p b { font-size: var(--t-m); font-weight: 700; }
+.ha-depois p span { font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+/* a coluna estreita do computador: um embaixo do outro, e dos próximos dias só os que cabem inteiros (o que não cabe cai na coluna escondida) */
+@media (min-width: 900px) {
+  @container (max-width: 520px) {
+    .ha-lista { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .ha-lista:has(~ .ha-depois) { flex: none; }
+    .ha-lista li { min-height: 58px; }
+    .ha-poucos li { gap: 3px; min-height: 76px; }
+    .ha-poucos b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
+    .ha-poucos span { font-size: 16px; }
+    .hm-nada:has(~ .ha-depois) { flex: none; min-height: 76px; }
+    .ha-depois ul { flex: 1 0 98px; height: 98px; display: flex; flex-flow: column wrap; gap: 10px; overflow: hidden; }
+    .ha-depois li { flex: none; width: 100%; }
+    .ha-depois li:nth-child(n + 4) { display: grid; }
+  }
+}
+/* o celular: o nome à esquerda e a hora à direita; a hora comprida, com o dia, desce para não espremer o nome */
+@media (max-width: 899px) {
+  .ha-lista { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .ha-lista li { flex-flow: row wrap; align-items: center; align-content: center; justify-content: space-between; gap: 0 12px; min-height: 48px; }
   .ha-lista b { flex: 1 1 110px; }
   .ha-lista span { flex: none; }
@@ -182,14 +221,11 @@
 }
 /* 900 a 1199: dois cartões por linha, e a barra W/D/L e a do lado saem da tabela */
 @media (max-width: 1199px) {
-  .hm-meio { grid-template-areas: var(--media); }
   .hm-cartoes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-cartoes.hm-n3 > :first-child, .hm-cartoes.hm-n1 > * { grid-column: 1 / -1; }
   .hm-grupos .ic { display: none; }
 }
-/* tablet: o gráfico, os goals e a agenda um embaixo do outro */
 @media (min-width: 900px) and (max-width: 1023px) {
-  .hm-meio { display: flex; flex-direction: column; }
   .hm-mapas .mapas tbody .thumb { display: none; }
   .hm-mapas .mapas :is(th, td) { font-size: var(--t-p); }
   .hm-mapas .mapas .p .trilho { display: none; }

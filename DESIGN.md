@@ -111,9 +111,10 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 - **Entrada** (antes de entrar não há nenhum dado do time): entrar, pedir acesso na mesma tela, esperando aprovação (a
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
-- **Home:** a Homepage da planilha. No alto, lado a lado e sempre abertos, **Map winrate** (o anel com V, E, D e a tabela
-  de A a Z, com "All columns" para as dez colunas da planilha) e **Side winrate** (ataque e defesa, no total e por mapa).
-  Embaixo, a winrate no tempo e OPK / OPD por mapa (fechados no celular). No celular, os botões do alto pulam para cada parte.
+- **Home:** o dia do time. No alto, os cartões (winrate, ataque, defesa, primeiros duelos); no meio, numa linha só, o gráfico no tempo, os
+  goals abertos e a agenda; embaixo, a tabela dos mapas. A **agenda** é sempre uma coluna estreita e em pé (pedido do analista: o que o time
+  escreve lá é curto, como "DZ 5 maps"): o nome em cima, a hora embaixo e, com até três eventos no dia, os próximos dias completam a altura
+  (só os que cabem inteiros). De 900 a 1279 px o gráfico fica em cima dos outros dois; no celular vêm a agenda, os goals e o gráfico.
 - **VODs** (`/vods`, pedido do analista: era um quadrado da Home e se chamou VOD Lookup): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. O nome do adversário

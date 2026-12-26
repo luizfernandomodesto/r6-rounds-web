@@ -9,6 +9,7 @@ export const agenda = {
   diaAnterior: { en: 'Previous Day', pt: 'Dia Anterior' },
   diaSeguinte: { en: 'Next Day', pt: 'Próximo Dia' },
   voltarAHoje: { en: 'Back To Today', pt: 'Voltar Para Hoje' },
+  proximos: { en: 'Next Days', pt: 'Próximos Dias' },
   nada: { en: 'Nothing Scheduled Yet', pt: 'Nada Marcado Ainda' },
   diaTodo: { en: 'All Day', pt: 'O Dia Todo' },
   horario: { en: '{inicio} to {fim}', pt: '{inicio} às {fim}' },
@@ -30,4 +31,15 @@ export const diasDaSemana: readonly Texto[] = [
   { en: 'Thursday', pt: 'Quinta' },
   { en: 'Friday', pt: 'Sexta' },
   { en: 'Saturday', pt: 'Sábado' },
+];
+
+/** Na mesma ordem, para o quadradinho da data. */
+export const diasCurtos: readonly Texto[] = [
+  { en: 'Sun', pt: 'Dom' },
+  { en: 'Mon', pt: 'Seg' },
+  { en: 'Tue', pt: 'Ter' },
+  { en: 'Wed', pt: 'Qua' },
+  { en: 'Thu', pt: 'Qui' },
+  { en: 'Fri', pt: 'Sex' },
+  { en: 'Sat', pt: 'Sáb' },
 ];

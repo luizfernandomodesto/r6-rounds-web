@@ -1,5 +1,5 @@
 /** As contas do quadro da agenda. Nada daqui desenha. */
-import { ehDeDiaInteiro, type EventoDaAgenda, type RespostaDaAgenda } from '../../../../shared/agenda';
+import { ehDeDiaInteiro, type EventoDaAgenda, eventosDoDia, type RespostaDaAgenda } from '../../../../shared/agenda';
 import { diaEHora } from '../../nucleo/atualizado';
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -26,6 +26,23 @@ export function horarioNoDia(evento: EventoDaAgenda, dia: string): { inicio: str
   const mesmaHora = new Date(evento.inicio);
   mesmaHora.setDate(mesmaHora.getDate() + 1);
   return { inicio: diaEHora(evento.inicio).hora, fim: evento.fim >= mesmaHora.getTime() ? `${fim.dia} ${fim.hora}` : fim.hora };
+}
+
+/**
+ * Os próximos eventos depois de um dia, até o último dia lido. O de vários dias aparece uma vez, no primeiro em que está; o que já
+ * está no próprio dia não se repete.
+ */
+export function depoisDoDia(eventos: readonly EventoDaAgenda[], dia: string, ate: string, maximo: number): { dia: string; evento: EventoDaAgenda }[] {
+  const vistos = new Set(eventosDoDia(eventos, dia));
+  const lista: { dia: string; evento: EventoDaAgenda }[] = [];
+  for (let d = somarDias(dia, 1); d <= ate && lista.length < maximo; d = somarDias(d, 1)) {
+    for (const evento of eventosDoDia(eventos, d)) {
+      if (vistos.has(evento)) continue;
+      vistos.add(evento);
+      lista.push({ dia: d, evento });
+    }
+  }
+  return lista.slice(0, maximo);
 }
 
 export type Situacao = 'esperando' | 'erro' | 'nao_ligada' | 'parada' | 'certa';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventoDaAgenda, RespostaDaAgenda } from '../../../../shared/agenda';
-import { diaDaSemana, horarioNoDia, parouDeChegar, situacaoDaAgenda, somarDias } from './agenda';
+import { depoisDoDia, diaDaSemana, horarioNoDia, parouDeChegar, situacaoDaAgenda, somarDias } from './agenda';
 
 const em = (dia: number, hora: number, minuto = 0): number => new Date(2031, 0, dia, hora, minuto).getTime();
 const evento = (inicio: number, fim: number): EventoDaAgenda => ({ titulo: 'Scrim', inicio, fim });
@@ -11,6 +11,24 @@ describe('os dias', () => {
     expect([somarDias('2030-12-31', 1), somarDias('2031-01-01', -1), somarDias('2028-02-28', 1), somarDias('2031-03-10', 0)]).toEqual(['2031-01-01', '2030-12-31', '2028-02-29', '2031-03-10']);
   });
   it('o dia da semana começa no domingo', () => expect(['2031-01-05', '2031-01-06', '2031-01-11'].map(diaDaSemana)).toEqual([0, 1, 6]));
+});
+
+describe('o que vem depois do dia', () => {
+  const marcados: EventoDaAgenda[] = [
+    { titulo: 'Bootcamp', de: '2031-01-05', ate: '2031-01-07' },
+    { titulo: 'LAN', de: '2031-01-08', ate: '2031-01-09' },
+    { ...evento(em(8, 20), em(9, 1)), titulo: 'Scrim' },
+    { ...evento(em(6, 14), em(6, 17)), titulo: 'VOD' },
+    { ...evento(em(4, 14), em(4, 17)), titulo: 'Ontem' },
+    { ...evento(em(12, 14), em(12, 17)), titulo: 'Longe' },
+  ];
+  const depois = (dia: string, ate: string, maximo = 9) => depoisDoDia(marcados, dia, ate, maximo).map((x) => `${x.dia.slice(8)} ${x.evento.titulo}`);
+  it('na ordem dos dias, cada evento uma vez, sem o que já está no próprio dia', () => expect(depois('2031-01-05', '2031-01-20')).toEqual(['06 VOD', '08 LAN', '08 Scrim', '12 Longe']));
+  it('vai até o último dia lido e até o máximo pedido', () => {
+    expect(depois('2031-01-05', '2031-01-11')).toEqual(['06 VOD', '08 LAN', '08 Scrim']);
+    expect(depois('2031-01-05', '2031-01-20', 2)).toEqual(['06 VOD', '08 LAN']);
+    expect(depois('2031-01-20', '2031-01-20')).toEqual([]);
+  });
 });
 
 describe('o horário de um evento', () => {

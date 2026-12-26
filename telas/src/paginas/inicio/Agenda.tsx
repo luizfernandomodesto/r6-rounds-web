@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { type EventoDaAgenda, eventosDoDia, type RespostaDaAgenda } from '../../../../shared/agenda';
 import { Botao } from '../../componentes/Botao';
+import { classes } from '../../componentes/classes';
 import { IconeAnterior, IconeCalendario, IconeProximo } from '../../componentes/Icones';
 import { diaEHora, diaNaLingua } from '../../nucleo/atualizado';
 import { mostrarData } from '../../nucleo/datas';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
-import { useNoCelular } from '../../nucleo/useTelaEstreita';
-import { agenda as T, diasDaSemana } from '../../textos/agenda';
+import { agenda as T, diasCurtos, diasDaSemana } from '../../textos/agenda';
 import { comum as C } from '../../textos/comum';
 import { useAgora } from '../comuns/Atualizado';
-import { diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
+import { depoisDoDia, diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
 
 /** Quantos eventos do dia aparecem antes do botão que mostra o resto. */
-const A_VISTA = { computador: 8, celular: 5 };
+const A_VISTA = 5;
+/** Com mais que isto no dia, os próximos dias não entram: a coluna já está cheia. */
+const POUCOS = 3;
+/** Quantos dos próximos dias vão para a tela; aparecem só os que cabem inteiros. */
+const PROXIMOS = 6;
 
 interface Props {
   resposta: RespostaDaAgenda | null;
@@ -22,7 +26,7 @@ interface Props {
   aoTentar: () => void;
 }
 
-/** O que o time tem marcado no dia: o nome, a hora de começar e a de acabar. As setas trocam o dia. */
+/** O que o time tem marcado no dia: o nome, a hora de começar e a de acabar. As setas trocam o dia; embaixo, o que vem depois dele. */
 export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
   const t = useT();
   const veAvisos = useVeAvisos();
@@ -57,7 +61,7 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
       </div>
       {agenda ? (
         // outro dia começa sem a lista aberta
-        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} />
+        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} depois={depoisDoDia(agenda.eventos, dia, agenda.ate, PROXIMOS)} />
       ) : situacao === 'esperando' ? (
         <div className="osso ha-osso" role="status">
           <span className="so-leitor">{t(C.carregando)}</span>
@@ -75,29 +79,58 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
   );
 }
 
-function Dia({ eventos, dia }: { eventos: readonly EventoDaAgenda[]; dia: string }) {
+/** O nome e a hora de um evento, como aparecem num dia. */
+function Evento({ evento, dia }: { evento: EventoDaAgenda; dia: string }) {
   const t = useT();
-  const cabem = A_VISTA[useNoCelular() ? 'celular' : 'computador'];
-  const [todos, setTodos] = useState(false);
-  if (eventos.length === 0) return <p className="hm-nada">{t(T.nada)}</p>;
-  const resto = eventos.length - cabem;
+  const horario = horarioNoDia(evento, dia);
   return (
     <>
-      <ul className={eventos.length < 3 ? 'ha-lista ha-poucos' : 'ha-lista'}>
-        {(todos ? eventos : eventos.slice(0, cabem)).map((e, i) => {
-          const horario = horarioNoDia(e, dia);
-          return (
+      <b>{evento.titulo || t(T.semNome)}</b>
+      <span>{!horario ? t(T.diaTodo) : horario.inicio === null ? t(T.ate, { fim: horario.fim }) : t(T.horario, { inicio: horario.inicio, fim: horario.fim })}</span>
+    </>
+  );
+}
+
+function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia: string; depois: ReturnType<typeof depoisDoDia> }) {
+  const t = useT();
+  const [todos, setTodos] = useState(false);
+  const resto = eventos.length - A_VISTA;
+  const comDepois = eventos.length <= POUCOS && depois.length > 0;
+  return (
+    <>
+      {eventos.length === 0 ? (
+        <p className="hm-nada">{t(T.nada)}</p>
+      ) : (
+        <ul className={classes('ha-lista', eventos.length <= POUCOS && 'ha-poucos')}>
+          {(todos ? eventos : eventos.slice(0, A_VISTA)).map((e, i) => (
             <li key={i}>
-              <b>{e.titulo || t(T.semNome)}</b>
-              <span>{!horario ? t(T.diaTodo) : horario.inicio === null ? t(T.ate, { fim: horario.fim }) : t(T.horario, { inicio: horario.inicio, fim: horario.fim })}</span>
+              <Evento evento={e} dia={dia} />
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
       {resto > 0 && (
         <button type="button" className="link ha-mais" aria-expanded={todos} onClick={() => setTodos(!todos)}>
           {todos ? t(T.menos) : t(T.mais, { n: resto })}
         </button>
+      )}
+      {comDepois && (
+        <div className="ha-depois">
+          <h3>{t(T.proximos)}</h3>
+          <ul>
+            {depois.map(({ dia: d, evento }, i) => (
+              <li key={i}>
+                <span className="ha-data">
+                  <small>{t(diasCurtos[diaDaSemana(d)]!)}</small>
+                  <strong>{Number(d.slice(8))}</strong>
+                </span>
+                <p>
+                  <Evento evento={evento} dia={d} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </>
   );

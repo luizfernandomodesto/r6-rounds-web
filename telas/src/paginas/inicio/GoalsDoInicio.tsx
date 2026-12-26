@@ -14,7 +14,7 @@ import { LADOS, palavrasDoPrazo } from '../goals/Cartao';
 import { quantoFalta } from '../goals/contas';
 
 /** Até este número, cada goal é um bloco inteiro; acima dele, uma linha. */
-const POUCOS = 3;
+const POUCOS = 2;
 
 interface Props {
   /** Os abertos que contam hoje, o prazo mais perto primeiro; null = ainda não chegaram. */
@@ -38,7 +38,7 @@ export function GoalsDoInicio({ lista, atrasados, cabem, deTodos, deuErro, hoje,
   const n = lista?.length ?? 0;
   const abertos = n + atrasados;
   return (
-    <section className={classes('cartao hg', lista !== null && n < 2 && 'hg-baixo')} id="goals" aria-label={t(C.goals)}>
+    <section className="cartao hg" id="goals" aria-label={t(C.goals)}>
       <div className="cab">
         <h2>
           <span className="icq" aria-hidden="true">
@@ -62,7 +62,7 @@ export function GoalsDoInicio({ lista, atrasados, cabem, deTodos, deuErro, hoje,
       ) : n === 0 ? (
         <p className="hm-nada">{t(T.semAbertos)}</p>
       ) : (
-        <ul className={classes('hg-lista', n > 1 && n <= POUCOS && 'hg-poucos')}>
+        <ul className={classes('hg-lista', n <= POUCOS && 'hg-poucos')}>
           {lista.slice(0, cabem).map((g) => (
             <UmGoal key={g.id} goal={g} hoje={hoje} indiceDe={indiceDe} />
           ))}
