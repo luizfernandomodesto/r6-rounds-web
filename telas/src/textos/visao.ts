@@ -1,4 +1,5 @@
 import type { Item } from '../../../shared/visao';
+import { agenda } from './agenda';
 import { comum } from './comum';
 import { inicio } from './inicio';
 import { jogadores } from './jogadores';
@@ -27,18 +28,18 @@ const porStrat: Texto = { en: 'Players By Strat', pt: 'Jogadores Por Strat' };
 /** O nome de cada tela e de cada quadrado: o título que ele tem no site, quando tem. */
 export const nomesDaVisao: Record<Item, Texto> = {
   inicio: comum.inicio,
-  'inicio.mapas': tabelas.mapWinrate,
+  'inicio.mapas': inicio.winrateDeMapas,
   'inicio.lados': tabelas.sideWinrate,
   'inicio.tempo': tabelas.noTempo,
   'inicio.opens': tabelas.opens,
   'inicio.goals': comum.goals,
-  'inicio.agenda': { en: 'Schedule', pt: 'Agenda' },
+  'inicio.agenda': agenda.titulo,
 
   vods: vods.titulo,
   'vods.lista': vods.lista,
 
   mapas: mapas.titulo,
-  'mapas.winrate': tabelas.mapWinrate,
+  'mapas.winrate': inicio.winrateDeMapas,
   'mapas.numeros': numeros,
   'mapas.bombs': mapas.bombs,
   'mapas.bombsJogadores': porBomb,

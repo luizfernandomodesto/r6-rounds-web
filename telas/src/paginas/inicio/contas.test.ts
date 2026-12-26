@@ -6,7 +6,7 @@ import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO, semEscolhaDeTime } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
-import { contasDoInicio, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, type MapaNaLista } from './contas';
+import { contasDoInicio, eixoDoGrafico, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, moldeDoMeio, NA_TIRA, ranking, type MapaNaLista } from './contas';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 // o que a tela recebe por padrão: só os mapas do pool
@@ -122,6 +122,19 @@ const mapa = (nome: string, vitorias: number, derrotas: number, rounds: number):
   atk: { w: 0, n: rounds / 2, valor: 0.5 },
   def: { w: 0, n: rounds / 2, valor: 0.5 },
   rounds,
+});
+
+describe('o desenho do gráfico e do meio da Home', () => {
+  it('o eixo fica entre 25% e 75% enquanto tudo cabe ali, e abre de 0 a 100% quando algo sai', () => {
+    expect(eixoDoGrafico([0.25, null, 0.75]).faixa).toEqual([0.25, 0.75]);
+    expect(eixoDoGrafico([]).faixa).toEqual([0.25, 0.75]);
+    for (const fora of [0, 0.24, 0.76, 1]) expect(eixoDoGrafico([0.5, fora])).toEqual({ faixa: [0, 1], marcas: [0, 0.25, 0.5, 0.75, 1] });
+  });
+  it('com um goal ou nenhum o gráfico fica com a largura toda; sem o gráfico, goals e agenda lado a lado', () => {
+    expect(moldeDoMeio({ tempo: true, poucos: false })).toBe('ttttttttgggg/aaaaaaaagggg');
+    expect(moldeDoMeio({ tempo: true, poucos: true })).toBe('tttttttttttt/aaaaaaaagggg');
+    expect(moldeDoMeio({ tempo: false, poucos: true })).toBe(moldeDoMeio({ tempo: false, poucos: false }));
+  });
 });
 
 describe('mapa sem placar na planilha', () => {

@@ -14,6 +14,11 @@ export const goals = {
   nAtrasados: { en: '{n} overdue', pt: '{n} atrasados' },
   umAtrasado: { en: '1 overdue', pt: '1 atrasado' },
 
+  semAbertos: { en: 'No Open Goals', pt: 'Nenhum Goal Aberto' },
+  verTodos: { en: 'All Goals', pt: 'Todos Os Goals' },
+  verOsN: { en: 'All {n} Goals', pt: 'Os {n} Goals' },
+  naoCarregou: { en: 'Goals failed to load.', pt: 'Falha ao carregar os goals.' },
+
   jogadores: { en: 'Players', pt: 'Jogadores' },
   todos: { en: 'All Players', pt: 'Todos Os Jogadores' },
   nEscolhidos: { en: '{n} Selected', pt: '{n} Escolhidos' },

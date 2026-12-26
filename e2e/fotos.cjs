@@ -174,7 +174,7 @@ async function principal() {
           await pagina.locator('.f-pc .escolha-bt').click();
           await foto(pagina, 'filtros-adversario-1440_tela');
           await pagina.keyboard.press('Escape');
-          await pagina.locator('.g-tempo-home .ponto').nth(4).hover();
+          await pagina.locator('.hm-tempo .graf-coluna').nth(4).hover();
           await foto(pagina, 'home-1440-dica_tela');
         }
         await pagina.goto('/?q=ba');

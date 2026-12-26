@@ -19,6 +19,7 @@ export const inicio = {
   vitoria: { en: 'Win', pt: 'Vitória' },
   derrota: { en: 'Loss', pt: 'Derrota' },
   empate: { en: 'Draw', pt: 'Empate' },
+  winrateDeMapas: { en: 'Map Winrate', pt: 'Winrate De Mapas' },
   winrateAtaque: { en: 'Attack Winrate', pt: 'Winrate No Ataque' },
   winrateDefesa: { en: 'Defense Winrate', pt: 'Winrate Na Defesa' },
   deRounds: { en: '{w} of {n} rounds', pt: '{w} de {n} rounds' },

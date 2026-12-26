@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { classes } from './classes';
-import { Faisca } from './Faisca';
+import { type CorDoNumero, Faisca } from './Faisca';
 
 interface Props {
-  cor: 'atk' | 'def' | 'duelo';
+  cor: CorDoNumero;
   icone: ReactNode;
   /** O nome do número, ou uma das contas do OPK (`TituloExplicado`). */
   titulo: ReactNode;
@@ -12,8 +12,8 @@ interface Props {
   /** A tendência no tempo (de 0 a 1). Menos de 2 pontos: sem linha. */
   tendencia: readonly number[];
   rotuloDaTendencia: string;
-  /** De quantos rounds saiu. */
-  rodape: string;
+  /** De quantos rounds, duelos ou scrims saiu. */
+  rodape: ReactNode;
 }
 
 export const CartaoNumero = ({ cor, icone, titulo, valor, tendencia, rotuloDaTendencia, rodape }: Props) => (

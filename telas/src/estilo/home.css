@@ -1,0 +1,244 @@
+/* A Home: os cartões, o gráfico, os goals, a agenda e a tabela por mapa. */
+.g-home, .hm-meio { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.hm-meio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); grid-template-rows: minmax(0, 1fr) auto; }
+.g-home .cab .icq { margin: 0; }
+.g-home .cab .link { padding: 0; border: 0; background: none; }
+.hm-nada { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; min-height: 66px; padding: 12px; border-radius: var(--r-in); background: var(--suave); color: var(--tinta-2); font-weight: 600; text-align: center; }
+
+/* ================================================================ os quatro números, cada um num bloco cheio */
+.hm-cartoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; }
+.hm-cartoes .kpi { min-height: 152px; padding: 16px 20px 15px; gap: 6px; border-color: transparent; color: var(--sobre-cor); }
+.hm-cartoes .kpi.mapas { background: var(--principal); box-shadow: var(--sombra-principal); }
+.hm-cartoes .kpi.duelo { background: var(--bloco-duelo); box-shadow: var(--sombra-duelo); }
+.hm-cartoes .kpi.atk { color: var(--bloco-atk-t); }
+.hm-cartoes .kpi h2 { font-size: 16px; font-weight: 750; color: inherit; }
+.hm-cartoes .kpi p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: inherit; font-weight: 600; }
+.hm-cartoes .kpi:is(.mapas, .duelo) .icq { background: rgba(255, 255, 255, .18); color: inherit; }
+.hm-cartoes .icq { margin: -2px 0 0; }
+.hm-cartoes .num { font-size: 56px; }
+.hm-cartoes .faisca { height: 56px; color: inherit; }
+.hm-cartoes .faisca .linha { stroke-width: 2.5; }
+.hm-cartoes .faisca .g0 { stop-opacity: .26; }
+.hm-cartoes .kpi:not(.atk) .faisca i { box-shadow: 0 0 0 3px rgba(255, 255, 255, .28); }
+.hm-ved { display: inline-flex; gap: 12px; white-space: nowrap; }
+.hm-ved span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 3px; background: var(--p-bom); }
+.hm-ved .d::before { background: var(--p-empate); }
+.hm-ved .l::before { background: var(--p-ruim); }
+
+/* ================================================================ Winrate Over Time */
+.hm-tempo { grid-area: t; display: flex; flex-direction: column; max-height: 440px; padding-bottom: 14px; }
+.hm-tempo .cab { gap: 4px 16px; margin-bottom: 10px; }
+.hm-tempo .cab h2 { margin-right: auto; }
+.hm-tempo .seg span { min-height: 30px; font-size: var(--t-p); }
+.hm-numeros { flex: 1 0 100%; gap: 0 22px; align-items: baseline; font-size: var(--t-m); }
+.hm-numeros strong { font-weight: 700; color: var(--tinta-2); }
+.hm-numeros b { margin-left: 5px; font-size: 26px; font-weight: 750; letter-spacing: -.03em; line-height: 1.15; }
+.hm-numeros .acao::before { background: var(--acao); }
+.hm-tempo .graf { flex: 1; height: auto; min-height: 192px; }
+.hm-tempo .graf-y { margin-top: 6px; }
+.hm-tempo .graf .area { opacity: .45; }
+.graf-coluna { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; background: none; cursor: default; }
+.graf-coluna:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.graf-area:has(.graf-coluna) .ponto { pointer-events: none; }
+.ponto.visto { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; background: currentColor; box-shadow: 0 0 0 3px var(--card); z-index: 2; }
+/* os dois lados no mesmo número: o de cima vira o miolo do de baixo */
+.ponto.junto { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border: 0; background: currentColor; box-shadow: 0 0 0 1.5px var(--card); z-index: 3; }
+/* a linha em pé só aparece com o mouse, o dedo ou o teclado numa semana */
+.graf .graf-guia { opacity: 0; stroke: var(--tracejado); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.graf-area:has(.graf-coluna:hover, .graf-coluna:focus-visible) .graf-guia { opacity: 1; }
+
+/* ================================================================ Goals */
+.hg { grid-area: g; display: flex; flex-direction: column; container-type: inline-size; }
+:is(.hg, .ha) .cab { flex-wrap: nowrap; margin-bottom: 10px; }
+:is(.hg, .ha) .cab h2 { display: flex; align-items: center; gap: 10px; }
+.hg-osso { flex: 1; min-height: 120px; border-radius: var(--r-in); }
+.hg-lista { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.hg-lista li { flex: 1 0 auto; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; gap: 1px 12px; padding: 7px 0; border-top: 1px solid var(--linha-2); }
+.hg .avatar { grid-row: 1 / 3; width: 40px; height: 40px; }
+.avatar.hg-time { background: var(--card); box-shadow: inset 0 0 0 1px var(--linha); }
+.hg-time img { width: 32px; height: auto; }
+.hg-alto { display: flex; align-items: center; gap: 10px; min-height: 24px; white-space: nowrap; }
+.hg-alto b { overflow: hidden; text-overflow: ellipsis; font-size: var(--t-m); }
+.hg-alto .gl-falta { margin-left: auto; }
+.hg-lado { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); }
+.hg-lado .ic { width: 15px; height: 15px; }
+.hg-atk .hg-lado { color: var(--atk-t); }
+.hg-def .hg-lado { color: var(--def-t); }
+.hg-texto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--tinta-2); line-height: 1.38; overflow-wrap: anywhere; }
+.hg-todos { flex: none; margin-top: 8px; background: var(--acao-suave); color: var(--acao-forte-t); }
+.hg-todos:hover { background: var(--suave-mouse); }
+.hg-todos .ic { width: 18px; height: 18px; }
+/* dois ou três goals: cada um é um bloco, e o quadro continua cheio */
+.hg-poucos { gap: 10px; }
+.hg-poucos li { grid-template-columns: 46px minmax(0, 1fr); align-content: center; gap: 12px; padding: 13px 16px; border: 0; border-radius: var(--r-in); background: var(--suave); }
+.hg-poucos .avatar { grid-row: 1; width: 46px; height: 46px; font-size: 15px; }
+.hg-poucos .hg-time img { width: 37px; }
+.hg-poucos .hg-alto b { font-family: var(--num); font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
+.hg-poucos .hg-texto { grid-column: 1 / -1; -webkit-line-clamp: 4; font-size: 16.5px; font-weight: 600; line-height: 1.4; color: var(--tinta); }
+/* quadro estreito: o nome nunca é cortado */
+@container (max-width: 340px) {
+  .hg-alto { gap: 8px; }
+  .hg-poucos .hg-alto { flex-wrap: wrap; gap: 0 8px; }
+  .hg-poucos .hg-lado { order: 1; flex: 1 0 100%; }
+}
+@container (max-width: 315px) { .hg-lista:not(.hg-poucos) .hg-ambos .hg-lado .ic { display: none; } }
+/* quadro largo (sem o gráfico, ou no tablet): duas colunas */
+@container (min-width: 800px) {
+  .hg-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .hg-lista.hg-poucos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 12px; }
+}
+
+/* ================================================================ Schedule */
+.ha { grid-area: a; display: flex; flex-direction: column; container-type: inline-size; }
+.ha .dm-nav { flex: none; }
+.ha .dm-nav button { width: 36px; height: 36px; }
+.ha .dm-nav button:disabled { cursor: default; }
+.ha .dm-nav button:disabled:not(.ha-dia) { opacity: .4; }
+.ha .dm-nav .ha-dia { display: block; width: auto; min-width: 92px; height: auto; padding: 2px 8px; border: 0; border-radius: 10px; background: none; color: inherit; line-height: 1.2; }
+.ha .dm-nav .ha-dia:not(:disabled):hover { background: var(--suave); }
+.ha .dm-nav strong { font-size: var(--t-m); }
+.ha-osso { flex: 1; min-height: 66px; border-radius: var(--r-in); }
+.ha-lista { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.ha-lista li { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 66px; padding: 10px 14px 10px 26px; border-radius: var(--r-in); background: var(--acao-suave); }
+.ha-lista li::before { content: ''; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 4px; border-radius: 9px; background: var(--acao); }
+.ha-lista b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-m); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ha-lista span { font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+/* um ou dois: o nome à esquerda e a hora à direita, na mesma linha */
+.ha-poucos li { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; }
+.ha-poucos span { flex: none; }
+.ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
+.ha-parada { font-weight: 600; color: var(--aviso-t); }
+.ha > .ha-parada { margin-top: 8px; font-size: var(--t-p); }
+/* quatro que não cabem numa linha: dois e dois */
+@container (min-width: 521px) and (max-width: 669px) { .ha-lista:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; } }
+@container (max-width: 520px) {
+  .ha-lista { grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+  .ha-lista li { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+  .ha-lista span { flex: none; }
+}
+
+/* ================================================================ Map Ranking: uma faixa de cor por grupo de colunas */
+.hm-mapas { padding-bottom: 8px; overflow: hidden; }
+.hm-mapas .cab .link { font-size: var(--t-p); }
+.hm-mapas > .seg { margin-bottom: 6px; }
+.hm-mapas .rolagem { margin: 0 -20px; }
+.hm-mapas .mapas :is(th, td) { padding: 5px 6px; }
+.hm-mapas .mapas :is(th, td):first-child { padding-left: 20px; }
+.hm-mapas .mapas :is(th, td):last-child { padding-right: 20px; }
+.hm-mapas .mapas tbody th .thumb { width: 48px; height: 34px; border-radius: 9px; }
+.hm-mapas .mapas tfoot :is(th, td) { padding-top: 11px; padding-bottom: 11px; }
+@media (min-width: 900px) {
+  .hm-mapas .mapas :is(tbody, tfoot) .g-ini { padding-left: 16px; }
+  .hm-mapas .mapas thead > tr > * { border-bottom: 0; }
+  .hm-mapas .mapas thead .g-ini { border-left: 10px solid transparent; background-clip: padding-box; }
+  .hm-mapas .mapas .hm-grupos > * { padding: 0; }
+  /* a última coluna acaba onde acaba a faixa, e não na borda do cartão */
+  .hm-mapas .mapas .hm-grupos > :last-child { padding-right: 20px; }
+  .hm-mapas .mapas thead tr:last-child > :last-child { padding-right: 0; border-right: 20px solid transparent; background-clip: padding-box; }
+  .hm-mapas thead tr:last-child [class*='gr-'] { padding-top: 5px; padding-bottom: 5px; color: var(--tinta-2); }
+  .hm-mapas thead tr:last-child .gr-geral { background-color: var(--acao-suave); }
+  .hm-mapas thead tr:last-child .gr-atk { background-color: var(--atk-s); }
+  .hm-mapas thead tr:last-child .gr-def { background-color: var(--def-s); }
+  .hm-mapas thead tr:last-child .gr-opens { background-color: var(--bom-s); }
+}
+.hm-grupos span { display: flex; align-items: center; justify-content: center; gap: 7px; height: 32px; border-radius: 12px 12px 0 0; background: var(--principal); color: var(--sobre-cor); font-size: var(--t-m); font-weight: 700; }
+.hm-grupos .ic { width: 17px; height: 17px; }
+.hm-grupos .gr-atk span { background: var(--bloco-atk); color: var(--bloco-atk-t); }
+.hm-grupos .gr-def span { background: var(--bloco-def); }
+.hm-grupos .gr-opens span { background: var(--bloco-duelo); }
+.hm-mapas td.c-pct { font-family: var(--num); font-size: 18px; letter-spacing: -.02em; }
+.hm-mapas .mapas .c-wdl { width: 12%; min-width: 96px; }
+.hm-mapas .c-wdl .wdl-barra { height: 9px; }
+/* a barra embaixo do número: os dois no meio da coluna, embaixo do título */
+.hm-mapas .mapas .p .celula-barra { flex-direction: column; align-items: center; gap: 4px; }
+.hm-mapas .mapas .p .trilho { width: 60px; height: 5px; }
+.hm-mapas thead tr:last-child .c-atk { color: var(--atk-t); }
+.hm-mapas thead tr:last-child .c-def { color: var(--def-t); }
+.hm-mapas tbody .c-og .par { font-weight: 700; }
+.hm-sob { display: block; font-size: 12px; font-weight: 500; line-height: 1.2; color: var(--tinta-3); }
+
+@media (max-width: 1365px) {
+  .hm-mapas .mapas :is(th, td) { padding-left: 4px; padding-right: 4px; }
+  .hm-mapas .mapas .c-wdl { min-width: 70px; }
+  .hm-mapas tfoot .gr-opens { font-size: 13px; }
+}
+/* 900 a 1199: dois cartões por linha, e a barra W/D/L e a do lado saem da tabela */
+@media (max-width: 1199px) {
+  .hm-meio { grid-template-areas: var(--media); }
+  .hm-cartoes { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-cartoes.hm-n3 > :first-child, .hm-cartoes.hm-n1 > * { grid-column: 1 / -1; }
+  .hm-grupos .ic { display: none; }
+}
+/* tablet: o gráfico, os goals e a agenda um embaixo do outro */
+@media (min-width: 900px) and (max-width: 1023px) {
+  .hm-meio { display: flex; flex-direction: column; }
+  .hm-mapas .mapas tbody .thumb { display: none; }
+  .hm-mapas .mapas :is(th, td) { font-size: var(--t-p); }
+  .hm-mapas .mapas .p .trilho { display: none; }
+}
+
+/* ================================================================ o celular: nada rola para o lado */
+@media (max-width: 899px) {
+  .g-home, .hm-cartoes { gap: 12px; }
+  .hm-meio { display: flex; flex-direction: column; gap: 12px; }
+  .hm-cartoes .kpi { justify-content: flex-start; min-height: 0; padding: 13px 14px 12px; }
+  .hm-cartoes .kpi h2 { font-size: var(--t-m); }
+  .hm-cartoes .kpi > p { margin-top: auto; }
+  /* o ícone desce para o lado do número: o título fica com a linha toda */
+  .hm-cartoes .kpi { position: relative; }
+  .hm-cartoes .icq { position: absolute; top: 41px; right: 14px; margin: 0; }
+  .hm-cartoes .num { font-size: 42px; }
+  .hm-cartoes .faisca { flex: none; height: 34px; }
+  .hm-cartoes:not(.hm-n3, .hm-n1) .kpi.duelo { grid-column: auto; }
+  .hm-cartoes .kpi.duelo .kpi-corpo { flex-direction: column; align-items: stretch; gap: 6px; }
+  .hm-cartoes .kpi.duelo .faisca { flex: none; }
+  .hm-ved { gap: 9px; }
+  .hm-ved span::before { display: none; }
+
+  .hm-tempo { max-height: none; }
+  .hm-tempo .cab h2 { flex: 1 0 100%; }
+  .hm-tempo .seg { flex: 1 0 100%; }
+  .hm-tempo .seg span { min-height: 40px; }
+  .hm-numeros { gap: 0 16px; margin-top: 4px; }
+  .hm-numeros strong { flex: 1 0 100%; }
+  .hg-lista li { padding: 10px 0; }
+  .hg-lista.hg-poucos li { padding: 13px 14px; }
+  .hg-todos { height: 46px; }
+  .ha .dm-nav button:not(.ha-dia) { width: 40px; height: 40px; }
+  .ha .dm-nav .ha-dia { min-width: 80px; min-height: 40px; padding: 2px 4px; }
+
+  .hm-mapas .cab { margin-bottom: 10px; }
+  .hm-mapas .cab .link { min-height: 40px; }
+  .hm-mapas .seg span { padding: 0 4px; }
+  .hm-mapas .rolagem { margin: 0 -16px; }
+  .hm-mapas .mapas :is(th, td) { padding: 6px 2px; }
+  .hm-mapas .mapas :is(th, td):first-child { padding-left: 16px; box-shadow: none; }
+  .hm-mapas .mapas :is(th, td):last-child { padding-right: 16px; }
+  .hm-mapas .mapas tbody th .thumb { display: block; width: 34px; height: 25px; border-radius: 7px; }
+  .hm-mapas .mapas tbody th .nome-do-mapa { gap: 8px; min-height: 34px; }
+  .hm-mapas .mapas th .wdl-barra { height: 5px; margin: 2px 0 3px; }
+  .hm-mapas .mapas thead th { font-size: 12px; }
+  .hm-mapas .mapas thead button { min-height: 40px; }
+  .hm-mapas thead .chev { display: none; }
+  .hm-mapas thead [aria-sort] .chev { display: block; }
+  .hm-mapas td.c-pct { font-size: 16px; }
+  .hm-mapas .mapas .p .trilho { width: min(24vw, 160px); }
+  .hm-mapas tfoot .gr-opens { font-size: 12.5px; }
+  .hm-mapas.todas .mapas tbody .thumb { display: none; }
+  .hm-mapas.todas .mapas :is(th, td):not(:first-child) { padding-left: 2px; padding-right: 2px; font-size: 13.5px; }
+  .hm-mapas.todas .mapas :is(th, td):last-child { padding-right: 14px; }
+  .hm-mapas.todas .mapas thead th { font-size: 11.5px; }
+  .hm-mapas.todas td.c-pct { font-size: 14.5px; }
+}
+/* celular estreito: sem a foto do mapa, as colunas cabem */
+@media (max-width: 379px) {
+  .hm-cartoes .kpi { padding-left: 12px; padding-right: 12px; }
+  .hm-cartoes .kpi h2, .hm-mapas .seg span { font-size: var(--t-p); }
+  .hm-mapas .mapas tbody th .thumb { display: none; }
+  .hm-mapas.todas .mapas :is(th, td) { font-size: 12.5px; letter-spacing: -.02em; }
+  .hm-mapas.todas .mapas thead th { font-size: 11px; }
+}
+@media (max-width: 339px) {
+  .hm-mapas .mapas :is(th, td) { font-size: 12px; letter-spacing: -.02em; }
+  .ha .dm-nav { gap: 2px; }
+}

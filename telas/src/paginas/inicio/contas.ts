@@ -228,4 +228,20 @@ export function ranking(mapas: readonly MapaNaLista[], lado: Lado, minimo = MINI
     .map(({ mapa, valor, poucos }) => ({ mapa, valor, poucos }));
 }
 
+/**
+ * O eixo do gráfico no tempo: com tudo entre 25% e 75% (o normal nos rounds de cada lado), só esse pedaço, para as linhas não virarem
+ * uma risca no meio; senão, de 0 a 100%.
+ */
+export function eixoDoGrafico(valores: readonly (number | null)[]): { faixa: readonly [number, number]; marcas: readonly number[] } {
+  const perto = valores.every((v) => v === null || (v >= 0.25 && v <= 0.75));
+  return perto ? { faixa: [0.25, 0.75], marcas: [0.25, 0.5, 0.75] } : { faixa: [0, 1], marcas: [0, 0.25, 0.5, 0.75, 1] };
+}
+
+/**
+ * O lugar do gráfico (t), dos goals (g) e da agenda (a). Os goals são altos e ficam ao lado dos outros dois; com um ou nenhum, eles
+ * são baixos, e o gráfico fica com a largura toda.
+ */
+export const moldeDoMeio = ({ tempo, poucos }: { tempo: boolean; poucos: boolean }): string =>
+  !tempo ? 'gggggggaaaaa' : poucos ? 'tttttttttttt/aaaaaaaagggg' : 'ttttttttgggg/aaaaaaaagggg';
+
 export { MINIMO_DE_ROUNDS_DO_MAPA };

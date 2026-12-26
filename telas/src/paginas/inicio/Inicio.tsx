@@ -1,27 +1,34 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Remessa } from '../../../../shared/contrato';
+import { mexeEmGoals } from '../../../../shared/goals';
 import type { Quadrado } from '../../../../shared/visao';
 import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
+import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
-import { Grade, type Molde } from '../../componentes/Grade';
+import { Grade } from '../../componentes/Grade';
 import { Topo } from '../../componentes/Topo';
 import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
+import { useEu, useVeAvisos } from '../../nucleo/sessao';
 import { useFiltrosComuns } from '../../nucleo/useFiltros';
+import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { useVisao } from '../../nucleo/visao';
 import { comum as C } from '../../textos/comum';
 import { filtros as F } from '../../textos/filtros';
 import { inicio as I } from '../../textos/inicio';
-import { tabelas as T } from '../../textos/tabelas';
-import type { Texto } from '../../textos/tipos';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
-import { contasDoInicio } from './contas';
-import { MapWinrate } from './MapWinrate';
+import { diaDeHoje, goalsDoInicio } from '../goals/contas';
+import { useGoals } from '../goals/useGoals';
+import { Agenda } from './Agenda';
+import { situacaoDaAgenda } from './agenda';
+import { Cartoes } from './Cartoes';
+import { contasDoInicio, moldeDoMeio } from './contas';
+import { GoalsDoInicio } from './GoalsDoInicio';
+import { MapRanking } from './MapRanking';
 import { useLinhaDosNaoContados } from './naoContados';
 import { NoTempo } from './NoTempo';
-import { Opens } from './Opens';
-import { SideWinrate } from './SideWinrate';
+import { useAgenda } from './useAgenda';
 
 export interface PaginaDeDados {
   dados: Dados;
@@ -29,69 +36,75 @@ export interface PaginaDeDados {
   conferidaEm: number | null;
 }
 
-const MOLDE: Molde = {
-  larga: 'mmmmmmmlllll/tttttttooooo',
-  media: 'mmmmmmllllll/ttttttoooooo',
-};
+/** Os que saem dos scrims da planilha, com os filtros do alto. Os goals e a agenda não têm filtro. */
+const DA_PLANILHA: readonly Quadrado[] = ['inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens'];
 
-const PARTES: readonly (readonly [id: string, nome: Texto, quadrado: Quadrado])[] = [
-  ['map-winrate', T.mapWinrate, 'inicio.mapas'],
-  ['side-winrate', T.sideWinrate, 'inicio.lados'],
-  ['over-time', T.noTempo, 'inicio.tempo'],
-  ['opens', T.opensCurto, 'inicio.opens'],
-];
-
-/** No celular a Home é comprida: os atalhos levam direto a cada parte. */
-function Atalhos({ aoIr }: { aoIr: (id: string) => void }) {
-  const t = useT();
-  const { ve } = useVisao();
-  const partes = PARTES.filter(([, , quadrado]) => ve(quadrado));
-  if (partes.length < 2) return null;
-  return (
-    <nav className="atalhos so-cel" aria-label={t(T.atalhos)}>
-      {partes.map(([id, nome]) => (
-        <button key={id} type="button" onClick={() => aoIr(id)}>
-          {t(nome)}
-        </button>
-      ))}
-    </nav>
-  );
-}
-
-/** A primeira tela é a Homepage da planilha: o winrate por mapa e por lado, o winrate no tempo e os opens. A busca de VODs tem a tela dela. */
+/**
+ * A primeira tela: os números da Homepage da planilha (winrate de mapas e de cada lado, no tempo e por mapa, e os opens), os goals de
+ * quem olha e o que o time tem marcado hoje.
+ */
 export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
+  const { ve } = useVisao();
+  const { pessoa } = useEu();
+  const veAvisos = useVeAvisos();
+  const noCelular = useNoCelular();
   const { filtros, limpar } = useFiltrosComuns();
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
   const contas = useMemo(() => contasDoInicio(dados, filtro), [dados, filtro]);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
   const { periodo, totais } = contas;
   const naoContados = useLinhaDosNaoContados(contas);
-  const comNumeros = totais.total > 0;
-  // um objeto novo a cada toque: a parte que estava fechada abre, e só depois a tela rola até ela
-  const [alvo, setAlvo] = useState<{ id: string } | null>(null);
-  const ir = (id: string) => setAlvo({ id });
-  useEffect(() => {
-    if (alvo) document.getElementById(alvo.id)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [alvo]);
+  const daPlanilha = DA_PLANILHA.some(ve);
+  const comNumeros = daPlanilha && totais.total > 0;
+
+  const hoje = diaDeHoje();
+  // com a aba Goals escondida, a lista viria vazia e o botão não levaria a lugar nenhum
+  const comGoals = ve('inicio.goals') && ve('goals');
+  const { goals, erro: erroDosGoals, recarregar } = useGoals(comGoals);
+  const doQuadro = goals && goalsDoInicio(goals, mexeEmGoals(pessoa.papel) ? null : (pessoa.jogador ?? ''), hoje);
+  const poucos = doQuadro !== null && doQuadro.lista.length < 2;
+
+  const agenda = useAgenda(ve('inicio.agenda'));
+  const situacao = situacaoDaAgenda(agenda.resposta, agenda.erro !== null, hoje);
+  // enquanto a agenda não foi ligada (ou parou faz tempo), só o administrador, que é quem resolve, vê o quadro
+  const comAgenda = ve('inicio.agenda') && (veAvisos || (situacao !== 'nao_ligada' && situacao !== 'parada'));
+  const comTempo = comNumeros && ve('inicio.tempo');
+
+  const quadros = {
+    tempo: ['t', 'inicio.tempo', comTempo && <NoTempo contas={contas} />],
+    goals: [
+      'g',
+      'inicio.goals',
+      comGoals && (
+        <GoalsDoInicio
+          lista={doQuadro?.lista ?? null}
+          atrasados={doQuadro?.atrasados ?? 0}
+          cabem={noCelular ? 3 : comTempo && comAgenda ? 5 : 4}
+          deuErro={erroDosGoals !== null}
+          hoje={hoje}
+          indiceDe={(nome) => dados.jogadores.findIndex((j) => j.nome === nome)}
+          aoTentar={recarregar}
+        />
+      ),
+    ],
+    agenda: ['a', 'inicio.agenda', comAgenda && <Agenda resposta={agenda.resposta} situacao={situacao} hoje={hoje} aoTentar={agenda.recarregar} />],
+  } as const;
+  const molde = moldeDoMeio({ tempo: comTempo, poucos });
+  const sub = <PeriodoEAtualizado dias={periodo && daPlanilha ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />;
 
   return (
     <>
-      <Topo tela={t(C.inicio)} sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />} adversarios={adversarios} />
+      {daPlanilha ? <Topo tela={t(C.inicio)} sub={sub} adversarios={adversarios} /> : <Cabeca titulo={t(C.inicio)} sub={sub} />}
       <EnvioParado conferidaEm={conferidaEm} />
-      <Grade
-        className="g-home"
-        molde={MOLDE}
-        antes={comNumeros && <Atalhos aoIr={ir} />}
-        quadros={[
-          ['m', 'inicio.mapas', comNumeros && <MapWinrate contas={contas} />],
-          ['l', 'inicio.lados', comNumeros && <SideWinrate contas={contas} />],
-          ['t', 'inicio.tempo', comNumeros && <NoTempo contas={contas} abrirCom={alvo?.id === 'over-time' ? alvo : undefined} />],
-          ['o', 'inicio.opens', comNumeros && <Opens contas={contas} abrirCom={alvo?.id === 'opens' ? alvo : undefined} />],
-        ]}
-      />
-      {!comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={naoContados} />
+      <div className="g-home">
+        {comNumeros && <Cartoes contas={contas} />}
+        {daPlanilha && !comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />}
+        {/* no celular o dia e os goals vêm antes do gráfico, na tela e para o leitor de tela */}
+        <Grade className="hm-meio" molde={{ larga: molde, media: molde }} quadros={noCelular ? [quadros.agenda, quadros.goals, quadros.tempo] : [quadros.tempo, quadros.goals, quadros.agenda]} />
+        {comNumeros && <MapRanking contas={contas} />}
+      </div>
+      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={daPlanilha ? naoContados : []} />
     </>
   );
 }

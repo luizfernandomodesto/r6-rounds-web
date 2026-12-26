@@ -698,52 +698,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .ops .op-mais td { padding: 4px 0 8px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); }
 @media (min-width: 1200px) { .ops .op-mais { display: none; } .ops .op-bt { cursor: default; } }
 
-/* ================================================================ HOME: a Homepage da planilha */
-.g-home { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
-.g-home > [id] { scroll-margin-top: 12px; }
-.g-mapas { grid-area: m; }
-.g-lados { grid-area: l; }
-.g-tempo-home { grid-area: t; display: flex; flex-direction: column; }
-.g-t-opens { grid-area: o; }
-.g-tempo-home .dobra-corpo { flex: 1; min-height: 260px; }
-.g-tempo-home .graf { height: 100%; min-height: 260px; }
-
-/* os dois cartões do alto: o total num bloco cheio e, embaixo, mapa por mapa (as linhas dos dois ficam na mesma altura) */
-.topo-home { padding-bottom: 8px; overflow: hidden; }
-.topo-home .cab { min-height: 40px; margin-bottom: 12px; }
-.topo-home .cab h2 { font-size: 20px; }
-.topo-home .cab .link { margin-left: auto; font-size: var(--t-p); }
-.topo-home .rolagem { margin: 8px -20px 0; }
-.topo-home .mapas :is(th, td) { padding-top: 5px; padding-bottom: 5px; }
-.topo-home .mapas tbody th .thumb, .g-t-opens .mapas tbody th .thumb { width: 38px; height: 27px; border-radius: 7px; }
-.topo-home .mapas tfoot :is(th, td) { padding-top: 9px; padding-bottom: 9px; }
-/* dentro do cartão, sem a sombra: ela cairia em cima da tabela */
-.topo-home :is(.principal, .kpi) { box-shadow: none; }
-.g-total { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 4px 22px; align-items: center; min-height: 140px; padding: 12px 24px 12px 16px; border-radius: var(--r-in); }
-.g-total .anel { width: 116px; margin: 0; }
-.g-total .anel-dentro b { font-size: 36px; }
-.g-total header h3 { font-size: 19px; font-weight: 750; }
-.g-total header span { font-size: var(--t-m); font-weight: 600; color: rgba(255, 255, 255, .94); white-space: nowrap; }
-.g-total .wdl { gap: 26px; }
-.g-lados-total { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.g-lados-total .kpi { min-height: 140px; padding: 16px 18px; border-radius: var(--r-in); justify-content: space-between; gap: 4px; }
-.g-lados-total h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
-.g-lados-total .kpi p { color: inherit; font-weight: 600; }
-:is(.g-mapas, .g-lados, .g-t-opens) .c-atk:not(.p) { color: var(--atk-t); }
-:is(.g-mapas, .g-lados, .g-t-opens) .c-def:not(.p) { color: var(--def-t); }
-.g-t-opens .dobra-corpo { margin: 0 -20px; }
-.mapas .c-wdl { width: 24%; min-width: 120px; }
-.mapas .c-wdl .wdl-barra { height: 9px; }
-.g-mapas td.c-pct { font-size: 15.5px; }
-.g-lados .mapas :is(th, td) { padding-left: 5px; padding-right: 5px; }
-.g-lados .mapas :is(th, td):first-child { padding-left: 20px; }
-.g-lados .mapas :is(th, td):last-child { padding-right: 20px; }
-.g-lados .p .trilho { width: 28px; }
-.g-lados .p .celula-barra { gap: 6px; }
-
-/* no celular, os atalhos do alto da Home */
-.atalhos { display: none; }
-
 .graf.denso .ponto { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 2px; }
 
 /* o nome do site ao lado da logo: em duas linhas quando a linha inteira não cabe */
@@ -921,51 +875,7 @@ a.vod-nome:focus-visible { outline: none; }
   .vod-adv { gap: 8px; }
   .vod-adv .time-logo { width: 32px; height: 28px; }
 }
-@media (max-width: 1199px) and (min-width: 900px) {
-  .g-home { grid-template-areas: var(--media); }
-  .g-total { grid-template-columns: 96px minmax(0, 1fr); padding: 12px 16px; gap: 6px 16px; }
-  .g-total .anel { width: 96px; grid-row: span 2; }
-  .g-total .anel-dentro b { font-size: 30px; }
-  .g-total header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .g-total .wdl { gap: 10px; }
-  .g-total .wdl b { font-size: 26px; }
-  .topo-home .c-wdl { display: none; }
-  .topo-home .mapas :is(th, td) { padding-left: 5px; padding-right: 5px; }
-  .topo-home .mapas :is(th, td):first-child { padding-left: 20px; }
-  .topo-home .mapas :is(th, td):last-child { padding-right: 20px; }
-}
-@media (max-width: 1023px) and (min-width: 900px) {
-  .g-home { grid-template-areas: none; }
-  .g-home > * { grid-area: auto / 1 / auto / -1; }
-}
 @media (max-width: 899px) {
-  .g-home { display: flex; flex-direction: column; gap: 12px; }
-  .atalhos { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
-  .atalhos::-webkit-scrollbar { display: none; }
-  .atalhos button { flex: none; height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 650; white-space: nowrap; }
-  .topo-home .rolagem { margin: 8px -16px 0; }
-  .g-total { grid-template-columns: 100px minmax(0, 1fr); gap: 8px 16px; min-height: 0; padding: 14px 16px; }
-  .g-total .anel { width: 100px; max-width: none; grid-row: span 2; }
-  .g-total .anel-dentro b { font-size: 32px; }
-  .g-total header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .g-total .wdl { gap: 8px; }
-  .g-total .wdl b { font-size: 27px; }
-  .g-lados-total .kpi { min-height: 112px; padding: 13px 14px; }
-  .g-lados-total .kpi .num { font-size: 38px; }
-  .g-t-opens .dobra-corpo { margin: 12px -16px 0; }
-  .g-tempo-home .dobra-corpo, .g-tempo-home .graf { min-height: 220px; }
-  /* as colunas cabem sem rolar para o lado */
-  :is(.topo-home, .g-t-opens) .mapas :is(th, td) { padding-left: 3px; padding-right: 5px; }
-  :is(.g-lados, .g-t-opens) .mapas td { word-spacing: -2px; font-size: 14.5px; }
-  :is(.g-lados, .g-t-opens) .mapas .p b { min-width: 0; }
-  :is(.g-lados, .g-t-opens) .mapas tfoot td { font-size: 14px; letter-spacing: -.02em; }
-  .topo-home:not(.todas) .mapas :is(th, td):first-child { box-shadow: none; }
-  :is(.topo-home, .g-t-opens) .mapas :is(th, td):first-child { padding-left: 16px; }
-  :is(.topo-home, .g-t-opens) .mapas :is(th, td):last-child { padding-right: 16px; }
-  :is(.topo-home, .g-t-opens) .mapas tbody th .nome-do-mapa { min-height: 34px; }
-  :is(.topo-home, .g-t-opens) thead .chev { display: none; }
-  :is(.topo-home, .g-t-opens) thead [aria-sort] .chev { display: block; }
-  .topo-home .mapas thead button { min-height: 40px; }
   .vod-filtrados button:not(.link) { min-height: 40px; }
   /* presas no alto, as etiquetas ficam numa linha só, que corre de lado */
   .vod-filtrados { flex-wrap: nowrap; overflow-x: auto; margin: 2px -16px; padding: 6px 16px; scrollbar-width: none; }
@@ -988,38 +898,12 @@ a.vod-nome:focus-visible { outline: none; }
   .vod-sem { white-space: normal; text-align: right; line-height: 1.2; }
   .vod-mais { padding: 4px 0 14px; }
 }
-/* os três números numa linha só deles, embaixo do anel */
-@media (max-width: 429px) {
-  .g-total .anel { grid-row: auto; }
-  .g-total .wdl { grid-column: 1 / -1; }
-}
-/* celular estreito: a tabela por mapa cabe inteira no cartão */
-@media (max-width: 359px) {
-  .g-mapas:not(.todas) .mapas :is(th, td) { padding-left: 1px; padding-right: 1px; }
-  .g-mapas:not(.todas) .mapas :is(th, td):first-child { padding-left: 14px; }
-  .g-mapas:not(.todas) .mapas :is(th, td):last-child { padding-right: 12px; }
-  :is(.g-lados, .g-t-opens) .mapas :is(th, td) { padding-left: 0; padding-right: 0; }
-  :is(.g-lados, .g-t-opens) .mapas :is(th, td):first-child { padding-left: 14px; }
-  :is(.g-lados, .g-t-opens) .mapas :is(th, td):last-child { padding-right: 10px; }
-  :is(.g-lados, .g-t-opens) .mapas :is(th, td) { font-size: 12px; letter-spacing: -.03em; }
-  :is(.g-lados, .g-t-opens) .mapas tfoot td { font-size: 11px; }
-}
 /* no celular o botão mostra só o ícone (e quantas colunas estão filtradas) */
 @media (max-width: 599px) {
   .vod-filtrar { padding: 0 14px; }
   .vod-filtrar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 399px) {
-  :is(.g-lados, .g-t-opens) .mapas :is(th, td) { padding-left: 1px; padding-right: 3px; }
-  :is(.g-lados, .g-t-opens) .mapas td { font-size: 13.5px; letter-spacing: -.02em; }
-  :is(.g-lados, .g-t-opens) .mapas tfoot td { font-size: 13px; }
-}
 @media (max-width: 379px) {
-  .atalhos { margin: 0 -12px; padding: 2px 12px; }
-  .g-total { grid-template-columns: 84px minmax(0, 1fr); gap: 8px 12px; }
-  .g-total .anel { width: 84px; }
-  .g-total .anel-dentro b { font-size: 26px; }
-  .g-total .wdl b { font-size: 23px; }
   /* no celular mais estreito o dia desce uma linha, e o nome do adversário fica com a largura toda */
   .vod-linha { grid-template-columns: 44px minmax(0, 1fr) auto 44px; grid-template-areas: "f m r v" "f o o v" "f d d v"; column-gap: 8px; }
   .vod-dia { justify-self: start; }
@@ -1028,11 +912,6 @@ a.vod-nome:focus-visible { outline: none; }
 }
 @media (max-width: 359px) {
   .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
-  .g-total { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
-  .g-total .anel { width: 72px; }
-  .g-total .anel-dentro b { font-size: 22px; }
-  .g-total header { flex-wrap: wrap; }
-  .g-total .wdl b { font-size: 20px; }
 }
 
 /* ================================================================ STRATS */

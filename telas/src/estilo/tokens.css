@@ -122,6 +122,7 @@
   --bloco-atk-anel: #FF6E28;
   --bloco-def: linear-gradient(162deg, #2C66EE 0%, #1B4BCB 100%);
   --bloco-def-anel: #2356D8;
+  --bloco-duelo: linear-gradient(160deg, #0A7A54 0%, #076A49 50%, #034130 100%);
   /* as iniciais de quem não tem foto */
   --av-0: #6A3FD0;
   --av-1: #B54708;
@@ -145,6 +146,7 @@
   --sombra-jogador: 0 20px 38px -24px rgba(16, 24, 40, .6);
   --sombra-atk: 0 18px 30px -22px rgba(232, 89, 12, .9);
   --sombra-def: 0 18px 30px -22px rgba(27, 75, 203, .9);
+  --sombra-duelo: 0 18px 30px -22px rgba(6, 95, 66, .9);
   --sombra-coluna: 6px 0 10px -8px rgba(16, 24, 40, .25);
   --sombra-por-cima: 0 18px 40px -16px rgba(16, 24, 40, .35);
   --sombra-janela: 0 30px 60px -20px rgba(16, 24, 40, .45);
@@ -260,6 +262,7 @@
     --jog-vermelho: #E8112B;
     --jog-vermelho-anel: #BF2C56;
     --bloco-def-anel: #2253CC;
+    --bloco-duelo: linear-gradient(160deg, #0A7853 0%, #086446 50%, #05432F 100%);
     --sombra: 0 1px 2px rgba(0, 0, 0, .25);
     --sombra-escolhido: 0 1px 2px rgba(0, 0, 0, .35);
     --sombra-chave: rgba(0, 0, 0, .4);
@@ -268,6 +271,7 @@
     --sombra-jogador: 0 20px 38px -24px rgba(0, 0, 0, .7);
     --sombra-atk: none;
     --sombra-def: none;
+    --sombra-duelo: none;
     --sombra-coluna: 1px 0 0 #242B3F;
     --sombra-por-cima: 0 18px 40px -14px rgba(0, 0, 0, .75);
     --sombra-janela: 0 30px 60px -20px rgba(0, 0, 0, .8);

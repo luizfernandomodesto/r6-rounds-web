@@ -34,12 +34,14 @@ interface Props<L> {
   ate?: number;
   /** A chave de uma linha que aparece sempre: fora das primeiras, ela vem antes de todas. */
   fixa?: string | number;
+  /** Uma linha em cima dos títulos: os nomes dos grupos de colunas. */
+  cabeca?: ReactNode;
   /** O que aparece embaixo de uma linha aberta (null = fechada). */
   detalhe?: (l: L) => ReactNode;
 }
 
 /** Tabela com a primeira coluna fixa; tocar no título ordena. */
-export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPagina, aoOrdenar, classe, ate, fixa, detalhe }: Props<L>) {
+export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPagina, aoOrdenar, classe, ate, fixa, cabeca, detalhe }: Props<L>) {
   const [propria, setPropria] = useState(inicial);
   const pedida = daPagina ?? propria;
   // a coluna da ordem pode ter saído (o lado mudou): vale a ordem do começo
@@ -54,6 +56,7 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPa
     <div className="rolagem" tabIndex={0} role="region" aria-label={rotulo}>
       <table className={classes(classe ?? 'mapas')}>
         <thead>
+          {cabeca}
           <tr>
             {colunas.map((c, i) => {
               const ordenar = () => setOrdem({ id: c.id, sentido: proximoSentido(ordem, c.id, c.texto ?? i === 0) });

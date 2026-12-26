@@ -10,6 +10,7 @@ export const conversao = {
   deOpk: { en: 'OPK Conversion', pt: 'OPK Conversion' },
   deOpkCurta: { en: 'OPK Conv.', pt: 'OPK Conv.' },
   deDuelos: { en: '{w} of {n} first duels won', pt: '{w} de {n} primeiros duelos ganhos' },
+  deDuelosCurto: { en: '{w} of {n} duels', pt: '{w} de {n} duelos' },
   deOpkExplica: {
     en: 'Percentage of first duels (OPK\u00a0+\u00a0OPD) won.',
     pt: 'Porcentagem dos primeiros duelos (OPK\u00a0+\u00a0OPD) que foram ganhos.',

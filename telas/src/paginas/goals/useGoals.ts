@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Goal, Progresso, RespostaDoGoal, RespostaGoals } from '../../../../shared/goals';
 import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
-import { PERGUNTAR_A_CADA } from '../../nucleo/atualizado';
+import { repetirAVista } from '../../nucleo/repetir';
 import { useSessao } from '../../nucleo/sessao';
 
 export interface GoalsDaTela {
@@ -20,8 +20,8 @@ export interface GoalsDaTela {
   aoErrar: (erro: ErroDaApi) => void;
 }
 
-/** Os goals desta conta. Outra pessoa pode mexer ao mesmo tempo: a lista é pedida de novo de tempos em tempos, ao voltar à aba e depois de cada erro. */
-export function useGoals(): GoalsDaTela {
+/** Os goals desta conta. Outra pessoa pode mexer ao mesmo tempo: a lista é pedida de novo de tempos em tempos, ao voltar à aba e depois de cada erro. `ligado` = false: nada é pedido. */
+export function useGoals(ligado = true): GoalsDaTela {
   const [goals, setGoals] = useState<readonly Goal[] | null>(null);
   const [erro, setErro] = useState<ErroDaApi | null>(null);
   const [falha, setFalha] = useState<ErroDaApi | null>(null);
@@ -44,18 +44,13 @@ export function useGoals(): GoalsDaTela {
   }, []);
 
   useEffect(() => {
-    recarregar();
-    const seAVista = () => {
-      if (document.visibilityState === 'visible') recarregar();
-    };
-    const relogio = window.setInterval(seAVista, PERGUNTAR_A_CADA);
-    document.addEventListener('visibilitychange', seAVista);
+    if (!ligado) return;
+    const parar = repetirAVista(recarregar);
     return () => {
       vez.current = -1;
-      window.clearInterval(relogio);
-      document.removeEventListener('visibilitychange', seAVista);
+      parar();
     };
-  }, [recarregar]);
+  }, [recarregar, ligado]);
 
   const trocar = useCallback((mudar: (antes: readonly Goal[]) => readonly Goal[]) => {
     vez.current += 1;

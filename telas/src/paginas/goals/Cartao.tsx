@@ -24,7 +24,7 @@ export interface DoQuadro {
   acoes: AcoesDoGoal | null;
 }
 
-const LADOS = {
+export const LADOS = {
   ambos: { nome: T.ambos, icones: [IconeAtaque, IconeDefesa] },
   atk: { nome: T.ataque, icones: [IconeAtaque] },
   def: { nome: T.defesa, icones: [IconeDefesa] },

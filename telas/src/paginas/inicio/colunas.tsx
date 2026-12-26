@@ -1,4 +1,4 @@
-/** O que as tabelas por mapa da Home têm em comum: a coluna do mapa e as linhas de A a Z, como na planilha. */
+/** As partes da tabela por mapa da Home: as linhas, a coluna do mapa e o jeito de montar as outras. */
 import type { ReactNode } from 'react';
 import type { LinhaDaHomepage } from '../../../../shared/painel/src/index.ts';
 import { Miniatura } from '../../componentes/Miniatura';
@@ -11,7 +11,6 @@ import { tabelas as T } from '../../textos/tabelas';
 import type { ContasDoInicio } from './contas';
 
 export type Linha = LinhaDaHomepage;
-export const DE_A_A_Z = { id: 'mapa', sentido: 'ascending' } as const;
 export const chaveDaLinha = (m: Linha): string => m.mapa;
 
 /** Só os mapas jogados no filtro. */

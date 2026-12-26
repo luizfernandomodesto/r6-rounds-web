@@ -104,7 +104,10 @@ async function escolherAdversario(page) {
 /** Pede de dentro da página, com o cookie dela (o pedido do Playwright iria sem ele). */
 const situacaoDe = (page, caminho) => page.evaluate((c) => fetch(c).then((r) => r.status), caminho);
 
-const contagemDeScrims = (page) => page.locator('.g-total header > span:last-child').textContent();
+/** O pé do cartão de mapas da Home: "40 W 19 D 20 L". */
+const scrimsDaHome = (page) => page.locator('.hm-cartoes .hm-ved');
+const contagemDeScrims = async (page) => (await scrimsDaHome(page).locator('span').allTextContents()).join(' ');
+const somaDosScrims = (texto) => texto.split(' ').reduce((s, x) => s + (parseInt(x, 10) || 0), 0);
 
 test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a língua', async ({ page }) => {
   const erros = vigiar(page);
@@ -133,12 +136,12 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   await (await comoChefe()).aceitar(login);
   await expect(page.locator('.g-home')).toBeVisible({ timeout: 40_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-  await expect(page.locator('.g-total .anel')).toBeInViewport();
+  await expect(page.locator('.hm-cartoes .kpi.mapas')).toBeInViewport({ ratio: 1 });
   // do lado de dentro, a logo e o nome
   await expect(page.locator('.topo .marca')).toBeVisible();
   await expect(page).toHaveTitle('Home · 100 Thieves R6 Stats');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/marca/icone.png');
-  for (const titulo of ['Map Winrate', 'Side Winrate', 'Attack', 'Defense', 'Winrate Over Time', 'Opens (OPK / OPD)']) {
+  for (const titulo of ['Map Winrate', 'OPK Conversion', 'Attack Winrate', 'Defense Winrate', 'Winrate Over Time', 'Goals', 'Schedule', 'Map Ranking']) {
     await expect(page.getByRole('heading', { name: titulo }).first()).toBeAttached();
   }
   // a busca de VODs tem a tela dela
@@ -149,21 +152,21 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   // o filtro vai para o endereço e continua depois de recarregar
   await escolherTiers(page, 1);
   await expect(page).toHaveURL(/[?&]tiers=1(&|$)/);
-  await expect(page.locator('.g-total header > span:last-child')).not.toHaveText(tudo);
+  await expect.poll(() => contagemDeScrims(page)).not.toBe(tudo);
   const comTier = await contagemDeScrims(page);
   await page.reload();
-  await expect(page.locator('.g-total header > span:last-child')).toHaveText(comTier);
+  await expect.poll(() => contagemDeScrims(page)).toBe(comTier);
   await expect(botaoDoTier(page, 'Tier 1')).toHaveCount(1);
 
   // mais de um tier ao mesmo tempo: o 1 e o 2 juntos têm mais scrims que o 1; desmarcados, voltam todos
   await escolherTiers(page, 2);
   await expect(page).toHaveURL(/[?&]tiers=12(&|$)/);
   await expect(botaoDoTier(page, 'Tiers 1, 2')).toHaveCount(1);
-  await expect.poll(async () => parseInt(await contagemDeScrims(page), 10)).toBeGreaterThan(parseInt(comTier, 10));
+  await expect.poll(async () => somaDosScrims(await contagemDeScrims(page))).toBeGreaterThan(somaDosScrims(comTier));
   await escolherTiers(page, 1, 2);
   await expect(page).not.toHaveURL(/tiers=/);
   await expect(botaoDoTier(page, 'All Tiers')).toHaveCount(1);
-  await expect(page.locator('.g-total header > span:last-child')).toHaveText(tudo);
+  await expect.poll(() => contagemDeScrims(page)).toBe(tudo);
 
   const nome = await escolherAdversario(page);
   await expect(page).toHaveURL(new RegExp(`[?&]adv=1(&|$)`));
@@ -216,27 +219,37 @@ test('as sete telas do menu, as tabelas da Home e a tela de todos os mapas', asy
     await semSobraNaLargura(page);
   }
 
-  // os dois winrates vêm primeiro, abertos também no celular, e o resto depois
-  const tabela = page.locator('.g-mapas table');
-  await expect(page.locator('.g-home > section h2')).toHaveText(['Map Winrate', 'Side Winrate', /./, /./]);
-  await expect(tabela).toBeVisible();
-  await expect(page.locator('.g-lados table')).toBeVisible();
-  for (const topo of ['.g-mapas .g-total', '.g-lados .kpi.def']) {
-    if (celular()) await page.locator(topo).scrollIntoViewIfNeeded();
-    await expect(page.locator(topo)).toBeInViewport({ ratio: 1 });
-  }
-  if (celular()) {
-    await page.locator('.atalhos').getByRole('button', { name: 'Side Winrate' }).click();
-    await expect(page.locator('.g-lados h2')).toBeInViewport();
-  }
-  // os mapas vêm de A a Z, como na planilha; tocar no título ordena
-  const nomes = () => page.locator('.g-mapas tbody th').allTextContents();
-  const deAaZ = await nomes();
-  expect(deAaZ).toEqual([...deAaZ].sort((a, b) => a.localeCompare(b)));
-  await tabela.getByRole('button', { name: 'Win %', exact: true }).click();
+  // os números primeiro, depois o gráfico com os goals e a agenda, e os mapas no fim. No celular o dia vem antes do gráfico
+  const tabela = page.locator('.hm-mapas table');
+  await expect(page.locator('.hm-cartoes h2')).toHaveText([/^Map Winrate/, /^OPK Conversion/, /^Attack Winrate/, /^Defense Winrate/]);
+  const blocos = await page.locator('.g-home > section, .hm-meio section').evaluateAll((es) => es.toSorted((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top || x.getBoundingClientRect().left - y.getBoundingClientRect().left).map((e) => e.id));
+  expect(blocos).toEqual(celular() ? ['schedule', 'goals', 'over-time', 'map-ranking'] : ['over-time', 'goals', 'schedule', 'map-ranking']);
+  // os mapas vêm do maior winrate ao menor; tocar no título ordena por ele
+  const nomes = () => page.locator('.hm-mapas tbody th').allTextContents();
   await expect(tabela.locator('th[aria-sort="descending"]')).toContainText('Win %');
-  const pcts = (await tabela.locator('tbody td b').allTextContents()).map((x) => parseFloat(x));
+  const pcts = (await tabela.locator('tbody td.c-pct b').allTextContents()).map((x) => parseFloat(x));
+  expect(pcts.length).toBeGreaterThan(5);
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
+  const porWinrate = await nomes();
+  await tabela.getByRole('button', { name: 'Map', exact: true }).click();
+  expect(await nomes()).toEqual([...porWinrate].sort((a, b) => a.localeCompare(b)));
+  // no celular, um grupo de colunas por vez, cada um aberto pela coluna principal; no computador, todos juntos
+  if (celular()) {
+    await expect(tabela.locator('thead th')).toHaveText(['Map', 'Scrims', 'Wins', 'Draws', 'Losses', 'Win %']);
+    for (const [aba, titulos] of [['Attack', ['Map', 'Won / Lost', 'Win %']], ['Defense', ['Map', 'Won / Lost', 'Win %']], ['Opens', ['Map', 'Overall', 'Attack', 'Defense']]]) {
+      await page.locator('.hm-mapas .seg').getByText(aba, { exact: true }).click();
+      await expect(tabela.locator('thead th')).toHaveText(titulos);
+      await expect(tabela.locator('th[aria-sort="descending"]')).toHaveText(titulos.at(aba === 'Opens' ? 1 : -1));
+      await semSobraNaLargura(page);
+    }
+    await page.locator('.hm-mapas .seg').getByText('Overall', { exact: true }).click();
+  } else {
+    await expect(page.locator('.hm-grupos th')).toHaveText(['Overall', 'Attack', 'Defense', 'Opens (OPK / OPD)']);
+  }
+  await page.getByRole('button', { name: 'All Columns' }).click();
+  for (const titulo of ['Rounds', 'Draws', 'Losses']) await expect(tabela.getByRole('columnheader', { name: titulo, exact: true })).toBeVisible();
+  await semSobraNaLargura(page);
+  await page.getByRole('button', { name: 'Fewer Columns' }).click();
   await semSobraNaLargura(page);
 
   // Maps: últimos 5 e tendência; os números dos jogadores ficam em Players
@@ -299,8 +312,7 @@ test('as sete telas do menu, as tabelas da Home e a tela de todos os mapas', asy
     await expect(page.getByRole('heading', { name: titulo })).toBeAttached();
     await expect(pontos.first()).toHaveAttribute('aria-label', dica);
     await page.goto(`/?${filtro}`);
-    if (celular()) await page.locator('.g-tempo-home .cab label').click();
-    await expect(page.locator('.g-tempo-home .ponto').first()).toHaveAttribute('aria-label', titulo.endsWith('Day') ? /^\d\d\// : /^Week of/);
+    await expect(page.locator('.hm-tempo .graf-coluna').first()).toHaveAttribute('aria-label', titulo.endsWith('Day') ? /^\d\d\// : /^Week of/);
   }
 
   // página de administrador não existe para quem não é
@@ -1115,7 +1127,7 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
-  const titulos = page.locator('.g-mapas tbody th');
+  const titulos = page.locator('.hm-mapas tbody th');
   await expect(titulos.first()).toBeVisible();
   const doPool = await titulos.allTextContents();
   expect(doPool).not.toContain('Consulate');
@@ -1132,7 +1144,8 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   await page.getByRole('button', { name: 'All Maps', exact: true }).click();
   if (celular()) await fechar();
   await expect(page).toHaveURL(/[?&]fora=1/);
-  await expect(titulos).toHaveText([...doPool, 'Consulate'].sort((a, b) => a.localeCompare(b)));
+  await expect(titulos).toHaveCount(doPool.length + 1);
+  expect((await titulos.allTextContents()).toSorted()).toEqual([...doPool, 'Consulate'].toSorted());
   expect(await contagemDeScrims(page)).not.toBe(scrims);
 
   // vai junto para as outras telas, e voltar para o pool tira
@@ -1277,8 +1290,10 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
   const cores = (seletor) =>
     page.locator(seletor).evaluateAll((es) => [...new Set(es.map((e) => [e.querySelector('.ganhos'), e.querySelector('.perdidos')].map((x) => getComputedStyle(x).color).join(' ')))]);
   const VERDE_E_VERMELHO = ['rgb(7, 112, 76) rgb(184, 39, 52)'];
-  for (const onde of ['.g-lados td.c-atk .par', '.g-lados td.c-def .par', '.g-t-opens .par']) {
-    expect(await page.locator(onde).count(), onde).toBeGreaterThan(0);
+  for (const [grupo, aba] of [['atk', 'Attack'], ['def', 'Defense'], ['opens', 'Opens']]) {
+    if (celular()) await page.locator('.hm-mapas .seg').getByText(aba, { exact: true }).click();
+    const onde = `.hm-mapas td.gr-${grupo} .par`;
+    await expect(page.locator(onde).first()).toBeVisible();
     expect(await cores(onde), onde).toEqual(VERDE_E_VERMELHO);
   }
   // nenhum "12 / 7" escrito fora desse jeito nas tabelas
@@ -1340,15 +1355,15 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
     return textos;
   };
 
-  // na Home, a mesma conta das colunas da linha (a barra só existe no computador)
+  // na Home, a mesma conta das colunas da linha
+  const linhas = page.locator('.hm-mapas tr:has(.wdl-barra)');
+  expect(await linhas.count()).toBeGreaterThan(5);
+  for (const linha of await linhas.all()) {
+    const [w, d, l] = (await linha.locator('th, td').allTextContents()).slice(2, 5).map(Number);
+    const certas = [['Win', w], ['Draw', d], ['Loss', l]].filter(([, n]) => n > 0).map(([nome, n]) => `${nome}: ${((100 * n) / (w + d + l)).toFixed(1)}%`);
+    expect(await partesDe(linha.locator('.wdl-barra'))).toEqual(certas);
+  }
   if (!celular()) {
-    const linhas = page.locator('.g-mapas tr:has(.wdl-barra)');
-    expect(await linhas.count()).toBeGreaterThan(5);
-    for (const linha of await linhas.all()) {
-      const [w, d, l] = (await linha.locator('th, td').allTextContents()).slice(2, 5).map(Number);
-      const certas = [['Win', w], ['Draw', d], ['Loss', l]].filter(([, n]) => n > 0).map(([nome, n]) => `${nome}: ${((100 * n) / (w + d + l)).toFixed(1)}%`);
-      expect(await partesDe(linha.locator('.wdl-barra'))).toEqual(certas);
-    }
     // rolar fecha o balão; mexer na mesma cor traz de volta. Fora da barra, some
     const verde = linhas.first().locator('.parte').first();
     await verde.scrollIntoViewIfNeeded();
@@ -1370,14 +1385,14 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
     await page.keyboard.press('ArrowRight');
     await expect(ranking.locator('.wdl-barra')).toHaveCount(0);
     await expect(balao).toHaveCount(0);
-    await page.goto('/');
-    await expect(page.locator('.g-home')).toBeVisible();
   }
 
-  // o anel: cada cor pelo ângulo; no meio, nada
-  const anel = page.locator('.g-total .anel');
+  // o anel, em Maps: cada cor pelo ângulo; no meio, nada
+  await page.goto('/maps/all');
+  const anel = page.locator('.m-geral .anel');
+  await expect(anel).toBeVisible();
   await anel.scrollIntoViewIfNeeded();
-  const [w, d, l] = (await page.locator('.g-total .wdl b').allTextContents()).map(Number);
+  const [w, d, l] = (await page.locator('.m-wdl b').allTextContents()).map(Number);
   const { x, y, width } = await anel.boundingBox();
   const noAnel = async (parteDaVolta, raio = 0.45) => {
     const angulo = parteDaVolta * 2 * Math.PI;
@@ -2298,8 +2313,11 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await page.clock.fastForward('03:00');
     await expect(menu.getByRole('link')).toHaveCount(6);
     await expect(menu.getByRole('link', { name: 'Players' })).toHaveCount(0);
-    await expect(page.locator('.g-lados')).toHaveCount(0);
-    await expect(page.locator('.g-mapas')).toBeVisible();
+    // Side Winrate escondido na Home: saem os dois cartões, as colunas de ataque e defesa e a linha do gráfico
+    await expect(page.locator('.hm-cartoes h2')).toHaveText([/^Map Winrate/, /^OPK Conversion/]);
+    await expect(page.locator('.hm-mapas .gr-atk, .hm-mapas .gr-def')).toHaveCount(0);
+    await expect(page.locator('.hm-mapas tbody th').first()).toBeVisible();
+    await expect(page.locator('.hm-tempo .legenda')).toContainText('Map Winrate');
     await semSobraNaLargura(page);
 
     // nem pelo endereço
@@ -3852,6 +3870,132 @@ test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos go
   expect(erros).toEqual([]);
   expect(admin.erros).toEqual([]);
   await admin.contexto.close();
+});
+
+/** O dia de hoje (mais ou menos alguns), no relógio do aparelho, "2026-12-31". */
+const diaDoAparelho = (page, n = 0) => page.evaluate((d) => { const x = new Date(); x.setDate(x.getDate() + d); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map((v) => String(v).padStart(2, '0')).join('-'); }, n);
+
+test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o prazo mais perto primeiro, e o botão leva à aba', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const quadro = page.locator('.hg');
+  const nomes = quadro.locator('.hg-lista b');
+  const responder = async (daVez) => {
+    const goals = await Promise.all(daVez.map(async ([jogador, prazo, progresso = 'novo'], i) => ({ id: `falso${i}`, jogador, lado: ['atk', 'def', 'ambos'][i % 3], texto: `Goal ${i}`, prazo: prazo === null ? null : await diaDoAparelho(page, prazo), progresso, anexo: null, criadoEm: i, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? i : null })));
+    await page.unroute('**/api/goals');
+    await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals } }));
+    await page.reload();
+    await expect(quadro).toBeVisible();
+  };
+  const VARIOS = [['Pipoca', 0], ['ZEBRINHA', 9], [null, 1], ['Zebrinha', null], ['Zebrinha', -2], [null, null, 'feito'], ['Trovao', 3], ['Cometa', null], [null, 5], ['Marmota', 4], ['Pipoca', null]];
+  try {
+    await page.goto('/');
+    await entrar(page, await chefe.criar(usuario('home.player'), 'player', 'Zebrinha'));
+    await expect(quadro).toBeVisible();
+    await responder(VARIOS);
+    await expect(quadro).toContainText('1 overdue');
+    await expect(nomes).toHaveText(celular() ? ['Team', 'Team', 'ZEBRINHA'] : ['Team', 'Team', 'ZEBRINHA', 'Zebrinha']);
+    await expect(quadro.locator('.gl-falta').nth(1)).toHaveText('Tomorrow');
+    await semSobraNaLargura(page);
+    // sem nada aberto para esta conta: o quadro diz, e o gráfico fica com a largura toda
+    await responder([['Pipoca', 0], [null, null, 'feito']]);
+    await expect(quadro).toContainText('No Open Goals');
+    if (!celular()) expect((await page.locator('.hm-tempo').boundingBox()).width).toBeGreaterThan(1000);
+    await quadro.getByRole('link', { name: 'All Goals' }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+
+    // o servidor falhou: o quadro diz e deixa tentar de novo, e o resto da Home continua
+    await page.unroute('**/api/goals');
+    await page.route('**/api/goals', (rota) => rota.fulfill({ status: 500, json: { erro: { codigo: 'interno' } } }));
+    await page.goto('/');
+    await expect(quadro.getByRole('alert')).toContainText('Goals failed to load.');
+    await expect(page.locator('.hm-mapas tbody th').first()).toBeVisible();
+    await page.unroute('**/api/goals');
+    await quadro.getByRole('button', { name: 'Try Again' }).click();
+    await expect(quadro.getByRole('alert')).toHaveCount(0);
+    await expect(nomes.first()).toBeVisible();
+
+    await page.locator('.conta').click();
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await entrar(page, await chefe.criar(usuario('home.staff'), 'staff'));
+    await expect(quadro).toBeVisible();
+    await responder(VARIOS);
+    await expect(nomes).toHaveText(['Pipoca', 'Team', 'Trovao', 'Marmota', 'Team'].slice(0, celular() ? 3 : 5));
+    await quadro.getByRole('link', { name: 'All 10 Goals' }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+  expect(erros.filter((e) => !/status of 500/.test(e))).toEqual([]);
+});
+
+test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas trocam o dia, e o que não chegou só o administrador vê', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const quadro = page.locator('.ha');
+  const eventos = quadro.locator('.ha-lista li');
+  const responder = async (agenda) => {
+    await page.unroute('**/api/agenda');
+    await page.route('**/api/agenda', (rota) => rota.fulfill({ json: { agenda } }));
+    await page.reload();
+    await expect(page.locator('.hm-mapas')).toBeVisible();
+  };
+  const as = (n, hora, minuto = 0) => page.evaluate(([d, h, m]) => { const x = new Date(); return new Date(x.getFullYear(), x.getMonth(), x.getDate() + d, h, m).getTime(); }, [n, hora, minuto]);
+  const com = async (n, titulo, de, ate) => ({ titulo, inicio: await as(n, ...de), fim: await as(n, ...ate) });
+  const umaAgenda = async (lista, resto = {}) => ({ eventos: lista, de: await diaDoAparelho(page, -1), ate: await diaDoAparelho(page, 15), recebidaEm: await page.evaluate(() => Date.now()), ...resto });
+  try {
+    await page.goto('/');
+    await entrar(page, await chefe.criar(usuario('home.agenda'), 'player', 'Trovao'));
+    await expect(quadro).toBeVisible();
+    const hoje = await diaDoAparelho(page);
+    await responder(await umaAgenda([{ titulo: 'Media Day', de: hoje, ate: hoje }, await com(0, 'Scrim vs Lobos', [14], [17]), await com(0, 'VOD Review', [18, 30], [19, 15]), await com(2, 'Team Meeting', [20], [21])]));
+    await expect(eventos).toHaveText(['Media DayAll Day', 'Scrim vs Lobos14:00 to 17:00', 'VOD Review18:30 to 19:15']);
+    await semSobraNaLargura(page);
+    const dia = quadro.locator('.ha-dia strong');
+    await expect(dia).toHaveText('Today');
+    const seguinte = quadro.getByRole('button', { name: 'Next Day' });
+    await seguinte.click();
+    await expect(dia).toHaveText('Tomorrow');
+    await expect(quadro).toContainText('Nothing Scheduled Yet');
+    await seguinte.click();
+    await expect(dia).toHaveText(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day$/);
+    await expect(eventos).toHaveText(['Team Meeting20:00 to 21:00']);
+    // o dia do meio volta para hoje; para trás, só até ontem
+    await quadro.locator('.ha-dia').click();
+    await expect(dia).toHaveText('Today');
+    await quadro.getByRole('button', { name: 'Previous Day' }).click();
+    await expect(dia).toHaveText('Yesterday');
+    await expect(quadro.getByRole('button', { name: 'Previous Day' })).toBeDisabled();
+
+    // dia cheio: os primeiros, e um botão com o resto
+    const cheio = await Promise.all(Array.from({ length: 11 }, (_, i) => com(0, `Block ${i + 1}`, [8 + i], [8 + i, 45])));
+    await responder(await umaAgenda(cheio));
+    const cabem = celular() ? 5 : 8;
+    await expect(eventos).toHaveCount(cabem);
+    await quadro.getByRole('button', { name: `${11 - cabem} More` }).click();
+    await expect(eventos).toHaveCount(11);
+    await semSobraNaLargura(page);
+
+    // agenda não ligada, ou que parou antes de hoje: o quadro some para o time e fala com o administrador
+    const parada = await umaAgenda([], { de: await diaDoAparelho(page, -20), ate: await diaDoAparelho(page, -4), recebidaEm: await as(-5, 12) });
+    await responder(null);
+    await expect(quadro).toHaveCount(0);
+    await responder(parada);
+    await expect(quadro).toHaveCount(0);
+    await semSobraNaLargura(page);
+    await page.unroute('**/api/agenda');
+    await page.locator('.conta').click();
+    await page.getByRole('button', { name: 'Sign Out' }).click();
+    await entrar(page, 'chefe');
+    await expect(quadro).toBeVisible();
+    await responder(null);
+    await expect(quadro).toContainText('Google Calendar Not Connected Yet');
+    await responder(parada);
+    await expect(quadro).toContainText('No calendar update since');
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+  expect(erros).toEqual([]);
 });
 
 test('os sete itens do menu cabem em toda largura, inteiros e sem encostar um no outro, nas duas línguas', async ({ page }) => {
