@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { type EventoDaAgenda, eventosDoDia, type RespostaDaAgenda } from '../../../../shared/agenda';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
@@ -12,8 +12,8 @@ import { comum as C } from '../../textos/comum';
 import { useAgora } from '../comuns/Atualizado';
 import { depoisDoDia, diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
 
-/** Quantos eventos do dia aparecem antes do botão que mostra o resto. */
-const A_VISTA = 5;
+/** Quantos eventos do dia cabem; com mais que isto, o último lugar é do botão que mostra o resto. */
+const CABEM = 5;
 /** Com mais que isto no dia, os próximos dias não entram: a coluna já está cheia. */
 const POUCOS = 3;
 /** Quantos dos próximos dias vão para a tela; aparecem só os que cabem inteiros. */
@@ -91,18 +91,38 @@ function Evento({ evento, dia }: { evento: EventoDaAgenda; dia: string }) {
   );
 }
 
+/** Um evento de outro dia: a data num quadradinho, o nome e a hora do lado. */
+function Proximo({ dia, evento }: ReturnType<typeof depoisDoDia>[number]) {
+  const t = useT();
+  return (
+    <li>
+      <span className="ha-data">
+        <small>{t(diasCurtos[diaDaSemana(dia)]!)}</small>
+        <strong>{Number(dia.slice(8))}</strong>
+      </span>
+      <p>
+        <Evento evento={evento} dia={dia} />
+      </p>
+    </li>
+  );
+}
+
 function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia: string; depois: ReturnType<typeof depoisDoDia> }) {
   const t = useT();
-  const [todos, setTodos] = useState(false);
-  const resto = eventos.length - A_VISTA;
+  const lista = useRef<HTMLUListElement>(null);
+  // a altura que a lista tinha fechada: aberta, ela não passa disso no computador
+  const [altura, setAltura] = useState<number | null>(null);
+  const aberta = altura !== null;
+  const aVista = eventos.length > CABEM ? CABEM - 1 : eventos.length;
+  const resto = eventos.length - aVista;
   const comDepois = eventos.length <= POUCOS && depois.length > 0;
   return (
     <>
       {eventos.length === 0 ? (
         <p className="hm-nada">{t(T.nada)}</p>
       ) : (
-        <ul className={classes('ha-lista', eventos.length <= POUCOS && 'ha-poucos')}>
-          {(todos ? eventos : eventos.slice(0, A_VISTA)).map((e, i) => (
+        <ul ref={lista} className={classes('ha-lista', eventos.length <= POUCOS && 'ha-poucos', aberta && 'ha-aberta')} style={{ '--altura': `${altura ?? 0}px` } as CSSProperties}>
+          {(aberta ? eventos : eventos.slice(0, aVista)).map((e, i) => (
             <li key={i}>
               <Evento evento={e} dia={dia} />
             </li>
@@ -110,26 +130,23 @@ function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia
         </ul>
       )}
       {resto > 0 && (
-        <button type="button" className="link ha-mais" aria-expanded={todos} onClick={() => setTodos(!todos)}>
-          {todos ? t(T.menos) : t(T.mais, { n: resto })}
+        <button type="button" className="link ha-mais" aria-expanded={aberta} onClick={() => setAltura(aberta ? null : (lista.current?.offsetHeight ?? 0))}>
+          {aberta ? t(T.menos) : t(T.mais, { n: resto })}
         </button>
       )}
       {comDepois && (
         <div className="ha-depois">
           <h3>{t(T.proximos)}</h3>
           <ul>
-            {depois.map(({ dia: d, evento }, i) => (
-              <li key={i}>
-                <span className="ha-data">
-                  <small>{t(diasCurtos[diaDaSemana(d)]!)}</small>
-                  <strong>{Number(d.slice(8))}</strong>
-                </span>
-                <p>
-                  <Evento evento={evento} dia={d} />
-                </p>
-              </li>
-            ))}
+            <Proximo {...depois[0]!} />
           </ul>
+          {depois.length > 1 && (
+            <ul className="ha-resto" style={{ '--linhas': depois.length - 1 } as CSSProperties}>
+              {depois.slice(1).map((x, i) => (
+                <Proximo key={i} {...x} />
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </>

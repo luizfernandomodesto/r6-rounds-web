@@ -11,7 +11,7 @@
 }
 .g-home .cab .icq { margin: 0; }
 .g-home .cab .link { padding: 0; border: 0; background: none; }
-.hm-nada { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; min-height: 66px; padding: 12px; border-radius: var(--r-in); background: var(--suave); color: var(--tinta-2); font-weight: 600; text-align: center; }
+.hm-nada { flex: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 10px 16px; min-height: 66px; padding: 12px; border-radius: var(--r-in); background: var(--suave); color: var(--tinta-2); font-weight: 600; text-align: center; }
 
 /* ================================================================ os quatro números, cada um num bloco cheio */
 .hm-cartoes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; }
@@ -78,7 +78,7 @@
 .hg-todos { flex: none; margin-top: 8px; background: var(--acao-suave); color: var(--acao-forte-t); }
 .hg-todos:hover { background: var(--suave-mouse); }
 .hg-todos .ic { width: 18px; height: 18px; }
-/* dois ou três goals: cada um é um bloco, e o quadro continua cheio */
+/* um ou dois goals: cada um é um bloco, e o quadro continua cheio */
 .hg-poucos { gap: 10px; }
 .hg-poucos li { grid-template-columns: 46px minmax(0, 1fr); align-content: center; gap: 12px; padding: 13px 16px; border: 0; border-radius: var(--r-in); background: var(--suave); }
 .hg-poucos .avatar { grid-row: 1; width: 46px; height: 46px; font-size: 15px; }
@@ -86,16 +86,12 @@
 .hg-poucos .hg-alto b { font-family: var(--num); font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
 .hg-poucos .hg-texto { grid-column: 1 / -1; -webkit-line-clamp: 4; font-size: 16.5px; font-weight: 600; line-height: 1.4; color: var(--tinta); }
 @container (max-width: 315px) { .hg-lista:not(.hg-poucos) .hg-ambos .hg-lado .ic { display: none; } }
-/* quadro largo (sem o gráfico, ou no tablet): duas colunas; o que sobra sozinho ocupa a linha */
+/* sozinho na linha: duas colunas, e o que sobra ocupa a linha. Ao lado da agenda não: ela é mais alta, e abriria vãos entre as linhas */
 @container (min-width: 800px) {
-  .hg-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-  .hg-lista li { align-content: start; }
-  .hg-lista > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .hg-lista.hg-poucos { gap: 12px; }
-}
-@container (min-width: 1100px) {
-  .hg-lista.hg-poucos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
-  .hg-lista.hg-poucos > li { grid-column: auto; }
+  .hg:only-child .hg-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .hg:only-child .hg-lista li { align-content: start; }
+  .hg:only-child .hg-lista > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .hg:only-child .hg-lista.hg-poucos { gap: 12px; }
 }
 
 /* ================================================================ Schedule */
@@ -107,7 +103,6 @@
 .ha .dm-nav .ha-dia { display: block; width: auto; min-width: 92px; height: auto; padding: 2px 8px; border: 0; border-radius: 10px; background: none; color: inherit; line-height: 1.2; }
 .ha .dm-nav .ha-dia[aria-disabled='false']:hover { background: var(--suave); }
 .ha .dm-nav strong { font-size: var(--t-m); }
-.ha .cab { flex-wrap: nowrap; }
 @container (max-width: 330px) {
   .ha .cab { gap: 6px; }
   .ha .cab h2 { gap: 8px; }
@@ -124,12 +119,12 @@
 .ha .ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
 .ha-parada { font-weight: 600; color: var(--aviso-t); }
 .ha > .ha-parada { margin-top: 8px; font-size: var(--t-p); }
-/* os próximos dias: a data num quadradinho, o nome e a hora do lado */
-.ha-depois { flex: 1; display: flex; flex-direction: column; margin-top: 14px; }
-.ha-depois h3 { margin-bottom: 8px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
-.ha-depois ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
+/* os próximos dias: a data num quadradinho, o nome e a hora do lado. O primeiro fica numa lista só dele, e aparece sempre inteiro */
+.ha-depois { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-content: start; gap: 10px 20px; margin-top: 14px; }
+.ha-depois h3 { grid-column: 1 / -1; margin-bottom: -2px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
+.ha-depois ul { display: contents; }
 .ha-depois li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; }
-.ha-depois li:nth-child(n + 4) { display: none; }
+.ha-resto li:nth-child(n + 3) { display: none; }
 .ha-data { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; border-radius: 11px; background: var(--suave); line-height: 1.1; }
 .ha-data small { font-size: 11px; font-weight: 700; color: var(--tinta-3); }
 .ha-data strong { font-family: var(--num); font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
@@ -137,19 +132,25 @@
 .ha-depois p > * { display: block; overflow-wrap: anywhere; }
 .ha-depois p b { font-size: var(--t-m); font-weight: 700; }
 .ha-depois p span { font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
-/* a coluna estreita do computador: um embaixo do outro, e dos próximos dias só os que cabem inteiros (o que não cabe cai na coluna escondida) */
+/* a coluna estreita do computador: um embaixo do outro, e quem enche a altura são os próximos dias; acabando eles, o dia cresce */
 @media (min-width: 900px) {
   @container (max-width: 520px) {
-    .ha-lista { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .ha-lista:has(~ .ha-depois) { flex: none; }
+    .ha-lista { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(max-content, auto); gap: 8px; }
     .ha-lista li { min-height: 58px; }
+    /* aberta, rola por dentro na altura que já tinha: crescendo, esticaria o gráfico e os goals, que estão na mesma linha */
+    .ha-lista.ha-aberta { flex: 1 1 var(--altura); overflow-y: auto; }
     .ha-poucos li { gap: 3px; min-height: 76px; }
     .ha-poucos b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
     .ha-poucos span { font-size: 16px; }
-    .hm-nada:has(~ .ha-depois) { flex: none; min-height: 76px; }
-    .ha-depois ul { flex: 1 0 98px; height: 98px; display: flex; flex-flow: column wrap; gap: 10px; overflow: hidden; }
-    .ha-depois li { flex: none; width: 100%; }
-    .ha-depois li:nth-child(n + 4) { display: grid; }
+    .ha .hm-nada { min-height: 76px; }
+    .ha-depois { display: contents; }
+    .ha-depois h3 { flex: none; margin: 14px 0 8px; }
+    .ha-depois ul { display: block; flex: none; }
+    /* só as linhas que cabem inteiras: a que não cabe cai na coluna do lado, que fica escondida (a peça vazia do começo deixa até a primeira cair) */
+    .ha-depois .ha-resto { flex: 1000 0 0; max-height: calc(var(--linhas) * 54px); display: flex; flex-flow: column wrap; gap: 10px; overflow: hidden; }
+    .ha-resto::before { content: ''; width: 100%; }
+    .ha-resto li { flex: none; width: 100%; }
+    .ha-resto li:nth-child(n + 3) { display: grid; }
   }
 }
 /* o celular: o nome à esquerda e a hora à direita; a hora comprida, com o dia, desce para não espremer o nome */

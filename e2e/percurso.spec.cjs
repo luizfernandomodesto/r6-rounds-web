@@ -3910,10 +3910,15 @@ test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o praz
     await expect(nomes).toHaveText(celular() ? ['Team', 'Team', 'ZEBRINHA'] : ['Team', 'Team', 'ZEBRINHA', 'Zebrinha']);
     await expect(quadro.locator('.gl-falta').nth(1)).toHaveText('Tomorrow');
     await semSobraNaLargura(page);
-    // sem nada aberto para esta conta: o quadro diz, e o gráfico fica com a largura toda
+    // sem nada aberto para esta conta: o quadro diz, e o gráfico, os goals e a agenda continuam na mesma linha, terminando juntos
     await responder([['Pipoca', 0], [null, null, 'feito']]);
     await expect(quadro).toContainText('No Open Goals');
-    if (!celular()) expect((await page.locator('.hm-tempo').boundingBox()).width).toBeGreaterThan(1000);
+    if (!celular()) {
+      const [tempo, goals, agenda] = await page.locator('.hm-meio > section').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().toJSON()));
+      for (const outro of [goals, agenda]) expect([outro.top, outro.bottom].map(Math.round)).toEqual([tempo.top, tempo.bottom].map(Math.round));
+      expect(tempo.width).toBeGreaterThan(goals.width);
+      expect(goals.width).toBeGreaterThan(agenda.width);
+    }
     await quadro.getByRole('link', { name: 'All Goals' }).click();
     await expect(page).toHaveURL(/\/goals$/);
 
@@ -3933,7 +3938,7 @@ test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o praz
     await entrar(page, await chefe.criar(usuario('home.staff'), 'staff'));
     await expect(quadro).toBeVisible();
     await responder(VARIOS);
-    await expect(nomes).toHaveText(['Pipoca', 'Team', 'Trovao', 'Marmota', 'Team'].slice(0, celular() ? 3 : 5));
+    await expect(nomes).toHaveText(['Pipoca', 'Team', 'Trovao', 'Marmota'].slice(0, celular() ? 3 : 4));
     await quadro.getByRole('link', { name: 'All 10 Goals' }).click();
     await expect(page).toHaveURL(/\/goals$/);
   } finally {
@@ -3971,11 +3976,27 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     await expect(eventos).toHaveText(['DZ 5 maps17:00 to 22:00']);
     await expect(depois).toHaveText([/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\d+Team Meeting20:00 to 21:00$/, /SSG 3 maps17:00 to 20:00$/]);
     for (const linha of await depois.all()) await expect(linha).toBeInViewport({ ratio: 1 });
-    if (!celular()) {
+    for (const largura of celular() ? [] : [1440, 1280, 1024, 900]) {
+      await page.setViewportSize({ width: largura, height: 900 });
       const caixa = await quadro.boundingBox();
+      expect(caixa.width).toBeLessThan(340);
       expect(caixa.width).toBeLessThan(caixa.height + 40);
+      await semSobraNaLargura(page);
     }
-    await semSobraNaLargura(page);
+    if (!celular()) await page.setViewportSize({ width: 1440, height: 900 });
+    // muita coisa pela frente: só as linhas que cabem inteiras, e a primeira sempre, mesmo com o maior nome que o Google Agenda manda
+    await responder(await umaAgenda([await com(0, 'DZ 5 maps', [17], [22]), await com(1, 'SCRIM '.repeat(20).trim(), [17], [22]), ...(await Promise.all([2, 3, 4, 5, 6].map((n) => com(n, `SSG ${n} maps`, [17], [20]))))]));
+    const [primeira, ...outras] = await depois.evaluateAll((es) =>
+      es.map((e) => {
+        // no celular a lista do resto não tem caixa própria: vale a do quadro
+        const [r, quadroDele, resto] = [e, e.closest('.ha'), e.closest('.ha-resto') ?? e].map((x) => x.getBoundingClientRect());
+        const caixa = e.closest('.ha-resto') && resto.height > 0 ? resto : quadroDele;
+        return r.height === 0 || r.left >= quadroDele.right ? 'escondida' : r.bottom <= caixa.bottom + 1 ? 'inteira' : 'cortada';
+      }),
+    );
+    expect(primeira).toBe('inteira');
+    expect(outras).not.toContain('cortada');
+    expect(outras).toContain('escondida');
     await responder(await umaAgenda([await com(2, 'Team Meeting', [20], [21])]));
     await expect(quadro).toContainText('Nothing Scheduled Yet');
     await expect(depois).toHaveCount(1);
@@ -3998,11 +4019,15 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     // dia cheio: os primeiros, e um botão com o resto
     const cheio = await Promise.all(Array.from({ length: 11 }, (_, i) => com(0, `Block ${i + 1}`, [8 + i], [8 + i, 45])));
     await responder(await umaAgenda(cheio));
-    const cabem = 5;
+    const cabem = 4;
     await expect(depois).toHaveCount(0);
     await expect(eventos).toHaveCount(cabem);
+    const alturas = () => page.locator('.hm-meio > section').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
+    const fechada = await alturas();
     await quadro.getByRole('button', { name: `${11 - cabem} More` }).click();
     await expect(eventos).toHaveCount(11);
+    // aberta, a lista rola por dentro: crescendo, esticaria o gráfico e os goals, que estão na mesma linha
+    if (!celular()) expect(await alturas()).toEqual(fechada);
     await semSobraNaLargura(page);
 
     // agenda não ligada, ou que parou antes de hoje: o quadro some para o time e fala com o administrador
