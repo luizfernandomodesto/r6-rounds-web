@@ -1218,6 +1218,15 @@ test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e d
   await expect(titulo('Map')).toHaveAccessibleName('Map, Z to A');
   expect(await mapasDasLinhas()).toEqual([...emAlfabeto].reverse());
 
+  // no celular, o botão tocado continua com o fundo dos outros
+  if (celular()) {
+    for (const nome of ['Attack Winrate', 'Defense Winrate', 'Map']) await titulo(nome).tap();
+    await titulo('Attack Winrate').tap();
+    const fundos = await setas.evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundColor));
+    expect(new Set(fundos).size, `${fundos}`).toBe(1);
+    expect(fundos[0]).not.toBe('rgba(0, 0, 0, 0)');
+  }
+
   // a seta fica junto da palavra nos quatro títulos, também no botão largo do celular
   const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('.ic').previousElementSibling.getBoundingClientRect().right)));
   expect(longe).toHaveLength(4);

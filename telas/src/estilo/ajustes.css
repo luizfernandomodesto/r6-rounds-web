@@ -284,14 +284,17 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .b-titulos .ct-bomb { grid-column: 1 / 3; }
 .b-titulos .ct-mapa, .b-titulos .ct-mapa + .ct-bomb { grid-column: auto; }
 .b-titulos .ct-mapa > button { max-width: none; }
-/* o botão de cada lado tem as colunas da linha: o nome no começo da barra, e a palavra da seta no meio da porcentagem */
-.b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button { display: grid; grid-template-columns: minmax(0, 1fr) 46px 66px; gap: 10px; width: 100%; max-width: none; margin: 0; padding: 0; text-align: left; }
+/* o botão de cada lado tem as colunas da linha: o nome no começo da barra, e a palavra da seta no meio da porcentagem. Só a palavra acende */
+.b-win { display: inline-flex; align-items: center; white-space: nowrap; }
 .b-titulos > .col-titulo > button > :is(.b-lado, .b-win) { text-decoration: none; }
-.b-win { position: relative; justify-self: center; display: inline-flex; align-items: center; margin: 0 -18px; padding: 8px 18px; border-radius: 9px; white-space: nowrap; }
 .ct-atk .b-lado { color: var(--atk-t); }
 .ct-def .b-lado { color: var(--def-t); }
-.b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button:hover { background: none; }
-.b-titulos > .col-titulo > button:hover > .b-win { background: var(--suave); }
+@media (min-width: 900px) {
+  .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button { display: grid; grid-template-columns: minmax(0, 1fr) 46px 66px; gap: 10px; width: calc(100% + 7px); max-width: none; margin: 0 0 0 -7px; padding: 0 0 0 7px; text-align: left; }
+  .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button:hover { background: none; }
+  .b-titulos > .col-titulo > button:hover > .b-win { background: var(--suave); }
+  .b-win { position: relative; place-self: stretch center; margin: 0 -18px; padding: 0 18px; border-radius: 9px; }
+}
 /* no celular os números ficam um embaixo do outro: os títulos viram uma fila de botões; os quatro só cabem lado a lado com cada um do
    tamanho do nome, e no celular estreito vão dois por linha */
 @media (max-width: 899px) {
@@ -300,8 +303,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .b-titulos .ct-bomb { grid-column: auto; }
   .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
   .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button { display: flex; flex-direction: column; gap: 1px; text-align: center; }
-  .b-titulos > .col-titulo > button:hover > .b-win { background: none; }
-  .b-win { gap: 3px; margin: 0; padding: 0; }
+  .b-win { gap: 3px; }
   .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button .ic { position: static; }
 }
 @media (max-width: 379px) {
