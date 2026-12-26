@@ -57,10 +57,12 @@ async function subir() {
 /** O administrador inventado, falando direto com o servidor (sem tela): é quem aceita a conta nova na jornada. */
 async function comoChefe() {
   let cookie = '';
+  // um endereço para cada vez: as contas criadas por "criar" não gastam o limite de cadastros por hora de quem testa pela tela, nem o umas das outras
+  const ip = `203.0.113.${1 + Math.floor(Math.random() * 254)}`;
   const pedir = async (caminho, corpo) => {
     const r = await fetch(SITE + caminho, {
       method: corpo ? 'POST' : 'GET',
-      headers: { Origin: SITE, ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
+      headers: { Origin: SITE, 'CF-Connecting-IP': ip, ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
       ...(corpo && { body: JSON.stringify(corpo) }),
     });
     const vieram = r.headers.getSetCookie().map((c) => c.split(';')[0]);
@@ -70,13 +72,22 @@ async function comoChefe() {
     return texto ? JSON.parse(texto) : {};
   };
   await pedir('/api/entrar', { login: 'chefe', senha: SENHA });
+  async function aceitar(login) {
+    const { usuarios } = await pedir('/api/admin/usuarios');
+    const pessoa = usuarios.find((u) => u.login === login);
+    if (!pessoa) throw new Error(`não achei o pedido de ${login}`);
+    await pedir(`/api/admin/usuarios/${pessoa.id}/aceitar`, {});
+    return pessoa.id;
+  }
   return {
     pedir,
-    async aceitar(login) {
-      const { usuarios } = await pedir('/api/admin/usuarios');
-      const pessoa = usuarios.find((u) => u.login === login);
-      if (!pessoa) throw new Error(`não achei o pedido de ${login}`);
-      await pedir(`/api/admin/usuarios/${pessoa.id}/aceitar`, {});
+    aceitar,
+    /** Uma conta já aceita, sem passar pela tela; com `jogador`, já ligada a ele. Devolve o usuário. */
+    async criar(login, papel, jogador) {
+      await pedir('/api/cadastro', { nome: 'Ivo Inventado', login, papel, senha: SENHA });
+      const id = await aceitar(login);
+      if (jogador) await pedir(`/api/admin/usuarios/${id}/jogador`, { jogador });
+      return login;
     },
   };
 }

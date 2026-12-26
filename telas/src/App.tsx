@@ -13,6 +13,7 @@ import { ComPool } from './nucleo/usePool';
 import { useVisao } from './nucleo/visao';
 import { Conta } from './paginas/conta/Conta';
 import { Entrada } from './paginas/entrada/Entrada';
+import { Goals } from './paginas/goals/Goals';
 import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
 import { Jogadores } from './paginas/jogadores/Jogadores';
 import { Mapas } from './paginas/mapas/Mapas';
@@ -85,6 +86,8 @@ const ROTAS: Record<string, Rota> = {
   [CAMINHOS.duelos]: { destino: 'rounds', titulo: rounds.duelos, classe: 'pg-rounds pg-lista', comDados: (p) => <Duelos {...p} /> },
   [CAMINHOS.round]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-um-round', comDados: (p) => <UmRound {...p} /> },
   [CAMINHOS.tabelaDeRounds]: { destino: 'rounds', titulo: rounds.tabelaCompleta, classe: 'pg-rounds pg-tabela-rounds', comDados: (p) => <Tabelas {...p} /> },
+  // os goals não vêm da planilha: a tela abre mesmo sem ela
+  [CAMINHOS.goals]: { destino: 'goals', titulo: comum.goals, classe: 'pg-goals', semDados: () => <Goals /> },
   [CAMINHOS.pessoas]: { destino: null, titulo: pessoas.titulo, classe: 'pg-pessoas', soAdmin: true, semDados: () => <Pessoas /> },
   [CAMINHOS.visao]: { destino: null, titulo: visao.titulo, classe: 'pg-visao', soAdmin: true, semDados: () => <Visao /> },
   [CAMINHOS.conta]: { destino: null, titulo: conta.titulo, classe: 'pg-conta', semDados: () => <Conta /> },

@@ -8,7 +8,8 @@ export type Sessao =
   | { fase: 'fora'; erro: ErroDaApi }
   | { fase: 'sem-configuracao' }
   | { fase: 'instalar' }
-  | { fase: 'deslogado' }
+  /** `caiu`: a sessão acabou com a pessoa dentro do site, sem ela pedir para sair. */
+  | { fase: 'deslogado'; caiu?: true }
   | { fase: 'dentro'; eu: RespostaEu };
 
 interface Valor {
@@ -59,7 +60,7 @@ export function ComSessao({ children }: { children: ReactNode }) {
   }, [vez]);
 
   // qualquer pedido que volte "sem sessão" (saiu, foi bloqueada ou removida): cai para a entrada na hora
-  useEffect(() => ouvirSessaoPerdida(() => setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'deslogado' } : atual))), []);
+  useEffect(() => ouvirSessaoPerdida(() => setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'deslogado', caiu: true } : atual))), []);
 
   const entrou = useCallback((eu: RespostaEu) => setSessao({ fase: 'dentro', eu }), []);
   const sair = useCallback(async () => {

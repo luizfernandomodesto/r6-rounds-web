@@ -1,6 +1,6 @@
 import type { Tela } from '../../../shared/visao';
 
-/** Os endereços do site. Os seis destinos do menu e as telas que ficam dentro deles. */
+/** Os endereços do site. Os sete destinos do menu e as telas que ficam dentro deles. */
 export const CAMINHOS = {
   inicio: '/',
   vods: '/vods',
@@ -12,6 +12,7 @@ export const CAMINHOS = {
   duelos: '/rounds/duels',
   round: '/rounds/round',
   tabelaDeRounds: '/rounds/table',
+  goals: '/goals',
   pessoas: '/people',
   visao: '/visibility',
   conta: '/account',
@@ -21,7 +22,7 @@ export const CAMINHOS = {
   instalar: '/instalar',
 } as const;
 
-export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds';
+export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
@@ -35,11 +36,12 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   duelos: CAMINHOS.duelos,
   round: CAMINHOS.round,
   tabela: CAMINHOS.tabelaDeRounds,
+  goals: CAMINHOS.goals,
 };
 
 /**
- * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds). O nome (chave em
- * textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver.
+ * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds) e, no fim, os goals. O nome
+ * (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver.
  */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'inicio', telas: ['inicio'] },
@@ -48,6 +50,7 @@ export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'jogadores', telas: ['jogadores'] },
   { id: 'vods', telas: ['vods'] },
   { id: 'rounds', telas: ['rounds', 'duelos', 'tabela'] },
+  { id: 'goals', telas: ['goals'] },
 ];
 
 /** "/maps/" e "/maps" são a mesma página. */

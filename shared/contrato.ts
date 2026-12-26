@@ -177,6 +177,9 @@ export const TIPOS_DE_EVENTO = [
   'dados_voltaram',
   'escondeu',
   'mostrou',
+  'criou_goal',
+  'mudou_goal',
+  'apagou_goal',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 
@@ -259,6 +262,11 @@ export const CODIGOS_DE_ERRO = {
   coluna_faltando: 422,
   vazia: 422,
   muito_menor: 409,
+  // dos goals
+  so_comissao: 403,
+  tipo_de_arquivo: 415,
+  envio_incompleto: 409,
+  sem_espaco: 507,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 

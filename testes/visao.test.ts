@@ -84,6 +84,13 @@ describe('o que cada tipo de conta vê', () => {
     expect((await dadosDe(jogadora)).remessa).toEqual(nova);
   });
 
+  it('só com a tela dos goals à vista, nada da planilha sai: eles não vêm dela', async () => {
+    for (const tela of TELAS.keys()) if (tela !== 'goals') await esconder('player', tela);
+    const { remessa } = await dadosDe(jogadora);
+    expect(Object.values(remessa!.tabelas).map((t) => t.linhas.length)).toEqual([1, 1, 1]);
+    expect(JSON.stringify(remessa)).not.toContain(inteira.tabelas.mapas.linhas[1]![2]);
+  });
+
   it('com tudo escondido, nada da planilha sai', async () => {
     for (const tela of TELAS.keys()) await esconder('player', tela);
     const { remessa } = await dadosDe(jogadora);

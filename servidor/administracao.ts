@@ -156,14 +156,19 @@ function acharAlvo(b: Banco, id: string, de: readonly Estado[]): Alvo {
   return alvo;
 }
 
+/** O nome de um jogador, do jeito que fica guardado (na conta e nos goals: é por ele que os dois se encontram). */
+export function limparJogador(jogador: string): string {
+  const nome = jogador.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (nome === '' || nome.length > MAXIMO_DO_JOGADOR) throw new Recusa('campo_invalido', { campo: 'jogador' });
+  return nome;
+}
+
 /**
  * Diz qual jogador a conta é, pelo nome do título das colunas da planilha (o servidor não lê a planilha para conferir:
  * nome que não está nos dados a tela trata como sem jogador). Para tirar, a ação "sem-jogador".
  */
 export async function ligarJogador(b: Banco, c: Contexto, id: string): Promise<Response> {
-  const { jogador } = await lerCampos(c, { jogador: MAXIMO_DO_JOGADOR * 2 });
-  const nome = jogador.normalize('NFC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (nome === '' || nome.length > MAXIMO_DO_JOGADOR) throw new Recusa('campo_invalido', { campo: 'jogador' });
+  const nome = limparJogador((await lerCampos(c, { jogador: MAXIMO_DO_JOGADOR * 2 })).jogador);
   b.transacao(() => {
     const quem = exigirAdministrador(b, c).pessoa;
     const alvo = acharAlvo(b, id, QUALQUER);

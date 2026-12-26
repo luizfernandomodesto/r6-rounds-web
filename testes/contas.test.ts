@@ -211,12 +211,17 @@ describe('sessões', () => {
     const b = s.aparelho('192.0.2.60');
     await b.post('/api/entrar', { login: 'anda', senha: SENHA });
     const copia = a.cookies.get('__Host-sessao')!;
-    expect((await a.post('/api/sair')).status).toBe(200);
+    // o navegador também esquece o que guardou: sem isso, o "voltar" ainda mostraria o anexo de um goal
+    const sair = async (x: typeof b, caminho: string) => {
+      const r = await x.post(caminho);
+      return [r.status, r.cabecalhos.get('Clear-Site-Data')];
+    };
+    expect(await sair(a, '/api/sair')).toEqual([200, '"cache"']);
     a.cookies.set('__Host-sessao', copia); // guardar o cookie antigo não adianta
     expect((await a.get('/api/eu')).status).toBe(401);
     expect((await b.get('/api/eu')).status).toBe(200);
     await a.post('/api/entrar', { login: 'anda', senha: SENHA });
-    await b.post('/api/sair-de-todos');
+    expect(await sair(b, '/api/sair-de-todos')).toEqual([200, '"cache"']);
     expect([(await a.get('/api/eu')).status, (await b.get('/api/eu')).status]).toEqual([401, 401]);
   });
 

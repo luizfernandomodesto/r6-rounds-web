@@ -5,7 +5,8 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 
 ## Regras gerais
 
-- Tudo fica em `/api/`, no mesmo endereço das telas. Corpo e resposta em JSON; corpo de formulário até 4 KB.
+- Tudo fica em `/api/`, no mesmo endereço das telas. Corpo e resposta em JSON; corpo de formulário até 4 KB. Só os arquivos dos
+  goals vão e voltam em bytes.
 - A sessão é um cookie que o JavaScript não enxerga. O `fetch` normal já o manda; não há nada para guardar na tela.
 - `POST` só é aceito vindo do próprio site (o navegador cuida disso) e, se tiver corpo, com `Content-Type: application/json`.
 - Horas são milissegundos desde 1970. Mostrar datas como na planilha: `mm/dd/yy`, nas duas línguas (só o
@@ -45,8 +46,8 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | Rota | Corpo | Certo |
 | --- | --- | --- |
 | `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, escondidos, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono; `escondidos`: as telas e os quadrados que esta conta não vê) |
-| `POST /api/sair` | | `{ok}` |
-| `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste |
+| `POST /api/sair` | | `{ok}`, com `Clear-Site-Data: "cache"`: o navegador apaga as cópias guardadas dos anexos |
+| `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste; o mesmo `Clear-Site-Data` |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
 | `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
 | `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos}` |
@@ -77,6 +78,56 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
   com `target="_blank" rel="noopener noreferrer"`. Texto da planilha nunca entra como HTML.
 - Não guarde os dados em `localStorage` nem parecido: quem for removido não pode continuar com eles no aparelho.
 
+### Os goals
+
+O que a comissão pede ao time ou a um jogador, escrito no site (`shared/goals.ts`). Todos leem os que a visão deles deixa;
+escrever, só Staff e administradores (os outros: `403 so_comissao`).
+
+| Rota | Corpo | Certo | Erros próprios |
+| --- | --- | --- | --- |
+| `GET /api/goals` | | `{goals: [...]}`, só os que esta conta vê, do mais novo ao mais velho | |
+| `POST /api/goals` | `{jogador, lado, texto, prazo, anexo}` | `201 {goal}`; nasce com o progresso `novo` | `sem_espaco` (500 goals), `envio_incompleto` |
+| `POST /api/goals/:id` | os mesmos campos, todos | `{goal}` | `envio_incompleto` |
+| `POST /api/goals/:id/progresso` | `{progresso}`: `novo`, `andando` ou `feito` | `{goal}`; `feitoEm` é a hora em que ficou feito | |
+| `POST /api/goals/:id/apagar` | | `{ok}`: apaga também o anexo | |
+| `POST /api/goals/anexos` | `{nome, tamanho}` (`tamanho` em bytes, como texto) | `201 {id, pedaco}` | `grande_demais`, `sem_espaco` (4 GB somados) |
+| `POST /api/goals/anexos/:id/pedacos/:n` | os bytes do pedaço `n`, a partir de 0 | `{ok}` | `tipo_de_arquivo`, `grande_demais`, `envio_incompleto` |
+| `POST /api/goals/anexos/:id/apagar` | | `{ok}`: desiste de um envio que ainda não está em goal nenhum | |
+| `GET /api/goals/anexos/:id` | | o arquivo | |
+
+- Formulário não aceita texto vazio: "nenhum" se escreve `-`. `jogador`: o nome do título das colunas ou `-` (o time
+  todo). `lado`: `ambos`, `atk` ou `def`. `prazo`: `AAAA-MM-DD` ou `-`. `anexo`: o id de um envio inteiro ou `-`.
+- O servidor limpa o texto (espaços juntos, uma quebra de linha por vez) e devolve o goal como ficou: mostrar o da
+  resposta. O máximo é `MAXIMO_DO_GOAL`, contado como o `length` do JavaScript.
+- Ao mudar: o mesmo `anexo` continua, outro entra no lugar e `-` tira. O que sai é apagado na hora e não volta. O
+  progresso não passa por aqui.
+- Goal que a conta não vê é igual ao que não existe: `404 nao_existe` (também quando outra pessoa acabou de apagar:
+  recarregar a lista). Criar um que ela não veria, ou passar um para um jogador que ela não vê: `campo_invalido` com
+  `campo: "jogador"`.
+- O nome do jogador vale sem diferença entre maiúsculas e minúsculas, no goal, na conta e na visão. O servidor não confere se ele
+  está na planilha: quem saiu dela continua com os goals dele.
+- Os goals não dependem da remessa. Conta que só vê esta aba recebe em `/api/dados` a remessa sem linha nenhuma da planilha.
+- `envio_incompleto` com `campo: "anexo"`: o envio não terminou, já está em outro goal ou foi apagado. Enviar o arquivo de novo.
+
+**Mandar um arquivo.** `POST /api/goals/anexos` dá o `id` e o tamanho de cada pedaço (`pedaco`, em bytes). Mandar os
+pedaços em ordem, um de cada vez, todos com esse tamanho e o último com o que sobrar. Sem resposta (a rede caiu) ou com
+`interno`, mandar o mesmo de novo: o que já chegou não é gravado duas vezes, e o pedido novo derruba o velho que ainda estivesse
+chegando (esse termina em `envio_incompleto`). Com o último pedaço o envio está inteiro e o
+`id` vale no goal.
+
+- O tipo sai dos primeiros bytes, não do nome: imagem (JPEG, PNG, GIF, WebP), vídeo (MP4, MOV, WebM) ou PDF, cada um até
+  `MAXIMO_DO_ANEXO`. Por isso `tipo_de_arquivo` e o limite de cada tipo só aparecem no primeiro pedaço; nos dois casos,
+  e quando vem mais do que o dito, o envio inteiro é jogado fora.
+- Nome com mais de `MAXIMO_DO_NOME_DO_ANEXO` letras é cortado, sem perder a extensão. Ao baixar, a extensão segue o tipo de verdade:
+  a foto `.heic` que a tela mandou como JPEG desce `.jpg`.
+- Envio que ainda não está num goal só existe para quem mandou, enquanto for da comissão e vir a aba. Cada pessoa tem no
+  máximo 3 (começar outro apaga o mais velho), e o que passar de um dia sem uso some.
+
+**Mostrar um arquivo.** O endereço de `GET /api/goals/anexos/:id` vai direto no `src` de `<img>` e `<video>` ou no `href`
+(o PDF abre na aba). A sessão e a visão são conferidas a cada pedido: o navegador guarda a cópia, mas pergunta antes de usar
+(`304` se ela serve). Com `Range` vem um `206` de até 4 MB por vez, e o `<video>` pede o resto sozinho. A conferência é no
+começo do pedido: a conta bloqueada no meio de um download termina o que já descia (no máximo um arquivo) e não começa outro.
+
 ## Administrador (os outros recebem `403 so_administrador`)
 
 | Rota | Corpo | Certo |
@@ -86,7 +137,7 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 | `POST /api/admin/usuarios/:id/jogador` | `{jogador}` (1 a 60 letras) | `{ok}`: liga a conta a um jogador |
 | `POST /api/admin/usuarios/:id/link-de-senha` | | `201 {caminho, expiraEm}` |
 | `POST /api/admin/pedidos/apagar` | | `{ok, apagados}`: apaga todos os que esperam e zera o limite de cadastros do dia |
-| `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho |
+| `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho; um ano, até 1000 eventos de goals e 5000 dos outros, para um não empurrar o outro para fora |
 | `GET /api/admin/visao` | | `{escondidos: {player, staff}}`: o que cada função não vê |
 | `POST /api/admin/visao/esconder` | `{papel, item}` | o mesmo de `GET /api/admin/visao`, já com a mudança |
 | `POST /api/admin/visao/mostrar` | `{papel, item}` | o mesmo |

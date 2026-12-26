@@ -1,11 +1,14 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { TipoDeEvento } from '../shared/contrato';
 import type { Ambiente } from './ambiente';
+import { apagarArquivos, marcarEsquecidos } from './anexos';
 import { PASSOS } from './esquema';
 import { criarRotas } from './rotas';
 import { DIA } from './tempo';
 
-const GUARDA_DO_REGISTRO = { dias: 365, linhas: 5000 };
+const GUARDA_DO_REGISTRO = { dias: 365, linhas: 5000, deGoals: 1000 };
+/** Cada clique no progresso de um goal é uma linha: elas são contadas à parte, para não empurrar para fora quem entrou e quem foi bloqueado. */
+const DE_GOALS = "('criou_goal', 'mudou_goal', 'apagou_goal')";
 
 type Valor = string | number | ArrayBuffer | null;
 type LinhaDoBanco = Record<string, Valor>;
@@ -37,6 +40,7 @@ export class Banco extends DurableObject<Ambiente> {
   override async alarm(): Promise<void> {
     this.faxina();
     await this.ctx.storage.setAlarm(this.agora() + DIA);
+    await apagarArquivos(this);
   }
 
   /** (os testes trocam esta função para "passar o tempo") */
@@ -106,11 +110,11 @@ export class Banco extends DurableObject<Ambiente> {
       this.rodar('DELETE FROM links_de_senha WHERE expira_em <= ?', agora);
       this.rodar('DELETE FROM tentativas WHERE ate <= ?', agora);
       this.rodar('DELETE FROM numeros_usados WHERE ate <= ?', agora);
+      marcarEsquecidos(this, agora - DIA);
       this.rodar('DELETE FROM registro WHERE quando < ?', agora - GUARDA_DO_REGISTRO.dias * DIA);
-      this.rodar(
-        'DELETE FROM registro WHERE id <= (SELECT id FROM registro ORDER BY id DESC LIMIT 1 OFFSET ?)',
-        GUARDA_DO_REGISTRO.linhas,
-      );
+      for (const [quais, linhas] of [[`NOT IN ${DE_GOALS}`, GUARDA_DO_REGISTRO.linhas], [`IN ${DE_GOALS}`, GUARDA_DO_REGISTRO.deGoals]] as const) {
+        this.rodar(`DELETE FROM registro WHERE tipo ${quais} AND id <= (SELECT id FROM registro WHERE tipo ${quais} ORDER BY id DESC LIMIT 1 OFFSET ?)`, linhas);
+      }
     });
   }
 }

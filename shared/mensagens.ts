@@ -43,6 +43,10 @@ export const ERROS: Record<CodigoDeErro, Texto> = {
     pt: 'A planilha veio bem menor que antes. A versão anterior continua até o administrador decidir.',
     en: 'The sheet came much smaller than before. The previous version stays until the administrator decides.',
   },
+  so_comissao: { pt: 'Ação só para Staff e administradores.', en: 'Staff and administrators only.' },
+  tipo_de_arquivo: { pt: 'Arquivo não aceito. Usar imagem, vídeo (MP4, MOV, WebM) ou PDF.', en: 'File not accepted. Use an image, a video (MP4, MOV, WebM) or a PDF.' },
+  envio_incompleto: { pt: 'Arquivo não chegou inteiro. Enviar de novo.', en: 'The file did not arrive complete. Upload it again.' },
+  sem_espaco: { pt: 'Espaço dos anexos cheio. Apagar goals antigos com vídeo.', en: 'Attachment storage full. Delete old goals with videos.' },
 };
 
 /** O registro, para o administrador. {quem} e {alvo} são trocados pelos nomes. */
@@ -83,4 +87,8 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   // (o nome da tela ou do quadrado vem depois, na língua de quem lê)
   escondeu: { pt: '{quem} escondeu de {alvo}', en: '{quem} hid from {alvo}' },
   mostrou: { pt: '{quem} mostrou para {alvo}', en: '{quem} showed to {alvo}' },
+  // {alvo} = o jogador do goal, ou o time
+  criou_goal: { pt: '{quem} criou um goal para {alvo}', en: '{quem} created a goal for {alvo}' },
+  mudou_goal: { pt: '{quem} mudou um goal de {alvo}', en: '{quem} changed a goal of {alvo}' },
+  apagou_goal: { pt: '{quem} apagou um goal de {alvo}', en: '{quem} deleted a goal of {alvo}' },
 };

@@ -107,7 +107,7 @@ export function Entrada({ sessao }: { sessao: Exclude<Sessao, { fase: 'dentro' }
         ]}
       />
       {modo === 'entrar' ? (
-        <Entrar aoEntrar={aoEntrar} aoParar={(estado, credencial) => setParou(estado === 'esperando' ? { estado, credencial } : { estado })} recado={senhaTrocada ? t(E.senhaTrocada) : undefined} />
+        <Entrar aoEntrar={aoEntrar} aoParar={(estado, credencial) => setParou(estado === 'esperando' ? { estado, credencial } : { estado })} recado={senhaTrocada ? t(E.senhaTrocada) : undefined} aviso={sessao.caiu && !senhaTrocada ? t(E.sessaoAcabou) : undefined} />
       ) : (
         <PedirAcesso modo="cadastro" aoPedir={(credencial) => setParou({ estado: 'esperando', credencial })} />
       )}

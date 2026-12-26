@@ -56,7 +56,7 @@ export function ListaDeVarios({ filtro, aoFechar }: { filtro: FiltroDeVarios; ao
             <ul>
               {g.opcoes.map((o) => (
                 <li key={o.valor}>
-                  <Caixinha marcada={estaMarcada(filtro.valor, o.valor)} texto={o.nome} aoMudar={() => filtro.aoMudar(comOuSem(filtro.valor, o.valor, lista))} />
+                  <Caixinha marcada={estaMarcada(filtro.valor, o.valor)} texto={o.nome} imagem={o.imagem} aoMudar={() => filtro.aoMudar(comOuSem(filtro.valor, o.valor, lista))} />
                 </li>
               ))}
             </ul>

@@ -137,6 +137,8 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     const duelos = (r: Remessa) => lerPlanilha(r.tabelas).rounds.map((x) => [x.duelo, x.duelista !== null]);
     expect(duelos(cortada)).toEqual(duelos(remessa));
     expect(temDadosDeJogador('strats.lista')).toBe(false);
+    // os goals não vêm da planilha, mas os de um jogador dizem de quem são
+    expect(TELAS.get('goals')!.filter(temDadosDeJogador)).toEqual(['goals.jogadores', 'goals.outros']);
   });
 
   it('sem a setinha das strats, o que só ela mostra não sai do servidor', () => {

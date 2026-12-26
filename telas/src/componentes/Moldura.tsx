@@ -9,12 +9,12 @@ import { useVisao } from '../nucleo/visao';
 import { comum } from '../textos/comum';
 import { Avatar } from './Avatar';
 import { classes } from './classes';
-import { IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, IconeStrats, IconeVods } from './Icones';
+import { IconeGoals, IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, IconeStrats, IconeVods } from './Icones';
 import { Marca } from './Marca';
 import { Idioma } from './Idioma';
 import { Tema } from './Tema';
 
-const ICONES = { inicio: IconeInicio, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, vods: IconeVods, rounds: IconeRounds } as const;
+const ICONES = { inicio: IconeInicio, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, vods: IconeVods, rounds: IconeRounds, goals: IconeGoals } as const;
 
 /** O menu da conta: pessoas (só administrador), dados da conta e sair. Fecha ao tocar fora, com Esc e ao trocar de tela. */
 function Conta() {

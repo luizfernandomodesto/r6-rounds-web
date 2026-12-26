@@ -4,6 +4,7 @@
  * sair; e a pessoa removida cair sozinha. Gente e treinos inventados (ferramentas/popular.ts).
  */
 const { test, expect } = require('playwright/test');
+const { pdf } = require('../ferramentas/goals.ts');
 const { comoChefe, SENHA, SITE } = require('./servidor.cjs');
 
 /** Erros do navegador (inclusive bloqueios das regras de segurança). O "sem sessão" antes de entrar é esperado. */
@@ -199,7 +200,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   expect(erros).toEqual([]);
 });
 
-test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', async ({ page }) => {
+test('as sete telas do menu, as tabelas da Home e a tela de todos os mapas', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -208,8 +209,8 @@ test('as seis telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await expect(menu).toBeVisible();
   // os números vêm antes das listas, e as duas listas ficam lado a lado
-  await expect(menu.getByRole('link')).toHaveText(['Home', 'Maps', 'Strats', 'Players', 'VODs', 'Rounds']);
-  for (const name of ['Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Home']) {
+  await expect(menu.getByRole('link')).toHaveText(['Home', 'Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals']);
+  for (const name of ['Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals', 'Home']) {
     await menu.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
     await semSobraNaLargura(page);
@@ -476,6 +477,15 @@ test('os filtros ficam no mesmo lugar em todas as abas', async ({ page }) => {
       await semSobraNaLargura(page);
     }
     expect([...lugares.keys()]).toContain('Side');
+    // Goals não vem da planilha e só tem os filtros dela: o primeiro fica onde começa a linha das outras abas
+    await page.goto('/goals');
+    await page.locator('.gl-quadro').waitFor();
+    const dosGoals = await filtros();
+    expect(dosGoals.map((f) => f.nome), `goals, ${width} px`).toEqual(celular() ? ['Filters', 'Side'] : ['Players', 'Side']);
+    expect(`${dosGoals[0].x}, ${dosGoals[0].y}`, `goals, ${width} px`).toBe(lugares.get(celular() ? 'Filters' : 'Maps'));
+    if (celular()) expect(`${dosGoals[1].x}`, `goals, ${width} px`).toBe(lugares.get('Side'));
+    else expect(dosGoals[1].y, `goals, ${width} px`).toBe(Number(lugares.get('Side').split(', ')[1]));
+    await semSobraNaLargura(page);
     // no celular, o que está ligado, escrito embaixo do botão, não o tira da ponta
     if (celular()) {
       for (const aba of ['/', '/strats', '/rounds', '/rounds/table']) {
@@ -2265,7 +2275,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await page.clock.install();
   await page.goto('/');
   await entrar(page, 'ana');
-  await expect(menu.getByRole('link')).toHaveCount(6);
+  await expect(menu.getByRole('link')).toHaveCount(7);
 
   const chefe = await abrirDeAdministrador(browser);
   const chave = (item, papel = 'Player') => chefe.pagina.getByRole('switch', { name: `${item}: ${papel}`, exact: true });
@@ -2286,7 +2296,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
 
     // a tela aberta da ana percebe sozinha, sem recarregar
     await page.clock.fastForward('03:00');
-    await expect(menu.getByRole('link')).toHaveCount(5);
+    await expect(menu.getByRole('link')).toHaveCount(6);
     await expect(menu.getByRole('link', { name: 'Players' })).toHaveCount(0);
     await expect(page.locator('.g-lados')).toHaveCount(0);
     await expect(page.locator('.g-mapas')).toBeVisible();
@@ -2807,7 +2817,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await semSobraNaLargura(page);
 
     // conta sem nenhuma tela: nenhuma barra vazia
-    await mudar('esconder', 'geral', 'jogadores', 'rounds');
+    await mudar('esconder', 'geral', 'jogadores', 'rounds', 'goals');
     await page.goto('/maps/all');
     await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
@@ -2989,6 +2999,821 @@ test('o botão do tema cabe do celular mais estreito ao monitor, nas duas língu
       await page.setViewportSize({ width, height: 800 });
       const conta = await page.locator('.conta').boundingBox();
       expect(conta.x + conta.width, `${lingua} ${width}`).toBeLessThanOrEqual(width - 24);
+      await semSobraNaLargura(page);
+    }
+  }
+});
+
+// ---------------------------------------------------------------- Goals
+
+const oMenu = (page) => page.locator(celular() ? 'nav.barra' : 'header nav.menu');
+
+/** Entra já na tela dos goals. */
+async function abrirGoals(page, login) {
+  await page.goto('/goals');
+  await entrar(page, login);
+  await expect(page.locator('.gl-quadro')).toBeVisible();
+}
+
+const cartao = (page, texto) => page.locator('.gl-cartao', { hasText: texto });
+/** O bloco do time ("Team Goals") ou a coluna de um jogador. */
+const blocoDe = (page, nome) => page.getByRole('region', { name: nome, exact: true });
+/** A janela de criar e editar. */
+const janelaDoGoal = (page) => page.locator('dialog.gl-janela');
+
+/** O dia daqui a n dias no aparelho de quem olha, como a pessoa escreve: "12/31/30". */
+const daquiA = (page, dias) =>
+  page.evaluate((n) => {
+    const dia = new Date();
+    dia.setDate(dia.getDate() + n);
+    return [dia.getMonth() + 1, dia.getDate(), dia.getFullYear() % 100].map((x) => String(x).padStart(2, '0')).join('/');
+  }, dias);
+
+/** Preenche a janela. `prazo`: o dia escrito; null = "No Due Date". O que não vem fica como está. */
+async function preencherGoal(page, { para, lado, texto, prazo }) {
+  const janela = janelaDoGoal(page);
+  if (para) await janela.getByRole('radiogroup', { name: 'For' }).getByRole('radio', { name: para, exact: true }).check();
+  if (lado) await janela.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: lado, exact: true }).check();
+  if (texto !== undefined) await janela.getByRole('textbox', { name: 'Goal', exact: true }).fill(texto);
+  if (prazo === undefined) return;
+  await janela.getByRole('checkbox', { name: 'No Due Date' }).setChecked(prazo === null);
+  if (prazo !== null) await janela.getByRole('textbox', { name: 'Due Date' }).fill(prazo);
+}
+
+/** Apaga os goals com este texto: o banco é um só para todos os testes. */
+async function apagarGoals(marca) {
+  const { pedir } = await comoChefe();
+  const { goals } = await pedir('/api/goals');
+  for (const goal of goals) if (goal.texto.includes(marca)) await pedir(`/api/goals/${goal.id}/apagar`, {});
+}
+
+/** Os arquivos nascem no próprio navegador, na hora: uma imagem maior que o limite do site, um vídeo de 1,5 s e um PDF. */
+async function fazerArquivos(page) {
+  const [imagem, video] = await page.evaluate(async () => {
+    const emBase64 = async (blob) => {
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let texto = '';
+      for (const b of bytes) texto += String.fromCharCode(b);
+      return btoa(texto);
+    };
+    const quadro = document.createElement('canvas');
+    const lapis = quadro.getContext('2d');
+    [quadro.width, quadro.height] = [3000, 1500];
+    lapis.fillStyle = '#2b6';
+    lapis.fillRect(0, 0, 1500, 1500);
+    const png = await new Promise((r) => quadro.toBlob(r, 'image/png'));
+
+    [quadro.width, quadro.height] = [320, 180];
+    const partes = [];
+    const gravador = new MediaRecorder(quadro.captureStream(25), { mimeType: 'video/webm;codecs=vp8' });
+    gravador.ondataavailable = (e) => partes.push(e.data);
+    const acabou = new Promise((r) => (gravador.onstop = r));
+    gravador.start(200);
+    for (let n = 0; n < 45; n++) {
+      lapis.fillStyle = `hsl(${n * 8} 80% 50%)`;
+      lapis.fillRect(0, 0, 320, 180);
+      await new Promise((r) => setTimeout(r, 33));
+    }
+    gravador.stop();
+    await acabou;
+    return [await emBase64(png), await emBase64(new Blob(partes))];
+  });
+  return {
+    imagem: { name: 'Attack plan.png', mimeType: 'image/png', buffer: Buffer.from(imagem, 'base64') },
+    video: { name: 'Clip of the round.webm', mimeType: 'video/webm', buffer: Buffer.from(video, 'base64') },
+    pdf: { name: 'Guia de "utility" º1.pdf', mimeType: 'application/pdf', buffer: pdf('Utility guide') },
+  };
+}
+
+/** Cola (Ctrl+V) ou solta (arrastando) um arquivo na janela. */
+const largarNaJanela = (page, evento, { name, mimeType, buffer }) =>
+  page.evaluate(
+    ([tipo, nome, formato, base64]) => {
+      const bytes = Uint8Array.from(atob(base64), (x) => x.charCodeAt(0));
+      const dados = new DataTransfer();
+      dados.items.add(new File([bytes], nome, { type: formato }));
+      const alvo = document.querySelector('dialog.gl-janela textarea');
+      if (tipo === 'colar') alvo.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dados }));
+      else for (const nomeDoEvento of ['dragover', 'drop']) alvo.dispatchEvent(new DragEvent(nomeDoEvento, { bubbles: true, cancelable: true, dataTransfer: dados }));
+    },
+    [evento, name, mimeType, buffer.toString('base64')],
+  );
+
+test('goals: Staff cria com prazo e sem prazo, edita, troca o progresso e apaga; o que outra conta apagou avisa e sai da tela', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('quadro');
+  await abrirGoals(page, await chefe.criar(usuario('goals'), 'staff'));
+  const janela = janelaDoGoal(page);
+  const timeTodo = blocoDe(page, 'Team Goals');
+  try {
+    // sem texto e sem data não salva, e diz o que falta
+    await page.getByRole('button', { name: 'New Goal', exact: true }).first().click();
+    await expect(janela.getByRole('heading', { name: 'New Goal' })).toBeVisible();
+    await expect(janela.getByRole('radio', { name: 'Team' })).toBeChecked();
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela.getByRole('alert')).toHaveText(['Text missing.', 'Date missing. Set one or check No Due Date.']);
+    await preencherGoal(page, { lado: 'Attack', texto: `${marca} um\n\n\ncom link https://exemplo.com/plano.`, prazo: '02/31/30' });
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela.getByRole('alert')).toHaveCount(1);
+    const prazo = await daquiA(page, 5);
+    await preencherGoal(page, { prazo });
+    await expect(janela.getByRole('alert')).toHaveCount(0);
+    await expect(janela.getByText('5 Days Left')).toBeVisible();
+    await semSobraNaLargura(page);
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+    const doTime = cartao(timeTodo, `${marca} um`);
+    await expect(doTime).toContainText('Attack');
+    await expect(doTime).toContainText(prazo);
+    await expect(doTime).toContainText('5 Days Left');
+    await expect(doTime.getByRole('combobox', { name: 'Progress' })).toHaveValue('novo');
+    // o ponto que fecha a frase não entra no link
+    await expect(doTime.getByRole('link')).toHaveAttribute('href', 'https://exemplo.com/plano');
+    await expect(doTime.getByRole('link')).toHaveAttribute('rel', 'noopener noreferrer');
+    await semSobraNaLargura(page);
+
+    // o "+" da coluna abre a janela com o jogador já escolhido
+    await blocoDe(page, 'Trovao').getByRole('button', { name: 'New Goal: Trovao' }).click();
+    await expect(janela.getByRole('radio', { name: 'Trovao' })).toBeChecked();
+    await preencherGoal(page, { lado: 'Defense', texto: `${marca} dois`, prazo: null });
+    await expect(janela.getByRole('textbox', { name: 'Due Date' })).toBeDisabled();
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    const doTrovao = cartao(blocoDe(page, 'Trovao'), `${marca} dois`);
+    await expect(doTrovao).toContainText('Defense');
+    await expect(doTrovao).toContainText('No Due Date');
+
+    // editar: a janela vem com o que estava lá, e o goal muda de coluna
+    await doTrovao.getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(janela.getByRole('textbox', { name: 'Goal', exact: true })).toHaveValue(`${marca} dois`);
+    await expect(janela.getByRole('checkbox', { name: 'No Due Date' })).toBeChecked();
+    await expect(janela.getByRole('radio', { name: 'Defense' })).toBeChecked();
+    await preencherGoal(page, { para: 'Marmota', lado: 'Both Sides', texto: `${marca} dois mudado`, prazo: await daquiA(page, 1) });
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(janela).toHaveCount(0);
+    const daMarmota = cartao(blocoDe(page, 'Marmota'), `${marca} dois mudado`);
+    await expect(daMarmota).toContainText('Both Sides');
+    await expect(daMarmota).toContainText('Tomorrow');
+    await expect(cartao(page, `${marca} dois`)).toHaveCount(1);
+
+    // o progresso troca no próprio cartão e fica guardado; o feito vai para o fim, dobrado
+    await daMarmota.getByRole('combobox', { name: 'Progress' }).selectOption('In Progress');
+    await page.reload();
+    await expect(daMarmota.getByRole('combobox', { name: 'Progress' })).toHaveValue('andando');
+    await daMarmota.getByRole('combobox', { name: 'Progress' }).selectOption('Done');
+    await expect(daMarmota).toBeHidden();
+    await expect(blocoDe(page, 'Marmota')).toContainText('1 of 1 done');
+    await blocoDe(page, 'Marmota').getByText('Done (1)').click();
+    await expect(daMarmota).toBeVisible();
+    await expect(daMarmota).not.toContainText('Tomorrow');
+
+    // apagar pede confirmação, com o texto à vista
+    const caixa = page.locator('dialog.janela[open]');
+    await daMarmota.getByRole('button', { name: 'Delete Goal' }).click();
+    await expect(caixa).toContainText(`${marca} dois mudado`);
+    await caixa.getByRole('button', { name: 'Cancel' }).click();
+    await expect(daMarmota).toBeVisible();
+    await daMarmota.getByRole('button', { name: 'Delete Goal' }).click();
+    await caixa.getByRole('button', { name: 'Delete Goal' }).click();
+    await expect(cartao(page, `${marca} dois`)).toHaveCount(0);
+    await page.reload();
+    await expect(doTime).toBeVisible();
+    await expect(cartao(page, `${marca} dois`)).toHaveCount(0);
+
+    // outra conta apaga o goal que está nesta tela: a mudança avisa, e ele sai
+    expect(erros).toEqual([]);
+    await apagarGoals(`${marca} um`);
+    await doTime.getByRole('combobox', { name: 'Progress' }).selectOption('Done');
+    await expect(page.getByRole('alert')).toHaveText('Goal already deleted. List updated.');
+    await expect(doTime).toHaveCount(0);
+    expect(erros.filter((e) => !/status of 404/.test(e))).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: imagem colada, vídeo pelo botão e PDF arrastado; a imagem e o vídeo abrem no site, e o PDF em outra aba', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('anexos');
+  await abrirGoals(page, await chefe.criar(usuario('goals.anexos'), 'staff'));
+  const arquivos = await fazerArquivos(page);
+  const janela = janelaDoGoal(page);
+  const enviar = janela.locator('input[type="file"]');
+  const pronto = janela.locator('.gl-arquivo.gl-pronto');
+  const visor = page.locator('dialog.gl-visor');
+  const novo = (jogador) => blocoDe(page, jogador).getByRole('button', { name: /^New Goal/ }).click();
+  try {
+    // a imagem colada diminui antes de ir; o arquivo recusado diz o que serve e não tira o que já estava lá
+    await novo('Team Goals');
+    await preencherGoal(page, { texto: `${marca} imagem`, prazo: null });
+    await largarNaJanela(page, 'colar', arquivos.imagem);
+    await expect(pronto).toContainText('Attack plan.png');
+    await enviar.setInputFiles({ name: 'notas.pdf', mimeType: 'application/pdf', buffer: Buffer.from('só um texto, com nome de PDF') });
+    await expect(janela.getByRole('alert')).toHaveText('File not accepted. Use an image, a video (MP4, MOV, WebM) or a PDF.');
+    await expect(pronto).toContainText('Attack plan.png');
+    await semSobraNaLargura(page);
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+
+    await novo('Pipoca');
+    await preencherGoal(page, { texto: `${marca} video`, prazo: null });
+    await enviar.setInputFiles(arquivos.video);
+    // Create espera o envio acabar sozinho
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+
+    await novo('Cometa');
+    await preencherGoal(page, { texto: `${marca} pdf`, prazo: null });
+    await largarNaJanela(page, 'soltar', arquivos.pdf);
+    await expect(pronto).toContainText(arquivos.pdf.name);
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+
+    // a imagem: a miniatura no cartão e, grande, por cima da tela; Esc fecha
+    const comImagem = cartao(blocoDe(page, 'Team Goals'), `${marca} imagem`);
+    await comImagem.getByRole('button', { name: 'Open Image: Attack plan.png' }).click();
+    await expect(visor.locator('img')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => visor.locator('img').evaluate((i) => `${i.naturalWidth} x ${i.naturalHeight}`)).toBe('2400 x 1200');
+    await page.keyboard.press('Escape');
+    await expect(visor).toHaveCount(0);
+
+    // o vídeo: o primeiro quadro no cartão; aberto, toca na própria página, e o toque fora fecha
+    const comVideo = cartao(blocoDe(page, 'Pipoca'), `${marca} video`);
+    await comVideo.scrollIntoViewIfNeeded();
+    await expect.poll(() => comVideo.locator('video').evaluate((v) => v.readyState)).toBeGreaterThan(0);
+    await comVideo.getByRole('button', { name: 'Open Video: Clip of the round.webm' }).click();
+    const video = visor.locator('video');
+    await expect(video).toHaveAttribute('controls', '');
+    await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0.3);
+    expect(await video.evaluate((v) => `${v.playsInline} ${v.videoWidth} x ${v.videoHeight}`)).toBe('true 320 x 180');
+    await visor.locator('.gl-visor-alto > span').click();
+    await expect(visor).toHaveCount(0);
+
+    // o PDF vai para outra aba, e a tela dos goals fica onde estava
+    const link = cartao(blocoDe(page, 'Cometa'), `${marca} pdf`).getByRole('link', { name: `Open PDF: ${arquivos.pdf.name}` });
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const endereco = await link.getAttribute('href');
+    const daAba = page.context().waitForEvent('response', (r) => r.url().endsWith(endereco));
+    const [aba] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
+    const resposta = await daAba;
+    expect(aba).not.toBe(page);
+    expect([200, 206]).toContain(resposta.status());
+    expect(resposta.headers()).toMatchObject({ 'content-type': 'application/pdf', 'x-content-type-options': 'nosniff', 'content-disposition': expect.stringMatching(/^inline;.*filename\*=UTF-8''Guia%20de%20%22utility%22%20%C2%BA1\.pdf$/) });
+    await aba.close();
+    await expect(page).toHaveURL(/\/goals$/);
+
+    // tirar o anexo na edição: o cartão fica sem ele, e o endereço do arquivo não abre mais
+    const doVideo = await comVideo.locator('video').evaluate((v) => new URL(v.currentSrc).pathname);
+    await comVideo.getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(janela.locator('.gl-arquivo')).toContainText('Clip of the round.webm');
+    await janela.getByRole('button', { name: 'Remove Attachment' }).click();
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(janela).toHaveCount(0);
+    await expect(comVideo).toBeVisible();
+    await expect(comVideo.locator('video')).toHaveCount(0);
+    expect(erros).toEqual([]);
+    expect(await situacaoDe(page, doVideo)).toBe(404);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: a janela não perde o que foi escrito, nem ao fechar sem querer, nem quando o servidor falha', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('janela');
+  await abrirGoals(page, await chefe.criar(usuario('goals.janela'), 'staff'));
+  const janela = janelaDoGoal(page);
+  const texto = janela.getByRole('textbox', { name: 'Goal', exact: true });
+  const aviso = janela.locator('dialog[open]', { hasText: 'Discard Changes' });
+  const abrir = () => page.getByRole('button', { name: 'New Goal', exact: true }).first().click();
+  try {
+    // sem nada escrito: Esc e o toque fora fecham na hora
+    await abrir();
+    await page.keyboard.press('Escape');
+    await expect(janela).toHaveCount(0);
+    await abrir();
+    await expect(janela).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(janela).toHaveCount(0);
+
+    // com algo escrito: o toque fora não fecha, e Esc e o X perguntam antes
+    await abrir();
+    await texto.fill(`${marca} comprido`);
+    await page.mouse.click(5, 5);
+    await expect(texto).toHaveValue(`${marca} comprido`);
+    await page.keyboard.press('Escape');
+    await expect(aviso).toBeVisible();
+    await aviso.getByRole('button', { name: 'Keep Editing' }).click();
+    // Esc muitas vezes seguidas: o navegador fecha por conta própria, e a janela volta com o texto. A pergunta não pode ficar por
+    // baixo dela: aberta, responde; fechada, o X abre de novo
+    for (const vezes of [3, 5]) {
+      for (let vez = 0; vez < vezes; vez++) {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(30);
+      }
+      await expect(async () => {
+        if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Keep Editing' }).click({ timeout: 1000 });
+        await expect(aviso).toHaveCount(0, { timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
+      await janela.getByRole('button', { name: 'Close', exact: true }).click();
+      await aviso.getByRole('button', { name: 'Keep Editing' }).click();
+      await expect(aviso).toHaveCount(0);
+    }
+    await expect(texto).toBeVisible();
+    await expect(texto).toHaveValue(`${marca} comprido`);
+
+    // o servidor falha ao salvar: o texto continua, e salvar de novo funciona
+    await preencherGoal(page, { prazo: await daquiA(page, 0) });
+    await page.route('**/api/goals', (rota) => (rota.request().method() === 'POST' ? rota.fulfill({ status: 503, contentType: 'application/json', body: '{"erro":"indisponivel"}' }) : rota.continue()));
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela.locator('.gl-form-pe').getByRole('alert')).toBeVisible();
+    await expect(texto).toHaveValue(`${marca} comprido`);
+    await page.unroute('**/api/goals');
+    // o envio do anexo falha: diz o motivo, não salva sem ele, e tenta de novo
+    await page.route('**/api/goals/anexos', (rota) => rota.fulfill({ status: 507, contentType: 'application/json', body: '{"erro":"sem_espaco"}' }));
+    await janela.locator('input[type="file"]').setInputFiles({ name: 'Guide.pdf', mimeType: 'application/pdf', buffer: pdf('Guide') });
+    await expect(janela.locator('.gl-falhou')).toContainText('Attachment storage full.');
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela.locator('.gl-falhou')).toBeInViewport();
+    await page.unroute('**/api/goals/anexos');
+    await janela.getByRole('button', { name: 'Try Again' }).click();
+    await expect(janela.locator('.gl-pronto')).toContainText('Guide.pdf');
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+    const feito = cartao(page, `${marca} comprido`);
+    await expect(feito).toContainText('Today');
+    await expect(feito.getByRole('link', { name: 'Open PDF: Guide.pdf' })).toBeVisible();
+
+    // descartar joga fora: a próxima janela vem vazia
+    await abrir();
+    await texto.fill('não vai');
+    await janela.getByRole('button', { name: 'Close', exact: true }).click();
+    await aviso.getByRole('button', { name: 'Discard' }).click();
+    await expect(janela).toHaveCount(0);
+    await abrir();
+    await expect(texto).toHaveValue('');
+    expect(erros.filter((e) => !/status of 50[37]/.test(e))).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+/** Segura o envio dos anexos até `soltar`: dá para mexer na janela com o arquivo ainda subindo. */
+async function segurarEnvio(page) {
+  let soltar;
+  const solto = new Promise((r) => (soltar = r));
+  await page.route('**/pedacos/*', async (rota) => {
+    await solto;
+    await rota.continue().catch(() => undefined); // o envio pode ter sido abandonado
+  });
+  return async () => {
+    soltar();
+    await page.unroute('**/pedacos/*');
+  };
+}
+
+test('goals: com o anexo ainda subindo dá para desistir do Create, continuar escrevendo e fechar', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('envio');
+  await abrirGoals(page, await chefe.criar(usuario('goals.envio'), 'staff'));
+  const janela = janelaDoGoal(page);
+  const criar = janela.getByRole('button', { name: 'Create Goal' });
+  const enviando = janela.getByRole('button', { name: /^Uploading \d+%$/ });
+  const pergunta = janela.locator('dialog[open]', { hasText: 'Discard Changes' });
+  const guia = { name: 'Guide.pdf', mimeType: 'application/pdf', buffer: pdf('Guide') };
+  const comecar = async (texto) => {
+    await page.locator('.gl-criar').click();
+    await preencherGoal(page, { texto, prazo: null });
+    await janela.locator('input[type="file"]').setInputFiles(guia);
+    await criar.click();
+    await expect(enviando).toBeDisabled();
+  };
+  const salvos = async () => (await chefe.pedir('/api/goals')).goals.filter((g) => g.texto.includes(marca)).map((g) => [g.texto, g.anexo?.nome]);
+  try {
+    // Cancel no meio do envio pergunta, e ficar volta a editar: o goal não é salvo sozinho quando o arquivo chega
+    let soltar = await segurarEnvio(page);
+    await comecar(`${marca} um`);
+    await janela.getByRole('button', { name: 'Cancel' }).first().click();
+    await pergunta.getByRole('button', { name: 'Keep Editing' }).click();
+    await expect(criar).toBeEnabled();
+    await soltar();
+    await expect(janela.locator('.gl-pronto')).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(criar).toBeEnabled();
+    expect(await salvos()).toEqual([]);
+    await criar.click();
+    await expect(janela).toHaveCount(0);
+    expect(await salvos()).toEqual([[`${marca} um`, 'Guide.pdf']]);
+
+    // o que é escrito enquanto o arquivo sobe também vale
+    soltar = await segurarEnvio(page);
+    await comecar(`${marca} dois`);
+    await preencherGoal(page, { texto: `${marca} dois mudado` });
+    await soltar();
+    await expect(janela).toHaveCount(0);
+    await expect(cartao(page, `${marca} dois mudado`)).toBeVisible();
+
+    // descartar no meio: a janela fecha na hora, e nada é salvo depois
+    soltar = await segurarEnvio(page);
+    await comecar(`${marca} fora`);
+    await page.keyboard.press('Escape');
+    await pergunta.getByRole('button', { name: 'Discard' }).click();
+    await expect(janela).toHaveCount(0);
+    await soltar();
+    await page.waitForTimeout(400);
+    expect((await salvos()).map(([texto]) => texto).sort()).toEqual([`${marca} dois mudado`, `${marca} um`]);
+    expect(erros).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: ao fechar uma janela, o foco volta para o botão que a abriu ou para o vizinho de quem saiu da tela', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('foco');
+  const login = await chefe.criar(usuario('goals.foco'), 'staff');
+  // o mais novo fica em cima
+  for (const n of ['tres', 'dois', 'um']) await chefe.pedir('/api/goals', { jogador: 'Cometa', lado: 'ambos', texto: `${marca} ${n}`, prazo: '-', anexo: '-' });
+  await abrirGoals(page, login);
+  const janela = janelaDoGoal(page);
+  const cometa = blocoDe(page, 'Cometa');
+  const botao = (nome, n) => page.getByRole('button', { name: `${nome}: ${marca} ${n}`, exact: true });
+  try {
+    await page.locator('.gl-criar').focus();
+    await page.keyboard.press('Enter');
+    await expect(janela).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.gl-criar')).toBeFocused();
+
+    // o goal que muda de coluna leva o foco com ele
+    await botao('Edit Goal', 'um').click();
+    if (!celular()) expect(await janela.locator('textarea').evaluate((e) => [document.activeElement === e, e.selectionStart === e.value.length])).toEqual([true, true]);
+    await preencherGoal(page, { para: 'Marmota' });
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(cartao(blocoDe(page, 'Marmota'), `${marca} um`)).toBeVisible();
+    await expect(botao('Edit Goal', 'um')).toBeFocused();
+
+    // apagado ou feito, o foco vai para o cartão ao lado; sem nenhum, para o "+" do bloco
+    await botao('Delete Goal', 'dois').click();
+    await page.locator('dialog.janela[open]').getByRole('button', { name: 'Delete Goal' }).click();
+    await expect(cartao(page, `${marca} dois`)).toHaveCount(0);
+    await expect(botao('Delete Goal', 'tres')).toBeFocused();
+    const progresso = cometa.getByRole('combobox', { name: `Progress: ${marca} tres`, exact: true });
+    await progresso.focus();
+    await progresso.selectOption('In Progress');
+    await expect(progresso).toBeFocused();
+    await progresso.selectOption('Done');
+    await expect(cometa.getByRole('button', { name: 'New Goal: Cometa' })).toBeFocused();
+
+    // na janela, tirar o anexo devolve o foco ao botão de escolher
+    await page.keyboard.press('Enter');
+    await janela.locator('input[type="file"]').setInputFiles({ name: 'Guide.pdf', mimeType: 'application/pdf', buffer: pdf('Guide') });
+    await expect(janela.locator('.gl-pronto')).toBeVisible();
+    await janela.getByRole('button', { name: 'Remove Attachment' }).click();
+    await expect(janela.getByRole('button', { name: /^Choose File/ })).toBeFocused();
+    expect(erros).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: o texto não se perde com o "voltar", nem ao recarregar, nem quando a sessão ou o Staff acabam no meio', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('volta');
+  const login = await chefe.criar(usuario('goals.volta'), 'staff');
+  const { id } = (await chefe.pedir('/api/admin/usuarios')).usuarios.find((u) => u.login === login);
+  await abrirGoals(page, login);
+  await oMenu(page).getByRole('link', { name: 'VODs' }).click();
+  await expect(page).toHaveURL(/\/vods$/);
+  await oMenu(page).getByRole('link', { name: 'Goals' }).click();
+  const janela = janelaDoGoal(page);
+  const texto = janela.getByRole('textbox', { name: 'Goal', exact: true });
+  const pergunta = janela.locator('dialog[open]', { hasText: 'Discard Changes' });
+  const abrir = () => page.locator('.gl-criar').click();
+  const segura = () => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  try {
+    // sem nada escrito, o "voltar" só fecha a janela; fechada de outro jeito, ela não deixa um "voltar" a mais para trás
+    await abrir();
+    await expect(janela).toBeVisible();
+    expect(await segura()).toBe(false);
+    await page.goBack();
+    await expect(janela).toHaveCount(0);
+    await expect(page).toHaveURL(/\/goals$/);
+    await abrir();
+    await janela.getByRole('button', { name: 'Cancel' }).first().click();
+    await expect(janela).toHaveCount(0);
+    await page.waitForTimeout(200);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/vods$/);
+    await page.goForward();
+    await expect(page.locator('.gl-quadro')).toBeVisible();
+
+    // com algo escrito, ele pergunta, quantas vezes for; e recarregar também
+    await abrir();
+    await preencherGoal(page, { para: 'Zebrinha', lado: 'Attack', texto: `${marca} escrito`, prazo: await daquiA(page, 2) });
+    expect(await segura()).toBe(true);
+    for (let vez = 0; vez < 2; vez++) {
+      await page.goBack();
+      await expect(pergunta).toBeVisible();
+      await expect(page).toHaveURL(/\/goals$/);
+      await pergunta.getByRole('button', { name: 'Keep Editing' }).click();
+      await expect(pergunta).toHaveCount(0);
+    }
+    await expect(texto).toHaveValue(`${marca} escrito`);
+
+    // deixou de ser Staff: a janela diz por que não salva, e o texto continua lá
+    await chefe.pedir(`/api/admin/usuarios/${id}/player`, {});
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela.locator('.gl-form-pe').getByRole('alert')).toHaveText('Staff and administrators only.');
+    await expect(page.locator('.gl-criar, .gl-mais, .gl-acoes')).toHaveCount(0);
+    await expect(texto).toHaveValue(`${marca} escrito`);
+    await chefe.pedir(`/api/admin/usuarios/${id}/staff`, {});
+
+    // a sessão acaba no meio: a entrada diz, e a mesma conta acha a janela como deixou, com o arquivo
+    await janela.locator('input[type="file"]').setInputFiles({ name: 'Guide.pdf', mimeType: 'application/pdf', buffer: pdf('Guide') });
+    await expect(janela.locator('.gl-pronto')).toBeVisible();
+    await page.context().clearCookies();
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(page.getByRole('status')).toHaveText('Session ended.');
+    await expect(janela).toHaveCount(0);
+    await entrar(page, login);
+    await expect(texto).toHaveValue(`${marca} escrito`);
+    await expect(janela.getByRole('radio', { name: 'Zebrinha' })).toBeChecked();
+    await expect(janela.getByRole('radio', { name: 'Attack' })).toBeChecked();
+    await expect(janela.getByText('2 Days Left')).toBeVisible();
+    await expect(janela.locator('.gl-pronto')).toContainText('Guide.pdf');
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+    const salvo = cartao(blocoDe(page, 'Zebrinha'), `${marca} escrito`);
+    await expect(salvo.getByRole('link', { name: 'Open PDF: Guide.pdf' })).toBeVisible();
+
+    // salvo, não volta: nem ao sair da tela e entrar de novo
+    await oMenu(page).getByRole('link', { name: 'VODs' }).click();
+    await oMenu(page).getByRole('link', { name: 'Goals' }).click();
+    await expect(salvo).toBeVisible();
+    await expect(janela).toHaveCount(0);
+    expect(erros).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: nome comprido, página rolada e cartões de alturas diferentes não escondem nem esticam nada', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('lugar');
+  const login = await chefe.criar(usuario('goals.lugar'), 'staff');
+  const nome = 'WhatsApp Image 2030-12-26 at 14.32.10 with a very long name that goes on.png';
+  const novo = (texto, jogador = '-') => chefe.pedir('/api/goals', { jogador, lado: 'ambos', texto: `${marca} ${texto}`, prazo: '-', anexo: '-' });
+  try {
+    for (const n of ['um', 'dois', 'tres']) await novo(n);
+    for (const n of ['a', 'b', 'c', 'd', 'e']) await novo(n, 'Pipoca');
+    await abrirGoals(page, login);
+    const { imagem } = await fazerArquivos(page);
+    await page.locator('.gl-criar').click();
+    await preencherGoal(page, { texto: `${marca} imagem`, prazo: null });
+    await largarNaJanela(page, 'colar', { ...imagem, name: nome });
+    await janelaDoGoal(page).getByRole('button', { name: 'Create Goal' }).click();
+    await expect(cartao(page, `${marca} imagem`)).toBeVisible();
+
+    // o cartão só de texto ao lado do que tem imagem fica com a altura dele: o prazo vem logo depois do texto
+    const larguras = celular() ? [390, 768] : [1440, 1024];
+    for (const width of larguras) {
+      await page.setViewportSize({ width, height: 900 });
+      const vaos = await page.locator('.gl-cartao:not(:has(.gl-midia, .gl-pdf)):visible').evaluateAll((c) => c.map((x) => x.querySelector('.gl-prazo').getBoundingClientRect().top - x.querySelector('.gl-texto').getBoundingClientRect().bottom));
+      expect(vaos.length).toBeGreaterThan(8);
+      for (const vao of vaos) expect(vao, `${width} px`).toBeLessThan(13);
+      // "Both Sides" vem com os dois ícones ou, no cartão estreito, sem nenhum: um só seria o de um lado
+      const icones = await page.locator('.gl-lado-ambos .gl-lado:visible').evaluateAll((l) => l.map((x) => [...x.querySelectorAll('svg')].filter((i) => i.checkVisibility()).length));
+      expect(icones.filter((n) => n === 1), `${width} px`).toEqual([]);
+      // e nenhum bloco fica por cima do outro
+      const caixas = await page.locator('.gl-cartao:visible, .gl-cab').evaluateAll((c) => c.map((x) => x.getBoundingClientRect().toJSON()));
+      for (const [i, a] of caixas.entries()) for (const b of caixas.slice(i + 1)) expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${width} px: ${JSON.stringify([a, b])}`).toBe(true);
+      await semSobraNaLargura(page);
+    }
+
+    // a imagem grande, com o nome comprido: nada passa da tela, e o X continua à mão
+    const visor = page.locator('dialog.gl-visor');
+    for (const width of celular() ? [360, 390] : [1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await cartao(page, `${marca} imagem`).getByRole('button', { name: /^Open Image/ }).click();
+      await expect.poll(() => visor.locator('img').evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+      expect(await visor.evaluate((v) => v.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await expect(visor.locator('img')).toBeInViewport({ ratio: 1 });
+      await expect(visor.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+      await visor.getByRole('button', { name: 'Close' }).click();
+      await expect(visor).toHaveCount(0);
+    }
+
+    // no meio da página, com os filtros presos no alto, o aviso aparece embaixo deles
+    await page.setViewportSize({ width: larguras[0], height: 800 });
+    const ultimo = cartao(page, `${marca} a`);
+    await ultimo.scrollIntoViewIfNeeded();
+    await page.mouse.wheel(0, 200);
+    await expect(page.locator('.filtros.presa')).toBeVisible();
+    await apagarGoals(`${marca} a`);
+    await ultimo.getByRole('combobox').selectOption('In Progress');
+    const aviso = page.getByRole('alert');
+    await expect(aviso).toHaveText('Goal already deleted. List updated.');
+    await expect(page.locator('.filtros.presa')).toBeVisible();
+    const tampado = await aviso.evaluate((e) => {
+      const { left, right, top, bottom } = e.getBoundingClientRect();
+      return [top + 3, (top + bottom) / 2, bottom - 3].map((y) => e.contains(document.elementFromPoint((left + right) / 2, y)));
+    });
+    expect(tampado).toEqual([true, true, true]);
+    expect(erros.filter((e) => !/status of 404/.test(e))).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: sem a planilha a tela funciona, e quem saiu dela continua com os goals dele', async ({ page }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('fora');
+  const login = await chefe.criar(usuario('goals.fora'), 'staff');
+  const janela = janelaDoGoal(page);
+  try {
+    // o site novo: nenhum dado da planilha e nenhum goal
+    await page.route('**/api/dados', (rota) => rota.fulfill({ status: 404, contentType: 'application/json', body: '{"erro":"sem_dados"}' }));
+    await page.route('**/api/goals', (rota) => (rota.request().method() === 'GET' ? rota.fulfill({ json: { goals: [] } }) : rota.continue()));
+    await page.goto('/goals');
+    await entrar(page, login);
+    await expect(page.getByRole('heading', { name: 'No Goals Yet' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New Goal' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'New Goal' }).click();
+    await expect(janela.getByRole('radiogroup', { name: 'For' }).getByRole('radio')).toHaveCount(1);
+    await expect(janela.getByRole('radio', { name: 'Team' })).toBeChecked();
+    await preencherGoal(page, { texto: `${marca} time`, prazo: null });
+    await page.unroute('**/api/goals');
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(cartao(blocoDe(page, 'Team Goals'), `${marca} time`)).toBeVisible();
+    await page.unroute('**/api/dados');
+
+    // um nome que não está na planilha: a coluna vem no fim, sem o "+", e a janela de editar vem com ele marcado
+    await chefe.pedir('/api/goals', { jogador: 'Fulano', lado: 'atk', texto: `${marca} antigo`, prazo: '-', anexo: '-' });
+    // e o mesmo jogador com outras maiúsculas é o mesmo jogador
+    await chefe.pedir('/api/goals', { jogador: 'TROVAO', lado: 'atk', texto: `${marca} maiusculo`, prazo: '-', anexo: '-' });
+    await page.reload();
+    await expect(page.locator('.gl-quadro h2')).toHaveText(['Team', 'Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa', 'Fulano']);
+    const fulano = blocoDe(page, 'Fulano');
+    await expect(fulano.getByRole('button', { name: /^New Goal/ })).toHaveCount(0);
+    await fulano.getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(janela.getByRole('radio', { name: 'Fulano' })).toBeChecked();
+    await janela.getByRole('button', { name: 'Cancel' }).first().click();
+    await expect(janela).toHaveCount(0);
+    await cartao(blocoDe(page, 'Trovao'), `${marca} maiusculo`).getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(janela.getByRole('radio', { name: 'Trovao' })).toBeChecked();
+    await expect(janela.getByRole('radio', { name: 'Fulano' })).toHaveCount(0);
+    expect(erros.filter((e) => !/status of 404/.test(e))).toEqual([]);
+  } finally {
+    await apagarGoals(marca);
+  }
+});
+
+test('goals: o Player lê e não mexe; os filtros de jogador e de lado ficam no endereço', async ({ page }) => {
+  const erros = vigiar(page);
+  await abrirGoals(page, 'ana');
+  const blocos = page.locator('.gl-quadro').getByRole('region');
+  const textos = page.locator('.gl-quadro > section .gl-texto:visible, .gl-colunas .gl-texto:visible');
+
+  // o time primeiro e os jogadores na ordem da planilha, sem nenhum botão de mexer
+  await expect(blocos.locator('h2')).toHaveText(['Team', 'Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa']);
+  await expect(page.getByRole('button', { name: /Goal/ })).toHaveCount(0);
+  await expect(page.locator('main select')).toHaveCount(0);
+  const goal = { jogador: '-', lado: 'ambos', texto: 'não entra', prazo: '-', anexo: '-' };
+  expect(await page.evaluate((corpo) => fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then((r) => r.status), goal)).toBe(403);
+
+  // o prazo mais perto primeiro e os sem prazo no fim; o vencido em destaque; o feito dobrado, sem ser atrasado
+  await expect(blocoDe(page, 'Team Goals').locator('.gl-prazo')).toHaveText([/\d Days Left$/, /\d\d Days Left$/, 'No Due Date']);
+  await expect(cartao(page, 'Three new entry routes')).toContainText('Overdue');
+  await expect(page.locator('.gl-resumo')).toContainText('1 overdue');
+  const feito = cartao(page, 'Hold the first minute');
+  await expect(feito).toBeHidden();
+  await blocoDe(page, 'Pipoca').getByText('Done (1)').click();
+  await expect(feito).toBeVisible();
+  await expect(feito).not.toContainText('Overdue');
+  await semSobraNaLargura(page);
+
+  // os anexos abrem também para o Player
+  await page.getByRole('button', { name: 'Open Image: Bank attack plan.png' }).click();
+  await expect.poll(() => page.locator('.gl-visor img').evaluate((i) => i.naturalWidth)).toBe(960);
+  await page.getByRole('dialog', { name: 'Bank attack plan.png' }).getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.gl-visor')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open PDF: Utility guide.pdf' })).toHaveAttribute('target', '_blank');
+
+  // o lado: o goal dos dois lados vale nos dois
+  const lado = page.locator('.lado-seg:visible');
+  await lado.getByRole('radio', { name: 'Attack' }).check();
+  await expect(page).toHaveURL(/[?&]glado=atk(&|$)/);
+  await expect(textos).toHaveText([/^Take map control/, /^Win 55%/, /^Three new entry routes/, /^Study the utility/]);
+  await lado.getByRole('radio', { name: 'Defense' }).check();
+  await expect(textos.filter({ hasText: 'Take map control' })).toHaveCount(0);
+  await expect(textos.filter({ hasText: 'Call every rotation' })).toHaveCount(1);
+
+  // os jogadores, com o time entre eles: vários de uma vez, e continuam depois de recarregar
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+  else await page.getByRole('button', { name: 'Players: All Players' }).click();
+  const lista = page.locator(celular() ? 'dialog[open]' : '.f-pc');
+  for (const nome of ['Team', 'Zebrinha']) await lista.getByRole('checkbox', { name: nome, exact: true }).click();
+  if (celular()) await page.getByRole('button', { name: 'Show Results' }).click();
+  else await page.keyboard.press('Escape');
+  await expect(blocos.locator('h2')).toHaveText(['Team', 'Zebrinha']);
+  await semSobraNaLargura(page);
+  await page.reload();
+  await expect(blocos.locator('h2')).toHaveText(['Team', 'Zebrinha']);
+  await expect(textos).toHaveText([/^Win 55%/, /^Call every rotation/, /^Review the last five/]);
+
+  // sem nada para mostrar, a tela diz e o botão limpa os dois
+  await page.goto('/goals?gpara=Cometa&glado=atk');
+  await expect(page.getByRole('heading', { name: 'No Goals With These Filters' })).toBeVisible();
+  await page.locator('main').getByRole('button', { name: 'Clear Filters' }).filter({ visible: true }).last().click();
+  await expect(page).toHaveURL(/\/goals$/);
+  await expect(blocos).toHaveCount(6);
+  expect(erros).toEqual([]);
+});
+
+test('goals: com "Goals Of Other Players" escondido, o Player vê os do time e os dele, e mais nenhum', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const admin = await abrirDeAdministrador(browser);
+  const nomes = page.locator('.gl-quadro h2');
+  const quais = async () => {
+    const { goals } = await page.evaluate(() => fetch('/api/goals').then((r) => r.json()));
+    return [...new Set(goals.map((g) => g.jogador ?? 'Team'))].sort();
+  };
+  try {
+    // a coluna do jogador da conta vem primeiro
+    await page.clock.install();
+    await abrirGoals(page, await chefe.criar(usuario('goals.player'), 'player', 'Zebrinha'));
+    await expect(nomes).toHaveText(['Team', 'Zebrinha', 'Pipoca', 'Trovao', 'Marmota', 'Cometa']);
+    const doOutro = await page.getByRole('link', { name: 'Open PDF: Utility guide.pdf' }).getAttribute('href');
+
+    await admin.pagina.goto('/visibility');
+    const chave = admin.pagina.getByRole('switch', { name: 'Goals, Goals Of Other Players: Player', exact: true });
+    await chave.click();
+    await expect(chave).toHaveAttribute('aria-checked', 'false');
+
+    // a tela aberta percebe sozinha; o servidor não manda mais os outros, nem o anexo deles
+    await page.clock.fastForward('03:00');
+    await expect(nomes).toHaveText(['Team', 'Zebrinha']);
+    await expect(cartao(page, 'Review the last five lost rounds')).toBeVisible();
+    expect(await quais()).toEqual(['Team', 'Zebrinha']);
+    await semSobraNaLargura(page);
+    expect(erros).toEqual([]);
+    expect(await situacaoDe(page, doOutro)).toBe(404);
+
+    // para Staff e administradores nada muda
+    await admin.pagina.goto('/goals');
+    await expect(admin.pagina.locator('.gl-quadro h2')).toHaveCount(6);
+    await admin.pagina.goto('/visibility');
+    await chave.click();
+    await expect(chave).toHaveAttribute('aria-checked', 'true');
+    await page.reload();
+    await expect(nomes).toHaveCount(6);
+  } finally {
+    const { escondidos } = await chefe.pedir('/api/admin/visao');
+    for (const item of escondidos.player) await chefe.pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+  }
+  expect(erros.filter((e) => !/status of 404/.test(e))).toEqual([]);
+  expect(admin.erros).toEqual([]);
+  await admin.contexto.close();
+});
+
+test('os sete itens do menu cabem em toda largura, inteiros e sem encostar um no outro, nas duas línguas', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const menu = oMenu(page);
+  for (const lingua of ['EN', 'BR']) {
+    await page.getByRole('button', { name: lingua, exact: true }).click();
+    await expect(menu.getByRole('link')).toHaveCount(7);
+    for (const width of celular() ? [320, 360, 390, 414, 768] : [900, 1000, 1100, 1240, 1300, 1366, 1440, 1900]) {
+      await page.setViewportSize({ width, height: 800 });
+      const itens = await menu.getByRole('link').evaluateAll((links) =>
+        links.map((a) => {
+          // o lugar das letras, e não só o do botão: é nelas que se vê um nome cortado ou encavalado
+          const letras = document.createRange();
+          letras.selectNodeContents(document.createTreeWalker(a, NodeFilter.SHOW_TEXT).nextNode());
+          const { left, right } = letras.getBoundingClientRect();
+          const caixa = a.getBoundingClientRect();
+          return { nome: a.textContent, left, right, dentro: left >= caixa.left - 0.5 && right <= caixa.right + 0.5, altura: caixa.height };
+        }),
+      );
+      const onde = `${lingua} ${width} px`;
+      const depois = celular() ? width : (await page.locator('.idioma').boundingBox()).x;
+      itens.forEach(({ nome, left, right, dentro, altura }, i) => {
+        expect(dentro, `${nome} inteiro no botão dele, ${onde}`).toBe(true);
+        expect(left, `${nome}, ${onde}`).toBeGreaterThanOrEqual(i ? itens[i - 1].right + 2 : 0);
+        expect(right, `${nome}, ${onde}`).toBeLessThanOrEqual(itens[i + 1]?.left ?? depois);
+        // um nome em duas linhas deixaria o item dele mais alto que os outros
+        expect(altura, `${nome}, ${onde}`).toBe(itens[0].altura);
+      });
       await semSobraNaLargura(page);
     }
   }

@@ -274,7 +274,7 @@ function subir(): void {
  * `lados` é o que está escolhido em fila (o lado): só é dito onde os botões dele não aparecem. No celular, onde a fila é um botão,
  * embaixo vem tudo o que está ligado.
  */
-function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; lados: readonly string[]; ativos: readonly string[] }) {
+export function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; lados: readonly string[]; ativos: readonly string[] }) {
   const t = useT();
   const dito = (e: string, classe?: string) => (
     <span key={e} className={classe}>

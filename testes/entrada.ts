@@ -1,8 +1,10 @@
 /**
- * O mesmo servidor, com o que só existe nos testes: andar com o relógio, olhar o banco por dentro e fazer o cofre demorar.
+ * O mesmo servidor, com o que só existe nos testes: andar com o relógio, olhar o banco por dentro, fazer o cofre demorar e o
+ * arquivo se recusar a apagar.
  * Este arquivo nunca entra no que é publicado (o wrangler monta a partir de servidor/index.ts).
  */
 import type { Ambiente } from '../servidor/ambiente';
+import { Arquivo as ArquivoDeVerdade } from '../servidor/arquivo';
 import { Banco as BancoDeVerdade } from '../servidor/banco';
 import { Cofre as CofreDeVerdade } from '../servidor/cofre';
 import servidor from '../servidor/index';
@@ -20,11 +22,22 @@ export class Cofre extends CofreDeVerdade {
   }
 }
 
+/** (os objetos de um teste moram no mesmo programa: o Banco liga e desliga isto) */
+let apagarFalha = false;
+
+export class Arquivo extends ArquivoDeVerdade {
+  override async apagar(): Promise<void> {
+    if (apagarFalha) throw new Error('falha de teste');
+    await super.apagar();
+  }
+}
+
 export class Banco extends BancoDeVerdade {
   override agora(): number {
     return Date.now() + Number(this.lerAjuste('teste_relogio') ?? 0);
   }
-  async testar(pedido: { andar?: number; sql?: string; valores?: (string | number | null)[]; faxina?: boolean }): Promise<unknown> {
+  async testar(pedido: { andar?: number; sql?: string; valores?: (string | number | null)[]; faxina?: boolean; apagarFalha?: boolean }): Promise<unknown> {
+    if (pedido.apagarFalha !== undefined) apagarFalha = pedido.apagarFalha;
     if (pedido.andar) this.gravarAjuste('teste_relogio', String(this.agora() - Date.now() + pedido.andar));
     if (pedido.faxina) await this.alarm();
     return pedido.sql ? this.todos(pedido.sql, ...(pedido.valores ?? [])) : this.agora();

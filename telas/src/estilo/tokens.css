@@ -113,6 +113,9 @@
   --p-jog-vermelho: linear-gradient(160deg, #870E2C 0%, #680A24 50%, #350616 100%);
   --p-jog-vermelho-brilho: rgba(255, 90, 120, .34);
   --p-no-jog: rgba(8, 6, 16, .34);
+  /* a imagem ou o vídeo de um goal, grande: o fundo atrás e o botão em cima dele */
+  --p-atras-do-visor: rgba(6, 8, 16, .97);
+  --p-no-visor: rgba(255, 255, 255, .16);
   /* os blocos cheios do ataque e da defesa */
   --bloco-atk: linear-gradient(162deg, #FF7D40 0%, #FF671F 100%);
   --bloco-atk-t: #2A0E00;

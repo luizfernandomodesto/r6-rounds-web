@@ -47,6 +47,16 @@ export async function subir(variaveis: Record<string, string> = {}) {
     andar: (ms: number) => testar<number>({ andar: ms }),
     agora: () => testar<number>({}),
     faxina: () => testar({ faxina: true }),
+    /** Daqui em diante, apagar o arquivo de um anexo dá erro (ou volta a funcionar). */
+    apagarFalha: (falha: boolean) => testar({ apagarFalha: falha }),
+    /** O que há dentro do objeto de um anexo. */
+    async guardado(id: string): Promise<number> {
+      const objeto = await harness.getWorker().getDurableObjectStorage('ARQUIVO', { name: id });
+      const tem = (await objeto.exec("SELECT 1 FROM sqlite_master WHERE name = 'partes'")) as unknown[];
+      if (!tem.length) return 0;
+      const [linha] = (await objeto.exec('SELECT SUM(length(conteudo)) AS bytes FROM partes')) as unknown as { bytes: number | null }[];
+      return linha!.bytes ?? 0;
+    },
     sql: <T>(sql: string, ...valores: (string | number | null)[]) => testar<T[]>({ sql, valores }),
     aparelho: (ip = '198.51.100.1') => new Aparelho(buscar, ip),
     parar: () => harness.close(),
@@ -101,8 +111,10 @@ export class Aparelho {
   async cru(metodo: string, caminho: string, corpo?: object, cabecalhos: Record<string, string> = {}): Promise<Response> {
     const headers = new Headers({ 'CF-Connecting-IP': this.ip, 'CF-IPCountry': 'BR', ...cabecalhos });
     if (this.cookies.size) headers.set('Cookie', [...this.cookies].map(([n, v]) => `${n}=${v}`).join('; '));
-    if (corpo && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-    const r = await this.buscar(caminho, { method: metodo, headers, ...(corpo && { body: JSON.stringify(corpo) }) });
+    const bytes = corpo instanceof Uint8Array || corpo instanceof ReadableStream;
+    if (corpo && !headers.has('Content-Type')) headers.set('Content-Type', bytes ? 'application/octet-stream' : 'application/json');
+    const init = { method: metodo, headers, duplex: 'half', ...(corpo && { body: bytes ? (corpo as BodyInit) : JSON.stringify(corpo) }) };
+    const r = await this.buscar(caminho, init);
     for (const linha of r.headers.getSetCookie()) {
       const [par = ''] = linha.split(';');
       const nome = par.slice(0, par.indexOf('='));

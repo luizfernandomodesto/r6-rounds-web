@@ -12,6 +12,7 @@ const PASSO_DOS_VODS = 6;
 const PASSO_DA_SETINHA = 7;
 const PASSO_DOS_MAPAS_IGUAIS = 8;
 const PASSO_SEM_JOGADORES_EM_MAPS = 9;
+const PASSO_DOS_GOALS = 10;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -144,5 +145,30 @@ describe('o passo que tira os jogadores de Maps', () => {
       'staff geral.bans',
     ]);
     expect(depois([])).toEqual([]);
+  });
+});
+
+describe('o passo dos goals', () => {
+  it('em um site que já existe só cria o que é novo, e um anexo está num goal só ou de saída, nunca nos dois', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DOS_GOALS)) b.exec(passo);
+    incluir(b, 'chefe', 'aceito', 'admin', 1);
+    b.exec("INSERT INTO escondidos (papel, item) VALUES ('player', 'mapas')");
+    const antes = ['usuarios', 'escondidos'].map((t) => b.prepare(`SELECT * FROM ${t}`).all());
+    b.exec(PASSOS[PASSO_DOS_GOALS]!);
+    expect(['usuarios', 'escondidos'].map((t) => b.prepare(`SELECT * FROM ${t}`).all())).toEqual(antes);
+
+    b.exec("INSERT INTO goals (id, lado, texto, progresso, criado_em, criado_por) VALUES ('g', 'atk', 'x', 'novo', 1, 'x')");
+    const anexar = (id: string, goal: string | null, saindo = 0) =>
+      b.prepare("INSERT INTO anexos (id, dono, goal_id, nome, tamanho, criado_em, saindo) VALUES (?, 'x', ?, 'x', 1, 1, ?)").run(id, goal, saindo);
+    anexar('a', 'g');
+    anexar('b', null, 1);
+    anexar('c', null);
+    expect(() => anexar('d', 'g')).toThrow();
+    expect(() => anexar('e', 'nenhum')).toThrow();
+    expect(() => b.exec("UPDATE anexos SET saindo = 1 WHERE id = 'a'")).toThrow();
+    // o goal não some deixando o arquivo para trás
+    expect(() => b.exec("DELETE FROM goals WHERE id = 'g'")).toThrow();
+    b.exec("UPDATE anexos SET goal_id = NULL, saindo = 1 WHERE goal_id = 'g'; DELETE FROM goals WHERE id = 'g'");
   });
 });

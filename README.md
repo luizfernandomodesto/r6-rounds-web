@@ -1,7 +1,10 @@
 # Site dos treinos
 
-Mostra os números dos treinos para quem você aceitar. **A planilha continua sendo o banco de dados:** o site só lê. Ninguém
-escreve na planilha por aqui, e o site nem sabe o endereço dela.
+Mostra os números dos treinos para quem você aceitar. **A planilha continua sendo o banco de dados dos treinos:** o site só lê.
+Ninguém escreve na planilha por aqui, e o site nem sabe o endereço dela.
+
+Só os **Goals** são escritos no site, por Staff e administradores: o que se pede ao time ou a um jogador, com prazo, progresso e uma
+imagem, um vídeo ou um PDF. Eles ficam guardados no próprio site e não vão para a planilha.
 
 - Cada pessoa cria usuário e senha e fica esperando. **Só vê alguma coisa depois que você aceita.**
 - Você aceita, recusa, bloqueia e remove. Quem você remove perde o acesso na hora, mesmo com o site aberto.
@@ -66,6 +69,7 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | A Situação diz que a leitura não terminou | O Google corta o script aos 6 minutos (ou alguém cancelou). A planilha tenta de novo sozinha. O Google pode mandar um e-mail com "Exceeded maximum execution time": se foi uma vez ou outra, não precisa fazer nada. |
 | Saiu uma versão nova do `google/site.gs` | Siga [Trocar o código da planilha](#trocar-o-código-da-planilha), logo abaixo. |
 | Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
+| O site diz que o espaço dos anexos encheu | Os anexos dos goals somam até 4 GB. Apague goals antigos com vídeo: o espaço volta na hora. |
 | A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
 | Encheram a fila com pedidos falsos | **People > Delete all requests**: apaga quem está esperando e reabre os cadastros do dia. |
 | Removeu ou rebaixou um administrador | Se a senha da planilha foi gerada por ele, ela para sozinha: gere outra e cole na planilha. |

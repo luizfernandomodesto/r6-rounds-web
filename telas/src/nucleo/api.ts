@@ -53,21 +53,46 @@ export interface Opcoes {
   /** Com corpo, o pedido é POST. Passe {} para um POST sem campos. */
   corpo?: object;
   cabecalhos?: Record<string, string>;
+  /** Um pedaço de arquivo, no lugar do corpo em JSON. */
+  binario?: Blob;
+  /** Quantos bytes do pedaço já saíram daqui, enquanto ele sobe. */
+  aoSubir?: (bytes: number) => void;
+  /** Para desistir do pedido no meio. */
+  sinal?: AbortSignal;
   /** true = um 401 aqui é esperado (a primeira olhada, a tela de entrar): não derruba a sessão. */
   quieto?: boolean;
 }
 
+/** Manda um pedaço de arquivo. O fetch não diz quanto do corpo já saiu; só o XMLHttpRequest diz. */
+const mandarContando = (caminho: string, binario: Blob, { cabecalhos, sinal, aoSubir }: { cabecalhos: Record<string, string>; sinal: AbortSignal | undefined; aoSubir: (bytes: number) => void }): Promise<Response> =>
+  new Promise((pronto, falhou) => {
+    const pedido = new XMLHttpRequest();
+    const caiu = () => falhou(new Error('rede'));
+    pedido.open('POST', caminho);
+    for (const [nome, valor] of Object.entries(cabecalhos)) pedido.setRequestHeader(nome, valor);
+    pedido.upload.onprogress = (e) => aoSubir(e.loaded);
+    pedido.onload = () => pronto(new Response(pedido.responseText, { status: pedido.status }));
+    pedido.onerror = caiu;
+    pedido.onabort = caiu;
+    if (sinal?.aborted) return caiu();
+    sinal?.addEventListener('abort', () => pedido.abort());
+    pedido.send(binario);
+  });
+
 /** Um pedido ao servidor, sem ler o corpo: para quem precisa dos cabeçalhos. Erro vira ErroDaApi. */
-export async function buscar(caminho: string, { corpo, cabecalhos = {}, quieto = false }: Opcoes = {}): Promise<Response> {
+export async function buscar(caminho: string, { corpo, binario, aoSubir = () => undefined, sinal, cabecalhos = {}, quieto = false }: Opcoes = {}): Promise<Response> {
   let resposta: Response;
   try {
-    resposta = await fetch(caminho, {
-      method: corpo ? 'POST' : 'GET',
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { Accept: 'application/json', ...(corpo && { 'Content-Type': 'application/json' }), ...cabecalhos },
-      ...(corpo && { body: JSON.stringify(corpo) }),
-    });
+    resposta = binario
+      ? await mandarContando(caminho, binario, { cabecalhos: { Accept: 'application/json', 'Content-Type': 'application/octet-stream', ...cabecalhos }, sinal, aoSubir })
+      : await fetch(caminho, {
+          method: corpo ? 'POST' : 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { Accept: 'application/json', ...(corpo && { 'Content-Type': 'application/json' }), ...cabecalhos },
+          ...(corpo && { body: JSON.stringify(corpo) }),
+          ...(sinal && { signal: sinal }),
+        });
   } catch {
     throw new ErroDaApi('rede');
   }

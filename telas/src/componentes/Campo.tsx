@@ -40,6 +40,8 @@ export function Campo({ rotulo, ajuda, erro, dentro, ...entrada }: Props) {
 export interface Opcao {
   valor: string;
   nome: string;
+  /** Na lista com caixinhas: a foto ou a logo antes do nome. */
+  imagem?: ReactNode;
 }
 
 /** Seletor no formato "escolha" (o dos filtros). `rotulo` é o nome para leitor de tela; `ligada` = está filtrando, e ganha a cor. */

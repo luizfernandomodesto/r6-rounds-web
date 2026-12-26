@@ -10,6 +10,7 @@ export const comum = {
   jogadores: { en: 'Players', pt: 'Jogadores' },
   vods: { en: 'VODs', pt: 'VODs' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
+  goals: { en: 'Goals', pt: 'Goals' },
   idioma: { en: 'Language', pt: 'Idioma' },
   escurecer: { en: 'Dark Mode', pt: 'Modo Escuro' },
   clarear: { en: 'Light Mode', pt: 'Modo Claro' },

@@ -3,7 +3,7 @@ import type { AvisoDaRemessa, NomeDaTabela, RespostaAdminDados, RespostaChaveDeE
 import type { Banco } from './banco';
 import { type Contagem, conferirRemessa, encolheu } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
-import { CABECALHOS_DOS_DADOS, type Contexto, lerCorpo, pais, Recusa } from './pedido';
+import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, exigirSessao } from './sessoes';
 import { DIA, MINUTO } from './tempo';
 import { corteDe, cortada, escondidosDe, versaoDoCorte } from './visao';
@@ -47,8 +47,11 @@ async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): Promise<
   const numero = c.req.header('X-Site-Numero') ?? '';
   const assinatura = c.req.header('X-Site-Assinatura') ?? '';
   const sal = b.lerAjuste('chave_envio_sal');
-  // o que já se vê que não serve é recusado antes de ler o corpo
-  if (!/^\d{13}$/.test(hora) || !/^[\w-]{16,64}$/.test(numero) || !/^[0-9a-f]{64}$/.test(assinatura) || !sal) throw new Recusa('assinatura');
+  if (!/^\d{13}$/.test(hora) || !/^[\w-]{16,64}$/.test(numero) || !/^[0-9a-f]{64}$/.test(assinatura) || !sal) {
+    // sem ler o corpo a conexão pode cair antes de a resposta chegar, e a planilha fica sem saber o motivo
+    await descartarCorpo(c.req.raw);
+    throw new Recusa('assinatura');
+  }
   const corpo = await lerCorpo(c.req.raw, maximo);
   const texto = ['site-v1', new URL(c.req.url).pathname, hora, numero, sha256(corpo).toString('hex')].join('\n');
   if (!iguais(assinatura, hmac(chaveDeEnvio(b, sal), texto).toString('hex'))) throw new Recusa('assinatura');

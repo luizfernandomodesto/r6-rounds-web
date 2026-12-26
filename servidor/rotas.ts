@@ -1,9 +1,11 @@
 import { Hono } from 'hono';
 import { agir, apagarPedidos, ehAcao, gerarLinkDeSenha, lerRegistro, ligarJogador, listarUsuarios } from './administracao';
 import { type Ambiente, configurado } from './ambiente';
+import { comecarEnvio, desistirDoEnvio, entregarAnexo, receberPedaco } from './anexos';
 import type { Banco } from './banco';
 import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
+import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
 import { CABECALHOS_DOS_DADOS, type Contexto, Recusa } from './pedido';
 import { exigirAdministrador, exigirSessao } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
@@ -40,6 +42,17 @@ export function criarRotas(b: Banco) {
   app.post('/api/minha-senha', (c) => trocarSenha(b, c));
   app.get('/api/dados', (c) => lerDados(b, c));
   app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
+
+  // os goals: todos leem o que veem; escrever, só Staff e administradores (cada função confere)
+  app.get('/api/goals', (c) => listarGoals(b, c));
+  app.post('/api/goals', (c) => criarGoal(b, c));
+  app.post('/api/goals/anexos', (c) => comecarEnvio(b, c)); // antes do ":id", que também casaria com "anexos"
+  app.get('/api/goals/anexos/:id', (c) => entregarAnexo(b, c, c.req.param('id')));
+  app.post('/api/goals/anexos/:id/pedacos/:n', (c) => receberPedaco(b, c, c.req.param('id'), c.req.param('n')));
+  app.post('/api/goals/anexos/:id/apagar', (c) => desistirDoEnvio(b, c, c.req.param('id')));
+  app.post('/api/goals/:id', (c) => mudarGoal(b, c, c.req.param('id')));
+  app.post('/api/goals/:id/progresso', (c) => mudarProgresso(b, c, c.req.param('id')));
+  app.post('/api/goals/:id/apagar', (c) => apagarGoal(b, c, c.req.param('id')));
 
   // o script da planilha (assinado; não usa cookie)
   app.post('/api/envio/conferir', (c) => conferirEnvio(b, c));

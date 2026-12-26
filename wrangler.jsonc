@@ -13,15 +13,18 @@
     "run_worker_first": ["/api/*"]
   },
   // Banco = os dados e as regras (um só, uma fila só). Cofre = a conta pesada das senhas, à parte para não travar o resto.
+  // Arquivo = os anexos dos goals, um objeto para cada um.
   "durable_objects": {
     "bindings": [
       { "name": "BANCO", "class_name": "Banco" },
-      { "name": "COFRE", "class_name": "Cofre" }
+      { "name": "COFRE", "class_name": "Cofre" },
+      { "name": "ARQUIVO", "class_name": "Arquivo" }
     ]
   },
   "exports": {
     "Banco": { "type": "durable-object", "storage": "sqlite" },
-    "Cofre": { "type": "durable-object", "storage": "sqlite" }
+    "Cofre": { "type": "durable-object", "storage": "sqlite" },
+    "Arquivo": { "type": "durable-object", "storage": "sqlite" }
   },
   // Guarda só os erros que o servidor escreve; nada sobre quem pediu o quê.
   "observability": {

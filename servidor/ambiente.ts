@@ -1,9 +1,11 @@
+import type { Arquivo } from './arquivo';
 import type { Banco } from './banco';
 import type { Cofre } from './cofre';
 
 export interface Ambiente {
   BANCO: DurableObjectNamespace<Banco>;
   COFRE: DurableObjectNamespace<Cofre>;
+  ARQUIVO: DurableObjectNamespace<Arquivo>;
   /** Texto longo e sorteado: protege as senhas e assina o que chega da planilha. */
   SEGREDO?: string;
   /** Cria o primeiro administrador. Cada código vale uma vez. */

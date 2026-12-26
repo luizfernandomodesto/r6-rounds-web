@@ -873,9 +873,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .logo { margin-right: auto; font-size: 19px; }
   .menu, .conta-nome { display: none; }
   .direita { gap: 10px; }
-  .barra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--barra); border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: var(--sombra-barra); }
+  .barra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--barra); border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: var(--sombra-barra); }
   .barra a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); min-height: 52px; }
-  .barra .ic-caixa { display: grid; place-items: center; width: 58px; height: 32px; border-radius: 99px; }
+  .barra .ic-caixa { display: grid; place-items: center; width: min(100%, 58px); height: 32px; border-radius: 99px; }
   .barra .ic { width: 21px; height: 21px; }
   .barra a[aria-current] { color: var(--acao-forte-t); font-weight: 800; }
   .barra a[aria-current] .ic-caixa { background: var(--acao); color: var(--sobre-cor); }

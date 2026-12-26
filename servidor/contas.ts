@@ -204,6 +204,8 @@ export function sair(b: Banco, c: Contexto, deTodos: boolean): Response {
   else b.rodar('DELETE FROM sessoes WHERE hash = ?', sessao.hash);
   b.anotar(deTodos ? 'saiu_de_todos' : 'saiu', { quem: sessao.pessoa.nome, pais: pais(c) });
   apagarCookie(c);
+  // os anexos dos goals ficam guardados no navegador, e o "voltar" os mostra sem perguntar ao servidor
+  c.header('Clear-Site-Data', '"cache"');
   return c.json({ ok: true });
 }
 

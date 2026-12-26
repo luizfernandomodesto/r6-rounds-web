@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react';
 import type { RespostaEu } from '../../../../shared/contrato';
 import { Botao } from '../../componentes/Botao';
 import { Campo } from '../../componentes/Campo';
-import { Erro } from '../../componentes/Estados';
+import { Aviso, Erro } from '../../componentes/Estados';
 import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
 import { arrumarLogin } from '../../nucleo/cadastro';
 import { useT } from '../../nucleo/lingua';
@@ -20,9 +20,11 @@ interface Props {
   aoParar: (estado: 'esperando' | 'bloqueado' | 'recusado', credencial: Credencial) => void;
   /** Um recado em cima do formulário ("Senha trocada"). */
   recado?: string | undefined;
+  /** Por que a pessoa voltou para cá ("Sessão encerrada"). */
+  aviso?: string | undefined;
 }
 
-export function Entrar({ aoEntrar, aoParar, recado }: Props) {
+export function Entrar({ aoEntrar, aoParar, recado, aviso }: Props) {
   const t = useT();
   const [login, setLogin] = useState('');
   const [senha, setSenha] = useState('');
@@ -52,6 +54,7 @@ export function Entrar({ aoEntrar, aoParar, recado }: Props) {
           {recado}
         </p>
       )}
+      {aviso && !erro && <Aviso>{aviso}</Aviso>}
       {erro && <Erro erro={erro} />}
       <Campo rotulo={t(E.usuario)} type="text" name="usuario" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={login} onChange={(e) => setLogin(e.target.value)} />
       <CampoDeSenha rotulo={t(E.senha)} name="senha" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />

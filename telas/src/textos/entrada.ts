@@ -39,6 +39,7 @@ export const entrada = {
   senhaNova: { en: 'New Password', pt: 'Senha Nova' },
   salvarSenha: { en: 'Save Password', pt: 'Salvar Senha' },
   senhaTrocada: { en: 'Password changed. Sign in with the new password.', pt: 'Senha trocada. Entrar com a senha nova.' },
+  sessaoAcabou: { en: 'Session ended.', pt: 'Sessão encerrada.' },
   irParaEntrar: { en: 'Go To Sign In', pt: 'Ir Para A Entrada' },
 
   instalarTitulo: { en: 'First Administrator', pt: 'Primeiro Administrador' },

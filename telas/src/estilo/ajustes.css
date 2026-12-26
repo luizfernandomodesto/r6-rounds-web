@@ -747,7 +747,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .graf.denso .ponto { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 2px; }
 
 /* o nome do site ao lado da logo: em duas linhas quando a linha inteira não cabe */
-@media (max-width: 1239px) {
+@media (max-width: 1365px) {
   .topo .marca-nome { display: grid; line-height: 1.12; font-size: 17px; }
   .topo .marca-nome > span:last-child { font-size: 14px; font-weight: 650; color: var(--tinta-2); }
 }
@@ -1211,20 +1211,27 @@ a.vod-nome:focus-visible { outline: none; }
 @container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }
 @container (max-width: 270px) { .numeros-area .numeros :is(th, td) { font-size: 12px; } }
 @media (max-width: 339px) { .b-mais { padding: 10px 6px; } }
-/* seis itens no menu: entre celular e computador eles ficam mais juntos, e na faixa mais estreita sem os ícones */
+/* sete itens no menu: entre celular e computador eles ficam mais juntos, e na faixa mais estreita sem os ícones. Em português, com
+   nomes mais compridos, um pouco mais */
 .menu a { white-space: nowrap; }
-@media (min-width: 900px) and (max-width: 1023px) {
+@media (min-width: 900px) and (max-width: 1099px) {
   .topo-dentro { gap: 12px; padding: 0 16px; }
   .menu { gap: 0; }
   .menu a { padding: 0 11px; }
   .menu .ic-caixa { display: none; }
 }
-/* onde o botão claro / escuro não caberia, o menu aperta só o que falta: em português, com nomes mais compridos, um pouco mais */
-@media (min-width: 1024px) and (max-width: 1079px) {
+@media (min-width: 900px) and (max-width: 939px) { .menu:lang(pt) a { padding: 0 8px; } }
+@media (min-width: 1024px) and (max-width: 1099px) { .menu a { padding: 0 14px; } }
+@media (min-width: 1100px) and (max-width: 1159px) {
   .menu a { padding: 0 10px; }
   .menu:lang(pt) a { padding: 0 8px; }
 }
-@media (min-width: 1240px) and (max-width: 1299px) { .menu a { padding: 0 13px; } }
+@media (min-width: 1200px) and (max-width: 1365px) {
+  .topo-dentro { gap: 20px; }
+  .menu a { padding: 0 12px; }
+}
+@media (min-width: 1200px) and (max-width: 1239px) { .menu:lang(pt) a { padding: 0 10px; } }
+@media (min-width: 1366px) and (max-width: 1419px) { .menu a { padding: 0 13px; } }
 /* o que ainda faltar sai do nome ao lado da foto, com reticências: ele está inteiro no menu da conta */
 @media (min-width: 1200px) {
   .direita, .conta-caixa, .conta, .conta-nome { min-width: 0; }
@@ -1259,7 +1266,6 @@ a.vod-nome:focus-visible { outline: none; }
 @media (max-width: 379px) {
   .idioma button { gap: 4px; padding: 0 7px 0 6px; }
   .barra a { font-size: 12px; }
-  .barra .ic-caixa { width: 48px; }
 }
 @media (max-width: 339px) {
   .barra a { font-size: 11px; letter-spacing: -.02em; }

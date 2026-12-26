@@ -42,11 +42,15 @@ const MAXIMO_DESCARTADO = 8 * 1024 * 1024;
  * Lê o corpo até o máximo combinado; o que passar disso é lido mas não é guardado. Responder com o corpo pela metade
  * derruba a conexão, e quem mandou pode ficar sem saber o motivo da recusa.
  */
-export async function lerCorpo(pedido: Request, maximo: number): Promise<Uint8Array> {
-  let grande = Number(pedido.headers.get('Content-Length') ?? 0) > maximo;
+export const lerCorpo = (pedido: Request, maximo: number): Promise<Uint8Array> =>
+  lerFluxo(pedido.body as ReadableStream<Uint8Array> | null, maximo, { grande: Number(pedido.headers.get('Content-Length') ?? 0) > maximo });
+
+/** `grande`: já se sabe que passa do máximo. `sinal`: para de ler no meio, e o que veio até ali volta incompleto. */
+export async function lerFluxo(fluxo: ReadableStream<Uint8Array> | null, maximo: number, { grande = false, sinal }: { grande?: boolean; sinal?: AbortSignal } = {}): Promise<Uint8Array> {
   const pedacos: Uint8Array[] = [];
   let total = 0;
-  const leitor = (pedido.body as ReadableStream<Uint8Array> | null)?.getReader();
+  const leitor = fluxo?.getReader();
+  sinal?.addEventListener('abort', () => void leitor?.cancel().catch(() => undefined));
   while (leitor) {
     const { done, value } = await leitor.read();
     if (done) break;
@@ -60,6 +64,11 @@ export async function lerCorpo(pedido: Request, maximo: number): Promise<Uint8Ar
   }
   if (grande) throw new Recusa('grande_demais');
   return juntar(pedacos);
+}
+
+/** Recusa que não depende do corpo: ele é lido e jogado fora antes de responder. */
+export async function descartarCorpo(pedido: Request): Promise<void> {
+  await lerCorpo(pedido, 0).catch(() => undefined);
 }
 
 const MAXIMO_DO_FORMULARIO = 4096;

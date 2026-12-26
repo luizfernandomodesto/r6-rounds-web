@@ -4,7 +4,9 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import type { RespostaDoAnexo, RespostaDoGoal } from '../shared/goals.ts';
 import { assinar } from './assinar.ts';
+import { type GoalInventado, inventarGoals } from './goals.ts';
 import { inventar } from './inventar.ts';
 
 const SITE = process.argv[2] ?? 'http://127.0.0.1:8787';
@@ -28,18 +30,33 @@ const variavel = (nome: string): string => {
 };
 
 let cookie = '';
-async function pedir<T>(caminho: string, corpo?: object): Promise<T> {
+/** O corpo vai em JSON; um pedaço de arquivo vai como está. */
+async function pedir<T>(caminho: string, corpo?: object | Buffer): Promise<T> {
+  const tipo = Buffer.isBuffer(corpo) ? 'application/octet-stream' : 'application/json';
   const r = await fetch(SITE + caminho, {
     method: corpo ? 'POST' : 'GET',
     // um endereço só destas contas: o limite de cadastros por hora de quem testa depois fica inteiro
-    headers: { Origin: SITE, 'CF-Connecting-IP': '203.0.113.9', ...(corpo && { 'Content-Type': 'application/json' }), ...(cookie && { Cookie: cookie }) },
-    ...(corpo && { body: JSON.stringify(corpo) }),
+    headers: { Origin: SITE, 'CF-Connecting-IP': '203.0.113.9', ...(corpo && { 'Content-Type': tipo }), ...(cookie && { Cookie: cookie }) },
+    ...(corpo && { body: Buffer.isBuffer(corpo) ? new Uint8Array(corpo) : JSON.stringify(corpo) }),
   });
   const vieram = r.headers.getSetCookie().map((c) => c.split(';')[0]!);
   if (vieram.length) cookie = vieram.join('; ');
   const texto = await r.text();
   if (!r.ok) throw new Error(`${caminho}: ${r.status} ${texto}`);
   return (texto ? JSON.parse(texto) : {}) as T;
+}
+
+/** Como a tela faz: primeiro o arquivo, depois o goal com ele. */
+async function criarGoal({ jogador, lado, texto, dias, progresso, arquivo }: GoalInventado): Promise<void> {
+  let anexo = '-';
+  if (arquivo) {
+    const { id, pedaco } = await pedir<RespostaDoAnexo>('/api/goals/anexos', { nome: arquivo.nome, tamanho: String(arquivo.bytes.length) });
+    for (let n = 0; n * pedaco < arquivo.bytes.length; n++) await pedir(`/api/goals/anexos/${id}/pedacos/${n}`, arquivo.bytes.subarray(n * pedaco, (n + 1) * pedaco));
+    anexo = id;
+  }
+  const prazo = dias === null ? '-' : new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const { goal } = await pedir<RespostaDoGoal>('/api/goals', { jogador: jogador ?? '-', lado, texto, prazo, anexo });
+  if (progresso !== 'novo') await pedir(`/api/goals/${goal.id}/progresso`, { progresso });
 }
 
 const { instalado, configurado } = await pedir<{ instalado: boolean; configurado: boolean }>('/api/situacao');
@@ -61,7 +78,8 @@ if (instalado) {
   const corpo = gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true, inicio })));
   const r = await fetch(`${SITE}/api/envio`, { method: 'POST', headers: assinar(chave, '/api/envio', corpo), body: corpo });
   if (!r.ok) throw new Error(`envio: ${r.status} ${await r.text()}`);
-  console.log('Banco local pronto, com gente e treinos inventados (90 mapas).');
+  for (const goal of inventarGoals()) await criarGoal(goal);
+  console.log('Banco local pronto, com gente, treinos (90 mapas) e goals inventados.');
 }
 console.log(`
   Senha de todos: ${SENHA}

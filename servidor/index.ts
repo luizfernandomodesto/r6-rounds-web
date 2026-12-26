@@ -2,6 +2,7 @@ import type { Ambiente } from './ambiente';
 import { veioDoSite } from './origem';
 import { Recusa } from './pedido';
 
+export { Arquivo } from './arquivo';
 export { Banco } from './banco';
 export { Cofre } from './cofre';
 

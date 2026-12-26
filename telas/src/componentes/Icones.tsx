@@ -224,3 +224,47 @@ export const IconeProximo = () => (
     <path d="m9.5 6 6 6-6 6" />
   </Ic>
 );
+/** Uma bandeira: os goals. */
+export const IconeGoals = () => (
+  <Ic>
+    <path d="M5.5 21V3.6" />
+    <path d="M5.5 4.8c4.4-2.3 7.4 2 13 .2v8.6c-5.6 1.8-8.6-2.5-13-.2" />
+  </Ic>
+);
+export const IconeMais = () => (
+  <Ic traco={2.2}>
+    <path d="M12 5.5v13M5.5 12h13" />
+  </Ic>
+);
+export const IconeLapis = () => (
+  <Ic>
+    <path d="M4.5 19.5l.9-4L16.3 4.6a2 2 0 0 1 2.8 0l.3.3a2 2 0 0 1 0 2.8L8.5 18.6z" />
+    <path d="M14.3 6.6l3.1 3.1" />
+  </Ic>
+);
+export const IconeLixeira = () => (
+  <Ic>
+    <path d="M4.5 6.8h15M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5" />
+    <path d="M6.5 7l.8 11.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7M10.2 11v5.3M13.8 11v5.3" />
+  </Ic>
+);
+export const IconeCalendario = () => (
+  <Ic>
+    <rect x="3.8" y="5" width="16.4" height="15.2" rx="2.6" />
+    <path d="M3.8 9.8h16.4M8.2 3v3.6M15.8 3v3.6" />
+  </Ic>
+);
+/** Uma folha escrita. */
+export const IconeFolha = () => (
+  <Ic>
+    <path d="M13.6 3.4H7.4a2 2 0 0 0-2 2v13.2a2 2 0 0 0 2 2h9.2a2 2 0 0 0 2-2V8.4z" />
+    <path d="M13.6 3.4v5h5M9 13h6M9 16.6h4" />
+  </Ic>
+);
+/** Um arquivo subindo. */
+export const IconeEnviar = () => (
+  <Ic>
+    <path d="M12 15.5V4.8M7.6 9 12 4.6 16.4 9" />
+    <path d="M4.5 15.5v2.8a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.8" />
+  </Ic>
+);

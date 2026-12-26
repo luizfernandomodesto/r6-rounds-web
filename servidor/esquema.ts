@@ -145,4 +145,34 @@ export const PASSOS: readonly string[] = [
   -- o quadrado dos jogadores saiu das duas telas de Maps (os números deles ficam em Players)
   DELETE FROM escondidos WHERE item IN ('mapas.jogadores', 'geral.jogadores');
   `,
+  `
+  -- os goals (shared/goals.ts), escritos no site. jogador NULL = o time todo; prazo "2026-12-31" ou NULL = sem prazo
+  CREATE TABLE goals (
+    id         TEXT PRIMARY KEY,
+    jogador    TEXT,
+    lado       TEXT NOT NULL,
+    texto      TEXT NOT NULL,
+    prazo      TEXT,
+    progresso  TEXT NOT NULL,
+    criado_em  INTEGER NOT NULL,
+    criado_por TEXT NOT NULL,
+    feito_em   INTEGER
+  );
+
+  -- O cadastro dos arquivos; os bytes de cada um moram num objeto à parte, com o nome deste id (arquivo.ts).
+  -- goal_id NULL = solto: o envio ainda não virou goal. chegou = quantos bytes já vieram; tipo e formato saem dos primeiros.
+  -- saindo = 1: já não vale para ninguém; a linha some quando o objeto confirmar que apagou tudo.
+  CREATE TABLE anexos (
+    id        TEXT PRIMARY KEY,
+    dono      TEXT NOT NULL,
+    goal_id   TEXT UNIQUE REFERENCES goals (id),
+    nome      TEXT NOT NULL,
+    tamanho   INTEGER NOT NULL,
+    chegou    INTEGER NOT NULL DEFAULT 0,
+    tipo      TEXT,
+    formato   TEXT,
+    criado_em INTEGER NOT NULL,
+    saindo    INTEGER NOT NULL DEFAULT 0 CHECK (saindo = 0 OR goal_id IS NULL)
+  );
+  `,
 ];

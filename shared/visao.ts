@@ -104,6 +104,12 @@ export const QUADRADOS = {
   'tabela.tracker': ['rounds', 'rounds.strat', 'rounds.video'],
   'tabela.rounds': ['rounds', 'rounds.video', 'rounds.tudo'],
   'tabela.eventos': ['rounds', 'rounds.video', 'eventos', 'eventos.tudo'],
+
+  // não vêm da planilha: o servidor manda só os goals que a conta vê (shared/goals.ts)
+  'goals.time': [],
+  'goals.jogadores': [],
+  // os goals dos outros jogadores; escondido, cada conta vê só os do jogador ligado a ela
+  'goals.outros': [],
 } as const satisfies Record<string, readonly Parte[]>;
 export type Quadrado = keyof typeof QUADRADOS;
 type TelaDe<Q extends string> = Q extends `${infer T}.${string}` ? T : never;
@@ -120,6 +126,7 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'strats.rounds': ['strats.abrir'],
   'strats.irParaRounds': ['strats.abrir'],
   'rounds.setaDaStrat': ['rounds.lista'],
+  'goals.outros': ['goals.jogadores'],
 };
 
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];
@@ -152,13 +159,13 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
   const partes = new Set<Parte>();
   for (const q of TODOS) {
     if (!estaAVista(escondidos, q)) continue;
-    // os filtros de toda tela (período, adversário, mapa) saem da lista de scrims
-    partes.add('scrims');
+    // os filtros de toda tela (período, adversário, mapa) saem da lista de scrims; os goals não têm esses filtros nem nada da planilha
+    if (telaDo(q) !== 'goals') partes.add('scrims');
     for (const p of QUADRADOS[q]) partes.add(p);
   }
   return partes;
 }
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
-/** Mostra algo de cada jogador (kills, mortes, primeiro duelo ou objetivo). */
-export const temDadosDeJogador = (q: Quadrado): boolean => (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+/** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo ou o que se pede a ele nos goals. */
+export const temDadosDeJogador = (q: Quadrado): boolean => q === 'goals.jogadores' || q === 'goals.outros' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
