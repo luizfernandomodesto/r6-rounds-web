@@ -65,9 +65,11 @@ mais simples é o plano pago da Cloudflare (US$ 5 por mês).
 4. Salve, feche a planilha e abra de novo. Aparece o menu **Site**.
 5. **Site > Atualizar agora**. O Google pede permissão. Como o script é seu e não passou pela loja do Google, aparece
    "o Google não verificou este app": clique em **Avançado** e continue. Ele pede para ver e editar **esta** planilha
-   (o Google não tem permissão "só ler"), falar com o site, mostrar o menu e rodar de tempos em tempos. O script não
-   escreve nada na planilha.
-6. Cole o endereço do site e a senha da planilha.
+   (o Google não tem permissão "só ler"), ver e editar as suas agendas, falar com o site, mostrar o menu e rodar de tempos
+   em tempos. O script não escreve nada na planilha nem na agenda: dela, só lê a que se chama "100T R6". Se aparecerem
+   caixinhas para marcar, marque todas.
+6. Cole o endereço do site e a senha da planilha. O aviso do fim diz quantos eventos achou na agenda. Se disser que não
+   achou, veja se o nome dela no Google Agenda é mesmo "100T R6".
 7. **Site > Ligar/Desligar atualização automática**. Daí em diante os dados vão sozinhos a cada 10 minutos, só quando
    algo muda.
 

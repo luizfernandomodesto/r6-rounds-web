@@ -13,6 +13,7 @@ const PASSO_DA_SETINHA = 7;
 const PASSO_DOS_MAPAS_IGUAIS = 8;
 const PASSO_SEM_JOGADORES_EM_MAPS = 9;
 const PASSO_DOS_GOALS = 10;
+const PASSO_DA_AGENDA = 11;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -170,5 +171,23 @@ describe('o passo dos goals', () => {
     // o goal não some deixando o arquivo para trás
     expect(() => b.exec("DELETE FROM goals WHERE id = 'g'")).toThrow();
     b.exec("UPDATE anexos SET goal_id = NULL, saindo = 1 WHERE goal_id = 'g'; DELETE FROM goals WHERE id = 'g'");
+  });
+});
+
+describe('o passo da agenda', () => {
+  it('em um site que já existe só cria a tabela, de uma linha só', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DA_AGENDA)) b.exec(passo);
+    incluir(b, 'chefe', 'aceito', 'admin', 1);
+    b.exec("INSERT INTO escondidos (papel, item) VALUES ('player', 'inicio.opens')");
+    const tabelas = () => b.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t) => ({ ...t }));
+    const [antes, escondidos] = [tabelas(), b.prepare('SELECT * FROM escondidos').all()];
+    b.exec(PASSOS[PASSO_DA_AGENDA]!);
+    expect(tabelas().filter((t) => t.name !== 'agenda')).toEqual(antes);
+    // os dois quadrados novos da Home nascem à vista
+    expect(b.prepare('SELECT * FROM escondidos').all()).toEqual(escondidos);
+    const guardar = (id: number) => b.prepare("INSERT INTO agenda (id, corpo, de, ate, recebida_em, enviada_em, versao) VALUES (?, '[]', '2031-01-04', '2031-01-20', 1, 1, 'x')").run(id);
+    guardar(1);
+    for (const id of [1, 2]) expect(() => guardar(id)).toThrow();
   });
 });

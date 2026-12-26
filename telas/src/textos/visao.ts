@@ -31,6 +31,8 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'inicio.lados': tabelas.sideWinrate,
   'inicio.tempo': tabelas.noTempo,
   'inicio.opens': tabelas.opens,
+  'inicio.goals': comum.goals,
+  'inicio.agenda': { en: 'Schedule', pt: 'Agenda' },
 
   vods: vods.titulo,
   'vods.lista': vods.lista,

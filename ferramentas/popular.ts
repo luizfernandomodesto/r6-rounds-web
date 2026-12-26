@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import type { RespostaDoAnexo, RespostaDoGoal } from '../shared/goals.ts';
+import { inventarAgenda } from './agenda.ts';
 import { assinar } from './assinar.ts';
 import { type GoalInventado, inventarGoals } from './goals.ts';
 import { inventar } from './inventar.ts';
@@ -46,6 +47,12 @@ async function pedir<T>(caminho: string, corpo?: object | Buffer): Promise<T> {
   return (texto ? JSON.parse(texto) : {}) as T;
 }
 
+/** Faz o papel do script da planilha. */
+async function enviar(chave: string, caminho: string, corpo: Buffer): Promise<void> {
+  const r = await fetch(SITE + caminho, { method: 'POST', headers: assinar(chave, caminho, corpo), body: new Uint8Array(corpo) });
+  if (!r.ok) throw new Error(`${caminho}: ${r.status} ${await r.text()}`);
+}
+
 /** Como a tela faz: primeiro o arquivo, depois o goal com ele. */
 async function criarGoal({ jogador, lado, texto, dias, progresso, arquivo }: GoalInventado): Promise<void> {
   let anexo = '-';
@@ -75,11 +82,10 @@ if (instalado) {
   const { chave } = await pedir<{ chave: string }>('/api/admin/dados/chave', {});
   // os treinos inventados terminam hoje, para os filtros "últimos 7 e 30 dias" terem o que mostrar
   const inicio = new Date(Date.now() - 29 * 2 * 24 * 60 * 60 * 1000);
-  const corpo = gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true, inicio })));
-  const r = await fetch(`${SITE}/api/envio`, { method: 'POST', headers: assinar(chave, '/api/envio', corpo), body: corpo });
-  if (!r.ok) throw new Error(`envio: ${r.status} ${await r.text()}`);
+  await enviar(chave, '/api/envio', gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true, inicio }))));
+  await enviar(chave, '/api/envio/agenda', Buffer.from(JSON.stringify(inventarAgenda())));
   for (const goal of inventarGoals()) await criarGoal(goal);
-  console.log('Banco local pronto, com gente, treinos (90 mapas) e goals inventados.');
+  console.log('Banco local pronto, com gente, treinos (90 mapas), goals e agenda inventados.');
 }
 console.log(`
   Senha de todos: ${SENHA}

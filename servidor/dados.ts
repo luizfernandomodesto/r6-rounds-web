@@ -42,7 +42,7 @@ const chaveDeEnvio = (b: Banco, sal: string): string => hmac(chaveDe(b.ambiente.
  *   "site-v1", o caminho, a hora, o número único e o SHA-256 do corpo, um por linha.
  * Assim ninguém no caminho muda o conteúdo, reaproveita o envio num outro endereço ou manda o mesmo de novo.
  */
-async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): Promise<{ corpo: Uint8Array; enviadaEm: number }> {
+export async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): Promise<{ corpo: Uint8Array; enviadaEm: number }> {
   const hora = c.req.header('X-Site-Hora') ?? '';
   const numero = c.req.header('X-Site-Numero') ?? '';
   const assinatura = c.req.header('X-Site-Assinatura') ?? '';

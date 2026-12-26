@@ -139,6 +139,7 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     expect(temDadosDeJogador('strats.lista')).toBe(false);
     // os goals não vêm da planilha, mas os de um jogador dizem de quem são
     expect(TELAS.get('goals')!.filter(temDadosDeJogador)).toEqual(['goals.jogadores', 'goals.outros']);
+    expect(TELAS.get('inicio')!.filter(temDadosDeJogador)).toEqual(['inicio.goals']);
   });
 
   it('sem a setinha das strats, o que só ela mostra não sai do servidor', () => {
@@ -200,6 +201,16 @@ describe('o que está à vista', () => {
     const partes = partesAVista(new Set<Item>(TELAS.keys()));
     expect(partes.size).toBe(0);
     for (const t of Object.values(cortarRemessa(inteira, partes).tabelas)) expect(t.linhas).toHaveLength(1);
+  });
+
+  it('os goals e a agenda da Home não vêm da planilha: só com eles à vista, nem a lista de scrims vai', () => {
+    const daHome = TELAS.get('inicio')!;
+    const so = (...ficam: Quadrado[]) => partesAVista(new Set<Item>([...TELAS.keys()].filter((t) => t !== 'inicio').concat(daHome.filter((q) => !ficam.includes(q)) as never[])));
+    expect(daHome.slice(-2)).toEqual(['inicio.goals', 'inicio.agenda']);
+    expect([...so('inicio.goals', 'inicio.agenda')]).toEqual([]);
+    expect([...so('inicio.agenda', 'inicio.mapas')]).toEqual(['scrims']);
+    // e escondê-los não corta nada dos outros
+    expect(partesAVista(new Set<Item>(['inicio.goals', 'inicio.agenda']))).toEqual(partesAVista(new Set()));
   });
 
   it('só aceita o que existe', () => {

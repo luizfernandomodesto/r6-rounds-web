@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { agir, apagarPedidos, ehAcao, gerarLinkDeSenha, lerRegistro, ligarJogador, listarUsuarios } from './administracao';
+import { lerAgenda, receberAgenda } from './agenda';
 import { type Ambiente, configurado } from './ambiente';
 import { comecarEnvio, desistirDoEnvio, entregarAnexo, receberPedaco } from './anexos';
 import type { Banco } from './banco';
@@ -42,6 +43,7 @@ export function criarRotas(b: Banco) {
   app.post('/api/minha-senha', (c) => trocarSenha(b, c));
   app.get('/api/dados', (c) => lerDados(b, c));
   app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
+  app.get('/api/agenda', (c) => lerAgenda(b, c));
 
   // os goals: todos leem o que veem; escrever, só Staff e administradores (cada função confere)
   app.get('/api/goals', (c) => listarGoals(b, c));
@@ -57,6 +59,7 @@ export function criarRotas(b: Banco) {
   // o script da planilha (assinado; não usa cookie)
   app.post('/api/envio/conferir', (c) => conferirEnvio(b, c));
   app.post('/api/envio', (c) => receberEnvio(b, c));
+  app.post('/api/envio/agenda', (c) => receberAgenda(b, c));
 
   // o administrador
   app.use('/api/admin/*', async (c: Contexto, next) => {

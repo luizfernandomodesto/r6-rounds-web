@@ -51,6 +51,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
 | `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
 | `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos}` |
+| `GET /api/agenda` | | `{agenda: {eventos, de, ate, recebidaEm}}`, ou `{agenda: null}` se ela nunca chegou. Erro: `404 nao_existe` para quem não vê `inicio.agenda` |
 
 `pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
 administrador (abaixo) só ele abre. O tipo escolhido no pedido é só um pedido: o administrador vê e muda.
@@ -128,6 +129,20 @@ chegando (esse termina em `envio_incompleto`). Com o último pedaço o envio est
 (`304` se ela serve). Com `Range` vem um `206` de até 4 MB por vez, e o `<video>` pede o resto sozinho. A conferência é no
 começo do pedido: a conta bloqueada no meio de um download termina o que já descia (no máximo um arquivo) e não começa outro.
 
+### A agenda
+
+Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agenda.ts`). O site só mostra.
+
+- Evento com hora é `{titulo, inicio, fim}`, em milissegundos: cada pessoa vê a hora do aparelho dela. Evento de dia inteiro é
+  `{titulo, de, ate}`, em `AAAA-MM-DD`, com o último dia incluído: é o mesmo dia para todo mundo. `ehDeDiaInteiro(e)` separa os dois.
+- **O dia de quem olha sai de `eventosDoDia(eventos, dia)`**, já na ordem: os de dia inteiro primeiro. Não faça a conta na tela: um
+  evento pode atravessar a meia-noite, e há dias de 23 e de 25 horas. No que atravessa, `inicio` ou `fim` é de outro dia.
+- `titulo` vem numa linha só, com até `MAXIMO_DO_TITULO` letras, e pode ser `''`: a tela diz "Busy" (Ocupado).
+- `de` e `ate` são o primeiro e o último dia que o script leu. Lista vazia num dia entre eles = nada marcado; fora deles, ou com
+  `agenda: null`, não dá para saber: não diga que o dia está livre.
+- `recebidaEm` anda a cada mudança e, sem mudança, a cada 6 horas mais ou menos. Passou de um dia, a agenda parou de chegar.
+- Vem uma vez, ao abrir a Home; ela não muda a `versao` dos dados. O texto é de fora do site: nunca entra como HTML.
+
 ## Administrador (os outros recebem `403 so_administrador`)
 
 | Rota | Corpo | Certo |
@@ -186,6 +201,9 @@ O que está escondido não sai do servidor: em `GET /api/dados`, as colunas que 
 (`shared/corte.ts`). As linhas e os títulos ficam no lugar. A versão (`ETag`) muda junto, então a cópia que o navegador tinha não
 serve mais. Quadrado novo: pôr em `QUADRADOS` com tudo o que ele usa; se faltar algo, ele aparece vazio para quem não vê o resto.
 
+Os goals (`goals.*` e `inicio.goals`) e a agenda (`inicio.agenda`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
+recebe nem a lista de scrims.
+
 ## O envio da planilha (só o script do Google usa)
 
 `POST /api/envio/conferir` com `{"versao": "<sha256 do JSON>"}` responde `{precisa, situacao}`. Se `precisa`, vem
@@ -200,6 +218,12 @@ X-Site-Assinatura: hmacSha256hex(chave, texto)        Content-Type: application/
 A hora pode estar até 10 minutos fora. Limites: 3 MB comprimidos, 20 MB abertos. Erros: `assinatura` e `data_fora` (401),
 `repetida`, `velha` e `muito_menor` (409), `grande_demais` (413), `formato`, `coluna_faltando` e `vazia` (422). Em
 qualquer erro, o que estava no ar continua no ar.
+
+`POST /api/envio/agenda`, assinado igual, traz a agenda em JSON sem gzip, até 200 KB:
+`{"formato": 1, "de": "AAAA-MM-DD", "ate": "AAAA-MM-DD", "eventos": [...]}`, com os eventos da parte "A agenda" (até
+`MAXIMO_DE_EVENTOS`). Responde `{situacao: "gravada" | "sem_mudanca", eventos: <quantos>}`. Só a última fica guardada. Campo que
+sobra também é `formato`: o que não foi combinado (convidados, lugar, descrição) não entra. Erros: `assinatura`, `data_fora`,
+`repetida`, `velha`, `grande_demais` e `formato`. Não mexe na `conferidaEm` dos dados nem entra no registro.
 
 ## Regras de segurança que a tela precisa respeitar
 

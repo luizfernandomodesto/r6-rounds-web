@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { inventar } from '../ferramentas/inventar.ts';
+import type { EnvioDaAgenda, RespostaDaAgenda } from '../shared/agenda';
 import { chaveDoTitulo, OBRIGATORIAS } from '../shared/colunas';
 import { CODIGOS_DE_ERRO, type Remessa, type RespostaChaveDeEnvio, TABELAS } from '../shared/contrato';
-import { type Folha, Google, type Pedido } from './google';
+import { type EventoDoGoogle, type Folha, Google, type Pedido } from './google';
 import { type Aparelho, type Servidor, subir } from './servidor';
 
 const HOJE = { mapas: '(Scrim) Homepage', rounds: 'Round Data', eventos: 'Kill Timings' };
@@ -84,7 +85,10 @@ describe('o script da planilha, sozinho', () => {
     g.rodar('siteAtualizarAgora');
     expect(g.pedidos.map((p) => p.url)).toEqual(['https://site.exemplo/api/envio/conferir', 'https://site.exemplo/api/envio']);
     expect(mandou(g)).toEqual(enxuta(inteira));
-    expect(g.avisos).toEqual(['Site: O site está com os dados de agora: 40 mapas, 3.210 rounds e 7.654 linhas de Kill Timings.']);
+    expect(g.avisos).toEqual([
+      'Site: O site está com os dados de agora: 40 mapas, 3.210 rounds e 7.654 linhas de Kill Timings.\n\n' +
+        'Agenda: não achei uma chamada "100T R6" nesta conta do Google.',
+    ]);
     const tudo = gunzipSync(g.pedidos[1]!.corpo).toString();
     for (const fora of ['painel', 'apoio', 'sem titulo', 'segredo']) expect(tudo).not.toContain(fora);
     // a senha não viaja nem aparece
@@ -450,6 +454,272 @@ describe('o script da planilha, sozinho', () => {
     const codigo = readFileSync(new URL('../google/site.gs', import.meta.url), 'utf8');
     expect(codigo).toContain('@OnlyCurrentDoc');
     expect(codigo).not.toMatch(/openBy|DriveApp|GmailApp|MailApp|setValue|setFormula|[A-Za-z0-9][\w-]{39,}/);
+    // da agenda, só estas perguntas: nada que mude um evento, nem o que não pode sair da conta (descrição, lugar, convidados, links)
+    const codigoSemNotas = codigo.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    expect(codigoSemNotas.match(/CalendarApp\.\w+/g)).toEqual(['CalendarApp.getCalendarsByName']);
+    expect(codigoSemNotas).not.toMatch(/createEvent|createAllDay|createCalendar|deleteEvent|setTitle|setTime|setColor|addGuest|subscribe/i);
+    expect(codigoSemNotas).not.toMatch(/getDescription|getLocation|getGuest|getCreators|getEventById|getDefaultCalendar|getAllCalendars|Calendar\.Events/);
+  });
+});
+
+describe('a agenda do time, no script', () => {
+  const pequena = inventar({ mapas: 1 });
+  /** 10:00 de 5 de janeiro de 2031 em São Paulo, onde estão o script e o dono. */
+  const AGORA = Date.UTC(2031, 0, 5, 13);
+  const HORA = 60 * MINUTO;
+  const TREINO = { titulo: 'Scrim vs Polvo Gaming', inicio: '2031-01-05T14:00:00-03:00', fim: '2031-01-05T17:00:00-03:00' };
+  const comAgenda = (eventos: EventoDoGoogle[] = [TREINO], responder: (p: Pedido) => ReturnType<Google['responder']> = aceitar): Google => {
+    const g = configurado(planilha(pequena));
+    g.agora = AGORA;
+    g.agendas = [{ nome: '100T R6', eventos }];
+    g.responder = (p) => (p.caminho === '/api/envio/agenda' ? { codigo: 200, texto: '{"situacao":"gravada","eventos":1}' } : responder(p));
+    return g;
+  };
+  const daAgenda = (g: Google): EnvioDaAgenda[] => g.pedidos.filter((p) => p.caminho === '/api/envio/agenda').map((p) => JSON.parse(p.corpo.toString()) as EnvioDaAgenda);
+  const passar = (g: Google, ms = 10 * MINUTO): void => {
+    g.agora += ms;
+    g.rodar('siteAutomatico');
+  };
+  /** O que o último aviso diz da agenda. */
+  const fraseDe = (g: Google, funcao = 'siteAtualizarAgora'): string => {
+    g.rodar(funcao);
+    return g.avisos.at(-1)!.split('\n').find((l) => l.startsWith('Agenda'))!;
+  };
+
+  it('manda o nome, o começo e o fim, de ontem até daqui a 15 dias, depois das tabelas', () => {
+    const g = comAgenda([
+      { titulo: 'Media Day', de: '2031-01-05', ate: '2031-01-06' },
+      TREINO,
+      { titulo: 'Viagem', de: '2031-01-08', ate: '2031-01-12' }, // o Google guarda o dia seguinte ao último
+      { titulo: 'Madrugada', inicio: '2031-01-06T22:00:00-03:00', fim: '2031-01-07T01:30:00-03:00' },
+      { titulo: 'Aviso', inicio: '2031-01-07T18:00:00-03:00', fim: '2031-01-07T18:00:00-03:00' },
+      { titulo: 'x'.repeat(200), inicio: '2031-01-09T18:00:00-03:00', fim: '2031-01-09T19:00:00-03:00' },
+      { titulo: 'de outro mês', inicio: '2031-02-05T18:00:00-03:00', fim: '2031-02-05T19:00:00-03:00' },
+      { titulo: 'já foi', inicio: '2031-01-02T18:00:00-03:00', fim: '2031-01-02T19:00:00-03:00' },
+    ]);
+    expect(fraseDe(g)).toBe('Agenda "100T R6": 6 eventos nos próximos 15 dias.');
+    expect(g.pedidos.map((p) => p.caminho)).toEqual(['/api/envio/conferir', '/api/envio', '/api/envio/agenda']);
+    const ms = (texto: string) => new Date(texto).getTime();
+    expect(daAgenda(g)).toEqual([
+      {
+        formato: 1,
+        de: '2031-01-04',
+        ate: '2031-01-20',
+        eventos: [
+          { titulo: 'Media Day', de: '2031-01-05', ate: '2031-01-05' },
+          { titulo: TREINO.titulo, inicio: ms(TREINO.inicio), fim: ms(TREINO.fim) },
+          { titulo: 'Viagem', de: '2031-01-08', ate: '2031-01-11' },
+          { titulo: 'Madrugada', inicio: ms('2031-01-06T22:00:00-03:00'), fim: ms('2031-01-07T01:30:00-03:00') },
+          { titulo: 'Aviso', inicio: ms('2031-01-07T18:00:00-03:00'), fim: ms('2031-01-07T18:00:00-03:00') },
+          { titulo: 'x'.repeat(120), inicio: ms('2031-01-09T18:00:00-03:00'), fim: ms('2031-01-09T19:00:00-03:00') },
+        ],
+      },
+    ]);
+  });
+
+  it('dia inteiro cai no dia certo em qualquer fuso do script, até no dia em que o relógio muda', () => {
+    for (const [fuso, agora] of [['America/Sao_Paulo', AGORA], ['America/New_York', Date.UTC(2031, 2, 8, 17)], ['Asia/Tokyo', AGORA], ['Pacific/Kiritimati', AGORA], ['Europe/Lisbon', AGORA]] as const) {
+      const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(agora);
+      const mais = (n: number) => new Date(Date.parse(hoje) + n * 24 * HORA).toISOString().slice(0, 10);
+      // em Nova York o relógio muda no dia 9 de março, o segundo destes
+      const g = comAgenda([0, 1, 2].map((n) => ({ titulo: String(n), de: mais(n), ate: mais(n + 1) })));
+      g.fuso = fuso;
+      g.agora = agora;
+      g.rodar('siteAtualizarAgora');
+      const [mandada] = daAgenda(g);
+      expect([fuso, mandada!.de, mandada!.ate]).toEqual([fuso, mais(-1), mais(15)]);
+      expect(mandada!.eventos).toEqual([0, 1, 2].map((n) => ({ titulo: String(n), de: mais(n), ate: mais(n) })));
+    }
+  });
+
+  it('os dias da ponta vão inteiros para quem está em outro fuso', () => {
+    // 23:30 do último dia em Los Angeles e 00:30 do primeiro em Tóquio
+    const g = comAgenda([
+      { titulo: 'ponta de cá', inicio: '2031-01-20T23:30:00-08:00', fim: '2031-01-21T00:00:00-08:00' },
+      { titulo: 'ponta de lá', inicio: '2031-01-04T00:30:00+09:00', fim: '2031-01-04T01:00:00+09:00' },
+    ]);
+    // e nenhum dos dois é de hoje até o dia 20 em São Paulo: não entram na conta
+    expect(fraseDe(g)).toBe('Agenda "100T R6": nenhum evento nos próximos 15 dias.');
+    expect(daAgenda(g)[0]!.eventos).toHaveLength(2);
+  });
+
+  it('nada mudou: não manda de novo, até passarem 6 horas; mudou: manda na passada seguinte', () => {
+    const g = comAgenda();
+    g.rodar('siteAutomatico');
+    expect(daAgenda(g)).toHaveLength(1);
+    for (let i = 0; i < 35; i++) passar(g); // 5 horas e 50
+    expect([daAgenda(g).length, g.leiturasDaAgenda]).toEqual([1, 36]);
+    passar(g);
+    expect(daAgenda(g)).toHaveLength(2);
+    expect(fraseDe(g)).toBe('Agenda "100T R6": 1 evento nos próximos 15 dias.');
+    expect(daAgenda(g)).toHaveLength(2); // à mão também só manda se mudou
+
+    g.agendas[0]!.eventos.push({ titulo: 'VOD Review', inicio: '2031-01-05T18:00:00-03:00', fim: '2031-01-05T19:00:00-03:00' });
+    passar(g);
+    expect(daAgenda(g).map((e) => e.eventos.length)).toEqual([1, 1, 2]);
+    // o dia virou: os mesmos eventos, outra janela
+    g.agora = AGORA + 14 * HORA;
+    g.rodar('siteAutomatico');
+    expect(daAgenda(g).at(-1)).toMatchObject({ de: '2031-01-05', ate: '2031-01-21' });
+    // endereço ou senha novos: pode ser outro site, que ainda não tem nada
+    g.digitar = ['https://outro.exemplo', SENHA_DA_PLANILHA];
+    const antes = daAgenda(g).length;
+    g.rodar('siteConfigurar');
+    expect(daAgenda(g)).toHaveLength(antes + 1);
+  });
+
+  it('sem a permissão: as tabelas continuam indo, sem e-mail, e ela vai sozinha depois de autorizada', () => {
+    const g = comAgenda();
+    g.permissoes.agenda = false;
+    const frase = 'Agenda: falta autorizar. Use Atualizar agora e aceite a permissão.';
+    for (let i = 0; i < 6; i++) passar(g);
+    expect([g.pedidos.filter((p) => p.caminho === '/api/envio').length, g.leiturasDaAgenda, g.janelas]).toEqual([6, 0, 0]);
+    expect(guardada(g)).toMatchObject({ certo: true, falhas: 0 });
+    expect(fraseDe(g, 'siteSituacao')).toBe(frase);
+    // à mão: diz, e o Google abre a janela
+    expect(fraseDe(g)).toBe(frase);
+    expect(g.janelas).toBe(1);
+    g.permissoes.agenda = true;
+    passar(g);
+    expect(daAgenda(g)).toHaveLength(1);
+    expect(fraseDe(g, 'siteSituacao')).toBe('Agenda "100T R6": 1 evento nos próximos 15 dias.');
+    g.rodar('siteAtualizarAgora');
+    expect(g.janelas).toBe(1);
+    // falta a permissão de outro script do mesmo projeto: a agenda não tem nada com isso
+    g.permissoes.outras = false;
+    g.agendas[0]!.eventos = [];
+    passar(g);
+    expect(daAgenda(g)).toHaveLength(2);
+    // o Google disse que podia e na hora não deixou
+    g.permissoes.outras = true;
+    g.erroDaAgenda = 'Você não tem permissão para chamar CalendarApp.getCalendarsByName.';
+    expect(fraseDe(g)).toBe(frase);
+  });
+
+  it('não achou, achou duas, ou só a de outra pessoa', () => {
+    const nenhuma = comAgenda();
+    nenhuma.agendas = [{ nome: 'Pessoal', eventos: [TREINO] }];
+    expect(fraseDe(nenhuma)).toBe('Agenda: não achei uma chamada "100T R6" nesta conta do Google.');
+    expect(daAgenda(nenhuma)).toEqual([]);
+
+    const duas = comAgenda();
+    duas.agendas = [{ nome: '100T R6', minha: false, eventos: [] }, { nome: '100t r6', eventos: [TREINO] }];
+    expect(fraseDe(duas)).toBe('Agenda "100T R6": 1 evento nos próximos 15 dias.');
+    duas.agendas[1]!.minha = false; // assinada, de outra pessoa: serve a primeira
+    expect(fraseDe(duas)).toBe('Agenda "100T R6": nenhum evento nos próximos 15 dias.');
+  });
+
+  it('falha da agenda não conta como falha da planilha, não pausa e tenta de novo na passada seguinte', () => {
+    const casos: [string, (g: Google) => void, string][] = [
+      ['o Google', (g) => (g.erroDaAgenda = 'Service invoked too many times: Calendar.'), 'Agenda: não deu para ler agora. O Google disse: Service invoked too many times: Calendar.'],
+      ['site de antes da agenda', (g) => responderNaAgenda(g, 403, '{"erro":"origem"}'), 'Agenda: o site ainda não tem essa parte. Quando ele for atualizado, ela vai sozinha.'],
+      ['rota que não existe', (g) => responderNaAgenda(g, 404, '{"erro":"nao_existe"}'), 'Agenda: o site ainda não tem essa parte. Quando ele for atualizado, ela vai sozinha.'],
+      ['não entendeu', (g) => responderNaAgenda(g, 422, '{"erro":"formato"}'), 'Agenda: O site não entendeu os dados. Ele continua com os de antes.'],
+      ['página da hospedagem', (g) => responderNaAgenda(g, 502, '<html>'), 'Agenda: O endereço respondeu, mas não parece ser o site (código 502). Confira o endereço.'],
+    ];
+    function responderNaAgenda(g: Google, codigo: number, texto: string): void {
+      g.responder = (p) => (p.caminho === '/api/envio/agenda' ? { codigo, texto } : aceitar(p));
+    }
+    for (const [nome, preparar, frase] of casos) {
+      const g = comAgenda();
+      const bom = g.responder;
+      preparar(g);
+      for (let i = 0; i < 5; i++) passar(g);
+      expect([nome, g.pedidos.filter((p) => p.caminho === '/api/envio').length]).toEqual([nome, 5]);
+      expect([nome, guardada(g)]).toMatchObject([nome, { certo: true, falhas: 0 }]);
+      expect([nome, fraseDe(g, 'siteSituacao')]).toEqual([nome, frase]);
+      expect(fraseDe(g)).toBe(frase);
+      g.responder = bom;
+      g.erroDaAgenda = null;
+      const antes = daAgenda(g).length;
+      passar(g);
+      expect([nome, daAgenda(g).length]).toEqual([nome, antes + 1]);
+    }
+  });
+
+  it('planilha em pausa ou falhando: a agenda vai assim mesmo', () => {
+    const g = comAgenda([TREINO], () => ({ codigo: 200, texto: '{"precisa":false,"situacao":"atual"}' }));
+    g.demora = 200_000;
+    passar(g);
+    passar(g); // a segunda lenta: daqui em diante, pausa
+    const tabelas = () => g.pedidos.filter((p) => p.caminho === '/api/envio/conferir').length;
+    expect(tabelas()).toBe(2);
+    g.agendas[0]!.eventos = [];
+    g.agora = AGORA + 30 * MINUTO;
+    g.rodar('siteAutomatico');
+    expect([tabelas(), daAgenda(g).length]).toEqual([2, 2]);
+
+    // na terceira falha seguida o Google avisa por e-mail; a agenda já foi antes disso
+    const falha = comAgenda([TREINO], () => ({ codigo: 500, texto: '{"erro":"interno"}' }));
+    passar(falha);
+    passar(falha);
+    falha.agendas[0]!.eventos = [];
+    falha.agora += 10 * MINUTO;
+    expect(() => falha.rodar('siteAutomatico')).toThrow('falhou 3 vezes seguidas');
+    expect(daAgenda(falha).map((e) => e.eventos.length)).toEqual([1, 0]);
+  });
+
+  it('demora: não começa perto do corte do Google, não gasta o dia, e uma leitura cortada não se repete a cada passada', () => {
+    // as tabelas levaram 5 minutos: não sobra tempo
+    const semTempo = comAgenda();
+    semTempo.demora = 5 * MINUTO;
+    expect(fraseDe(semTempo)).toBe('Agenda: fica para a próxima vez, porque a planilha demorou.');
+    expect([semTempo.leiturasDaAgenda, guardada(semTempo)!.certo]).toEqual([0, true]);
+
+    // um dia de relógio, com a agenda cada vez mais lenta
+    for (const segundos of [2, 5, 20, 100]) {
+      const g = comAgenda();
+      g.demoraDaAgenda = segundos * 1000;
+      const inicio = g.agora;
+      for (let i = 0; i < 144; i++) {
+        g.agora = inicio + i * 10 * MINUTO;
+        g.rodar('siteAutomatico');
+      }
+      expect([segundos, (g.leiturasDaAgenda * segundos) / 60 <= 8.4]).toEqual([segundos, true]);
+      if (segundos === 2) expect(g.leiturasDaAgenda).toBe(144);
+    }
+
+    const cortada = comAgenda();
+    cortada.demoraDaAgenda = 10 * MINUTO;
+    cortada.rodar('siteAutomatico');
+    expect(guardada(cortada)).toMatchObject({ certo: true, falhas: 0 }); // as tabelas já tinham ido
+    expect(cortada.propriedades.has('site_comecou')).toBe(false);
+    expect(fraseDe(cortada, 'siteSituacao')).toBe('Agenda: a leitura não terminou. Tenta de novo sozinha, mais tarde.');
+    cortada.demoraDaAgenda = 2000;
+    for (let i = 0; i < 6; i++) passar(cortada);
+    expect([cortada.pedidos.filter((p) => p.caminho === '/api/envio').length, daAgenda(cortada).length]).toEqual([7, 0]);
+    passar(cortada, 6 * HORA);
+    expect([daAgenda(cortada).length, cortada.leiturasDaAgenda]).toEqual([1, 1]);
+    // à mão não espera
+    cortada.agendas[0]!.eventos = [];
+    cortada.demoraDaAgenda = 60_000;
+    cortada.rodar('siteAtualizarAgora');
+    cortada.rodar('siteAtualizarAgora');
+    expect(cortada.leiturasDaAgenda).toBe(3);
+  });
+
+  it('eventos demais: manda menos dias, mas inteiros', () => {
+    // 30 por dia: 300 dão até o dia 13 (o dia 4 e o dia seguinte ao último entram na leitura, por causa dos fusos)
+    const eventos = Array.from({ length: 20 }, (_, d) =>
+      Array.from({ length: 30 }, (__, i) => {
+        const inicio = AGORA + (d - 1) * 24 * HORA + i * MINUTO;
+        return { titulo: `${d} ${i}`, inicio: new Date(inicio).toISOString(), fim: new Date(inicio + MINUTO).toISOString() };
+      }),
+    ).flat();
+    const g = comAgenda(eventos);
+    expect(fraseDe(g)).toBe('Agenda "100T R6": 270 eventos nos próximos 8 dias.');
+    const [mandada] = daAgenda(g);
+    expect([mandada!.de, mandada!.ate, mandada!.eventos.length]).toEqual(['2031-01-04', '2031-01-13', 300]);
+  });
+
+  it('código novo por cima do antigo: nada é perguntado, e a Situação diz que falta ler', () => {
+    const g = comAgenda();
+    expect(fraseDe(g, 'siteSituacao')).toBe('Agenda: ainda não foi lida. Use Atualizar agora.');
+    g.propriedades.set('site_agenda', '{estragado');
+    passar(g);
+    expect([daAgenda(g).length, g.perguntas.length]).toEqual([1, 0]);
+    g.rodar('siteSituacao');
+    expect(g.avisos.at(-1)).toMatch(/próximos 15 dias\.\nConferida em 01\/05\/31 \d\d:\d\d\.$/);
   });
 });
 
@@ -480,5 +750,31 @@ describe('o script da planilha contra o servidor de verdade', () => {
     // na segunda vez, a versão calculada pelo script bate com a do servidor
     g.rodar('siteAtualizarAgora');
     expect(await repetir(g.pedidos[2]!)).toEqual([200, { precisa: false, situacao: 'atual' }]);
+  });
+
+  it('a agenda que o script lê é a que aparece no site', async () => {
+    const { corpo } = await chefe.post<RespostaChaveDeEnvio>('/api/admin/dados/chave');
+    const g = configurado(planilha(inventar({ mapas: 1 })));
+    g.propriedades.set('site_senha', corpo.chave);
+    const dia = new Intl.DateTimeFormat('en-CA', { timeZone: g.fuso }).format(g.agora);
+    const seguinte = new Date(Date.parse(dia) + 86_400_000).toISOString().slice(0, 10);
+    g.agendas = [
+      {
+        nome: '100T R6',
+        eventos: [
+          { titulo: 'Reunião "tática" 🍌', inicio: `${dia}T23:00:00-03:00`, fim: `${seguinte}T01:00:00-03:00` },
+          { titulo: '', de: dia, ate: seguinte },
+        ],
+      },
+    ];
+    g.responder = aceitar;
+    g.rodar('siteAtualizarAgora');
+    const p = g.pedidos.at(-1)!;
+    const r = await s.buscar(p.caminho, { method: 'POST', headers: p.cabecalhos, body: new Uint8Array(p.corpo) });
+    expect([r.status, await r.json()]).toEqual([200, { situacao: 'gravada', eventos: 2 }]);
+    expect((await chefe.get<RespostaDaAgenda>('/api/agenda')).corpo.agenda!.eventos).toEqual([
+      { titulo: 'Reunião "tática" 🍌', inicio: Date.parse(`${dia}T23:00:00-03:00`), fim: Date.parse(`${seguinte}T01:00:00-03:00`) },
+      { titulo: '', de: dia, ate: dia },
+    ]);
   });
 });

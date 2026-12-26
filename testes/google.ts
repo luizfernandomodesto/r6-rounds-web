@@ -1,6 +1,6 @@
 /**
- * Um Google de mentira para rodar google/site.gs aqui. As abas só têm os métodos de LEITURA que o script precisa: se ele
- * chamar qualquer outra coisa (escrever, formatar, filtrar...), o teste quebra dizendo qual foi.
+ * Um Google de mentira para rodar google/site.gs aqui. As abas e a agenda só têm os métodos de LEITURA que o script precisa: se
+ * ele chamar qualquer outra coisa (escrever, formatar, ver os convidados...), o teste quebra dizendo qual foi.
  */
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,14 @@ export interface Pedido {
   corpo: Buffer;
 }
 type Resposta = { codigo: number; texto: string } | 'caiu';
+/** Um evento da agenda, com as horas em texto ISO. Os de dia inteiro, como o Google guarda: "ate" é o dia SEGUINTE ao último. */
+export type EventoDoGoogle = { titulo: string; inicio: string; fim: string } | { titulo: string; de: string; ate: string };
+export interface AgendaDoGoogle {
+  nome: string;
+  minha?: boolean;
+  eventos: EventoDoGoogle[];
+}
+const DA_AGENDA = 'https://www.googleapis.com/auth/calendar';
 
 function soEstes<T extends object>(nome: string, objeto: T): T {
   return new Proxy(objeto, {
@@ -52,10 +60,23 @@ export class Google {
   agora = Date.now();
   /** Quanto demora uma leitura inteira da planilha, em milissegundos. */
   demora = 0;
+  agendas: AgendaDoGoogle[] = [];
+  /** O dono aceitou a permissão da agenda? E as outras que este projeto pede (as de outro script, por exemplo)? */
+  permissoes = { agenda: true, outras: true };
+  /** O que o Google responde, em vez da agenda, quando ela não funciona. */
+  erroDaAgenda: string | null = null;
+  /** Quanto demora ler a agenda, em milissegundos, e quantas vezes ela foi lida. */
+  demoraDaAgenda = 0;
+  leiturasDaAgenda = 0;
+  /** Quantas vezes o Google abriu a janela de permissão. */
+  janelas = 0;
+  /** O fuso do script. */
+  fuso = 'America/Sao_Paulo';
   /** Quantas vezes o script pediu ao Google estas duas, que são as mais demoradas. */
   readonly pedidas = { getRuns: 0, getFormulas: 0 };
   private comecou = 0;
   private cortado = false;
+  private encerrado = false;
   private readonly contexto: vm.Context;
 
   constructor(readonly abas: Record<string, Folha>) {
@@ -73,10 +94,11 @@ export class Google {
   rodar<T = unknown>(funcao: string): T {
     this.comecou = this.agora;
     this.cortado = false;
+    this.encerrado = false;
     try {
       return vm.runInContext(`${funcao}()`, this.contexto) as T;
     } catch (erro) {
-      if (this.cortado) return undefined as T;
+      if (this.cortado || this.encerrado) return undefined as T;
       throw erro;
     }
   }
@@ -85,8 +107,8 @@ export class Google {
    * O relógio anda. Aos 6 minutos o Google corta o script ali mesmo, sem catch nem finally. Aqui eles rodam (não dá para
    * evitar), mas depois do corte nada do que o script faz vale: não guarda, não apaga e não avisa.
    */
-  private andar(): void {
-    this.agora += this.demora;
+  private andar(demora = this.demora): void {
+    this.agora += demora;
     if (this.agora - this.comecou < 6 * 60_000) return;
     this.agora = this.comecou + 6 * 60_000;
     this.cortado = true;
@@ -143,7 +165,31 @@ export class Google {
           }),
       }),
       LockService: { getDocumentLock: () => ({ tryLock: () => !this.ocupada, releaseLock: () => this.aoSoltar() }) },
+      Session: soEstes('Session', { getScriptTimeZone: () => this.fuso }),
+      CalendarApp: soEstes('CalendarApp', {
+        getCalendarsByName: (nome: string) => {
+          if (!this.permissoes.agenda) throw new Error('Authorization is required to perform that action.');
+          this.andar(this.demoraDaAgenda);
+          this.leiturasDaAgenda++;
+          if (this.erroDaAgenda) throw new Error(this.erroDaAgenda);
+          return this.agendas.filter((a) => a.nome.toLowerCase() === nome.toLowerCase()).map((a) => this.agenda(a));
+        },
+      }),
       ScriptApp: soEstes('ScriptApp', {
+        AuthMode: { FULL: 'tudo' },
+        AuthorizationStatus: { REQUIRED: 'falta', NOT_REQUIRED: 'não falta' },
+        getAuthorizationInfo: (_: string, escopos?: string[]) => {
+          if (escopos?.some((e) => e !== DA_AGENDA)) throw new Error('escopo que não é deste script');
+          const falta = !this.permissoes.agenda || (!escopos && !this.permissoes.outras);
+          return { getAuthorizationStatus: () => (falta ? 'falta' : 'não falta') };
+        },
+        // de verdade ela encerra o script ali mesmo
+        requireAllScopes: () => {
+          if (this.permissoes.agenda && this.permissoes.outras) return;
+          this.janelas++;
+          this.encerrado = true;
+          throw new Error('encerrado para pedir a permissão');
+        },
         getProjectTriggers: () => this.relogios.map((r) => ({ getHandlerFunction: () => r.funcao, r })),
         deleteTrigger: (g: { r: unknown }) => void (this.relogios = this.relogios.filter((r) => r !== g.r)),
         newTrigger: (funcao: string) => ({
@@ -166,7 +212,8 @@ export class Google {
           return comSinal(createHash('sha256').update(typeof dado === 'string' ? dado : deBytes(dado)).digest());
         },
         computeHmacSha256Signature: (texto: string, chave: string) => comSinal(createHmac('sha256', chave).update(texto).digest()),
-        formatDate: (d: Date, _: string, formato: string) => {
+        formatDate: (d: Date, fuso: string, formato: string) => {
+          if (formato === 'yyyy-MM-dd') return new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(d.getTime());
           const [ano, MM, dd, HH, mm] = d.toISOString().split(/\D/) as [string, string, string, string, string];
           return formato.replace(/MM|dd|yy|HH|mm/g, (p) => ({ MM, dd, yy: ano.slice(2), HH, mm })[p]!);
         },
@@ -182,6 +229,41 @@ export class Google {
         },
       }),
     };
+  }
+
+  private agenda({ nome, minha = true, eventos }: AgendaDoGoogle) {
+    // a meia-noite daquele dia no fuso do script (o menor instante que já cai nele)
+    const meiaNoite = (dia: string): Date => {
+      const noFuso = new Intl.DateTimeFormat('en-CA', { timeZone: this.fuso });
+      let ms = Date.parse(`${dia}T00:00:00Z`) - 15 * 3_600_000;
+      while (noFuso.format(ms) < dia) ms += 15 * 60_000;
+      return new Date(ms);
+    };
+    return soEstes(`Calendar(${nome})`, {
+      isOwnedByMe: () => minha,
+      getEvents: (inicio: Date, fim: Date) => {
+        if (!(inicio.getTime() < fim.getTime())) throw new Error('intervalo que o Google não aceita');
+        return eventos.flatMap((e) => {
+          const inteiro = 'de' in e;
+          const [de, ate] = inteiro ? [meiaNoite(e.de), meiaNoite(e.ate)] : [new Date(e.inicio), new Date(e.fim)];
+          // os que começam, acabam ou atravessam o intervalo
+          if (de.getTime() >= fim.getTime() || ate.getTime() < inicio.getTime()) return [];
+          const soSeFor = (certo: boolean, quando: Date) => () => {
+            if (!certo) throw new Error('o Google daria erro: a pergunta não serve para este tipo de evento');
+            return quando;
+          };
+          return soEstes('CalendarEvent', {
+            getTitle: () => e.titulo,
+            isAllDayEvent: () => inteiro,
+            getAllDayStartDate: soSeFor(inteiro, de),
+            getAllDayEndDate: soSeFor(inteiro, ate),
+            // no de dia inteiro o Google responde também a hora, mas no fuso da agenda: o script não deve usar
+            getStartTime: soSeFor(!inteiro, de),
+            getEndTime: soSeFor(!inteiro, ate),
+          });
+        });
+      },
+    });
   }
 
   private aba(nome: string, folha: Folha) {

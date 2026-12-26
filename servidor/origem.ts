@@ -1,10 +1,13 @@
+/** O que o script do Google manda: não vem de navegador e tem a própria assinatura. */
+const DA_PLANILHA: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conferir', '/api/envio/agenda']);
+
 /**
  * Contra pedido forjado por outro site (CSRF): toda ação tem que dizer que saiu daqui. O navegador preenche o "Origin"
- * sozinho e uma página não consegue mentir nele. O envio da planilha não vem de navegador e tem a própria assinatura.
+ * sozinho e uma página não consegue mentir nele.
  */
 export function veioDoSite(pedido: Request, url: URL): boolean {
   if (pedido.method === 'GET' || pedido.method === 'HEAD') return true;
-  if (url.pathname === '/api/envio' || url.pathname === '/api/envio/conferir') return !pedido.headers.has('Cookie');
+  if (DA_PLANILHA.has(url.pathname)) return !pedido.headers.has('Cookie');
   const deOnde = pedido.headers.get('Sec-Fetch-Site');
   return pedido.headers.get('Origin') === url.origin && (deOnde === null || deOnde === 'same-origin');
 }

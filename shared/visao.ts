@@ -38,6 +38,9 @@ export const QUADRADOS = {
   'inicio.lados': [],
   'inicio.tempo': [],
   'inicio.opens': ['rounds', 'rounds.duelo'],
+  // estes dois não vêm da planilha: os goals que a conta vê e a agenda do time (shared/goals.ts e shared/agenda.ts)
+  'inicio.goals': [],
+  'inicio.agenda': [],
 
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
@@ -154,13 +157,16 @@ export function comMudanca(escondidos: ReadonlySet<Item>, item: Item, esconder: 
   return depois;
 }
 
-/** Tudo o que os quadrados à vista usam. Vazio = nada à vista. */
+/** Não usa nada da planilha, nem os filtros. */
+const semPlanilha = (q: Quadrado): boolean => telaDo(q) === 'goals' || q === 'inicio.goals' || q === 'inicio.agenda';
+
+/** Tudo o que os quadrados à vista usam. Vazio = nada da planilha à vista. */
 export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
   const partes = new Set<Parte>();
   for (const q of TODOS) {
     if (!estaAVista(escondidos, q)) continue;
-    // os filtros de toda tela (período, adversário, mapa) saem da lista de scrims; os goals não têm esses filtros nem nada da planilha
-    if (telaDo(q) !== 'goals') partes.add('scrims');
+    // os filtros (período, adversário, mapa) saem da lista de scrims
+    if (!semPlanilha(q)) partes.add('scrims');
     for (const p of QUADRADOS[q]) partes.add(p);
   }
   return partes;
@@ -168,4 +174,4 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
 /** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo ou o que se pede a ele nos goals. */
-export const temDadosDeJogador = (q: Quadrado): boolean => q === 'goals.jogadores' || q === 'goals.outros' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'goals.outros' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

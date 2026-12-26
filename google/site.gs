@@ -1,8 +1,11 @@
 /**
- * Manda os dados desta planilha para o site dos treinos.
+ * Manda os dados desta planilha para o site dos treinos, e a agenda do time também.
  *
  * Só LÊ a planilha: não muda nenhuma célula, nenhuma aba, nenhum filtro. O site não sabe o endereço da planilha e não tem
  * como entrar nela; é este script que leva os dados até lá, com uma senha própria.
+ *
+ * Da conta do Google, só LÊ a agenda com o nome escrito em "agenda", aqui embaixo, e nenhuma outra. Vão o nome, o começo e o
+ * fim de cada evento; descrição, lugar, convidados e links não saem da conta.
  *
  * Como colar aqui e ligar: está no README do site, na parte "Ligar a planilha". Depois é só usar o menu "Site":
  *   Atualizar agora                        manda já
@@ -10,7 +13,8 @@
  *   Endereço e senha do site...            a senha é digitada uma vez e fica guardada na sua conta, nunca neste código
  *   Situação                               quando foi a última vez, o que aconteceu, se está em pausa ou se o Google parou
  *
- * A linha de baixo é uma ordem para o Google: este script só pode mexer com ESTA planilha, nenhuma outra da conta.
+ * A linha de baixo é uma ordem para o Google: este script só pode mexer com ESTA planilha, nenhuma outra da conta. (Para a
+ * agenda não existe ordem assim: a permissão que o Google pede vale para todas, e o código é que só lê uma.)
  * @OnlyCurrentDoc
  */
 const SITE_ = {
@@ -39,6 +43,13 @@ const SITE_ = {
       podeFaltar: true,
     },
   },
+  agenda: {
+    nome: '100T R6',       // como ela se chama no Google Agenda
+    dias: 15,              // manda de ontem até daqui a tantos dias
+    repetir: 6,            // nada mudou: manda de novo a cada tantas horas, para o site saber que ela continua viva
+    maximoDeEventos: 300,  // o que o site aceita
+    maximoDeLetras: 120,   // o que o site aceita no nome de um evento
+  },
 };
 
 // ---------------------------------------------------------------- o menu
@@ -62,10 +73,14 @@ function siteAtualizarAgora() {
   if (!siteGuardado_('endereco') || !siteGuardado_('senha')) {
     if (!sitePerguntar_()) return;
   }
+  const comeco = Date.now();
   SpreadsheetApp.getActive().toast('Lendo a planilha e falando com o site...', 'Site', 60);
   const r = siteMandar_();
+  const agenda = r.ocupado ? '' : '\n\n' + siteAgenda_(comeco, true);
   SpreadsheetApp.getActive().toast(r.certo ? 'Pronto.' : 'Não deu certo.', 'Site', 3);
-  siteDizer_(r.certo ? 'Site' : 'Não deu certo', r.mensagem);
+  siteDizer_(r.certo ? 'Site' : 'Não deu certo', r.mensagem + agenda);
+  // no fim de tudo, porque encerra o script: o Google abre a janela da permissão que falta
+  if (!r.ocupado && !sitePodeVerAgenda_()) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
 }
 
 function siteLigarOuDesligar() {
@@ -109,6 +124,8 @@ function siteSituacao() {
     linhas.push('O Google parou de chamar o script desde então. Os 90 minutos que ele dá por dia podem ter acabado: volta sozinho em até ' +
       '24 horas. Se não voltar, desligue e ligue de novo. Para mandar já, use "Atualizar agora".');
   }
+  const a = siteAgendaGuardada_();
+  linhas.push('', a.mensagem ? a.mensagem + '\nConferida em ' + siteQuando_(a.quando) + '.' : 'Agenda: ainda não foi lida. Use Atualizar agora.');
   siteDizer_('Situação', linhas.join('\n'));
 }
 
@@ -116,12 +133,14 @@ function siteSituacao() {
 
 /** Quem chama é o relógio do Google. Falha solta não incomoda; várias seguidas viram erro, e o Google avisa por e-mail. */
 function siteAutomatico() {
+  const comeco = Date.now();
   let falhas = siteInterrompida_();
   if (Date.now() >= sitePausa_()) {
     const r = siteMandar_();
     if (r.ocupado) return;
     falhas = r.falhas;
   }
+  siteAgenda_(comeco, false); // também com a planilha em pausa: ela é rápida
   if (falhas >= SITE_.falhasParaAvisar) throw new Error('Site dos treinos: ' + siteUltima_().mensagem + ' (falhou ' + falhas + ' vezes seguidas)');
 }
 
@@ -307,6 +326,130 @@ function siteTitulo_(texto) {
   return String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+// ---------------------------------------------------------------- a agenda do time
+
+/**
+ * Lê a agenda e, se ela mudou, manda. Devolve a frase que diz o que houve, a mesma que a Situação mostra depois.
+ *
+ * Nada daqui atrapalha a planilha: vem sempre depois das tabelas mandadas e anotadas, nunca dá erro, não conta como falha (a que vira
+ * e-mail) e não mexe na pausa.
+ */
+function siteAgenda_(comeco, aMao) {
+  try {
+    // o Google corta aos 6 minutos: sem 2 de sobra, nem começa
+    if (Date.now() - comeco > SITE_CORTE_ - 2 * 60000) return 'Agenda: fica para a próxima vez, porque a planilha demorou.';
+    const trava = LockService.getDocumentLock();
+    if (!trava.tryLock(2000)) return 'Agenda: a planilha já está falando com o site.';
+    try {
+      return siteAgendaComTrava_(aMao);
+    } finally {
+      trava.releaseLock();
+    }
+  } catch (erro) {
+    return 'Agenda: não deu para ler agora.';
+  }
+}
+
+/**
+ * O relógio só lê de novo depois de 200 vezes o que a última demorou, ou 6 horas. O normal são 2 segundos, e aí é a cada passada. Com o
+ * Google lento a agenda espera mais, e gasta no máximo uns 7 dos 90 minutos por dia, que são da planilha. À mão, lê na hora.
+ */
+function siteAgendaComTrava_(aMao) {
+  const antes = siteAgendaGuardada_();
+  const agora = Date.now();
+  const espera = Math.min((antes.duracao || 0) * 200, SITE_.agenda.repetir * 60 * 60000);
+  if (!aMao && agora < (antes.quando || 0) + espera) return antes.mensagem;
+  const anotar = (mensagem, duracao, aceita) => {
+    const r = Object.assign({}, antes, aceita, { quando: agora, duracao: duracao, mensagem: mensagem.slice(0, 1000) });
+    PropertiesService.getUserProperties().setProperty('site_agenda', JSON.stringify(r));
+    return r.mensagem;
+  };
+  anotar('Agenda: a leitura não terminou. Tenta de novo sozinha, mais tarde.', SITE_CORTE_); // se o Google cortar, é o que fica
+  const r = siteLerEMandarAgenda_(antes, agora);
+  return anotar(r.mensagem, Date.now() - agora, r.aceita);
+}
+
+/** Nunca dá erro: devolve { mensagem, aceita }. "aceita" só vem quando o site ficou com esta: qual foi (o resumo) e quando. */
+function siteLerEMandarAgenda_(antes, agora) {
+  const falta = 'Agenda: falta autorizar. Use Atualizar agora e aceite a permissão.';
+  try {
+    if (!sitePodeVerAgenda_()) return { mensagem: falta };
+    const lida = siteLerAgenda_(agora);
+    const mensagem = 'Agenda "' + SITE_.agenda.nome + '": ' + (lida.quantos || 'nenhum') + (lida.quantos > 1 ? ' eventos' : ' evento') +
+      ' nos próximos ' + lida.dias + ' dias.';
+    const texto = JSON.stringify({ formato: 1, de: lida.de, ate: lida.ate, eventos: lida.eventos });
+    const versao = siteHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8));
+    if (versao === antes.versao && agora - antes.aceitaEm < SITE_.agenda.repetir * 60 * 60000) return { mensagem: mensagem };
+    const resposta = sitePedir_('/api/envio/agenda', Utilities.newBlob(texto).getBytes());
+    if (resposta.codigo === 200) return { mensagem: mensagem, aceita: { versao: versao, aceitaEm: agora } };
+    // é assim que responde o site de antes da agenda
+    const velho = resposta.corpo.erro === 'nao_existe' || resposta.corpo.erro === 'origem';
+    return { mensagem: 'Agenda: ' + (velho ? 'o site ainda não tem essa parte. Quando ele for atualizado, ela vai sozinha.' : siteExplicar_(resposta)) };
+  } catch (erro) {
+    const motivo = String((erro && erro.message) || erro);
+    if (erro && erro.site) return { mensagem: 'Agenda: ' + motivo };
+    // o Google fala a língua da conta: "permission", "permissão", "authorization", "autorização"
+    return { mensagem: /permiss|authoriz|autoriza/i.test(motivo) ? falta : 'Agenda: não deu para ler agora. O Google disse: ' + motivo };
+  }
+}
+
+/**
+ * O Google deixou este script ver a agenda? Perguntar não abre janela nenhuma. Usar a agenda sem poder derruba a passada inteira do
+ * relógio, então a pergunta vem antes.
+ */
+function sitePodeVerAgenda_() {
+  const tem = (escopos) => {
+    try {
+      const tudo = ScriptApp.AuthMode.FULL;
+      const info = escopos ? ScriptApp.getAuthorizationInfo(tudo, escopos) : ScriptApp.getAuthorizationInfo(tudo);
+      return info.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.NOT_REQUIRED;
+    } catch (erro) {
+      return false; // este nome não é o da permissão que o Google deu a este projeto
+    }
+  };
+  // primeiro todas as permissões do projeto; se falta alguma, pode ser a de outro script daqui: aí só a da agenda, pelos três nomes dela
+  return tem() || ['https://www.googleapis.com/auth/calendar', 'https://www.google.com/calendar/feeds', 'https://www.googleapis.com/auth/calendar.readonly']
+    .some((nome) => tem([nome]));
+}
+
+/** Devolve { de, ate, eventos } (o que vai para o site), quantos há de hoje em diante e em quantos dias. */
+function siteLerAgenda_(agora) {
+  const achadas = CalendarApp.getCalendarsByName(SITE_.agenda.nome);
+  if (!achadas.length) throw siteErro_('não achei uma chamada "' + SITE_.agenda.nome + '" nesta conta do Google.');
+  const agenda = achadas.filter((a) => a.isOwnedByMe())[0] || achadas[0]; // pode ser de outra pessoa, com o mesmo nome
+
+  const DIA = 24 * 60 * 60000;
+  const fuso = Session.getScriptTimeZone();
+  const diaDe = (ms) => Utilities.formatDate(new Date(ms), fuso, 'yyyy-MM-dd');
+  const somar = (dia, n) => new Date(Date.parse(dia + 'T12:00:00Z') + n * DIA).toISOString().slice(0, 10);
+  const hoje = diaDe(agora);
+  const de = somar(hoje, -1);
+  // os dias inteiros em qualquer lugar do mundo: começam primeiro no fuso +14 e acabam por último no -12
+  const lerAte = (ate) => agenda.getEvents(new Date(de + 'T00:00:00+14:00'), new Date(ate + 'T24:00:00-12:00'));
+
+  let dias = SITE_.agenda.dias;
+  let lidos = lerAte(somar(hoje, dias));
+  while (lidos.length > SITE_.agenda.maximoDeEventos && dias > 0) lidos = lerAte(somar(hoje, --dias)); // não cabe: menos dias, mas inteiros
+  const ate = somar(hoje, dias);
+
+  const eventos = lidos.slice(0, SITE_.agenda.maximoDeEventos).map((e) => {
+    const titulo = String(e.getTitle() || '').slice(0, SITE_.agenda.maximoDeLetras);
+    if (!e.isAllDayEvent()) return { titulo: titulo, inicio: e.getStartTime().getTime(), fim: e.getEndTime().getTime() };
+    // o Google dá a meia-noite do primeiro dia e a do dia SEGUINTE ao último, no fuso do script; meio dia para dentro não tem como errar
+    return { titulo: titulo, de: diaDe(e.getAllDayStartDate().getTime() + DIA / 2), ate: diaDe(e.getAllDayEndDate().getTime() - DIA / 2) };
+  });
+  const quantos = eventos.filter((e) => (e.ate || diaDe(Math.max(e.inicio, e.fim - 1))) >= hoje && (e.de || diaDe(e.inicio)) <= ate).length;
+  return { de: de, ate: ate, eventos: eventos, quantos: quantos, dias: dias };
+}
+
+function siteAgendaGuardada_() {
+  try {
+    return JSON.parse(siteGuardado_('agenda') || '{}');
+  } catch (erro) {
+    return {};
+  }
+}
+
 // ---------------------------------------------------------------- a conversa com o site
 
 /** Assina com a senha e manda. A senha em si nunca viaja: o site refaz a conta e compara. */
@@ -396,6 +539,7 @@ function sitePerguntar_() {
   guardar.setProperty('site_endereco', endereco);
   guardar.setProperty('site_senha', senha);
   guardar.deleteProperty('site_ultima');
+  guardar.deleteProperty('site_agenda');
   return true;
 }
 

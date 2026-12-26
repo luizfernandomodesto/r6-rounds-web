@@ -9,6 +9,8 @@ imagem, um vídeo ou um PDF. Eles ficam guardados no próprio site e não vão p
 - Cada pessoa cria usuário e senha e fica esperando. **Só vê alguma coisa depois que você aceita.**
 - Você aceita, recusa, bloqueia e remove. Quem você remove perde o acesso na hora, mesmo com o site aberto.
 - A planilha manda os dados a cada 10 minutos, só quando algo mudou.
+- Junto vai a **agenda do time**, a que se chama "100T R6" no seu Google Agenda: só o nome, o começo e o fim de cada evento, de ontem até
+  daqui a 15 dias. O site só mostra; quem marca e desmarca é você, no Google.
 
 ## Colocar no ar (uma vez só, uns 20 minutos)
 
@@ -48,13 +50,19 @@ vale uma vez só.
    dentro do antigo.)
 3. Feche e abra a planilha. Aparece o menu **Site**. Clique em **Atualizar agora**.
 4. O Google pede permissão. Como o script é seu e não passou pela loja deles, ele avisa que "não foi verificado": clique em
-   **Avançado** e continue. As permissões são: esta planilha (nenhuma outra), falar com um endereço de fora, mostrar o menu e
-   rodar de tempos em tempos.
-5. Cole o endereço do site e a senha da planilha.
+   **Avançado** e continue. As permissões são: esta planilha (nenhuma outra), o Google Agenda, falar com um endereço de fora,
+   mostrar o menu e rodar de tempos em tempos. Se aparecerem caixinhas para marcar, marque todas.
+5. Cole o endereço do site e a senha da planilha. No fim, o aviso diz também o que houve com a agenda.
 6. Deu certo? **Site > Ligar/Desligar atualização automática**.
 
 O Google não oferece uma permissão de "só ler esta planilha", por isso a tela dele fala em ver e editar. O script não tem
 nenhum comando de escrever, e um teste quebra se alguém colocar um.
+
+Com a agenda é parecido. O texto do Google é largo, algo como ver, editar, compartilhar e até apagar **todas** as suas agendas. É o que ele pede
+de qualquer script colado que use o Google Agenda; para pedir só leitura, seria preciso mexer no arquivo de configuração do projeto, que
+os seus outros scripts também usam. O que o código faz é menos: procura a agenda "100T R6" pelo nome e lê o nome, o começo e o fim de
+cada evento. Ele não abre as outras agendas, não muda nada, e a descrição, o lugar, os convidados e os links não saem da sua conta. Um
+teste quebra se alguém colocar um comando a mais. A agenda tem outro nome? Troque em `nome: '100T R6'`, no começo do código.
 
 ## No dia a dia
 
@@ -68,6 +76,7 @@ nenhum comando de escrever, e um teste quebra se alguém colocar um.
 | A Situação diz que o Google parou de chamar o script | O Google dá 90 minutos por dia para todos os scripts da sua conta. Com ele lento o dia inteiro, podem acabar: a planilha volta sozinha em até 24 horas, e **Site > Atualizar agora** funciona assim mesmo. |
 | A Situação diz que a leitura não terminou | O Google corta o script aos 6 minutos (ou alguém cancelou). A planilha tenta de novo sozinha. O Google pode mandar um e-mail com "Exceeded maximum execution time": se foi uma vez ou outra, não precisa fazer nada. |
 | Saiu uma versão nova do `google/site.gs` | Siga [Trocar o código da planilha](#trocar-o-código-da-planilha), logo abaixo. |
+| A agenda não aparece ou está velha | **Site > Situação** diz o que houve. "Falta autorizar": use **Atualizar agora** e aceite a permissão. "Não achei uma chamada": o nome no Google Agenda tem que ser igual ao do código. Erro na leitura da agenda não para os treinos; a falta da permissão pode parar a atualização automática. |
 | Mudou o título de uma coluna | O site avisa qual não achou e continua com os dados de antes. |
 | O site diz que o espaço dos anexos encheu | Os anexos dos goals somam até 4 GB. Apague goals antigos com vídeo: o espaço volta na hora. |
 | A senha da planilha vazou | Gere outra no site e digite na planilha (**Site > Endereço e senha do site**). A antiga para na hora. |
@@ -89,9 +98,16 @@ A senha da planilha fica guardada na sua conta do Google, não no código: as ou
    `onOpen` (as três linhas, de `function onOpen() {` até a `}`). Com dois, o menu do outro script pode sumir. O outro tem que
    ter `siteMenu_();` dentro, que você pôs ao instalar.
 5. Salve (Ctrl+S). Se apagou o arquivo errado, não salve: feche a página e abra de novo.
-6. Volte para a planilha e abra **Site > Situação**. Deu certo se aparecer "Demorou" e os segundos da última vez.
+6. Volte para a planilha e use **Site > Atualizar agora**, logo depois de salvar. Deu certo se o aviso disser como ficaram os dados.
 
-Não precisa digitar a senha, dar permissão nem ligar de novo.
+Não precisa digitar a senha de novo. Se a versão nova usa algo do Google que a antiga não usava, a janela de permissão aparece nesse
+passo 6, uma vez: aceite como na primeira vez. **Não deixe para depois:** enquanto falta aceitar, o Google pode parar a atualização
+automática. Uns 20 minutos depois, abra **Site > Situação**: a "Última vez" tem que ser recente. Se não for, desligue e ligue a
+atualização automática.
+
+**A versão com a agenda é um desses casos.** A permissão nova é a do Google Agenda ([o que ela diz e o que o código
+faz](#colocar-no-ar-uma-vez-só-uns-20-minutos), no fim do passo 4). Publique o site antes de trocar o código; se trocar antes, a agenda
+espera e vai sozinha depois.
 
 ## Rodar no computador (para quem programa)
 

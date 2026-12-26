@@ -175,4 +175,16 @@ export const PASSOS: readonly string[] = [
     saindo    INTEGER NOT NULL DEFAULT 0 CHECK (saindo = 0 OR goal_id IS NULL)
   );
   `,
+  `
+  -- a agenda do time (shared/agenda.ts), que o script da planilha manda: só a última, numa linha só. corpo = os eventos, em JSON
+  CREATE TABLE agenda (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    corpo       TEXT NOT NULL,
+    de          TEXT NOT NULL,
+    ate         TEXT NOT NULL,
+    recebida_em INTEGER NOT NULL,
+    enviada_em  INTEGER NOT NULL,
+    versao      TEXT NOT NULL
+  );
+  `,
 ];

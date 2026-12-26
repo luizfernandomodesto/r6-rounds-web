@@ -99,7 +99,9 @@ it('a mesma casa sem o cadeado também é outra origem', () => {
   }
   expect(veio('POST', {})).toBe(false);
   expect(veio('POST', { Origin: 'https://site.exemplo', 'Sec-Fetch-Site': 'same-site' })).toBe(false);
-  expect(veio('POST', {}, '/api/envio')).toBe(true);
+  for (const doScript of ['/api/envio', '/api/envio/conferir', '/api/envio/agenda']) {
+    expect([doScript, veio('POST', {}, doScript), veio('POST', { Cookie: 'a=b' }, doScript)]).toEqual([doScript, true, false]);
+  }
   expect(veio('POST', {}, '/api/envio/outra')).toBe(false);
 });
 
