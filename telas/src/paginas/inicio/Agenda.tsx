@@ -7,17 +7,15 @@ import { diaEHora, diaNaLingua } from '../../nucleo/atualizado';
 import { mostrarData } from '../../nucleo/datas';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
-import { agenda as T, diasCurtos, diasDaSemana } from '../../textos/agenda';
+import { agenda as T, diasDaSemana } from '../../textos/agenda';
 import { comum as C } from '../../textos/comum';
 import { useAgora } from '../comuns/Atualizado';
-import { depoisDoDia, diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
+import { diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
 
 /** Quantos eventos do dia cabem; com mais que isto, o último lugar é do botão que mostra o resto. */
 const CABEM = 5;
 /** Até este número, cada evento é um bloco grande. */
 const POUCOS = 3;
-/** O dia e os próximos dias juntos ocupam no máximo isto; o dia vazio ocupa um lugar, o do aviso. */
-const LINHAS = 4;
 
 interface Props {
   resposta: RespostaDaAgenda | null;
@@ -26,7 +24,7 @@ interface Props {
   aoTentar: () => void;
 }
 
-/** O que o time tem marcado no dia: o nome, a hora de começar e a de acabar. As setas trocam o dia; embaixo, o que vem depois dele. */
+/** O que o time tem marcado no dia: o nome, a hora de começar e a de acabar. As setas trocam o dia. */
 export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
   const t = useT();
   const veAvisos = useVeAvisos();
@@ -61,7 +59,7 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
       </div>
       {agenda ? (
         // outro dia começa sem a lista aberta
-        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} depois={depoisDoDia(agenda.eventos, dia, agenda.ate, LINHAS - 1)} />
+        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} />
       ) : situacao === 'esperando' ? (
         <div className="osso ha-osso" role="status">
           <span className="so-leitor">{t(C.carregando)}</span>
@@ -91,23 +89,7 @@ function Evento({ evento, dia }: { evento: EventoDaAgenda; dia: string }) {
   );
 }
 
-/** Um evento de outro dia: a data num quadradinho, o nome e a hora do lado. */
-function Proximo({ dia, evento }: ReturnType<typeof depoisDoDia>[number]) {
-  const t = useT();
-  return (
-    <li>
-      <span className="ha-data">
-        <small>{t(diasCurtos[diaDaSemana(dia)]!)}</small>
-        <strong>{Number(dia.slice(8))}</strong>
-      </span>
-      <p>
-        <Evento evento={evento} dia={dia} />
-      </p>
-    </li>
-  );
-}
-
-function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia: string; depois: ReturnType<typeof depoisDoDia> }) {
+function Dia({ eventos, dia }: { eventos: readonly EventoDaAgenda[]; dia: string }) {
   const t = useT();
   const lista = useRef<HTMLUListElement>(null);
   // a altura que a lista tinha fechada: aberta, ela não passa disso no computador
@@ -115,7 +97,6 @@ function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia
   const aberta = altura !== null;
   const aVista = eventos.length > CABEM ? CABEM - 1 : eventos.length;
   const resto = eventos.length - aVista;
-  const proximos = depois.slice(0, Math.max(0, LINHAS - Math.max(1, eventos.length)));
   useLayoutEffect(() => {
     // como a lista rola por dentro, sem isto abrir não mostraria nada de novo: o primeiro que estava escondido sobe para o alto
     const [ul, li] = [lista.current, lista.current?.children[aVista]];
@@ -138,16 +119,6 @@ function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia
         <button type="button" className="link ha-mais" aria-expanded={aberta} onClick={() => setAltura(aberta ? null : (lista.current?.offsetHeight ?? 0))}>
           {aberta ? t(T.menos) : t(T.mais, { n: resto })}
         </button>
-      )}
-      {proximos.length > 0 && (
-        <div className="ha-depois">
-          <h3>{t(T.proximos)}</h3>
-          <ul>
-            {proximos.map((x, i) => (
-              <Proximo key={i} {...x} />
-            ))}
-          </ul>
-        </div>
       )}
     </>
   );

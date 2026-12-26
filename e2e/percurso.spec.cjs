@@ -3970,12 +3970,10 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     // o que começou ontem diz só até quando vai: com a hora de começar, pareceria de hoje à noite
     await expect(eventos).toHaveText(['Media DayAll Day', 'FlightUntil 01:00', 'Scrim vs Lobos14:00 to 17:00', 'VOD Review18:30 to 19:15']);
     await semSobraNaLargura(page);
-    // dia com pouca coisa: embaixo, o que vem depois. No computador a agenda é uma coluna estreita, em pé
-    const depois = quadro.locator('.ha-depois li');
+    // só o dia escolhido, e nada do que vem depois. No computador a agenda é uma coluna estreita, em pé
     await responder(await umaAgenda([await com(0, 'DZ 5 maps', [17], [22]), await com(2, 'Team Meeting', [20], [21]), await com(4, 'SSG 3 maps', [17], [20])]));
     await expect(eventos).toHaveText(['DZ 5 maps17:00 to 22:00']);
-    await expect(depois).toHaveText([/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\d+Team Meeting20:00 to 21:00$/, /SSG 3 maps17:00 to 20:00$/]);
-    for (const linha of await depois.all()) await expect(linha).toBeInViewport({ ratio: 1 });
+    await expect(quadro).not.toContainText('Team Meeting');
     for (const largura of celular() ? [] : [1440, 1280, 1024, 900]) {
       await page.setViewportSize({ width: largura, height: 900 });
       const caixa = await quadro.boundingBox();
@@ -3984,21 +3982,22 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
       await semSobraNaLargura(page);
     }
     if (!celular()) await page.setViewportSize({ width: 1440, height: 900 });
-    // muita coisa pela frente: o dia e os próximos somam quatro linhas, todas inteiras, mesmo com o maior nome que o Google Agenda manda
-    const adiante = [await com(1, 'SCRIM '.repeat(20).trim(), [17], [22]), ...(await Promise.all([2, 3, 4, 5, 6].map((n) => com(n, `Scrim vs Spacestation Gaming Academy ${n}`, [17], [20]))))];
-    const doDia = [await com(0, 'DZ 5 maps', [12], [13]), await com(0, 'SSG 3 maps', [14], [15]), await com(0, 'VOD Review', [16], [17])];
-    for (const [marcados, quantos] of [[0, 3], [1, 3], [2, 2], [3, 1]]) {
-      await responder(await umaAgenda([...doDia.slice(0, marcados), ...adiante]));
-      await expect(depois).toHaveCount(quantos);
+    // de um a cinco eventos aparecem todos, inteiros, mesmo com o maior nome que o Google Agenda manda
+    const nomes = ['SCRIM '.repeat(20).trim(), 'Scrim vs Spacestation Gaming Academy', 'SSG 3 maps', 'VOD Review', 'Team Meeting'];
+    const doDia = await Promise.all(nomes.map((nome, i) => com(0, nome, [12 + i], [12 + i, 45])));
+    for (const quantos of [1, 2, 3, 5]) {
+      await responder(await umaAgenda(doDia.slice(0, quantos)));
+      await expect(eventos).toHaveCount(quantos);
       const passam = await quadro.evaluate((q) => {
         const caixa = q.getBoundingClientRect();
-        return [...q.querySelectorAll('li, li *')].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).display !== 'inline').length + [...q.querySelectorAll('li')].filter((e) => e.getBoundingClientRect().bottom > caixa.bottom || e.getBoundingClientRect().right > caixa.right).length;
+        const passa = (e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1;
+        const sai = (e) => e.getBoundingClientRect().bottom > caixa.bottom || e.getBoundingClientRect().right > caixa.right;
+        return [...q.querySelectorAll('li, li *')].filter((e) => passa(e) || sai(e)).map((e) => e.textContent);
       });
-      expect(passam).toBe(0);
+      expect(passam).toEqual([]);
     }
     await responder(await umaAgenda([await com(2, 'Team Meeting', [20], [21])]));
     await expect(quadro).toContainText('Nothing Scheduled Yet');
-    await expect(depois).toHaveCount(1);
     const dia = quadro.locator('.ha-dia strong');
     await expect(dia).toHaveText('Today');
     const seguinte = quadro.getByRole('button', { name: 'Next Day' });
@@ -4019,7 +4018,6 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     const cheio = await Promise.all(Array.from({ length: 11 }, (_, i) => com(0, `Block ${i + 1}`, [8 + i], [8 + i, 45])));
     await responder(await umaAgenda(cheio));
     const cabem = 4;
-    await expect(depois).toHaveCount(0);
     await expect(eventos).toHaveCount(cabem);
     const alturas = () => page.locator('.hm-meio > section').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
     const fechada = await alturas();
