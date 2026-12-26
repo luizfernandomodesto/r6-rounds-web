@@ -51,6 +51,6 @@ export function useVisao(): Visao {
       const tela = telas.find(ve);
       return tela ? [{ id, caminho: CAMINHO_DA_TELA[tela] }] : [];
     });
-    return { ve, recebe: (parte) => partes.has(parte), stratPorRound: partes.has('rounds.strat') && STRAT_POR_ROUND.some(ve), abre, menu };
+    return { ve, recebe: (parte) => partes.has(parte), stratPorRound: STRAT_POR_ROUND.some(ve), abre, menu };
   }, [chave]);
 }

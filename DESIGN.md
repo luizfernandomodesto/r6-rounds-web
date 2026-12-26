@@ -136,8 +136,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   mapa): a foto, winrate, V, E, D (o mouse numa cor do anel acende o resultado dela ao lado e clareia os outros) e os últimos 5; ataque, defesa e primeiros duelos com tendência; o melhor e o pior bomb de cada lado
   (ataque à esquerda, defesa à direita) com um quadradinho por round (o mouse, ou o dedo, num deles diz o resultado e o número do round, o
   adversário, a data e a strat, só para quem vê em outro lugar a de cada round, como o filtro de strat), e a lista dos bombs, cada um com a foto do mapa (tocar no nome mostra os jogadores daquele
-  bomb, por lado). O título de cada coluna da lista ordena, com a seta da VODs: maior winrate primeiro, menor winrate, e o terceiro toque volta à ordem do
-  começo; bomb sem nenhum round com W ou L naquele lado leva um traço e fica no fim nos dois sentidos; a ordem fica no endereço (`ord=atk.desc`), e no celular os títulos são três botões em cima da lista; winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
+  bomb, por lado). A lista tem quatro setas, iguais às da VODs (pedido do analista): **Map**, **Bombsite**, **Attack** e **Defense**, as duas últimas pelo winrate daquele lado
+  (o winrate dos dois lados somados ele não quer). O primeiro toque ordena de A a Z ou põe o maior winrate em cima, o segundo inverte e o terceiro volta à ordem do começo.
+  Com um mapa só, a seta de mapa sai, porque não teria o que ordenar. Bomb sem nenhum round com W ou L naquele lado leva um traço e fica no fim nos dois sentidos; a ordem fica no endereço (`ord=atk.desc`), e no celular os títulos são botões em cima da lista; winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; e os
   operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
   deles saiu daqui, e os bans ficaram no lugar: pedido do analista).

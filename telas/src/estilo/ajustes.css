@@ -282,12 +282,19 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .b-mais { background: var(--suave); border-radius: var(--r-in); padding: 10px 12px; }
 .b-nome .link-linha { min-height: 28px; line-height: 1.3; }
 .b-titulos .ct-bomb { grid-column: 1 / 3; }
-/* no celular os números ficam um embaixo do outro: os três títulos viram uma fila de botões, um terço para cada */
+.b-titulos .ct-mapa, .b-titulos .ct-mapa + .ct-bomb { grid-column: auto; }
+.b-titulos .ct-mapa > button { max-width: none; }
+/* no celular os números ficam um embaixo do outro: os títulos viram uma fila de botões; os quatro só cabem lado a lado com cada um do
+   tamanho do nome, e no celular estreito vão dois por linha */
 @media (max-width: 899px) {
   .b-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
+  .b-titulos:has(.ct-mapa) { grid-template-columns: repeat(4, auto); }
   .b-titulos .ct-bomb { grid-column: auto; }
-  .b-titulos > .col-titulo:is(.ct-bomb, .ct-atk, .ct-def) > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
-  .b-titulos > .col-titulo:is(.ct-bomb, .ct-atk, .ct-def) > button .ic { position: static; }
+  .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
+  .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button .ic { position: static; }
+}
+@media (max-width: 379px) {
+  .b-titulos:has(.ct-mapa) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .b-mais > div + div { margin-top: 14px; }
 .b-mais .quadrados { margin: 6px 0 8px; }

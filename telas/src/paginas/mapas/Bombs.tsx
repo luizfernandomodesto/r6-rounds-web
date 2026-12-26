@@ -18,7 +18,7 @@ import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { vods as V } from '../../textos/vods';
 import { Grande } from '../inicio/Grande';
-import { type BombDoLado, type BombNosDoisLados, COLUNAS_DOS_BOMBS, type ContasDosMapas, decididos, MINIMO_DE_ROUNDS_DO_BOMB, ordenarBombs, roundsDoBomb } from './contas';
+import { type BombDoLado, type BombNosDoisLados, type ContasDosMapas, decididos, MINIMO_DE_ROUNDS_DO_BOMB, ordenarBombs, roundsDoBomb, SETAS_DOS_BOMBS, type SetaDosBombs } from './contas';
 
 /** Com mais de um mapa, quantos bombs aparecem antes do "todos" . */
 const ANTES = 5;
@@ -71,19 +71,24 @@ function Barra({ bomb }: { bomb: BombDoLado }) {
   );
 }
 
-const TITULO = { bomb: T.bomb, atk: I.ataque, def: I.defesa } as const;
+const TITULO = { mapa: V.mapa, bomb: T.bomb, atk: I.ataque, def: I.defesa } as const;
 
-/** Os títulos das colunas: cada toque muda a ordem (maior winrate, menor winrate, e a do começo de novo), com a seta da VODs. */
-function Titulos({ ordem, aoOrdenar }: { ordem: Ordem | null; aoOrdenar: (o: Ordem | null) => void }) {
+const porNome = (id: SetaDosBombs) => id === 'mapa' || id === 'bomb';
+
+/**
+ * Os títulos das colunas, com a seta da VODs: o primeiro toque ordena (de A a Z, ou o maior winrate daquele lado em cima), o segundo inverte e
+ * o terceiro volta à ordem do começo.
+ */
+function Titulos({ setas, ordem, aoOrdenar }: { setas: readonly SetaDosBombs[]; ordem: Ordem | null; aoOrdenar: (o: Ordem | null) => void }) {
   const t = useT();
-  const nomeDo = (id: string, sentido: Ordem['sentido']) => t(id === 'bomb' ? (sentido === 'ascending' ? V.aZ : V.zA) : sentido === 'descending' ? T.maiorPrimeiro : T.menorPrimeiro);
+  const nomeDo = (id: SetaDosBombs, sentido: Ordem['sentido']) => t(porNome(id) ? (sentido === 'ascending' ? V.aZ : V.zA) : sentido === 'descending' ? T.maiorPrimeiro : T.menorPrimeiro);
   return (
     <div className="b-titulos" role="group" aria-label={t(V.ordem)}>
-      {COLUNAS_DOS_BOMBS.map((id) => {
+      {setas.map((id) => {
         const sentido = ordem?.id === id ? ordem.sentido : undefined;
         return (
           <div key={id} className={`col-titulo ct-${id}`}>
-            <button type="button" className={sentido} aria-label={sentido && `${t(TITULO[id])}, ${nomeDo(id, sentido)}`} onClick={() => aoOrdenar(proximaOrdem(ordem, id, id === 'bomb'))}>
+            <button type="button" className={sentido} aria-label={sentido && `${t(TITULO[id])}, ${nomeDo(id, sentido)}`} onClick={() => aoOrdenar(proximaOrdem(ordem, id, porNome(id)))}>
               <span>{t(TITULO[id])}</span>
               <IconeChevron />
             </button>
@@ -120,7 +125,8 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   // de vários mapas, o bomb sem nenhum round só faria volume
   const doComeco = um ? doMapa : doMapa.filter((b) => roundsDoBomb(b) + foraDasContas(b) > 0).sort((a, b) => roundsDoBomb(b) - roundsDoBomb(a));
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
-  const ordem = lerOrdem(ordemPedida, COLUNAS_DOS_BOMBS, null);
+  const setas = SETAS_DOS_BOMBS[um ? 'um' : 'varios'];
+  const ordem = lerOrdem(ordemPedida, setas, null);
   const bombs = ordem ? ordenarBombs(doComeco, ordem) : doComeco;
   const [aberto, setAberto] = useState('');
   const [tudo, setTudo] = useState(false);
@@ -140,7 +146,7 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   };
   const lista = (
     <>
-      <Titulos ordem={ordem} aoOrdenar={(o) => mudarOrdem(o ? escreverOrdem(o) : '')} />
+      <Titulos setas={setas} ordem={ordem} aoOrdenar={(o) => mudarOrdem(o ? escreverOrdem(o) : '')} />
       <ul className={classes('bombs', tudo && 'tudo')}>
         {bombs.map((b, i) => {
           const chave = `${b.mapa}|${b.bomb}`;

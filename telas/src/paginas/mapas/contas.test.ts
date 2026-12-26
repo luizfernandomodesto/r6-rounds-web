@@ -274,11 +274,15 @@ describe('a ordem dos bombs', () => {
     }
   });
 
-  it('pelo nome, de A a Z e de Z a A, sem mexer na lista que recebeu', () => {
+  it('pelo mapa e pelo nome, de A a Z e de Z a A: os iguais ficam na ordem que veio, e a lista que recebeu não muda', () => {
     const antes = [...bombs];
-    const nomes = bombs.map((b) => b.nome).sort((a, b) => a.localeCompare(b));
-    expect(ordenarBombs(bombs, { id: 'bomb', sentido: 'ascending' }).map((b) => b.nome)).toEqual(nomes);
-    expect(ordenarBombs(bombs, { id: 'bomb', sentido: 'descending' }).map((b) => b.nome)).toEqual([...nomes].reverse());
+    for (const [id, valor] of [['mapa', (b: (typeof bombs)[number]) => b.mapa], ['bomb', (b: (typeof bombs)[number]) => b.nome]] as const) {
+      const valores = [...new Set(bombs.map(valor))].sort((a, b) => a.localeCompare(b));
+      expect(valores.length).toBeLessThan(bombs.length);
+      const certo = (lista: string[]) => lista.flatMap((v) => bombs.filter((b) => valor(b) === v));
+      expect(ordenarBombs(bombs, { id, sentido: 'ascending' })).toEqual(certo(valores));
+      expect(ordenarBombs(bombs, { id, sentido: 'descending' })).toEqual(certo([...valores].reverse()));
+    }
     ordenarBombs(bombs, { id: 'atk', sentido: 'descending' });
     expect(bombs).toEqual(antes);
   });

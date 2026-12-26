@@ -1128,13 +1128,14 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   expect(erros).toEqual([]);
 });
 
-test('os bombs: a foto do mapa em cada linha, a seta de cada coluna muda a ordem, e cada quadradinho diz qual round é', async ({ page }) => {
+test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e defesa mudam a ordem, e cada quadradinho diz qual round é', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
   const linhas = page.locator('.bombs > li');
   const aVista = linhas.filter({ visible: true });
+  const setas = page.locator('.b-titulos').getByRole('button');
   const titulo = (nome) => page.locator('.b-titulos').getByRole('button', { name: new RegExp(`^${nome}`) });
   const nomes = () => aVista.evaluateAll((lis) => lis.map((li) => `${li.querySelector('.b-nome').firstChild.textContent}|${li.querySelector('.b-nome > span').textContent}`));
   /** O winrate de cada linha num lado, do W / L escrito (a porcentagem da tela é arredondada); sem round, null. */
@@ -1147,10 +1148,10 @@ test('os bombs: a foto do mapa em cada linha, a seta de cada coluna muda a ordem
     expect(todos).toEqual([...com.sort((a, b) => (maiorPrimeiro ? b - a : a - b)), ...Array(todos.length - com.length).fill(null)]);
   };
 
-  // com um mapa só, a foto dele em todas as linhas
+  // com um mapa só, a foto dele em todas as linhas, e sem a seta de mapa, que não teria o que ordenar
   await page.goto('/maps?mapa=Bank');
   if (celular()) await page.locator('.g-bombs .abre').click();
-  await expect(titulo('Attack')).toBeVisible();
+  await expect(setas).toHaveText(['Bombsite', 'Attack', 'Defense']);
   const quantos = await linhas.count();
   expect(quantos).toBeGreaterThan(2);
   await expect(linhas.locator('img.thumb').filter({ visible: true })).toHaveCount(quantos);
@@ -1178,10 +1179,15 @@ test('os bombs: a foto do mapa em cada linha, a seta de cada coluna muda a ordem
   await titulo('Bombsite').click();
   await expect(titulo('Bombsite')).toHaveAccessibleName('Bombsite, A to Z');
   expect(await nomes()).toEqual([...doComeco].sort((a, b) => a.localeCompare(b)));
+  // a ordem por mapa de um endereço da tela de vários não vale nesta
+  await page.goto('/maps?mapa=Bank&ord=mapa.desc');
+  if (celular()) await page.locator('.g-bombs .abre').click();
+  await expect(titulo('Bombsite')).toHaveAccessibleName('Bombsite');
+  expect(await nomes()).toEqual(doComeco);
 
   // com todos os mapas, as linhas que aparecem são as primeiras de todas naquela ordem; o bomb aberto continua à vista
   await page.goto('/maps/all');
-  await expect(titulo('Attack')).toBeVisible();
+  await expect(setas).toHaveText(['Map', 'Bombsite', 'Attack', 'Defense']);
   const primeiras = celular() ? 3 : 5;
   await expect(aVista).toHaveCount(primeiras);
   const aberto = aVista.first();
@@ -1199,9 +1205,22 @@ test('os bombs: a foto do mapa em cada linha, a seta de cada coluna muda a ordem
   expect((await nomes()).slice(0, primeiras)).toEqual(antes);
   await semSobraNaLargura(page);
 
-  // a seta fica junto da palavra nos três títulos, também no botão largo do celular
+  // por mapa: os bombs do mesmo mapa juntos, de A a Z e de Z a A, e dentro dele os mais jogados em cima
+  const mapasDasLinhas = async () => (await nomes()).map((x) => x.split('|')[1].split(', ')[0]);
+  const emAlfabeto = [...(await mapasDasLinhas())].sort((a, b) => a.localeCompare(b));
+  await titulo('Map').click();
+  await expect(titulo('Map')).toHaveAccessibleName('Map, A to Z');
+  await expect(page).toHaveURL(/[?&]ord=mapa\.asc/);
+  expect(await mapasDasLinhas()).toEqual(emAlfabeto);
+  const jogados = (await nomes()).map((x) => [x.split('|')[1].split(', ')[0], parseInt(x.split(', ')[1], 10)]);
+  for (const [k, [mapa, n]] of jogados.slice(1).entries()) if (mapa === jogados[k][0]) expect(jogados[k][1]).toBeGreaterThanOrEqual(n);
+  await titulo('Map').click();
+  await expect(titulo('Map')).toHaveAccessibleName('Map, Z to A');
+  expect(await mapasDasLinhas()).toEqual([...emAlfabeto].reverse());
+
+  // a seta fica junto da palavra nos quatro títulos, também no botão largo do celular
   const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('span').getBoundingClientRect().right)));
-  expect(longe).toHaveLength(3);
+  expect(longe).toHaveLength(4);
   expect(longe.every((vao) => vao >= 0 && vao <= 4), `${longe}`).toBe(true);
 
   // o quadradinho: o resultado e o número do round, contra quem, quando e a strat. Os mesmos da lista de rounds
@@ -2866,6 +2885,10 @@ test('a setinha das strats: o administrador tira dos players, e nenhuma strat ab
     expect(comStrat.some((x) => x[3]?.startsWith('Strat: '))).toBe(true);
     for (const item of ['rounds', 'round', 'tabela', 'strats.abrir']) await pedir('/api/admin/visao/esconder', { papel: 'player', item });
     expect(await doBalao()).toEqual(comStrat.map((x) => x.slice(0, 3)));
+    // quem só vê os rounds na tabela completa lê a strat lá, e no balão também
+    await pedir('/api/admin/visao/mostrar', { papel: 'player', item: 'tabela' });
+    for (const item of ['tabela.tracker', 'strats']) await pedir('/api/admin/visao/esconder', { papel: 'player', item });
+    expect(await doBalao()).toEqual(comStrat);
   } finally {
     const { escondidos } = await pedir('/api/admin/visao');
     for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
