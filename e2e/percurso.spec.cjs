@@ -2833,6 +2833,24 @@ test('a setinha das strats: o administrador tira dos players, e nenhuma strat ab
     await expect(page.locator('.lista-de-strats')).toHaveCount(0);
     await page.locator('.extremo.ruim.def .strat-bt').first().click();
     await expect(page.locator('.extremo.ruim.def .strat-dentro .strat-rounds li').first()).toBeVisible();
+
+    // o balão dos quadradinhos de Maps só diz a strat a quem vê a de cada round em outro lugar: a aba Strats fechada só dá as somas
+    const doBalao = async () => {
+      await page.goto('/maps?mapa=Bank');
+      const quadrados = page.locator('.g-bombs .destaques .dq').first().locator('.quadrados i');
+      await quadrados.first().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      const lidos = [];
+      for (const q of await quadrados.all()) {
+        await (celular() ? q.tap() : q.hover());
+        await expect(q).toHaveClass(/\bativo\b/);
+        lidos.push(await page.locator('body > .dica:not(.explica-dica)').locator('b, span').allTextContents());
+      }
+      return lidos;
+    };
+    const comStrat = await doBalao();
+    expect(comStrat.some((x) => x[3]?.startsWith('Strat: '))).toBe(true);
+    for (const item of ['rounds', 'round', 'tabela', 'strats.abrir']) await pedir('/api/admin/visao/esconder', { papel: 'player', item });
+    expect(await doBalao()).toEqual(comStrat.map((x) => x.slice(0, 3)));
   } finally {
     const { escondidos } = await pedir('/api/admin/visao');
     for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });

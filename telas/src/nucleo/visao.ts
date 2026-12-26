@@ -8,6 +8,8 @@ export interface Visao {
   ve: (item: Item) => boolean;
   /** O servidor manda este pedaço da planilha para esta conta? */
   recebe: (parte: Parte) => boolean;
+  /** Esta conta vê, em algum lugar, qual strat foi feita em cada round? A aba Strats sozinha só dá as somas. */
+  stratPorRound: boolean;
   /** Dá para abrir este endereço do site? Tela escondida não abre nem por link, nem o endereço de um jogador sem quadrado de um jogador só. */
   abre: (para: string) => boolean;
   /** O menu desta conta: cada destino com a primeira tela dele que ela vê. */
@@ -22,6 +24,9 @@ export const DO_TIME: readonly Item[] = ['jogadores.todos', ...PIZZAS, 'jogadore
 
 /** E os que são de um jogador por vez: todos os outros. */
 export const DE_UM_JOGADOR: readonly Item[] = TELAS.get('jogadores')!.filter((q) => !DO_TIME.includes(q));
+
+/** Onde se vê em que rounds cada strat foi feita. Quem não vê em nenhum destes não filtra por strat, nem a lê no balão dos quadradinhos. */
+const STRAT_POR_ROUND: readonly Item[] = ['rounds.lista', 'round.destaque', 'tabela.tracker', 'tabela.rounds', 'strats.rounds'];
 
 /**
  * O que esta conta vê, pelo que o servidor disse. A tela só esconde: quem garante é o servidor, que não manda os dados do que
@@ -46,6 +51,6 @@ export function useVisao(): Visao {
       const tela = telas.find(ve);
       return tela ? [{ id, caminho: CAMINHO_DA_TELA[tela] }] : [];
     });
-    return { ve, recebe: (parte) => partes.has(parte), abre, menu };
+    return { ve, recebe: (parte) => partes.has(parte), stratPorRound: partes.has('rounds.strat') && STRAT_POR_ROUND.some(ve), abre, menu };
   }, [chave]);
 }

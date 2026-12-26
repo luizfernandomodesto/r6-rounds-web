@@ -57,9 +57,6 @@ export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; ext
   return { bomb, mapa, extra };
 }
 
-/** Onde se vê em que rounds cada strat foi feita. Quem não vê em nenhum lugar também não filtra por ela. */
-const STRAT_POR_ROUND = ['rounds.lista', 'round.destaque', 'tabela.tracker', 'tabela.rounds', 'strats.rounds'] as const;
-
 /** Os filtros de lado, resultado, bomb e strat (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
 export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
@@ -68,12 +65,12 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tr
   const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
   const [stratPedida, mudarStrat] = useFiltroDaPagina('strat');
   const [, mudarScrim] = useFiltroDaPagina('sd');
-  const { recebe, ve } = useVisao();
+  const { stratPorRound, ve } = useVisao();
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
   const res = resultadoDaTela(resPedido);
   // nos duelos o filtro daria os números de cada jogador na strat: é só para quem já os vê em Strats
-  const comStrat = recebe('rounds.strat') && STRAT_POR_ROUND.some((item) => ve(item)) && (tela !== 'duelos' || ve('strats.jogadores'));
+  const comStrat = stratPorRound && (tela !== 'duelos' || ve('strats.jogadores'));
   const strats = useMemo(() => {
     if (!comStrat) return [];
     const nomes = stratsDisponiveis(roundsDosBombs(dados, bomb), { mapa, lado });
