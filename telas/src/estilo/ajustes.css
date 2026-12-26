@@ -286,8 +286,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 @media (max-width: 899px) {
   .b-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
   .b-titulos .ct-bomb { grid-column: auto; }
-  .b-titulos .col-titulo > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
-  .b-titulos .col-titulo > button .ic { position: static; }
+  .b-titulos > .col-titulo:is(.ct-bomb, .ct-atk, .ct-def) > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
+  .b-titulos > .col-titulo:is(.ct-bomb, .ct-atk, .ct-def) > button .ic { position: static; }
 }
 .b-mais > div + div { margin-top: 14px; }
 .b-mais .quadrados { margin: 6px 0 8px; }

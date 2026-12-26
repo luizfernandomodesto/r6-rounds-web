@@ -1199,6 +1199,11 @@ test('os bombs: a foto do mapa em cada linha, a seta de cada coluna muda a ordem
   expect((await nomes()).slice(0, primeiras)).toEqual(antes);
   await semSobraNaLargura(page);
 
+  // a seta fica junto da palavra nos três títulos, também no botão largo do celular
+  const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('span').getBoundingClientRect().right)));
+  expect(longe).toHaveLength(3);
+  expect(longe.every((vao) => vao >= 0 && vao <= 4), `${longe}`).toBe(true);
+
   // o quadradinho: o resultado e o número do round, contra quem, quando e a strat. Os mesmos da lista de rounds
   await page.goto('/maps?mapa=Bank');
   const destaque = page.locator('.g-bombs .destaques .atk .dq').first();
@@ -1527,6 +1532,16 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   const aoLado = () => page.locator('.m-wdl .m-res').evaluateAll((es) => es.map((e) => [getComputedStyle(e).opacity, getComputedStyle(e).backgroundColor]));
   const semMouse = await aoLado();
   expect(semMouse.map(([opacidade]) => opacidade)).toEqual(['1', '1', '1']);
+  // o balão não passa do anel: ao lado está o número que a cor acende
+  const resultados = (await page.locator('.m-wdl .m-res').first().boundingBox()).x;
+  for (const parte of [0.04, 0.12, 0.2, 0.28]) {
+    await noAnel(parte);
+    await expect(balao).toBeVisible();
+    const caixa = await balao.boundingBox();
+    expect(caixa.x + caixa.width, `${parte} da volta`).toBeLessThanOrEqual(resultados);
+  }
+  await noAnel(0, 0);
+  await expect(balao).toHaveCount(0);
   for (const [i, [nome, n, meio]] of [['Win', w, w / 2], ['Draw', d, w + d / 2], ['Loss', l, w + d + l / 2]].entries()) {
     await noAnel(meio / total);
     await expect(balao).toHaveText(`${nome}: ${((100 * n) / total).toFixed(1)}%`);

@@ -26,6 +26,7 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
   const { lingua } = useLingua();
   const { dica, abrir, fechar } = useDica();
   const [ativa, setAtiva] = useState<ParteDoAnel['cor'] | null>(null);
+  const [direita, setDireita] = useState<number>();
   const volta = 2 * Math.PI * raio;
   const tamanho = (raio + espessura / 2) * 2;
   const c = tamanho / 2;
@@ -45,11 +46,13 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
   };
   // o balão segue o mouse: o retângulo de um círculo é o do anel inteiro
   const mostrar = (e: MouseEvent<HTMLElement>) => {
-    const { left, top, width } = e.currentTarget.getBoundingClientRect();
+    const { left, top, width, right } = e.currentTarget.getBoundingClientRect();
     const escala = tamanho / width;
     const parte = partes[parteNoPonto(partes.map((p) => p.v), (e.clientX - left) * escala - c, (e.clientY - top) * escala - c, raio, espessura / 2 + FOLGA * escala)];
     if (!parte) return largar();
     setAtiva(parte.cor);
+    // sem passar do anel: ao lado dele está o número que a cor acende
+    setDireita(right);
     abrir(new DOMRect(e.clientX, e.clientY), texto(parte));
   };
   return (
@@ -63,7 +66,7 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
       <div className="anel-dentro" aria-hidden="true">
         {children}
       </div>
-      {createPortal(<Dica dica={dica} />, document.body)}
+      {createPortal(<Dica dica={dica} ate={direita} />, document.body)}
     </div>
   );
 }

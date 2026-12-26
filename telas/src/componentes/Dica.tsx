@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { encaixarDica } from './lugarDaDica';
+import { encaixarDica, lugarDaDica } from './lugarDaDica';
 
 /** O balão que aparece sobre um ponto de gráfico (passar o mouse, focar com o teclado ou tocar). */
 export interface DicaAberta {
@@ -27,11 +27,12 @@ export function useDica() {
   return { dica, abrir, fechar: () => setDica(null) };
 }
 
-export function Dica({ dica }: { dica: { texto: ReactNode; alvo: DOMRect } | null }) {
+/** `ate`: a borda da direita que o balão não passa. */
+export function Dica({ dica, ate }: { dica: { texto: ReactNode; alvo: DOMRect } | null; ate?: number | undefined }) {
   const balao = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (dica && balao.current) encaixarDica(balao.current, dica.alvo);
-  }, [dica]);
+    if (dica && balao.current) encaixarDica(balao.current, dica.alvo, (alvo, tamanho, tela) => lugarDaDica(alvo, tamanho, tela, ate));
+  }, [dica, ate]);
   if (!dica) return null;
   return (
     <div className="dica" role="tooltip" ref={balao}>

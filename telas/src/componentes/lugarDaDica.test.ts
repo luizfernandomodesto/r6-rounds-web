@@ -19,6 +19,14 @@ describe('o lugar do balão', () => {
     expect(lugarDaDica(alvo(330, 400), BALAO, tela).left).toBe(390 - 330 - 8);
   });
 
+  it('com uma borda à direita, para nela sem sair da tela; longe dela, nada muda', () => {
+    const tela = { width: 390, height: 844 };
+    const pequeno = { width: 96, height: 28 };
+    expect(lugarDaDica(alvo(150, 400), pequeno, tela, 180).left).toBe(180 - 96);
+    expect(lugarDaDica(alvo(60, 400), pequeno, tela, 180)).toEqual(lugarDaDica(alvo(60, 400), pequeno, tela));
+    expect(lugarDaDica(alvo(60, 400), pequeno, tela, 40).left).toBe(8);
+  });
+
   it('o que abre de um botão fica embaixo, começando com ele; sem lugar embaixo, em cima', () => {
     const tela = { width: 1440, height: 900 };
     const menu = { width: 240, height: 60 };
