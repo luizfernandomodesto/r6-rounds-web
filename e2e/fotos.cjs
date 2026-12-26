@@ -79,7 +79,7 @@ async function principal() {
       const titulo = bloco.locator(':scope > .cab label');
       if (!(await bloco.locator(':scope > .dobra-cx').isChecked()) && (await titulo.isVisible())) await titulo.click();
     }
-    for (const botao of await pagina.locator('.g-bombs > label.abre').all()) if (await botao.isVisible()) await botao.click();
+    for (const botao of await pagina.locator('.b-lado > label.abre').all()) if (await botao.isVisible()) await botao.click();
   }
   /** As telas de um mapa e de um jogador. */
   async function mapaEJogador(pagina, largura) {

@@ -53,19 +53,33 @@ export const decididos = (linha: LinhaDeBomb): number => linha.w + linha.l;
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
-/** As setas da lista de bombs (pedido do analista): o winrate é um de cada lado. Com um mapa só, a do mapa não teria o que ordenar. */
-export const SETAS_DOS_BOMBS = { um: ['bomb', 'atk', 'def'], varios: ['mapa', 'bomb', 'atk', 'def'] } as const;
-export type SetaDosBombs = (typeof SETAS_DOS_BOMBS)['varios'][number];
+const foraDasContas = (b: BombDoLado): number => b.linha.naoContados ?? 0;
 
 /**
- * Os bombs pelo mapa, pelo nome ou pelo winrate de um lado. No mesmo mapa ou com o mesmo nome, fica a ordem que veio. Com a mesma
- * porcentagem, o que tem mais rounds vem antes; o que não tem nenhum com W ou L naquele lado vai para o fim nos dois sentidos, porque não é
- * nem o melhor nem o pior.
+ * Os bombs da lista de um lado. O que a planilha deixa zerado só faz sentido com o aviso ao lado, que é do administrador; de vários mapas,
+ * o que não tem nenhum round neste lado só faria volume.
  */
-export function ordenarBombs(bombs: readonly BombNosDoisLados[], { id, sentido }: Ordem): BombNosDoisLados[] {
-  if (id !== 'atk' && id !== 'def') return ordenarLinhas(bombs, (b) => (id === 'mapa' ? b.mapa : b.nome), sentido);
-  const com = bombs.filter((b) => decididos(b[id].linha) > 0).sort((a, b) => decididos(b[id].linha) - decididos(a[id].linha));
-  return [...ordenarLinhas(com, (b) => b[id].linha.winPctDecididos, sentido), ...bombs.filter((b) => decididos(b[id].linha) === 0)];
+export function bombsDaLista(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean, veAvisos: boolean): BombDoLado[] {
+  return bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0 || (foraDasContas(b) > 0 ? veAvisos : um));
+}
+
+/** As setas de cada lista de bombs (pedido do analista). Com um mapa só, a do mapa não teria o que ordenar. */
+export const SETAS_DOS_BOMBS = { um: ['bomb', 'rounds', 'winrate'], varios: ['mapa', 'bomb', 'rounds', 'winrate'] } as const;
+export type SetaDosBombs = (typeof SETAS_DOS_BOMBS)['varios'][number];
+
+/** Como cada lista começa. */
+export const MAIS_JOGADOS = { id: 'rounds', sentido: 'descending' } as const;
+
+/**
+ * Os bombs de um lado pelo mapa, pelo nome, pelos rounds ou pelo winrate. No empate, o que tem mais rounds vem antes nos dois sentidos. No
+ * winrate, o que não tem nenhum round com W ou L vai para o fim nos dois sentidos, porque não é nem o melhor nem o pior.
+ */
+export function ordenarBombs(bombs: readonly BombDoLado[], { id, sentido }: Ordem): BombDoLado[] {
+  const base = [...bombs].sort((a, b) => b.linha.rounds - a.linha.rounds);
+  if (id === 'rounds') return ordenarLinhas(base, (b) => b.linha.rounds, sentido);
+  if (id !== 'winrate') return ordenarLinhas(base, (b) => (id === 'mapa' ? b.mapa : b.linha.nome), sentido);
+  const com = base.filter((b) => decididos(b.linha) > 0).sort((a, b) => decididos(b.linha) - decididos(a.linha));
+  return [...ordenarLinhas(com, (b) => b.linha.winPctDecididos, sentido), ...base.filter((b) => decididos(b.linha) === 0)];
 }
 
 /**

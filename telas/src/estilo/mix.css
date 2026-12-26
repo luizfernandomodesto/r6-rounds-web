@@ -393,11 +393,13 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .m-scrim > b { grid-area: p; }
 }
 
-.destaques { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-/* o ataque à esquerda e a defesa à direita, como as colunas da lista; em cada lado o melhor em cima do pior */
-.destaques > div { display: grid; grid-auto-rows: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
-/* os dois lados com a mesma altura em cada fileira; sem nenhum "pior", nenhum lugar guardado para ele */
-.destaques:has(.dq.ruim) > div { grid-template-rows: repeat(2, minmax(0, 1fr)); align-content: stretch; }
+/* o ataque à esquerda e a defesa à direita. Os títulos, os melhores e piores e as listas dos dois lados começam na mesma altura */
+.b-lados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 32px; }
+.b-lado { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 3; min-width: 0; }
+.b-lado > .lado-tag { margin-bottom: 10px; font-size: var(--t-g); font-weight: 750; letter-spacing: -.008em; line-height: 1.25; }
+.b-lado > .lado-tag::before { width: 10px; height: 10px; }
+.destaques { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 12px; margin-bottom: 8px; min-width: 0; }
+.b-lista { grid-row: 3; container-type: inline-size; }
 .dq { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; align-content: start; padding: 14px 16px; border-radius: var(--r-in); }
 .dq.bom { background: var(--bom-s); }
 .dq.ruim { background: var(--ruim-s); }
@@ -409,15 +411,16 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .dq b small { font-size: .5em; }
 .dq.bom b { color: var(--bom-t); }
 .dq.ruim b { color: var(--ruim-t); }
-.bombs li, .b-titulos { display: grid; grid-template-columns: 52px 158px minmax(0, 1fr) minmax(0, 1fr); gap: 24px 14px; align-items: center; }
+/* os ganhos e perdidos ficam embaixo da porcentagem; com espaço, ao lado dela, e bem estreita (no celular), a lista fica sem a barra */
+.bombs li, .b-titulos { display: grid; grid-template-columns: 52px minmax(0, 1.2fr) 50px minmax(0, 1fr) 62px; gap: 10px; align-items: center; }
 .bombs li { padding: 10px 0; border-top: 1px solid var(--linha-2); }
 .bombs li.extra { display: none; }
 .bombs.tudo li.extra { display: grid; }
 .b-nome strong { display: block; line-height: 1.3; }
 .b-nome span { font-size: var(--t-p); color: var(--tinta-3); }
-.bb { display: grid; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
-.bb-rot { display: none; }
-.bb b { text-align: center; }
+.b-rounds { text-align: center; font-variant-numeric: tabular-nums; }
+.b-win { display: grid; text-align: center; }
+.b-win small { font-size: var(--t-p); color: var(--tinta-3); }
 
 .strats { width: 100%; border-collapse: collapse; }
 .strats th, .strats td { text-align: left; padding: 9px 6px 9px 0; border-top: 1px solid var(--linha-2); }
@@ -960,25 +963,22 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .seletor { margin: 0 -16px 12px; padding: 2px 16px 6px; }
   .g-mapa { display: flex; flex-direction: column; gap: 12px; }
   .g-mhero { padding: 8px 18px 18px; gap: 14px; }
-  .destaques, .destaques > div { gap: 10px; }
-  .destaques { margin-bottom: 12px; }
+  .b-lados { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: 26px; }
+  .b-lado { grid-template-rows: none; grid-row: auto; }
+  .b-lista { grid-row: auto; }
+  .destaques { gap: 10px; }
+  .destaques:has(.dq.ruim) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dq { display: flex; flex-direction: column; padding: 12px; }
   .dq b { font-size: 34px; padding-top: 6px; }
   .dq strong { font-size: 18px; }
   .botao.so-cel { display: inline-flex; }
   .abre { width: 100%; }
   .jh-barras { display: none; }
-  .g-bombs > .dobra-corpo { display: none; margin-top: 8px; }
-  .g-bombs > .dobra-cx:checked ~ .dobra-corpo { display: block; }
-  .g-bombs > .dobra-cx:checked ~ .abre .chev { transform: rotate(180deg); }
-  .g-bombs > .dobra-cx:focus-visible ~ .abre { outline: 3px solid var(--foco-dobra); }
-  .bombs li { grid-template-columns: 44px minmax(0, 1fr); gap: 6px 10px; padding: 12px 0; }
-  .bombs li > :not(.thumb, .b-nome) { grid-column: 1 / -1; }
-  .bombs .thumb { width: 44px; height: 32px; border-radius: 8px; }
+  .b-lado > .dobra-corpo { display: none; }
+  .b-lado > .dobra-cx:checked ~ .dobra-corpo { display: block; margin-top: 8px; }
+  .b-lado > .dobra-cx:checked ~ .abre .chev { transform: rotate(180deg); }
+  .b-lado > .dobra-cx:focus-visible ~ .abre { outline: 3px solid var(--foco-dobra); }
   .bombs:not(.tudo) li.extra-cel { display: none; }
-  .b-nome { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .bb { grid-template-columns: 34px minmax(0, 1fr) 46px; }
-  .bb-rot { display: block; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
   .strats .p .trilho { display: none; }
   .strats .p .celula-barra { justify-content: center; }
   .strats .p { width: auto; }
@@ -1111,7 +1111,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .tira li { border-radius: 6px; }
   .ranking li > :is(a, .linha-item) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 44px; }
   .ranking .thumb { display: none; }
-  .destaques { grid-template-columns: minmax(0, 1fr); }
+  .destaques:has(.dq.ruim) { grid-template-columns: minmax(0, 1fr); }
   .jh-kd .num { font-size: 72px; }
   .jh-faixa dd { font-size: 19px; }
   .strats th, .strats td { padding-right: 4px; }
@@ -1202,8 +1202,13 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
 @media (min-width: 900px) {
   .g-bombs { display: flex; flex-direction: column; }
-  .g-bombs > :is(.dobra-corpo, .b-lista), .g-bombs .bombs { flex: 1; display: flex; flex-direction: column; }
-  .g-bombs .bombs li { flex: 1; }
+  /* sem nenhum "pior", nenhum lugar guardado para ele */
+  .b-lados:has(.dq.ruim) .destaques { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .b-lados, .bombs { flex: 1; }
+  .b-lista, .bombs { display: flex; flex-direction: column; }
+  .bombs li { flex: 1; }
+  /* com algo aberto num lado, o outro não estica junto */
+  .b-lados:has([aria-expanded='true']) .b-lista { align-self: start; }
 }
 @media (min-width: 1200px) {
   /* o cartão dos mapas e o do gráfico têm a altura dos vizinhos: quem cresce é a foto e o desenho, sem deixar um vazio */

@@ -134,12 +134,13 @@ diante é computador (menu no topo, grade, tudo aberto).
   mapa por vez; sem a de um mapa, um só marcado também abre na que junta.
   **As duas têm os mesmos quadros, com os mesmos nomes e nos mesmos lugares** (pedido do analista: a que junta é a visão geral das telas de cada
   mapa): a foto, winrate, V, E, D (o mouse numa cor do anel acende o resultado dela ao lado e clareia os outros) e os últimos 5; ataque, defesa e primeiros duelos com tendência; o melhor e o pior bomb de cada lado
-  (ataque à esquerda, defesa à direita) com um quadradinho por round (o mouse, ou o dedo, num deles diz o resultado e o número do round, o
-  adversário, a data e a strat, só para quem vê em outro lugar a de cada round, como o filtro de strat), e a lista dos bombs, cada um com a foto do mapa (tocar no nome mostra os jogadores daquele
-  bomb, por lado). A lista tem quatro setas, iguais às da VODs (pedido do analista): **Map**, **Bombsite**, **Attack** e **Defense**, as duas últimas pelo winrate daquele lado
-  (o winrate dos dois lados somados ele não quer). Em cada lado, o nome fica no começo da barra e **Winrate**, com a seta, em cima da porcentagem (pedido do analista: só "Attack"
-  em cima da barra não dizia que a ordem é pelo winrate); o botão é a coluna inteira, e no celular tem as duas palavras, uma embaixo da outra. O primeiro toque ordena de A a Z ou põe o maior winrate em cima, o segundo inverte e o terceiro volta à ordem do começo.
-  Com um mapa só, a seta de mapa sai, porque não teria o que ordenar. Bomb sem nenhum round com W ou L naquele lado leva um traço e fica no fim nos dois sentidos; a ordem fica no endereço (`ord=atk.desc`), e no celular os títulos são botões em cima da lista; winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
+  com um quadradinho por round (o mouse, ou o dedo, num deles diz o resultado e o número do round, o
+  adversário, a data e a strat, só para quem vê em outro lugar a de cada round, como o filtro de strat), e a lista dos bombs, cada um com a foto do mapa (tocar no nome mostra os
+  jogadores daquele bomb naquele lado). **Ataque à esquerda e defesa à direita, separados** (pedido do analista: "sem que um filtro impacte no outro"; no celular, a defesa embaixo do
+  ataque): cada lado tem o seu melhor e pior, a sua lista, as suas setas, o seu bomb aberto e o seu botão de ver todos. As setas são iguais às da VODs, cada uma em cima da coluna que ordena:
+  **Map**, **Bombsite** (de A a Z), **Rounds** e **Winrate**, sempre só os daquele lado (o winrate dos dois lados somados ele não quer). A lista começa pelos mais jogados, com a seta de
+  Rounds marcada; o segundo toque inverte. Com um mapa só, a seta de mapa sai, porque não teria o que ordenar. No empate, o mais jogado vem antes; bomb sem nenhum round com W ou L naquele lado
+  leva um traço e fica no fim nos dois sentidos do winrate. A ordem de cada lado fica no endereço, com os nomes da aba Strats (`ord=winrate.desc&ordd=bomb.asc`); winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; e os
   operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
   deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
@@ -153,7 +154,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   já têm W ou L na planilha. Filtros próprios: lado, bombs e vezes feita.
 - **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
   de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
-  bombs mostra os 5 mais jogados, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
+  bombs de cada lado mostra os 5 mais jogados nele, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
   mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
   scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais com W ou L naquele lado (faltando dois
   assim, dos com 6 ou mais, o mínimo da tela de um mapa); com a mesma porcentagem, não há "pior".
@@ -251,7 +252,7 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   scrim dos mapas escolhidos.
 - Não existe winrate por jogador: a planilha não diz quem jogou cada round.
 - A % de cada bomb conta só os rounds que já têm W ou L, como a das strats (pedido do analista; a aba Bomb Stats da planilha conta também os sem
-  marca, como não ganhos). "N rounds" na lista é quanto o bomb foi jogado, com ou sem marca.
+  marca, como não ganhos). "Rounds" na lista é quanto o bomb foi jogado naquele lado, com ou sem marca.
 - Tela do mapa: melhor e pior bomb (num lado) só com 6 rounds ou mais com W ou L; a cor do
   winrate da strat só com 6 rounds ou mais. Os bombs que a planilha deixa de fora da conta ficam de fora aqui também,
   e a tela diz quantos rounds são ao administrador (para os outros, o bomb todo de fora não aparece).

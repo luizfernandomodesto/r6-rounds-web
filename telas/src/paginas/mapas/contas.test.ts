@@ -7,7 +7,7 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, type FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { soDosMapas } from '../../nucleo/pool';
 import { NA_TIRA } from '../inicio/contas';
-import { contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, ordenarBombs, roundsDoBomb } from './contas';
+import { type BombDoLado, bombsDaLista, contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, MAIS_JOGADOS, ordenarBombs, roundsDoBomb } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -246,19 +246,33 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
   });
 });
 
-describe('a ordem dos bombs', () => {
-  // poucos scrims: há bomb sem nenhum round num dos lados, e porcentagens repetidas
+describe('a lista de bombs de cada lado', () => {
+  // poucos scrims: há bomb sem nenhum round num dos lados, e porcentagens e quantidades de rounds repetidas
   const { bombs } = contasDosMapas(lerPlanilha(inventar({ mapas: 14, semente: 5 }).tabelas), {}, false);
   const sentidos = ['descending', 'ascending'] as const;
+  const lados = ['atk', 'def'] as const;
 
-  it.each(['atk', 'def'] as const)('pelo winrate (%s): nos dois sentidos, quem não tem round com W ou L fica no fim', (lado) => {
-    const semRound = bombs.filter((b) => decididos(b[lado].linha) === 0).length;
+  it.each(lados)('de vários mapas (%s), só os que têm round neste lado; de um mapa, todos dele; o que a planilha não conta, só com os avisos', (lado) => {
+    const deUm = bombs.filter((b) => b.mapa === bombs[0]!.mapa);
+    const comRound = bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0);
+    expect(comRound.length).toBeLessThan(bombs.length);
+    expect(bombsDaLista(bombs, lado, false, false)).toEqual(comRound);
+    expect(bombsDaLista(deUm, lado, true, false)).toEqual(deUm.map((b) => b[lado]));
+    const zerado = { ...deUm[0]!, [lado]: { ...deUm[0]![lado], linha: { ...deUm[0]![lado].linha, rounds: 0, naoContados: 2 } } };
+    for (const um of [true, false]) {
+      expect(bombsDaLista([zerado], lado, um, false)).toEqual([]);
+      expect(bombsDaLista([zerado], lado, um, true)).toEqual([zerado[lado]]);
+    }
+  });
+
+  it.each(lados)('pelo winrate (%s): nos dois sentidos, quem não tem round com W ou L fica no fim, e no empate o mais jogado vem antes', (lado) => {
+    const doLado = bombs.map((b) => b[lado]);
+    const semRound = doLado.filter((b) => decididos(b.linha) === 0).length;
     expect(semRound).toBeGreaterThan(0);
     for (const sentido of sentidos) {
-      const ordenados = ordenarBombs(bombs, { id: lado, sentido });
-      expect(new Set(ordenados)).toEqual(new Set(bombs));
-      const linhas = ordenados.map((b) => b[lado].linha);
-      const com = linhas.slice(0, bombs.length - semRound);
+      const ordenados = ordenarBombs(doLado, { id: 'winrate', sentido });
+      expect(new Set(ordenados)).toEqual(new Set(doLado));
+      const com = ordenados.map((b) => b.linha).slice(0, doLado.length - semRound);
       expect(com.every((l) => decididos(l) > 0)).toBe(true);
       const s = sentido === 'descending' ? 1 : -1;
       let empates = 0;
@@ -266,7 +280,6 @@ describe('a ordem dos bombs', () => {
         const antes = com[i]!;
         expect(s * (antes.winPctDecididos - l.winPctDecididos)).toBeGreaterThanOrEqual(0);
         if (antes.winPctDecididos !== l.winPctDecididos) return;
-        // na mesma porcentagem, o que tem mais rounds vem antes, também do menor para o maior
         empates++;
         expect(decididos(antes)).toBeGreaterThanOrEqual(decididos(l));
       });
@@ -274,16 +287,24 @@ describe('a ordem dos bombs', () => {
     }
   });
 
-  it('pelo mapa e pelo nome, de A a Z e de Z a A: os iguais ficam na ordem que veio, e a lista que recebeu não muda', () => {
-    const antes = [...bombs];
-    for (const [id, valor] of [['mapa', (b: (typeof bombs)[number]) => b.mapa], ['bomb', (b: (typeof bombs)[number]) => b.nome]] as const) {
-      const valores = [...new Set(bombs.map(valor))].sort((a, b) => a.localeCompare(b));
-      expect(valores.length).toBeLessThan(bombs.length);
-      const certo = (lista: string[]) => lista.flatMap((v) => bombs.filter((b) => valor(b) === v));
-      expect(ordenarBombs(bombs, { id, sentido: 'ascending' })).toEqual(certo(valores));
-      expect(ordenarBombs(bombs, { id, sentido: 'descending' })).toEqual(certo([...valores].reverse()));
+  it.each(lados)('pelos rounds (%s): a quantidade deste lado, sem olhar a do outro', (lado) => {
+    const doLado = bombs.map((b) => b[lado]);
+    const quantos = doLado.map((b) => b.linha.rounds).sort((a, b) => b - a);
+    expect(ordenarBombs(doLado, MAIS_JOGADOS).map((b) => b.linha.rounds)).toEqual(quantos);
+    expect(ordenarBombs(doLado, { id: 'rounds', sentido: 'ascending' }).map((b) => b.linha.rounds)).toEqual([...quantos].reverse());
+  });
+
+  it.each(lados)('pelo mapa e pelo nome (%s), de A a Z e de Z a A: entre os iguais, o mais jogado em cima, e a lista que recebeu não muda', (lado) => {
+    const doLado = bombs.map((b) => b[lado]);
+    const antes = [...doLado];
+    const maisJogados = ordenarBombs(doLado, MAIS_JOGADOS);
+    for (const [id, valor] of [['mapa', (b: BombDoLado) => b.mapa], ['bomb', (b: BombDoLado) => b.linha.nome]] as const) {
+      const valores = [...new Set(doLado.map(valor))].sort((a, b) => a.localeCompare(b));
+      expect(valores.length).toBeLessThan(doLado.length);
+      const certo = (lista: string[]) => lista.flatMap((v) => maisJogados.filter((b) => valor(b) === v));
+      expect(ordenarBombs(doLado, { id, sentido: 'ascending' })).toEqual(certo(valores));
+      expect(ordenarBombs(doLado, { id, sentido: 'descending' })).toEqual(certo([...valores].reverse()));
     }
-    ordenarBombs(bombs, { id: 'atk', sentido: 'descending' });
-    expect(bombs).toEqual(antes);
+    expect(doLado).toEqual(antes);
   });
 });

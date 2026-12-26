@@ -9,7 +9,7 @@ export interface Ordem {
 export const escreverOrdem = (o: Ordem): string => `${o.id}.${o.sentido === 'descending' ? 'desc' : 'asc'}`;
 
 /** A ordem escrita no endereço, se for de uma destas colunas. */
-export function lerOrdem<P extends Ordem | null>(texto: string, colunas: readonly string[], padrao: P): Ordem | P {
+export function lerOrdem(texto: string, colunas: readonly string[], padrao: Ordem): Ordem {
   const [id = '', sentido] = texto.split('.');
   return colunas.includes(id) ? { id, sentido: sentido === 'desc' ? 'descending' : 'ascending' } : padrao;
 }
@@ -28,10 +28,4 @@ export function ordenarLinhas<L>(linhas: readonly L[], valor: (l: L) => number |
 export function proximoSentido(atual: Ordem | null, id: string, texto: boolean): Sentido {
   if (atual?.id === id) return atual.sentido === 'ascending' ? 'descending' : 'ascending';
   return texto ? 'ascending' : 'descending';
-}
-
-/** Numa lista que começa sem coluna escolhida, o terceiro toque no mesmo título volta para a ordem do começo (null). */
-export function proximaOrdem(atual: Ordem | null, id: string, texto: boolean): Ordem | null {
-  const sentido = proximoSentido(atual, id, texto);
-  return atual?.id === id && sentido === proximoSentido(null, id, texto) ? null : { id, sentido };
 }

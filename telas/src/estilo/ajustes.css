@@ -275,42 +275,29 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .quadrados i.ativo { outline: 2px solid var(--tinta); }
 .quadrados i.w { background: var(--bom); }
 .quadrados i.l { background: var(--ruim); }
-.bb small { display: none; }
-.bb { grid-template-columns: minmax(0, 1fr) 46px 66px; }
-.bb small { display: block; font-size: var(--t-p); color: var(--tinta-3); text-align: center; }
 .b-nota, .b-mais { grid-column: 1 / -1; }
 .b-mais { background: var(--suave); border-radius: var(--r-in); padding: 10px 12px; }
 .b-nome .link-linha { min-height: 28px; line-height: 1.3; }
 .b-titulos .ct-bomb { grid-column: 1 / 3; }
 .b-titulos .ct-mapa, .b-titulos .ct-mapa + .ct-bomb { grid-column: auto; }
 .b-titulos .ct-mapa > button { max-width: none; }
-/* o botão de cada lado tem as colunas da linha: o nome no começo da barra, e a palavra da seta no meio da porcentagem. Só a palavra acende */
-.b-win { display: inline-flex; align-items: center; white-space: nowrap; }
-.b-titulos > .col-titulo > button > :is(.b-lado, .b-win) { text-decoration: none; }
-.ct-atk .b-lado { color: var(--atk-t); }
-.ct-def .b-lado { color: var(--def-t); }
-@media (min-width: 900px) {
-  .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button { display: grid; grid-template-columns: minmax(0, 1fr) 46px 66px; gap: 10px; width: calc(100% + 7px); max-width: none; margin: 0 0 0 -7px; padding: 0 0 0 7px; text-align: left; }
-  .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button:hover { background: none; }
-  .b-titulos > .col-titulo > button:hover > .b-win { background: var(--suave); }
-  .b-win { position: relative; place-self: stretch center; margin: 0 -18px; padding: 0 18px; border-radius: 9px; }
+.b-titulos .ct-winrate { grid-column: 5; }
+.b-titulos > .col-titulo:is(.ct-rounds, .ct-winrate) > button { max-width: none; margin: 0 -20px; }
+.b-lados + .nota { margin-top: 14px; }
+@container (min-width: 520px) {
+  .bombs li, .b-titulos { grid-template-columns: 52px minmax(0, 1fr) 54px minmax(0, 1.1fr) 46px 58px; gap: 12px; }
+  .b-win { display: contents; }
 }
-/* no celular os números ficam um embaixo do outro: os títulos viram uma fila de botões; os quatro só cabem lado a lado com cada um do
-   tamanho do nome, e no celular estreito vão dois por linha */
-@media (max-width: 899px) {
-  .b-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
-  .b-titulos:has(.ct-mapa) { grid-template-columns: repeat(4, auto); }
-  .b-titulos .ct-bomb { grid-column: auto; }
-  .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
-  .b-titulos > .col-titulo:is(.ct-atk, .ct-def) > button { display: flex; flex-direction: column; gap: 1px; text-align: center; }
-  .b-win { gap: 3px; }
-  .b-titulos > .col-titulo:is(.ct-mapa, .ct-bomb, .ct-atk, .ct-def) > button .ic { position: static; }
+@container (max-width: 349px) {
+  .bombs li, .b-titulos { grid-template-columns: 46px minmax(0, 1fr) 54px 60px; }
+  .bombs li > .trilho { display: none; }
+  .bombs .thumb { width: 46px; height: 34px; border-radius: 8px; }
+  .b-titulos .ct-winrate { grid-column: 4; }
 }
-@media (max-width: 379px) {
-  .b-titulos:has(.ct-mapa) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (max-width: 299px) {
+  .bombs li, .b-titulos { column-gap: 8px; }
 }
-.b-mais > div + div { margin-top: 14px; }
-.b-mais .quadrados { margin: 6px 0 8px; }
+.b-mais .quadrados { margin: 4px 0 16px; }
 .numeros th, .numeros td { white-space: nowrap; }
 .numeros tfoot th, .numeros tfoot td { font-weight: 800; border-top: 2px solid var(--linha); }
 .link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte-t); overflow-wrap: anywhere; }
@@ -361,7 +348,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-mapa .g-ops .dobra-corpo, .g-mapa .g-bans .dobra-corpo { margin-top: 14px; }
   .ban-colunas { margin: 0 -6px; }
   .ban-coluna { padding: 12px 10px; }
-  .bb { grid-template-columns: 34px minmax(0, 1fr) 46px 62px; }
   .quadrados i { width: 9px; height: 9px; }
   .g-perd li .p-meio .lado-tag { margin-right: 2px; }
 }

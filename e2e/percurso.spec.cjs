@@ -1096,27 +1096,31 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   await expect(page.locator('.dq-lado')).toHaveText(Array(4).fill(new RegExp(`^(${mapas}), \\d+ of \\d+ rounds$`)));
   await expect(page.locator('.g-perd .p-meio strong').first()).toHaveText(new RegExp(`^(${mapas})( / .+)?$`));
 
-  // os bombs mais jogados primeiro; os outros num botão; o nome abre os jogadores dele ali mesmo
-  const bombs = page.locator('.bombs > li');
+  // em cada lado, os bombs mais jogados primeiro; os outros num botão; o nome abre os jogadores dele ali mesmo, só naquele lado
+  const bombs = page.locator('.b-lado.atk .bombs > li');
+  const daDefesa = page.locator('.b-lado.def .bombs > li').filter({ visible: true });
   const aVista = bombs.filter({ visible: true });
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
   // com a lista ou um bomb aberto, a foto dos mapas fica do tamanho que estava; e cada foto cabe na fileira dela
   const altos = (seletor) => page.locator(seletor).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
   const [antes] = await altos('.capa');
   expect(await altos('.mosaico .thumb.grande')).toEqual((await altos('.mosaico > div')).flatMap((h) => Array(3).fill(h)));
-  await page.getByRole('button', { name: /^All \d+ Bombsites$/ }).click();
+  const osTodos = page.locator('.b-lado.atk').getByRole('button', { name: /^All \d+ Bombsites$/ });
+  await osTodos.click();
   expect(await altos('.capa')).toEqual([antes]);
   const total = await bombs.count();
   expect(total).toBeGreaterThan(20);
   await expect(aVista).toHaveCount(total);
-  const jogados = (await bombs.locator('.b-nome > span').allTextContents()).map((x) => Number(x.match(/(\d+) rounds$/)[1]));
+  await expect(daDefesa).toHaveCount(celular() ? 3 : 5);
+  const jogados = (await bombs.locator('.b-rounds').allTextContents()).map(Number);
   expect(jogados).toEqual([...jogados].sort((a, b) => b - a));
   await page.getByRole('button', { name: 'Fewer Bombsites' }).click();
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
-  await expect(page.getByRole('button', { name: /^All \d+ Bombsites$/ })).toBeInViewport();
+  await expect(osTodos).toBeInViewport();
   await bombs.locator('.link-linha').first().click();
   expect(await altos('.capa')).toEqual([antes]);
   await expect(page.locator('.b-mais .numeros').first()).toBeVisible();
+  await expect(page.locator('.b-lado.def .b-mais')).toHaveCount(0);
   const foraDaLinha = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
   expect(Math.max(...foraDaLinha)).toBeLessThanOrEqual(0);
   await semSobraNaLargura(page);
@@ -1128,126 +1132,132 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   expect(erros).toEqual([]);
 });
 
-test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e defesa mudam a ordem, e cada quadradinho diz qual round é', async ({ page }) => {
+test('os bombs: uma lista por lado, com as setas de mapa, bomb, rounds e winrate, e a de um lado não mexe na do outro; e cada quadradinho diz qual round é', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
-  const linhas = page.locator('.bombs > li');
-  const aVista = linhas.filter({ visible: true });
-  const setas = page.locator('.b-titulos').getByRole('button');
-  const titulo = (nome) => page.locator('.b-titulos').getByRole('button', { name: new RegExp(`^${nome}`) });
-  const nomes = () => aVista.evaluateAll((lis) => lis.map((li) => `${li.querySelector('.b-nome').firstChild.textContent}|${li.querySelector('.b-nome > span').textContent}`));
-  /** O winrate de cada linha num lado, do W / L escrito (a porcentagem da tela é arredondada); sem round, null. */
-  const winrates = (lado) =>
-    linhas.evaluateAll((lis, l) => lis.map((li) => { const [w, p] = li.querySelector(`.bb.${l} small`).textContent.split('/').map(Number); return w + p > 0 ? w / (w + p) : null; }), lado);
-  const emOrdem = async (lado, maiorPrimeiro) => {
-    const todos = await winrates(lado);
+  const lados = Object.fromEntries(
+    ['atk', 'def'].map((lado) => {
+      const quadro = page.locator(`.b-lado.${lado}`);
+      const linhas = quadro.locator('.bombs > li');
+      return [lado, { quadro, linhas, aVista: linhas.filter({ visible: true }), setas: quadro.locator('.b-titulos').getByRole('button'), titulo: (nome) => quadro.locator('.b-titulos').getByRole('button', { name: new RegExp(`^${nome}`) }) }];
+    }),
+  );
+  /** As linhas de um lado, na ordem da tela. O winrate sai do W / L escrito (a porcentagem é arredondada); sem round, null. */
+  const ler = (lado) =>
+    lados[lado].linhas.evaluateAll((lis) =>
+      lis.map((li) => {
+        const [w, l] = li.querySelector('.b-win small').textContent.split('/').map(Number);
+        const [bomb, mapa] = [li.querySelector('.b-nome').firstChild.textContent, li.querySelector('.b-nome > span')?.textContent ?? ''];
+        return { chave: `${bomb}|${mapa}`, bomb, mapa, rounds: Number(li.querySelector('.b-rounds').textContent), win: w + l > 0 ? w / (w + l) : null };
+      }),
+    );
+  const crescente = (valores) => [...valores].sort((a, b) => (typeof a === 'string' ? a.localeCompare(b) : a - b));
+  /** A coluna está em ordem, com os que não têm winrate no fim. */
+  const emOrdem = async (lado, coluna, sobe) => {
+    const todos = (await ler(lado)).map((x) => x[coluna]);
     const com = todos.filter((x) => x !== null);
-    expect(com.length).toBeGreaterThan(2);
-    expect(todos).toEqual([...com.sort((a, b) => (maiorPrimeiro ? b - a : a - b)), ...Array(todos.length - com.length).fill(null)]);
+    expect(new Set(com).size).toBeGreaterThan(1);
+    expect(todos, `${lado} ${coluna}`).toEqual([...(sobe ? crescente(com) : crescente(com).reverse()), ...Array(todos.length - com.length).fill(null)]);
+  };
+  const abrirListas = async () => {
+    if (celular()) for (const { quadro } of Object.values(lados)) await quadro.locator('.abre').click();
   };
 
-  // com um mapa só, a foto dele em todas as linhas, e sem a seta de mapa, que não teria o que ordenar
+  // com um mapa só, a foto dele em todas as linhas, e sem a seta de mapa, que não teria o que ordenar. Começa pelos mais jogados
   await page.goto('/maps?mapa=Bank');
-  if (celular()) await page.locator('.g-bombs .abre').click();
-  await expect(setas).toHaveText(['Bombsite', 'Attack Winrate', 'Defense Winrate']);
-  const quantos = await linhas.count();
-  expect(quantos).toBeGreaterThan(2);
-  await expect(linhas.locator('img.thumb').filter({ visible: true })).toHaveCount(quantos);
-  await expect(linhas.locator('img.thumb[src*="bank" i]')).toHaveCount(quantos);
-  const doComeco = await nomes();
-
-  // o 1º toque: o maior winrate em cima; o 2º: o menor; o 3º: a ordem do começo. Fica no endereço, e recarregar não perde
-  for (const [nome, lado, id] of [['Attack Winrate', 'atk', 'atk'], ['Defense Winrate', 'def', 'def']]) {
-    await titulo(nome).click();
-    await expect(titulo(nome)).toHaveAccessibleName(`${nome}, Highest winrate first`);
-    await expect(page).toHaveURL(new RegExp(`[?&]ord=${id}\\.desc`));
-    await emOrdem(lado, true);
-    await titulo(nome).click();
-    await expect(titulo(nome)).toHaveAccessibleName(`${nome}, Lowest winrate first`);
-    await emOrdem(lado, false);
-    await page.reload();
-    if (celular()) await page.locator('.g-bombs .abre').click();
-    await expect(titulo(nome)).toHaveAccessibleName(`${nome}, Lowest winrate first`);
-    await emOrdem(lado, false);
-    await titulo(nome).click();
-    await expect(titulo(nome)).toHaveAccessibleName(nome);
-    await expect(page).not.toHaveURL(/[?&]ord=/);
-    expect(await nomes()).toEqual(doComeco);
+  await abrirListas();
+  for (const lado of ['atk', 'def']) {
+    const { linhas, setas, titulo } = lados[lado];
+    await expect(setas).toHaveText(['Bombsite', 'Rounds', 'Winrate']);
+    const quantos = await linhas.count();
+    expect(quantos).toBeGreaterThan(2);
+    await expect(linhas.locator('img.thumb[src*="bank" i]').filter({ visible: true })).toHaveCount(quantos);
+    await expect(titulo('Rounds')).toHaveAccessibleName('Rounds, Most rounds first');
+    await emOrdem(lado, 'rounds', false);
   }
-  await titulo('Bombsite').click();
-  await expect(titulo('Bombsite')).toHaveAccessibleName('Bombsite, A to Z');
-  expect(await nomes()).toEqual([...doComeco].sort((a, b) => a.localeCompare(b)));
+
+  // cada seta: o 1º toque ordena, o 2º inverte; o outro lado fica igual. Fica no endereço, um nome por lado, e recarregar não perde
+  for (const [lado, outro, nome, noEndereco] of [['atk', 'def', 'Attack', 'ord'], ['def', 'atk', 'Defense', 'ordd']]) {
+    const { titulo, quadro } = lados[lado];
+    await expect(quadro).toHaveAccessibleName(nome);
+    const doOutro = await ler(outro);
+    const passos = [['Winrate', 'win', 'winrate', false, 'Highest winrate first'], ['Winrate', 'win', 'winrate', true, 'Lowest winrate first'], ['Bombsite', 'bomb', 'bomb', true, 'A to Z'], ['Bombsite', 'bomb', 'bomb', false, 'Z to A'], ['Rounds', 'rounds', 'rounds', false, 'Most rounds first'], ['Rounds', 'rounds', 'rounds', true, 'Fewest rounds first']];
+    for (const [seta, coluna, id, sobe, sentido] of passos) {
+      await titulo(seta).click();
+      await expect(titulo(seta)).toHaveAccessibleName(`${seta}, ${sentido}`);
+      await emOrdem(lado, coluna, sobe);
+      expect(await ler(outro)).toEqual(doOutro);
+      await expect(lados[outro].titulo('Rounds')).toHaveAccessibleName('Rounds, Most rounds first');
+      if (sentido === 'Most rounds first') await expect(page).not.toHaveURL(/[?&]ordd?=/);
+      else await expect(page).toHaveURL(new RegExp(`[?&]${noEndereco}=${id}\\.${sobe ? 'asc' : 'desc'}$`));
+    }
+    await page.reload();
+    await abrirListas();
+    await expect(titulo('Rounds')).toHaveAccessibleName('Rounds, Fewest rounds first');
+    await emOrdem(lado, 'rounds', true);
+    await titulo('Rounds').click();
+    await expect(page).not.toHaveURL(/[?&]ordd?=/);
+  }
   // a ordem por mapa de um endereço da tela de vários não vale nesta
   await page.goto('/maps?mapa=Bank&ord=mapa.desc');
-  if (celular()) await page.locator('.g-bombs .abre').click();
-  await expect(titulo('Bombsite')).toHaveAccessibleName('Bombsite');
-  expect(await nomes()).toEqual(doComeco);
+  await abrirListas();
+  await expect(lados.atk.titulo('Rounds')).toHaveAccessibleName('Rounds, Most rounds first');
 
   // com todos os mapas, as linhas que aparecem são as primeiras de todas naquela ordem; o bomb aberto continua à vista
   await page.goto('/maps/all');
-  await expect(setas).toHaveText(['Map', 'Bombsite', 'Attack Winrate', 'Defense Winrate']);
   const primeiras = celular() ? 3 : 5;
-  await expect(aVista).toHaveCount(primeiras);
-  const aberto = aVista.first();
-  const nomeDoAberto = await aberto.locator('.link-linha').getAttribute('aria-label');
-  await aberto.locator('.link-linha').click();
-  await titulo('Attack Winrate').click();
-  await emOrdem('atk', true);
-  await expect(page.locator('.bombs > li:has(.b-mais)').filter({ visible: true }).locator('.link-linha')).toHaveAttribute('aria-label', nomeDoAberto);
-  await page.locator(`.bombs .link-linha[aria-expanded="true"]`).click();
-  await expect(aVista).toHaveCount(primeiras);
-  const total = await linhas.count();
-  const antes = await nomes();
-  await page.getByRole('button', { name: /^All \d+ Bombsites$/ }).click();
-  await expect(aVista).toHaveCount(total);
-  expect((await nomes()).slice(0, primeiras)).toEqual(antes);
+  const { atk, def } = lados;
+  for (const { setas, aVista } of [atk, def]) {
+    await expect(setas).toHaveText(['Map', 'Bombsite', 'Rounds', 'Winrate']);
+    await expect(aVista).toHaveCount(primeiras);
+  }
+  const aberto = atk.aVista.first().locator('.link-linha');
+  const nomeDoAberto = await aberto.getAttribute('aria-label');
+  await aberto.click();
+  await atk.titulo('Winrate').click();
+  await emOrdem('atk', 'win', false);
+  await expect(atk.quadro.locator('.bombs > li:has(.b-mais)').filter({ visible: true }).locator('.link-linha')).toHaveAttribute('aria-label', nomeDoAberto);
+  await atk.quadro.locator('.link-linha[aria-expanded="true"]').click();
+  // os dois lados ordenados ao mesmo tempo, cada um do seu jeito
+  await def.titulo('Map').click();
+  await expect(def.titulo('Map')).toHaveAccessibleName('Map, A to Z');
+  await expect(page).toHaveURL(/[?&]ord=winrate\.desc&ordd=mapa\.asc$/);
+  await emOrdem('atk', 'win', false);
+  await emOrdem('def', 'mapa', true);
+  // no mesmo mapa, os mais jogados em cima
+  const daDefesa = await ler('def');
+  for (const [k, x] of daDefesa.slice(1).entries()) if (x.mapa === daDefesa[k].mapa) expect(daDefesa[k].rounds).toBeGreaterThanOrEqual(x.rounds);
+  await def.titulo('Map').click();
+  await expect(def.titulo('Map')).toHaveAccessibleName('Map, Z to A');
+  await emOrdem('def', 'mapa', false);
+  await atk.quadro.getByRole('button', { name: /^All \d+ Bombsites$/ }).click();
+  await expect(atk.aVista).toHaveCount(await atk.linhas.count());
+  await expect(def.aVista).toHaveCount(primeiras);
   await semSobraNaLargura(page);
 
-  // por mapa: os bombs do mesmo mapa juntos, de A a Z e de Z a A, e dentro dele os mais jogados em cima
-  const mapasDasLinhas = async () => (await nomes()).map((x) => x.split('|')[1].split(', ')[0]);
-  const emAlfabeto = [...(await mapasDasLinhas())].sort((a, b) => a.localeCompare(b));
-  await titulo('Map').click();
-  await expect(titulo('Map')).toHaveAccessibleName('Map, A to Z');
-  await expect(page).toHaveURL(/[?&]ord=mapa\.asc/);
-  expect(await mapasDasLinhas()).toEqual(emAlfabeto);
-  const jogados = (await nomes()).map((x) => [x.split('|')[1].split(', ')[0], parseInt(x.split(', ')[1], 10)]);
-  for (const [k, [mapa, n]] of jogados.slice(1).entries()) if (mapa === jogados[k][0]) expect(jogados[k][1]).toBeGreaterThanOrEqual(n);
-  await titulo('Map').click();
-  await expect(titulo('Map')).toHaveAccessibleName('Map, Z to A');
-  expect(await mapasDasLinhas()).toEqual([...emAlfabeto].reverse());
-
-  // no celular, o botão tocado continua com o fundo dos outros
-  if (celular()) {
-    for (const nome of ['Attack Winrate', 'Defense Winrate', 'Map']) await titulo(nome).tap();
-    await titulo('Attack Winrate').tap();
-    const fundos = await setas.evaluateAll((bs) => bs.map((b) => getComputedStyle(b).backgroundColor));
-    expect(new Set(fundos).size, `${fundos}`).toBe(1);
-    expect(fundos[0]).not.toBe('rgba(0, 0, 0, 0)');
-  }
-
-  // a seta fica junto da palavra nos quatro títulos, também no botão largo do celular
-  const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('.ic').previousElementSibling.getBoundingClientRect().right)));
-  expect(longe).toHaveLength(4);
-  expect(longe.every((vao) => vao >= 0 && vao <= 4), `${longe}`).toBe(true);
-  // no computador, "Winrate" fica no meio da porcentagem que a seta ordena, e o nome do lado no começo da barra
-  if (!celular()) {
-    const fora = await page.locator('.b-titulos').evaluate((titulos) =>
-      ['atk', 'def'].flatMap((l) => {
-        const caixa = (e) => e.getBoundingClientRect();
-        const meio = (e) => (caixa(e).left + caixa(e).right) / 2;
-        const [nome, win] = [titulos.querySelector(`.ct-${l} .b-lado`), titulos.querySelector(`.ct-${l} .b-win > span`)];
-        const linha = document.querySelector(`.bombs > li .bb.${l}`);
-        return [caixa(nome).left - caixa(linha.querySelector('.trilho')).left, meio(win) - meio(linha.querySelector('b'))];
-      }),
-    );
-    expect(fora.every((x) => Math.abs(x) <= 1), `${fora}`).toBe(true);
-  }
+  // cada título fica em cima da coluna que ele ordena, com a seta junto da palavra
+  const fora = await page.locator('.b-lado').evaluateAll((quadros) =>
+    quadros.flatMap((q) => {
+      const caixa = (e) => e.getBoundingClientRect();
+      const meio = (e) => (caixa(e).left + caixa(e).right) / 2;
+      const li = q.querySelector('.bombs > li');
+      const palavra = (id) => q.querySelector(`.ct-${id} button > span`);
+      const setas = [...q.querySelectorAll('.b-titulos button')].map((b) => Math.max(0, caixa(b.querySelector('.ic')).left - caixa(b.querySelector('span')).right - 4));
+      return [caixa(palavra('mapa')).left - caixa(li.querySelector('.thumb')).left, caixa(palavra('bomb')).left - caixa(li.querySelector('.b-nome')).left, meio(palavra('rounds')) - meio(li.querySelector('.b-rounds')), meio(palavra('winrate')) - meio(li.querySelector('.b-win b')), ...setas];
+    }),
+  );
+  expect(fora).toHaveLength(16);
+  expect(fora.every((x) => Math.abs(x) <= 1.5), `${fora}`).toBe(true);
+  // no computador, os dois lados começam na mesma altura; no celular, a defesa vem embaixo do ataque
+  const alturas = await page.locator('.b-lado > h3, .b-lado .b-titulos').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+  if (celular()) expect(alturas).toEqual(crescente(alturas));
+  else expect(alturas.slice(2)).toEqual(alturas.slice(0, 2));
 
   // o quadradinho: o resultado e o número do round, contra quem, quando e a strat. Os mesmos da lista de rounds
   await page.goto('/maps?mapa=Bank');
-  const destaque = page.locator('.g-bombs .destaques .atk .dq').first();
+  const destaque = page.locator('.b-lado.atk .dq').first();
   const bomb = await destaque.locator('strong').textContent();
   const quadrados = destaque.locator('.quadrados i');
   await destaque.evaluate((e) => e.scrollIntoView({ block: 'center' }));
