@@ -40,15 +40,16 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
           {t(T.titulo)}
         </h2>
         {agenda && (
+          // no último dia o botão só fica apagado: desligado de verdade, o foco do teclado se perderia
           <div className="dm-nav">
-            <button type="button" aria-label={t(T.diaAnterior)} disabled={dia <= agenda.de} onClick={() => setPasso(passo - 1)}>
+            <button type="button" aria-label={t(T.diaAnterior)} aria-disabled={dia <= agenda.de} onClick={() => dia > agenda.de && setPasso(passo - 1)}>
               <IconeAnterior />
             </button>
-            <button type="button" className="ha-dia" aria-live="polite" {...(passo !== 0 && { title: t(T.voltarAHoje) })} disabled={passo === 0} onClick={() => setPasso(0)}>
+            <button type="button" className="ha-dia" aria-live="polite" {...(passo !== 0 && { title: t(T.voltarAHoje) })} aria-disabled={passo === 0} onClick={() => setPasso(0)}>
               <strong>{t(nome)}</strong>
               <small>{mostrarData(dia)}</small>
             </button>
-            <button type="button" aria-label={t(T.diaSeguinte)} disabled={dia >= agenda.ate} onClick={() => setPasso(passo + 1)}>
+            <button type="button" aria-label={t(T.diaSeguinte)} aria-disabled={dia >= agenda.ate} onClick={() => dia < agenda.ate && setPasso(passo + 1)}>
               <IconeProximo />
             </button>
           </div>

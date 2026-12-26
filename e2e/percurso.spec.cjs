@@ -1176,7 +1176,8 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   await page.reload();
   for (const texto of await page.locator('.lista.rounds li').allTextContents()) expect(texto.includes(a) || texto.includes(b)).toBe(true);
   await page.goto(`/?mapa=${a},${b}`);
-  await expect(titulos).toHaveText([a, b]);
+  // na Home a ordem é a do winrate, não a do endereço
+  await expect(titulos).toHaveText(doPool.slice(0, 2));
   expect(erros).toEqual([]);
 });
 
@@ -3954,8 +3955,9 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     await entrar(page, await chefe.criar(usuario('home.agenda'), 'player', 'Trovao'));
     await expect(quadro).toBeVisible();
     const hoje = await diaDoAparelho(page);
-    await responder(await umaAgenda([{ titulo: 'Media Day', de: hoje, ate: hoje }, await com(0, 'Scrim vs Lobos', [14], [17]), await com(0, 'VOD Review', [18, 30], [19, 15]), await com(2, 'Team Meeting', [20], [21])]));
-    await expect(eventos).toHaveText(['Media DayAll Day', 'Scrim vs Lobos14:00 to 17:00', 'VOD Review18:30 to 19:15']);
+    await responder(await umaAgenda([{ titulo: 'Media Day', de: hoje, ate: hoje }, await com(0, 'Scrim vs Lobos', [14], [17]), await com(0, 'VOD Review', [18, 30], [19, 15]), await com(2, 'Team Meeting', [20], [21]), { ...(await com(-1, 'Flight', [22], [23])), fim: await as(0, 1) }]));
+    // o que começou ontem diz só até quando vai: com a hora de começar, pareceria de hoje à noite
+    await expect(eventos).toHaveText(['Media DayAll Day', 'FlightUntil 01:00', 'Scrim vs Lobos14:00 to 17:00', 'VOD Review18:30 to 19:15']);
     await semSobraNaLargura(page);
     const dia = quadro.locator('.ha-dia strong');
     await expect(dia).toHaveText('Today');
@@ -3989,6 +3991,19 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     await responder(parada);
     await expect(quadro).toHaveCount(0);
     await semSobraNaLargura(page);
+    // sem agenda, o quadro nem aparece enquanto a resposta não vem: apareceria e sumiria a cada visita
+    await page.route('**/api/dados/situacao', async (rota) => {
+      const resposta = await rota.fetch();
+      await rota.fulfill({ response: resposta, json: { ...(await resposta.json()), agendaAte: null } });
+    });
+    await page.unroute('**/api/agenda');
+    const pedido = page.waitForRequest('**/api/agenda');
+    await page.route('**/api/agenda', () => undefined);
+    await page.reload();
+    await pedido;
+    await expect(page.locator('.hm-mapas')).toBeVisible();
+    await expect(quadro).toHaveCount(0);
+    await page.unroute('**/api/dados/situacao');
     await page.unroute('**/api/agenda');
     await page.locator('.conta').click();
     await page.getByRole('button', { name: 'Sign Out' }).click();
@@ -4000,6 +4015,37 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     await expect(quadro).toContainText('No calendar update since');
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' });
+  }
+  expect(erros).toEqual([]);
+});
+
+test('Home: o dedo que rola por cima do gráfico não troca a semana; os nomes dos goals ficam inteiros e All Columns cabe em toda largura', async ({ page }) => {
+  const erros = vigiar(page);
+  const goal = (id, jogador, lado, prazo) => ({ id, jogador, lado, texto: 'Win 55% of the rounds in the next ten scrims.', prazo, anexo: null, progresso: 'novo', criadoEm: 1, mudadoEm: 1, feitoEm: null });
+  await page.goto('/');
+  const [amanha, longe] = [await diaDoAparelho(page, 1), await diaDoAparelho(page, 12)];
+  await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals: [goal('a', null, 'ambos', amanha), goal('b', 'Zebrinha', 'ambos', amanha), goal('c', 'Marmota', 'ambos', longe)] } }));
+  await entrar(page, 'chefe');
+
+  const semana = page.locator('.hm-numeros strong');
+  const ultima = await semana.textContent();
+  const primeira = page.locator('.hm-tempo .graf-coluna').first();
+  await primeira.dispatchEvent('pointerover', { pointerType: 'touch', bubbles: true });
+  await expect(semana).toHaveText(ultima);
+  await primeira.dispatchEvent('pointerover', { pointerType: 'mouse', bubbles: true });
+  await expect(semana).not.toHaveText(ultima);
+
+  await expect(page.locator('.hg-alto b')).toHaveCount(3);
+  await page.locator('.hm-mapas .cab .link').click();
+  for (const largura of celular() ? [360, 390, 430] : [900, 1023, 1024, 1200, 1240, 1280, 1366, 1920]) {
+    await page.setViewportSize({ width: largura, height: 900 });
+    const fora = () =>
+      page.evaluate(() => {
+        const passa = (e) => e.scrollWidth > e.clientWidth + 1;
+        const saiDoBloco = [...document.querySelectorAll('.hg-alto :is(b, .gl-falta)')].filter((e) => e.getBoundingClientRect().right > e.closest('li').getBoundingClientRect().right);
+        return [...document.querySelectorAll('.hg-alto b, .hm-mapas .rolagem')].filter(passa).concat(saiDoBloco).map((e) => e.textContent.slice(0, 20));
+      });
+    await expect.poll(async () => [largura, await fora()]).toEqual([largura, []]);
   }
   expect(erros).toEqual([]);
 });

@@ -755,11 +755,11 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .retrato { width: 136px; height: 160px; flex: none; border-radius: 18px; border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, .6); }
 .jh-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .jh-nome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-.jh-goals { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 99px; background: rgba(255, 255, 255, .16); color: var(--sobre-cor); font-size: var(--t-p); font-weight: 600; white-space: nowrap; }
+.jh-goals { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 99px; background: var(--no-principal); color: var(--sobre-cor); font-size: var(--t-p); font-weight: 600; white-space: nowrap; }
 .jh-goals .ic { width: 18px; height: 18px; }
 .jh-goals b { font-family: var(--num); font-size: 19px; font-weight: 800; }
 .jh-goals.chegando { visibility: hidden; }
-@media (hover: hover) { a.jh-goals:hover { background: rgba(255, 255, 255, .28); } }
+@media (hover: hover) { a.jh-goals:hover { background: rgba(14, 6, 66, .5); } }
 .jh-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .jh-info li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jh-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .14); flex: none; }

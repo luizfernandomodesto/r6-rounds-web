@@ -90,12 +90,14 @@ function UmGoal({ goal, hoje, indiceDe }: { goal: Goal; hoje: string; indiceDe: 
         <AvatarDoJogador nome={goal.jogador} indice={indiceDe(goal.jogador)} />
       )}
       <p className="hg-alto">
-        <b>{goal.jogador ?? t(T.time)}</b>
-        <span className="hg-lado">
-          {icones.map((Icone, i) => (
-            <Icone key={i} />
-          ))}
-          {t(lado)}
+        <span>
+          <b>{goal.jogador ?? t(T.time)}</b>
+          <span className="hg-lado">
+            {icones.map((Icone, i) => (
+              <Icone key={i} />
+            ))}
+            {t(lado)}
+          </span>
         </span>
         <span className={classes('gl-falta', falta && `gl-${falta.quando}`)}>{falta ? t(...palavrasDoPrazo(falta)) : t(T.semPrazo)}</span>
       </p>

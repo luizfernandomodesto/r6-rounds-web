@@ -102,7 +102,7 @@ export function MapRanking({ contas }: { contas: ContasDoInicio }) {
   ];
 
   const doGrupo: Record<Grupo, () => Coluna<Linha>[]> = { geral, atk: () => doLado('atk'), def: () => doLado('def'), opens };
-  const porGrupo = naTela.map((g) => ({ ...g, colunas: doGrupo[g.id]().map((c, i) => ({ ...c, classe: classes(`gr-${g.id}`, c.classe, i === 0 && 'g-ini') })) }));
+  const porGrupo = naTela.map((g) => ({ ...g, colunas: doGrupo[g.id]().map((c, i) => ({ ...c, ...(g.id !== 'geral' && { nome: `${t(g.nome)} ${c.titulo}` }), classe: classes(`gr-${g.id}`, c.classe, i === 0 && 'g-ini') })) }));
   const comBarraNoNome = noCelular && aba === 'geral' && !todas;
   const colunaDoMapa: Coluna<Linha> = !comBarraNoNome
     ? mapa

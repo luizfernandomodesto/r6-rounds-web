@@ -57,9 +57,11 @@
 .hg .avatar { grid-row: 1 / 3; width: 40px; height: 40px; }
 .avatar.hg-time { background: var(--card); box-shadow: inset 0 0 0 1px var(--linha); }
 .hg-time img { width: 32px; height: auto; }
-.hg-alto { display: flex; align-items: center; gap: 10px; min-height: 24px; white-space: nowrap; }
-.hg-alto b { overflow: hidden; text-overflow: ellipsis; font-size: var(--t-m); }
-.hg-alto .gl-falta { margin-left: auto; }
+/* o nome nunca é cortado: sem lugar, o prazo desce, e depois o lado */
+.hg-alto { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 10px; min-height: 24px; white-space: nowrap; }
+.hg-alto > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.hg-alto .gl-falta { margin-left: 0; }
+.hg-alto b { font-size: var(--t-m); }
 .hg-lado { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); }
 .hg-lado .ic { width: 15px; height: 15px; }
 .hg-atk .hg-lado { color: var(--atk-t); }
@@ -75,38 +77,38 @@
 .hg-poucos .hg-time img { width: 37px; }
 .hg-poucos .hg-alto b { font-family: var(--num); font-size: 19px; font-weight: 750; letter-spacing: -.02em; }
 .hg-poucos .hg-texto { grid-column: 1 / -1; -webkit-line-clamp: 4; font-size: 16.5px; font-weight: 600; line-height: 1.4; color: var(--tinta); }
-/* quadro estreito: o nome nunca é cortado */
-@container (max-width: 340px) {
-  .hg-alto { gap: 8px; }
-  .hg-poucos .hg-alto { flex-wrap: wrap; gap: 0 8px; }
-  .hg-poucos .hg-lado { order: 1; flex: 1 0 100%; }
-}
 @container (max-width: 315px) { .hg-lista:not(.hg-poucos) .hg-ambos .hg-lado .ic { display: none; } }
-/* quadro largo (sem o gráfico, ou no tablet): duas colunas */
+/* quadro largo (sem o gráfico, ou no tablet): duas colunas; o que sobra sozinho ocupa a linha */
 @container (min-width: 800px) {
   .hg-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
-  .hg-lista.hg-poucos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 12px; }
+  .hg-lista li { align-content: start; }
+  .hg-lista > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .hg-lista.hg-poucos { gap: 12px; }
+}
+@container (min-width: 1100px) {
+  .hg-lista.hg-poucos { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+  .hg-lista.hg-poucos > li { grid-column: auto; }
 }
 
 /* ================================================================ Schedule */
 .ha { grid-area: a; display: flex; flex-direction: column; container-type: inline-size; }
 .ha .dm-nav { flex: none; }
 .ha .dm-nav button { width: 36px; height: 36px; }
-.ha .dm-nav button:disabled { cursor: default; }
-.ha .dm-nav button:disabled:not(.ha-dia) { opacity: .4; }
+.ha .dm-nav [aria-disabled='true'] { cursor: default; }
+.ha .dm-nav [aria-disabled='true']:not(.ha-dia) { opacity: .4; }
 .ha .dm-nav .ha-dia { display: block; width: auto; min-width: 92px; height: auto; padding: 2px 8px; border: 0; border-radius: 10px; background: none; color: inherit; line-height: 1.2; }
-.ha .dm-nav .ha-dia:not(:disabled):hover { background: var(--suave); }
+.ha .dm-nav .ha-dia[aria-disabled='false']:hover { background: var(--suave); }
 .ha .dm-nav strong { font-size: var(--t-m); }
 .ha-osso { flex: 1; min-height: 66px; border-radius: var(--r-in); }
-.ha-lista { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.ha-lista { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
 .ha-lista li { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 66px; padding: 10px 14px 10px 26px; border-radius: var(--r-in); background: var(--acao-suave); }
 .ha-lista li::before { content: ''; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 4px; border-radius: 9px; background: var(--acao); }
-.ha-lista b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-m); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ha-lista b { font-size: var(--t-m); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .ha-lista span { font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
 /* um ou dois: o nome à esquerda e a hora à direita, na mesma linha */
 .ha-poucos li { flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; }
 .ha-poucos span { flex: none; }
-.ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
+.ha .ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
 .ha-parada { font-weight: 600; color: var(--aviso-t); }
 .ha > .ha-parada { margin-top: 8px; font-size: var(--t-p); }
 /* quatro que não cabem numa linha: dois e dois */
@@ -162,6 +164,20 @@
   .hm-mapas .mapas .c-wdl { min-width: 70px; }
   .hm-mapas tfoot .gr-opens { font-size: 13px; }
 }
+/* sem folga: os totais do ano todo têm quatro algarismos */
+@media (min-width: 900px) and (max-width: 1259px) {
+  .hm-mapas .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 2px; padding-right: 2px; }
+  .hm-mapas .mapas :is(tbody, tfoot) td.g-ini { padding-left: 12px; }
+  .hm-mapas .mapas tfoot td { font-size: 13px; }
+  .hm-mapas.todas .mapas tbody .thumb { display: none; }
+  /* a seta de ordenar vai embaixo do título: do lado ela sai da faixa */
+  .hm-mapas .mapas thead .chev { left: calc(50% - 6px); top: calc(100% - 5px); }
+}
+@media (min-width: 1260px) and (max-width: 1499px) {
+  .hm-mapas.todas .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 2px; padding-right: 2px; }
+  .hm-mapas.todas .mapas :is(tbody, tfoot) td.g-ini { padding-left: 12px; }
+  .hm-mapas.todas .mapas thead .chev { left: calc(50% - 6px); top: calc(100% - 5px); }
+}
 /* 900 a 1199: dois cartões por linha, e a barra W/D/L e a do lado saem da tabela */
 @media (max-width: 1199px) {
   .hm-meio { grid-template-areas: var(--media); }
@@ -175,6 +191,10 @@
   .hm-mapas .mapas tbody .thumb { display: none; }
   .hm-mapas .mapas :is(th, td) { font-size: var(--t-p); }
   .hm-mapas .mapas .p .trilho { display: none; }
+  .hm-mapas.todas .mapas :is(th, td) { font-size: 12.5px; letter-spacing: -.02em; }
+  .hm-mapas.todas .mapas td.c-pct { font-size: 14px; }
+  .hm-mapas.todas .mapas :is(tbody, tfoot) td.g-ini { padding-left: 6px; }
+  .hm-mapas.todas .mapas thead .g-ini { border-left-width: 4px; }
 }
 
 /* ================================================================ o celular: nada rola para o lado */
@@ -206,6 +226,7 @@
   .hg-todos { height: 46px; }
   .ha .dm-nav button:not(.ha-dia) { width: 40px; height: 40px; }
   .ha .dm-nav .ha-dia { min-width: 80px; min-height: 40px; padding: 2px 4px; }
+  .ha .ha-mais { min-height: 40px; }
 
   .hm-mapas .cab { margin-bottom: 10px; }
   .hm-mapas .cab .link { min-height: 40px; }
@@ -223,11 +244,12 @@
   .hm-mapas thead [aria-sort] .chev { display: block; }
   .hm-mapas td.c-pct { font-size: 16px; }
   .hm-mapas .mapas .p .trilho { width: min(24vw, 160px); }
-  .hm-mapas tfoot .gr-opens { font-size: 12.5px; }
+  .hm-mapas .mapas tfoot .gr-opens { font-size: 11.5px; letter-spacing: -.02em; }
   .hm-mapas.todas .mapas tbody .thumb { display: none; }
   .hm-mapas.todas .mapas :is(th, td):not(:first-child) { padding-left: 2px; padding-right: 2px; font-size: 13.5px; }
   .hm-mapas.todas .mapas :is(th, td):last-child { padding-right: 14px; }
-  .hm-mapas.todas .mapas thead th { font-size: 11.5px; }
+  .hm-mapas.todas .mapas thead th:not(:first-child) { font-size: 11.5px; }
+  .hm-mapas.todas .mapas thead .chev { left: calc(50% - 6px); top: calc(100% - 12px); }
   .hm-mapas.todas td.c-pct { font-size: 14.5px; }
 }
 /* celular estreito: sem a foto do mapa, as colunas cabem */
@@ -235,10 +257,17 @@
   .hm-cartoes .kpi { padding-left: 12px; padding-right: 12px; }
   .hm-cartoes .kpi h2, .hm-mapas .seg span { font-size: var(--t-p); }
   .hm-mapas .mapas tbody th .thumb { display: none; }
-  .hm-mapas.todas .mapas :is(th, td) { font-size: 12.5px; letter-spacing: -.02em; }
-  .hm-mapas.todas .mapas thead th { font-size: 11px; }
+  .hm-mapas.todas .mapas :is(th, td):not(:first-child) { font-size: 12.5px; letter-spacing: -.02em; }
+  .hm-mapas.todas .mapas thead th:not(:first-child) { font-size: 10.5px; }
+  .hm-mapas.todas .mapas :is(th, td):first-child { padding-left: 12px; }
+  .hm-mapas.todas .mapas :is(th, td):last-child { padding-right: 10px; }
+}
+@media (max-width: 359px) {
+  .hm-cartoes .icq, .ha .cab .icq { display: none; }
+  .hm-tempo .seg span { padding: 0 6px; }
 }
 @media (max-width: 339px) {
   .hm-mapas .mapas :is(th, td) { font-size: 12px; letter-spacing: -.02em; }
   .ha .dm-nav { gap: 2px; }
+  .hm-ved { gap: 6px; }
 }
