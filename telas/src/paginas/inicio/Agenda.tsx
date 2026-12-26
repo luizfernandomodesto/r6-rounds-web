@@ -1,4 +1,4 @@
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import { type EventoDaAgenda, eventosDoDia, type RespostaDaAgenda } from '../../../../shared/agenda';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
@@ -14,10 +14,10 @@ import { depoisDoDia, diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, s
 
 /** Quantos eventos do dia cabem; com mais que isto, o último lugar é do botão que mostra o resto. */
 const CABEM = 5;
-/** Com mais que isto no dia, os próximos dias não entram: a coluna já está cheia. */
+/** Até este número, cada evento é um bloco grande. */
 const POUCOS = 3;
-/** Quantos dos próximos dias vão para a tela; aparecem só os que cabem inteiros. */
-const PROXIMOS = 6;
+/** O dia e os próximos dias juntos ocupam no máximo isto; o dia vazio ocupa um lugar, o do aviso. */
+const LINHAS = 4;
 
 interface Props {
   resposta: RespostaDaAgenda | null;
@@ -61,7 +61,7 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
       </div>
       {agenda ? (
         // outro dia começa sem a lista aberta
-        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} depois={depoisDoDia(agenda.eventos, dia, agenda.ate, PROXIMOS)} />
+        <Dia key={dia} eventos={eventosDoDia(agenda.eventos, dia)} dia={dia} depois={depoisDoDia(agenda.eventos, dia, agenda.ate, LINHAS - 1)} />
       ) : situacao === 'esperando' ? (
         <div className="osso ha-osso" role="status">
           <span className="so-leitor">{t(C.carregando)}</span>
@@ -115,7 +115,12 @@ function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia
   const aberta = altura !== null;
   const aVista = eventos.length > CABEM ? CABEM - 1 : eventos.length;
   const resto = eventos.length - aVista;
-  const comDepois = eventos.length <= POUCOS && depois.length > 0;
+  const proximos = depois.slice(0, Math.max(0, LINHAS - Math.max(1, eventos.length)));
+  useLayoutEffect(() => {
+    // como a lista rola por dentro, sem isto abrir não mostraria nada de novo: o primeiro que estava escondido sobe para o alto
+    const [ul, li] = [lista.current, lista.current?.children[aVista]];
+    if (aberta && ul && li) ul.scrollTop += li.getBoundingClientRect().top - ul.getBoundingClientRect().top;
+  }, [aberta, aVista]);
   return (
     <>
       {eventos.length === 0 ? (
@@ -134,19 +139,14 @@ function Dia({ eventos, dia, depois }: { eventos: readonly EventoDaAgenda[]; dia
           {aberta ? t(T.menos) : t(T.mais, { n: resto })}
         </button>
       )}
-      {comDepois && (
+      {proximos.length > 0 && (
         <div className="ha-depois">
           <h3>{t(T.proximos)}</h3>
           <ul>
-            <Proximo {...depois[0]!} />
+            {proximos.map((x, i) => (
+              <Proximo key={i} {...x} />
+            ))}
           </ul>
-          {depois.length > 1 && (
-            <ul className="ha-resto" style={{ '--linhas': depois.length - 1 } as CSSProperties}>
-              {depois.slice(1).map((x, i) => (
-                <Proximo key={i} {...x} />
-              ))}
-            </ul>
-          )}
         </div>
       )}
     </>

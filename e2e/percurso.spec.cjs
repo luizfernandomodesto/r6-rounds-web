@@ -3984,19 +3984,18 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
       await semSobraNaLargura(page);
     }
     if (!celular()) await page.setViewportSize({ width: 1440, height: 900 });
-    // muita coisa pela frente: só as linhas que cabem inteiras, e a primeira sempre, mesmo com o maior nome que o Google Agenda manda
-    await responder(await umaAgenda([await com(0, 'DZ 5 maps', [17], [22]), await com(1, 'SCRIM '.repeat(20).trim(), [17], [22]), ...(await Promise.all([2, 3, 4, 5, 6].map((n) => com(n, `SSG ${n} maps`, [17], [20]))))]));
-    const [primeira, ...outras] = await depois.evaluateAll((es) =>
-      es.map((e) => {
-        // no celular a lista do resto não tem caixa própria: vale a do quadro
-        const [r, quadroDele, resto] = [e, e.closest('.ha'), e.closest('.ha-resto') ?? e].map((x) => x.getBoundingClientRect());
-        const caixa = e.closest('.ha-resto') && resto.height > 0 ? resto : quadroDele;
-        return r.height === 0 || r.left >= quadroDele.right ? 'escondida' : r.bottom <= caixa.bottom + 1 ? 'inteira' : 'cortada';
-      }),
-    );
-    expect(primeira).toBe('inteira');
-    expect(outras).not.toContain('cortada');
-    expect(outras).toContain('escondida');
+    // muita coisa pela frente: o dia e os próximos somam quatro linhas, todas inteiras, mesmo com o maior nome que o Google Agenda manda
+    const adiante = [await com(1, 'SCRIM '.repeat(20).trim(), [17], [22]), ...(await Promise.all([2, 3, 4, 5, 6].map((n) => com(n, `Scrim vs Spacestation Gaming Academy ${n}`, [17], [20]))))];
+    const doDia = [await com(0, 'DZ 5 maps', [12], [13]), await com(0, 'SSG 3 maps', [14], [15]), await com(0, 'VOD Review', [16], [17])];
+    for (const [marcados, quantos] of [[0, 3], [1, 3], [2, 2], [3, 1]]) {
+      await responder(await umaAgenda([...doDia.slice(0, marcados), ...adiante]));
+      await expect(depois).toHaveCount(quantos);
+      const passam = await quadro.evaluate((q) => {
+        const caixa = q.getBoundingClientRect();
+        return [...q.querySelectorAll('li, li *')].filter((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).display !== 'inline').length + [...q.querySelectorAll('li')].filter((e) => e.getBoundingClientRect().bottom > caixa.bottom || e.getBoundingClientRect().right > caixa.right).length;
+      });
+      expect(passam).toBe(0);
+    }
     await responder(await umaAgenda([await com(2, 'Team Meeting', [20], [21])]));
     await expect(quadro).toContainText('Nothing Scheduled Yet');
     await expect(depois).toHaveCount(1);
@@ -4027,7 +4026,11 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     await quadro.getByRole('button', { name: `${11 - cabem} More` }).click();
     await expect(eventos).toHaveCount(11);
     // aberta, a lista rola por dentro: crescendo, esticaria o gráfico e os goals, que estão na mesma linha
-    if (!celular()) expect(await alturas()).toEqual(fechada);
+    if (!celular()) {
+      expect(await alturas()).toEqual(fechada);
+      // e mostra de cara o primeiro que estava escondido
+      await expect(eventos.nth(cabem)).toBeInViewport({ ratio: 1 });
+    }
     await semSobraNaLargura(page);
 
     // agenda não ligada, ou que parou antes de hoje: o quadro some para o time e fala com o administrador

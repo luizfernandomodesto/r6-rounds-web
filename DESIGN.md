@@ -114,7 +114,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 - **Home:** o dia do time. No alto, os cartões (winrate, ataque, defesa, primeiros duelos); no meio, numa linha só, o gráfico no
   tempo, os goals abertos e a agenda; embaixo, a tabela dos mapas. A **agenda** é uma coluna estreita e em pé ao lado dos outros
   (pedido do analista: o que o time escreve lá é curto, como "DZ 5 maps"): o nome em cima, a hora embaixo e, com até três eventos
-  no dia, os próximos dias completam a altura (só os que cabem inteiros). A lista de um dia cheio rola por dentro, sem esticar os
+  no dia, os próximos dias (o dia e eles somam no máximo quatro linhas). A lista de um dia cheio rola por dentro, sem esticar os
   vizinhos. De 900 a 1279 px o gráfico fica em cima dos outros dois; no celular vêm a agenda, os goals e o gráfico.
 - **VODs** (`/vods`, pedido do analista: era um quadrado da Home e se chamou VOD Lookup): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a

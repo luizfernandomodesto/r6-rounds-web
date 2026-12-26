@@ -1,7 +1,7 @@
 /* A Home: os cartões, o gráfico, os goals, a agenda e a tabela por mapa. */
 .g-home, .hm-meio { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-/* o gráfico, os goals e a agenda, na ordem em que aparecem: o gráfico fica com o que sobra, e a agenda é sempre uma coluna estreita (o
-   que o time escreve lá é curto). Os três só cabem lado a lado a partir de 1280 px; antes disso o gráfico fica em cima */
+/* o gráfico, os goals e a agenda, na ordem em que aparecem: o gráfico fica com o que sobra, e ao lado deles a agenda é uma
+   coluna estreita (o que o time escreve lá é curto). Os três só cabem lado a lado a partir de 1280 px; antes disso o gráfico fica em cima */
 .hm-meio:has(> .hm-tempo + .hg:last-child) { grid-template-columns: minmax(0, 1fr) clamp(340px, 30%, 480px); }
 .hm-meio:has(> * + .ha) { grid-template-columns: minmax(0, 1fr) clamp(312px, 22%, 330px); }
 .hm-meio > :nth-last-child(3) { grid-column: 1 / -1; }
@@ -119,12 +119,11 @@
 .ha .ha-mais { align-self: center; margin-top: 8px; padding: 6px 12px; border: 0; background: none; }
 .ha-parada { font-weight: 600; color: var(--aviso-t); }
 .ha > .ha-parada { margin-top: 8px; font-size: var(--t-p); }
-/* os próximos dias: a data num quadradinho, o nome e a hora do lado. O primeiro fica numa lista só dele, e aparece sempre inteiro */
-.ha-depois { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-content: start; gap: 10px 20px; margin-top: 14px; }
-.ha-depois h3 { grid-column: 1 / -1; margin-bottom: -2px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
-.ha-depois ul { display: contents; }
+/* os próximos dias: a data num quadradinho, o nome e a hora do lado. */
+.ha-depois { flex: none; margin-top: 14px; }
+.ha-depois h3 { margin-bottom: 8px; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
+.ha-depois ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; }
 .ha-depois li { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 12px; }
-.ha-resto li:nth-child(n + 3) { display: none; }
 .ha-data { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; border-radius: 11px; background: var(--suave); line-height: 1.1; }
 .ha-data small { font-size: 11px; font-weight: 700; color: var(--tinta-3); }
 .ha-data strong { font-family: var(--num); font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
@@ -132,7 +131,7 @@
 .ha-depois p > * { display: block; overflow-wrap: anywhere; }
 .ha-depois p b { font-size: var(--t-m); font-weight: 700; }
 .ha-depois p span { font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
-/* a coluna estreita do computador: um embaixo do outro, e quem enche a altura são os próximos dias; acabando eles, o dia cresce */
+/* a coluna estreita do computador: um embaixo do outro, e o bloco do dia cresce até encher a altura */
 @media (min-width: 900px) {
   @container (max-width: 520px) {
     .ha-lista { flex: 1 0 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(max-content, auto); gap: 8px; }
@@ -143,14 +142,6 @@
     .ha-poucos b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
     .ha-poucos span { font-size: 16px; }
     .ha .hm-nada { min-height: 76px; }
-    .ha-depois { display: contents; }
-    .ha-depois h3 { flex: none; margin: 14px 0 8px; }
-    .ha-depois ul { display: block; flex: none; }
-    /* só as linhas que cabem inteiras: a que não cabe cai na coluna do lado, que fica escondida (a peça vazia do começo deixa até a primeira cair) */
-    .ha-depois .ha-resto { flex: 1000 0 0; max-height: calc(var(--linhas) * 54px); display: flex; flex-flow: column wrap; gap: 10px; overflow: hidden; }
-    .ha-resto::before { content: ''; width: 100%; }
-    .ha-resto li { flex: none; width: 100%; }
-    .ha-resto li:nth-child(n + 3) { display: grid; }
   }
 }
 /* o celular: o nome à esquerda e a hora à direita; a hora comprida, com o dia, desce para não espremer o nome */
