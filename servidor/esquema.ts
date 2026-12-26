@@ -193,4 +193,13 @@ export const PASSOS: readonly string[] = [
     GROUP BY papel HAVING COUNT(*) = 4
   ) h, (VALUES ('inicio.goals'), ('inicio.agenda')) n;
   `,
+  `
+  -- o ranking dos mapas passou a existir também na tela de um mapa: quem não o via na que junta continua sem ver, e a tela de um mapa
+  -- desligada quadrado por quadrado (todos os que ela tinha) continua desligada
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'mapas.ranking' FROM escondidos WHERE item IN ('geral', 'geral.ranking');
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT papel, 'mapas.ranking' FROM escondidos
+  WHERE item IN ('mapas.winrate', 'mapas.numeros', 'mapas.bombs', 'mapas.tempo', 'mapas.bans', 'mapas.duelos', 'mapas.perdidos', 'mapas.operadores')
+  GROUP BY papel HAVING COUNT(*) = 8;
+  `,
 ];

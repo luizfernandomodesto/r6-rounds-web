@@ -37,22 +37,25 @@ export type SetaDosMapas = (typeof SETAS_DOS_MAPAS)[number];
 /** Como a lista de mapas começa. */
 export const MAIOR_WINRATE = { id: 'winrate', sentido: 'descending' } as const;
 
-/** De quantos rounds sai o número da coluna: no ataque e na defesa, só os daquele lado. */
-const roundsDaColuna = (m: MapaNaLista, id: string): number => (id === 'atk' || id === 'def' ? m[id].n : m.rounds);
+const deLado = (id: string): id is 'atk' | 'def' => id === 'atk' || id === 'def';
 
-/** Com menos rounds que o mínimo, o número da coluna ainda não diz se o mapa vai bem ou mal. */
-export const poucosRounds = (m: MapaNaLista, id: string): boolean => m.scrims > 0 && roundsDaColuna(m, id) < MINIMO_DE_ROUNDS_DO_MAPA;
+/** Sem nenhum round do lado, ou nenhum scrim, a coluna tem um traço no lugar do número. */
+export const semNumero = (m: MapaNaLista, id: string): boolean => (deLado(id) ? m[id].n : m.scrims) === 0;
+
+/** Com menos rounds que o mínimo (no ataque e na defesa, só os daquele lado), o número da coluna ainda não diz se o mapa vai bem ou mal. */
+export const poucosRounds = (m: MapaNaLista, id: string): boolean => !semNumero(m, id) && (deLado(id) ? m[id].n : m.rounds) < MINIMO_DE_ROUNDS_DO_MAPA;
 
 /**
- * Os mapas pelo nome, pelos scrims ou pelo winrate (de scrims, ou de rounds num lado). Nos winrates, o que tem poucos rounds vai para o fim
- * nos dois sentidos, e o que não tem nenhum, para depois dele. No empate, o que perdeu menos vem antes, e depois o mais jogado.
+ * Os mapas pelo nome, pelos scrims (os que têm placar, os da linha) ou pelo winrate (de scrims, ou de rounds num lado). Nos winrates, o que
+ * tem poucos rounds vai para o fim nos dois sentidos, e o que tem um traço, para depois dele. No empate, o que perdeu menos vem antes, e
+ * depois o mais jogado.
  */
 export function ordenarMapas(mapas: readonly MapaNaLista[], { id, sentido }: Ordem): MapaNaLista[] {
   if (id === 'mapa') return ordenarLinhas(mapas, (m) => m.mapa, sentido);
   const base = [...mapas].sort((a, b) => a.derrotas - b.derrotas || b.rounds - a.rounds || a.mapa.localeCompare(b.mapa));
-  if (id === 'scrims') return ordenarLinhas(base, (m) => m.scrims, sentido);
-  const doGrupo = (passa: (m: MapaNaLista) => boolean) => ordenarLinhas(base.filter(passa), (m) => (id === 'atk' || id === 'def' ? m[id].valor : m.winrate), sentido);
-  return [...doGrupo((m) => m.scrims > 0 && !poucosRounds(m, id)), ...doGrupo((m) => poucosRounds(m, id)), ...base.filter((m) => m.scrims === 0)];
+  if (id === 'scrims') return ordenarLinhas(base, (m) => m.vitorias + m.empates + m.derrotas, sentido);
+  const doGrupo = (passa: (m: MapaNaLista) => boolean) => ordenarLinhas(base.filter(passa), (m) => (deLado(id) ? m[id].valor : m.winrate), sentido);
+  return [...doGrupo((m) => !semNumero(m, id) && !poucosRounds(m, id)), ...doGrupo((m) => poucosRounds(m, id)), ...base.filter((m) => semNumero(m, id))];
 }
 
 export interface BombDoLado {

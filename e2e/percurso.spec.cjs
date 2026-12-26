@@ -1099,13 +1099,13 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   const daDefesa = page.locator('.b-lado.def .bombs > li').filter({ visible: true });
   const aVista = bombs.filter({ visible: true });
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
-  // com a lista ou um bomb aberto, o quadro da foto fica do tamanho que estava; e cada foto cabe na fileira dela
+  // com a lista ou um bomb aberto, o cartão da capa fica do tamanho que estava; e cada foto cabe na fileira dela
   const altos = (seletor) => page.locator(seletor).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
-  const [antes] = await altos('.capa');
+  const [antes] = await altos('.a-mhero');
   expect(await altos('.mosaico .thumb.grande')).toEqual((await altos('.mosaico > div')).flatMap((h) => Array(3).fill(h)));
   const osTodos = page.locator('.b-lado.atk').getByRole('button', { name: /^All \d+ Bombsites$/ });
   await osTodos.click();
-  expect(await altos('.capa')).toEqual([antes]);
+  expect(await altos('.a-mhero')).toEqual([antes]);
   const total = await bombs.count();
   expect(total).toBeGreaterThan(20);
   await expect(aVista).toHaveCount(total);
@@ -1116,7 +1116,7 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
   await expect(osTodos).toBeInViewport();
   await bombs.locator('.link-linha').first().click();
-  expect(await altos('.capa')).toEqual([antes]);
+  expect(await altos('.a-mhero')).toEqual([antes]);
   await expect(page.locator('.b-mais .numeros').first()).toBeVisible();
   await expect(page.locator('.b-lado.def .b-mais')).toHaveCount(0);
   const foraDaLinha = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
@@ -1162,11 +1162,26 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   await expect(linhas).toHaveCount(9);
   expect(await lido()).toEqual(antes);
   await page.mouse.move(2, 2);
-  const acesos = async () => (await forca()).flatMap((o, i) => (o === 1 ? [deInicio[i]] : []));
+  const acesos = async () => {
+    const [f, n] = [await forca(), await nomes()];
+    return n.filter((_, i) => f[i] === 1);
+  };
   await expect.poll(acesos).toEqual(['Kafe']);
   await expect.poll(async () => Math.max(...(await forca()).filter((o) => o < 1))).toBeLessThanOrEqual(0.5);
   await expect(page.locator('.g-rank [aria-current=true]')).toHaveCount(1);
   await expect(page.locator('.m-geral .anel')).toContainText(await linha('Kafe').locator('.rk-pct').textContent());
+
+  // a rolagem fica onde está, e o "voltar" acende só o mapa de antes
+  await linha('Kafe').scrollIntoViewIfNeeded();
+  const altura = () => linha('Kafe').evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  const naTela = await altura();
+  await linha('Club').locator('a').click();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Club');
+  expect(Math.abs((await altura()) - naTela)).toBeLessThan(4);
+  await page.goBack();
+  await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
+  await page.mouse.move(2, 2);
+  await expect.poll(acesos).toEqual(['Kafe']);
 
   // com dois marcados, os dois acesos; tocar no único marcado volta para todos
   await page.goto('/maps/all?mapa=Bank,Kafe');
@@ -1199,7 +1214,26 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   await page.reload();
   await expect(seta(/^Defense, Lowest winrate first$/)).toBeVisible();
 
-  // "All Maps" traz os de fora do pool; e o filtro de datas vale para todos
+  // o marcado sem nenhum scrim no filtro: embaixo do aviso, a lista continua, e dá para trocar de mapa dali
+  await page.goto('/maps/all?p=7');
+  await expect(linhas).toHaveCount(9);
+  const vazio = (await linhas.filter({ hasText: '0 scrims' }).locator('.rk-nome strong').allTextContents())[0];
+  expect(vazio).toBeTruthy();
+  expect((await nomes()).at(-1)).toBe(vazio);
+  await page.goto(`/maps?mapa=${vazio}&p=7`);
+  await expect(page.getByRole('heading', { name: 'No Scrims On This Map With These Filters' })).toBeVisible();
+  expect(await acesos()).toHaveLength(1);
+  await expect(page.locator('.g-rank [aria-current=true] strong')).toHaveText(vazio);
+  await expect(linha(vazio).locator('.rk-pct')).toHaveText('-');
+  // os dois no meio da página, um embaixo do outro
+  const [doAviso, daLista, daPagina] = await Promise.all(['.cartao.vazio', '.g-rank', '.g-sem'].map((s) => page.locator(s).boundingBox()));
+  expect(daLista.y).toBeGreaterThan(doAviso.y + doAviso.height);
+  for (const c of [doAviso, daLista]) expect(Math.abs(c.x + c.width / 2 - (daPagina.x + daPagina.width / 2))).toBeLessThan(2);
+  expect(daLista.width).toBeGreaterThan(Math.min(daPagina.width, 860) - 2);
+  await linhas.locator('a').first().click();
+  await expect(page.locator('.g-mhero h2')).toBeVisible();
+
+  // "All Maps" traz os de fora do pool
   await page.goto('/maps/all?fora=1');
   await expect(linhas).toHaveCount(10);
   await page.goto('/maps?mapa=Consulate');
@@ -3086,6 +3120,18 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await page.goto('/?p=30&nome=M80&adv=1');
     await expect(page).toHaveURL(/\/maps\/all\?|\/players\?/);
     expect(new URL(page.url()).searchParams.get('nome')).toBe('M80');
+
+    // sem o ranking e sem o gráfico, os três números continuam do tamanho deles, e não esticam até o fim da capa
+    await mudar('esconder', 'geral.ranking', 'geral.tempo');
+    await page.goto('/maps/all');
+    await expect(page.locator('.g-bombs')).toBeVisible();
+    await expect(page.locator('.g-rank')).toHaveCount(0);
+    for (const alto of await page.locator('.g-kpis .kpi').evaluateAll((es) => es.map((e) => e.getBoundingClientRect().height))) expect(alto).toBeLessThan(220);
+    // só sem o ranking, o gráfico vem antes dos bombs, também para quem anda com o Tab
+    await mudar('mostrar', 'geral.tempo');
+    await page.goto('/maps/all');
+    await expect(page.locator('.g-graf ~ .g-bombs')).toHaveCount(1);
+    await mudar('mostrar', 'geral.ranking');
 
     // sem a tela de um mapa, a lista por winrate marca o mapa na que junta todos
     await page.goto('/maps/all');

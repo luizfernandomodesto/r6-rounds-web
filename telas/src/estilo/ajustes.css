@@ -293,7 +293,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .bombs li, .b-titulos { column-gap: 8px; }
   .b-titulos .ct-mapa > button { padding-right: 0; }
   .b-titulos .ct-mapa + .ct-bomb > button { margin-left: -3px; padding-left: 3px; }
-  .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { padding: 2px; }
 }
 .b-mais .quadrados { margin: 4px 0 16px; }
 .numeros th, .numeros td { white-space: nowrap; }
@@ -821,6 +820,9 @@ a.vod-nome:focus-visible { outline: none; }
 .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) { display: flex; justify-content: center; pointer-events: none; }
 .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { flex: none; max-width: none; margin: 0 0 0 17px; padding: 2px 3px; pointer-events: auto; }
 .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button .ic { position: static; }
+@container (max-width: 299px) {
+  .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { padding: 2px; }
+}
 .col-escolha { display: flex; flex-direction: column; gap: 8px; }
 .col-ordem { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--linha-2); }
 .col-ordem button { min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font-weight: 600; text-align: left; }

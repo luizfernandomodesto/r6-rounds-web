@@ -277,12 +277,14 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 /* os mapas por winrate: os títulos e as linhas têm as mesmas colunas. Na lista estreita, V/E/D vai embaixo do nome e a barra sai */
 .rk-lista { container-type: inline-size; }
 .rk-titulos, .rk-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) 42px 42px 58px; gap: 8px; align-items: center; }
-.rk-titulos .ct-mapa { grid-column: 1 / 3; }
-.rk-titulos > .col-titulo.ct-scrims.ct-scrims, .rk-scrims { display: none; }
+.rk-scrims { display: none; }
+.rk-titulos .ct-mapa { grid-column: auto; }
+.rk-titulos .ct-mapa > button { max-width: none; padding-right: 0; }
 .rk-linha { padding: 8px 0; border-top: 1px solid var(--linha-2); }
 .g-rank .thumb { width: 46px; height: 34px; }
 .rk-nome strong { display: block; font-size: var(--t-m); line-height: 1.3; }
 .rk-nome :is(span, em) { display: block; font-style: normal; font-size: var(--t-p); color: var(--tinta-3); white-space: nowrap; }
+.rk-nome em { line-height: 1.25; white-space: normal; }
 a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 .rk-scrims { gap: 6px; text-align: center; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
 .rk-lado { display: grid; justify-items: center; gap: 5px; }
@@ -290,13 +292,26 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 .rk-lado .trilho { width: min(100%, 110px); height: 6px; }
 .rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; text-align: center; letter-spacing: -.02em; }
 :is(.rk-lado.fraco b, .rk-pct.fraco) { color: var(--tinta-3); }
-/* com mapas marcados, os outros continuam no lugar deles, mais apagados; embaixo do mouse ou com o foco, voltam */
+/* com mapas marcados, os outros continuam no lugar deles, mais apagados; embaixo do mouse ou com o foco do teclado, voltam (o toque deixa os dois presos na linha) */
 .g-rank li.apagado { opacity: .4; transition: opacity .15s; }
-.g-rank li.apagado:is(:hover, :focus-within) { opacity: 1; }
+.g-rank li.apagado:has(:focus-visible) { opacity: 1; }
+@media (hover: hover) { .g-rank li.apagado:hover { opacity: 1; } }
 @container (max-width: 322px) {
   .rk-titulos, .rk-linha { grid-template-columns: minmax(0, 1fr) 42px 42px 58px; }
-  .rk-titulos .ct-mapa { grid-column: auto; }
+  .rk-titulos > :is(.ct-mapa, .ct-scrims) { grid-area: 1 / 1; }
+  .rk-titulos > .ct-scrims { justify-self: end; }
   .g-rank .thumb { display: none; }
+}
+/* aqui não cabem os dois: "Scrims" só aparece, no lugar de "Map", quando a lista está na ordem dele */
+@container (max-width: 281px) {
+  .rk-titulos > .ct-scrims { justify-self: start; }
+  .rk-titulos > .col-titulo.ct-scrims:not(:has(.ascending, .descending)) { display: none; }
+  .rk-titulos:has(.ct-scrims > :is(.ascending, .descending)) > .ct-mapa { visibility: hidden; }
+}
+/* V/E/D embaixo do nome: "Scrims" começa junto com ele */
+@container (max-width: 599.98px) {
+  .rk-titulos > .col-titulo.ct-scrims.ct-scrims { justify-content: flex-start; }
+  .rk-titulos > .col-titulo.ct-scrims.ct-scrims > button { margin-left: -3px; }
 }
 @container (min-width: 420px) {
   .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
@@ -304,7 +319,7 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 }
 @container (min-width: 600px) {
   .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .85fr) 72px; gap: 16px; }
-  .rk-titulos > .col-titulo.ct-scrims.ct-scrims { display: flex; }
+  .rk-titulos .ct-mapa { grid-column: 1 / 3; }
   .rk-scrims { display: grid; }
   .rk-ved { display: none !important; }
 }
@@ -330,6 +345,10 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 .seletor a { display: inline-flex; flex: 1 0 auto; justify-content: center; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 9px; border-radius: var(--r-bt); background: var(--bt); border: 1px solid var(--borda-bt); font-weight: 600; white-space: nowrap; }
 .seletor a[aria-current] { border-color: var(--acao-t); box-shadow: inset 0 0 0 1px var(--acao-t); background: var(--acao-suave); color: var(--acao-forte-t); font-weight: 700; }
 
+/* sem scrim do mapa marcado: o aviso e, embaixo dele, a lista, os dois no meio */
+.g-sem { display: flex; flex-direction: column; gap: 20px; }
+.g-sem > * { width: 100%; }
+.g-sem > .g-rank { max-width: 860px; margin: 0 auto; }
 .g-mapa { display: grid; gap: 20px; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); }
 .a-mhero { grid-area: h; display: grid; }
 .g-mhero { display: flex; flex-direction: column; gap: 18px; justify-content: space-between; padding: 14px 24px 24px; }
@@ -1219,6 +1238,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 @media (min-width: 900px) {
   /* a segunda linha, que é a do ranking, fica com a altura que sobra: os três números não esticam, e a foto e as linhas crescem juntas */
   .g-mapa { grid-template-rows: auto 1fr; }
+  .g-mapa .g-kpis { align-self: start; }
   .g-rank, .rk-lista, .g-rank ol { display: flex; flex-direction: column; }
   .rk-lista, .g-rank ol, .g-rank li { flex: 1; }
   .g-rank li { display: grid; }

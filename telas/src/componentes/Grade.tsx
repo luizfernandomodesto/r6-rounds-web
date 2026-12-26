@@ -9,10 +9,13 @@ export interface Molde {
   media: string;
 }
 
+/** A letra é a do molde. */
+export type QuadroDaGrade = readonly [letra: string, quadrado: Quadrado, conteudo: ReactNode];
+
 interface Props extends HTMLAttributes<HTMLDivElement> {
   molde: Molde;
-  /** Na ordem de leitura. A letra é a do molde. */
-  quadros: readonly (readonly [letra: string, quadrado: Quadrado, conteudo: ReactNode])[];
+  /** Na ordem de leitura. */
+  quadros: readonly QuadroDaGrade[];
   antes?: ReactNode;
 }
 

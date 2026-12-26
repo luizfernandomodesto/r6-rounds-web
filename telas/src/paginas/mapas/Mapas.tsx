@@ -4,7 +4,7 @@ import { Botao } from '../../componentes/Botao';
 import { Dobra } from '../../componentes/Dobra';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
 import { Vazio } from '../../componentes/Estados';
-import { Grade, type Molde } from '../../componentes/Grade';
+import { Grade, type Molde, type QuadroDaGrade } from '../../componentes/Grade';
 import { IconeDefesa } from '../../componentes/Icones';
 import { Operadores } from '../../componentes/Operadores';
 import { Topo } from '../../componentes/Topo';
@@ -63,16 +63,20 @@ function Quadros({ dados, contas, todos, nome, um, mapa }: PropsDosQuadros) {
   const { busca } = useEndereco();
   const { ve } = useVisao();
   const q = um ? 'mapas' : 'geral';
+  const temRanking = ve(`${q}.ranking`);
+  // na ordem em que o Tab passa e em que o celular empilha: sem o ranking, o gráfico sobe
+  const tempo: QuadroDaGrade = ['g', `${q}.tempo`, <NoTempo contas={contas} />];
   return (
     <Grade
       className="g-mapa"
-      molde={ve(`${q}.ranking`) ? MOLDE : SEM_RANKING}
+      molde={temRanking ? MOLDE : SEM_RANKING}
       quadros={[
         ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} mapa={mapa} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
         ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />],
+        ...(temRanking ? [] : [tempo]),
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
-        ['g', `${q}.tempo`, <NoTempo contas={contas} />],
+        ...(temRanking ? [tempo] : []),
         ['n', `${q}.bans`, <Bans contas={contas} />],
         ['d', `${q}.duelos`, <PorDuelo porDuelo={contas.porDuelo} comMapas={!um} />],
         ['p', `${q}.perdidos`, <Perdidos contas={contas} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} um={um} />],
@@ -96,7 +100,7 @@ function Quadros({ dados, contas, todos, nome, um, mapa }: PropsDosQuadros) {
 export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { caminho, busca } = useEndereco();
-  const { abre } = useVisao();
+  const { abre, ve } = useVisao();
   const { escolhidos } = usePool();
   const { filtros, limpar } = useFiltrosComuns();
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
@@ -127,7 +131,11 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       <Topo tela={t(T.titulo)} sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />} adversarios={adversarios} />
       <EnvioParado conferidaEm={conferidaEm} />
       {contas.resumo.scrims === 0 ? (
-        <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
+        <div className="g-sem">
+          <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
+          {/* o mapa marcado não tem scrim no filtro, mas outro tem: a lista continua, para trocar de mapa dali */}
+          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => m.scrims > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />}
+        </div>
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}

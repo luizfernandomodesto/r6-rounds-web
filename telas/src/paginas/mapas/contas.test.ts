@@ -348,4 +348,13 @@ describe('a ordem dos mapas por winrate', () => {
     expect([poucosRounds(curto, 'winrate'), poucosRounds(curto, 'atk'), poucosRounds(curto, 'def')]).toEqual([false, true, true]);
     expect(poucosRounds(mapa('Vazio', [0, 0, 0], 0), 'winrate')).toBe(false);
   });
+
+  it('com scrims ainda sem placar: sem round, o traço do lado fica depois de quem tem número; e a ordem por scrims é a do V/E/D da linha', () => {
+    const semPlacar = { ...mapa('Labs', [0, 0, 0], 0), scrims: 1 };
+    const ordem = (id: string, sentido: 'ascending' | 'descending') => ordenarMapas([semPlacar, ...MAPAS_DE_TESTE], { id, sentido }).map((m) => m.mapa);
+    for (const sentido of ['ascending', 'descending'] as const) expect(ordem('atk', sentido).slice(-3)).toEqual(['Novo', 'Labs', 'Vazio']);
+    expect(ordem('winrate', 'ascending').slice(-3)).toEqual(['Labs', 'Novo', 'Vazio']);
+    const mais = { ...mapa('Villa', [3, 0, 0], 36), scrims: 9 };
+    expect(ordenarMapas([mais, ...MAPAS_DE_TESTE], { id: 'scrims', sentido: 'descending' }).map((m) => m.mapa).indexOf('Villa')).toBe(3);
+  });
 });

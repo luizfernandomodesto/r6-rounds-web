@@ -39,6 +39,7 @@ export const inicio = {
 
   mapasPorWinrate: { en: 'Maps By Winrate', pt: 'Mapas Por Winrate' },
   abaixoDoMinimo: { en: 'Under {n} rounds', pt: 'Menos de {n} rounds' },
+  poucosNoLado: { en: 'Under {n} {lado} rounds', pt: 'Menos de {n} rounds {lado}' },
   ved: { en: '{w} W, {d} D, {l} L', pt: '{w} V, {d} E, {l} D' },
   atq: { en: 'ATK', pt: 'ATQ' },
   def: { en: 'DEF', pt: 'DEF' },

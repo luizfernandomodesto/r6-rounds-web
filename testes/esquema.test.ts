@@ -15,6 +15,7 @@ const PASSO_DOS_MAPAS_IGUAIS = 8;
 const PASSO_SEM_JOGADORES_EM_MAPS = 9;
 const PASSO_DOS_GOALS = 10;
 const PASSO_DA_AGENDA = 11;
+const PASSO_DO_RANKING = 12;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -201,5 +202,24 @@ describe('o passo da agenda', () => {
     const guardar = (id: number) => b.prepare("INSERT INTO agenda (id, corpo, de, ate, recebida_em, enviada_em, versao) VALUES (?, '[]', '2031-01-04', '2031-01-20', 1, 1, 'x')").run(id);
     guardar(1);
     for (const id of [1, 2]) expect(() => guardar(id)).toThrow();
+  });
+});
+
+describe('o passo do ranking na tela de um mapa', () => {
+  const depois = escondidosDepois(PASSO_DO_RANKING);
+  const deUm = ['bans', 'bombs', 'duelos', 'numeros', 'operadores', 'perdidos', 'tempo', 'winrate'].map((x) => `mapas.${x}`);
+
+  it('quem não via o ranking na tela que junta os mapas continua sem ver; quem via passa a ver nas duas', () => {
+    expect(depois([['player', 'geral.ranking'], ['staff', 'geral.tempo']])).toEqual(['player geral.ranking', 'player mapas.ranking', 'staff geral.tempo']);
+    expect(depois([['staff', 'geral']])).toEqual(['staff geral', 'staff mapas.ranking']);
+    expect(depois([['player', 'mapas']])).toEqual(['player mapas']);
+    expect(depois([])).toEqual([]);
+  });
+
+  it('a tela de um mapa desligada quadrado por quadrado continua desligada; faltando um, ela estava aberta', () => {
+    const linhas = depois(deUm.map((x): [string, string] => ['player', x]));
+    expect(linhas).toEqual([...deUm, 'mapas.ranking'].map((x) => `player ${x}`).sort());
+    expect(estaAVista(new Set(linhas.map((l) => l.slice('player '.length) as Item)), 'mapas')).toBe(false);
+    for (const fica of deUm) expect(depois(deUm.filter((x) => x !== fica).map((x): [string, string] => ['player', x]))).not.toContain('player mapas.ranking');
   });
 });

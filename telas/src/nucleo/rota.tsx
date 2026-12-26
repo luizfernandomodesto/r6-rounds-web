@@ -30,15 +30,15 @@ export const useEndereco = (): Endereco => useSyncExternalStore(ouvir, ler);
 
 /**
  * Vai para outro endereço do site sem recarregar. `trocar` não cria entrada no histórico: é o que os filtros usam,
- * para o "voltar" do navegador voltar de página, não desfazer caixinha por caixinha.
+ * para o "voltar" do navegador voltar de página, não desfazer caixinha por caixinha. `parada`: a rolagem fica onde está.
  */
-export function navegar(para: string, { trocar = false, estado = null }: { trocar?: boolean; estado?: unknown } = {}): void {
+export function navegar(para: string, { trocar = false, parada = trocar, estado = null }: { trocar?: boolean; parada?: boolean; estado?: unknown } = {}): void {
   const atual = window.location.pathname + window.location.search;
   if (para === atual) return;
   if (trocar) window.history.replaceState(estado, '', para);
   else window.history.pushState(estado, '', para);
   window.dispatchEvent(new Event(MUDOU));
-  if (!trocar) window.scrollTo(0, 0);
+  if (!parada) window.scrollTo(0, 0);
 }
 
 /** Clique comum num link de dentro do site: troca a página sem recarregar. Ctrl+clique e afins seguem como link normal. */
@@ -50,10 +50,12 @@ type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   para: string;
   /** Um atalho que só serve para ir (como "All rounds"): some se a tela de lá está escondida para esta conta. */
   some?: boolean;
+  /** O link muda a tela em que ele está (como marcar um mapa na lista): a rolagem fica onde está. */
+  parada?: boolean;
 };
 
 /** Um link de dentro do site. Se a tela de lá está escondida para esta conta, o que ele mostra continua, sem ser link. */
-export function Link({ para, some = false, onClick, children, ...resto }: PropsDoLink) {
+export function Link({ para, some = false, parada = false, onClick, children, ...resto }: PropsDoLink) {
   const { abre } = useVisao();
   if (!abre(para)) return some ? null : <span className={classes('linha-item', resto.className)} aria-current={resto['aria-current']}>{children}</span>;
   return (
@@ -63,7 +65,7 @@ export function Link({ para, some = false, onClick, children, ...resto }: PropsD
         onClick?.(evento);
         if (!cliqueDeDentro(evento)) return;
         evento.preventDefault();
-        navegar(para);
+        navegar(para, { parada });
       }}
       {...resto}
     >

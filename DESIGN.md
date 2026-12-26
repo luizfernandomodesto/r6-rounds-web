@@ -147,8 +147,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
   **O ranking dos mapas fica ao lado da capa, embaixo dos três números, e os bombs embaixo dos dois, na largura toda** (pedido do analista: é o que se espera ver ao abrir Maps; as
   medidas estão em `MOLDE`, em `Mapas.tsx`). Com mapas marcados, nenhum sai da lista nem muda de lugar ou de número: os marcados ficam acesos e os outros apagados (40%; embaixo do
-  mouse ou com o foco, voltam). Por isso as telas de Maps recebem também os mapas que não estão marcados (`corteDoEndereco`), e cortam elas mesmas o resto. Tocar num mapa marca só
-  ele; tocar no único marcado desmarca. Setas em **Map**, **Scrims**, **Attack**, **Defense** e **Winrate** (`ordm=`), começando pelo maior winrate; o mapa sem nenhum scrim no filtro
+  mouse ou com o foco do teclado, voltam). Por isso as telas de Maps recebem também os mapas que não estão marcados (`corteDoEndereco`), e cortam elas mesmas o resto. Tocar num mapa marca só
+  ele, sem mexer na rolagem; tocar no único marcado desmarca. Sem nenhum scrim do marcado no filtro, a lista continua embaixo do aviso. Setas em **Map**, **Scrims**, **Attack**, **Defense** e **Winrate** (`ordm=`), começando pelo maior winrate; o mapa sem nenhum scrim no filtro
   fica no fim, com um traço. Em lista estreita, V/E/D vai embaixo do nome. Para o cargo que não vê o ranking, o gráfico no tempo sobe para o lugar dele.
 - **Strats** (`/strats`): com todos os mapas, com vários ou com um só no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita; cada linha com a foto do mapa. Sem nenhuma com rounds bastantes (um mapa em 7 dias), uma linha só no lugar dos quadros vazios. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
