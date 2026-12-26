@@ -1230,8 +1230,25 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   expect(daLista.y).toBeGreaterThan(doAviso.y + doAviso.height);
   for (const c of [doAviso, daLista]) expect(Math.abs(c.x + c.width / 2 - (daPagina.x + daPagina.width / 2))).toBeLessThan(2);
   expect(daLista.width).toBeGreaterThan(Math.min(daPagina.width, 860) - 2);
-  await linhas.locator('a').first().click();
-  await expect(page.locator('.g-mhero h2')).toBeVisible();
+  // a lista sai de baixo do dedo: a página volta ao alto, no nome do mapa tocado
+  await linhas.locator('a').last().click();
+  await expect(page.locator('.g-mhero h2')).toBeInViewport();
+
+  // com o meio da tela (o celular em modo computador), a linha clicada fica embaixo do mouse mesmo quando os quadros de cima encolhem
+  if (!celular()) {
+    const { width, height } = page.viewportSize();
+    await page.setViewportSize({ width: 980, height });
+    await page.goto('/maps/all?p=7');
+    await expect(linhas).toHaveCount(9);
+    for (const nome of await linhas.locator('a strong').allTextContents()) {
+      await linha(nome).locator('a').click();
+      await expect(page.locator('.g-mhero h2')).toHaveText(nome);
+      await expect.poll(acesos).toEqual([nome]);
+      await linha(nome).locator('a').click();
+      await expect(page.locator('.g-rank [aria-current=true]')).toHaveCount(0);
+    }
+    await page.setViewportSize({ width, height });
+  }
 
   // "All Maps" traz os de fora do pool
   await page.goto('/maps/all?fora=1');

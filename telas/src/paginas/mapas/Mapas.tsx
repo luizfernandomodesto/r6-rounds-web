@@ -133,8 +133,8 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       {contas.resumo.scrims === 0 ? (
         <div className="g-sem">
           <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
-          {/* o mapa marcado não tem scrim no filtro, mas outro tem: a lista continua, para trocar de mapa dali */}
-          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => m.scrims > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />}
+          {/* o mapa marcado não tem scrim no filtro, mas outro tem: a lista continua, para trocar de mapa dali. Na que junta os mapas, scrim só com placar, como no aviso */}
+          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => (um ? m.scrims : m.vitorias + m.empates + m.derrotas) > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />}
         </div>
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />

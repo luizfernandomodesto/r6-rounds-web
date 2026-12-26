@@ -39,9 +39,9 @@ export function BarraDividida({ partes, classe, casas = 0, total }: { partes: re
           if (e.pointerType !== 'touch' && ativa !== p) abrirAqui(e);
         };
         // também no movimento: rolar a página fecha o balão com o mouse ainda na cor. O toque abre sempre, sem olhar se já está aberto:
-        // o "dedo saiu" que vem antes dele pode ainda não ter sido desenhado, e fecharia o balão logo depois
+        // o "dedo saiu" que vem antes dele pode ainda não ter sido desenhado, e fecharia o balão logo depois. Dentro de um link, o toque é do link
         return (
-          <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={passar} onPointerMove={passar} onPointerLeave={fechar} onClick={abrirAqui}>
+          <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={passar} onPointerMove={passar} onPointerLeave={fechar} onClick={(e) => !e.currentTarget.closest('a') && abrirAqui(e)}>
             <i className={classes(p.cor, ativa && ativa !== p && 'apagada')} />
           </span>
         );

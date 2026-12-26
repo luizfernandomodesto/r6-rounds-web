@@ -1,4 +1,5 @@
 import { type AnchorHTMLAttributes, type MouseEvent, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { classes } from '../componentes/classes';
 import { useVisao } from './visao';
 
@@ -50,7 +51,7 @@ type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   para: string;
   /** Um atalho que só serve para ir (como "All rounds"): some se a tela de lá está escondida para esta conta. */
   some?: boolean;
-  /** O link muda a tela em que ele está (como marcar um mapa na lista): a rolagem fica onde está. */
+  /** O link muda a tela em que ele está (como marcar um mapa na lista): ele fica no mesmo lugar da janela, em vez de ir ao alto. */
   parada?: boolean;
 };
 
@@ -65,7 +66,14 @@ export function Link({ para, some = false, parada = false, onClick, children, ..
         onClick?.(evento);
         if (!cliqueDeDentro(evento)) return;
         evento.preventDefault();
-        navegar(para, { parada });
+        if (!parada) return navegar(para);
+        // o que muda em cima não tira do lugar a linha tocada (o Safari não segura sozinho); se ela saiu da página, volta ao alto
+        const tocado = evento.currentTarget;
+        const alto = () => tocado.getBoundingClientRect().top;
+        const antes = alto();
+        flushSync(() => navegar(para, { parada }));
+        if (tocado.isConnected) window.scrollBy(0, alto() - antes);
+        else window.scrollTo(0, 0);
       }}
       {...resto}
     >

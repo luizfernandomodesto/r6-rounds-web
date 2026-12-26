@@ -901,10 +901,13 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   .g-mapa, .g-jogador { grid-template-areas: var(--media); }
   .du-blocos { grid-template-columns: 1fr 1fr; }
-  /* os três números dividem a largura que sobra ao lado da capa: a tendência vai embaixo do número, como no celular */
-  .g-mapa .g-kpis { gap: 12px; }
+  /* os três números dividem a largura que sobra ao lado da capa: a tendência vai embaixo do número, como no celular. A altura não muda sem ela,
+     senão o ranking sobe embaixo do mouse; e o título do OPK quebra sempre, para o "i" ficar encostado na palavra */
+  .g-mapa .g-kpis { gap: 12px; min-height: 186px; }
   .g-mapa .kpi { justify-content: flex-start; padding: 14px; gap: 6px; }
   .g-mapa .kpi h2 { font-size: var(--t-p); }
+  .g-mapa .kpi header { min-height: 34px; }
+  .g-mapa .kpi.duelo h2 { width: min-content; }
   .g-mapa .kpi .num { font-size: 38px; }
   .g-mapa .kpi-corpo { flex-direction: column; align-items: stretch; gap: 6px; }
   .g-mapa .kpi .faisca { flex: none; height: 30px; }
