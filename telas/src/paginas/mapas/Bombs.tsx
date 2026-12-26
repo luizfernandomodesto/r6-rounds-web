@@ -106,8 +106,9 @@ function Titulos({ setas, ordem, aoOrdenar }: { setas: readonly SetaDosBombs[]; 
   );
 }
 
-/** Antes de abrir algo aqui, guarda a altura da foto do cartão ao lado: enquanto houver algo aberto, ela fica desse tamanho (`--capa`, no css). */
+/** Antes de abrir algo num dos lados, guarda a altura da foto do cartão ao lado: enquanto houver algo aberto, ela fica desse tamanho (`--capa`, no css). */
 function guardarACapa(dentro: Element) {
+  if (dentro.closest('.g-bombs')?.querySelector('[aria-expanded="true"]')) return;
   const grade = dentro.closest<HTMLElement>('.g-mapa');
   const capa = grade?.querySelector('.capa');
   if (grade && capa) grade.style.setProperty('--capa', `${capa.clientHeight}px`);
@@ -131,12 +132,12 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
   const [aberto, setAberto] = useState('');
   const [tudo, setTudo] = useState(false);
   const abreJogadores = (chave: string, { currentTarget }: MouseEvent<HTMLButtonElement>) => {
-    if (!tudo && !aberto) guardarACapa(currentTarget);
+    guardarACapa(currentTarget);
     setAberto(aberto === chave ? '' : chave);
   };
   // o botão fica no fim da lista: ao fechar, a tela vai com ele; senão a pessoa cairia lá embaixo, em outro quadro
   const abreOuFecha = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
-    if (!tudo && !aberto) guardarACapa(currentTarget);
+    guardarACapa(currentTarget);
     flushSync(() => {
       setTudo(!tudo);
       if (tudo) setAberto('');
@@ -151,13 +152,16 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
         {bombs.map((b, i) => {
           const { linha, mapa } = b;
           const chave = `${mapa}|${linha.bomb}`;
+          // com outro filtro, o bomb aberto pode ficar sem nenhum round: não há o que mostrar, nem botão para fechar
+          const abre = linha.rounds > 0 && veJogadores;
+          const estaAberto = abre && aberto === chave;
           return (
             // o bomb aberto continua à vista em qualquer ordem
-            <li key={chave} className={classes(!um && aberto !== chave && (i >= ANTES ? 'extra' : i >= ANTES_NO_CELULAR && 'extra-cel'))}>
+            <li key={chave} className={classes(!um && !estaAberto && (i >= ANTES ? 'extra' : i >= ANTES_NO_CELULAR && 'extra-cel'))}>
               <Miniatura mapa={mapa} />
               <span className="b-nome">
-                {linha.rounds > 0 && veJogadores ? (
-                  <button type="button" className="link-linha" aria-label={um ? undefined : `${linha.nome}, ${mapa}`} aria-expanded={aberto === chave} onClick={(e) => abreJogadores(chave, e)}>
+                {abre ? (
+                  <button type="button" className="link-linha" aria-label={um ? undefined : `${linha.nome}, ${mapa}`} aria-expanded={estaAberto} onClick={(e) => abreJogadores(chave, e)}>
                     {linha.nome}
                   </button>
                 ) : (
@@ -168,7 +172,7 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
               <span className="b-rounds">{linha.rounds}</span>
               <Winrate bomb={b} />
               {linha.naoContados !== undefined && linha.naoContados > 0 && veAvisos && <span className="nota b-nota">{t(T.foraDaPlanilha, { n: linha.naoContados })}</span>}
-              {veJogadores && aberto === chave && (
+              {estaAberto && (
                 <div className="b-mais">
                   <Quadrados rounds={b.rounds} />
                   <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} quadro="bombs" />
