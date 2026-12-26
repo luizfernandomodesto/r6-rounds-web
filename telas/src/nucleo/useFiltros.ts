@@ -7,8 +7,8 @@ import { usePool } from './usePool';
 export interface FiltrosDaPagina {
   filtros: FiltrosComuns;
   mudar: (parte: Partial<FiltrosComuns>) => void;
-  /** Tira os filtros comuns e os mapas escolhidos; com um mapa por vez, o que está aberto continua. */
-  limpar: () => void;
+  /** Tira os filtros comuns, os mapas escolhidos e os da tela que vierem em `daTela`; com um mapa por vez, o que está aberto continua. */
+  limpar: (daTela?: readonly string[]) => void;
   tem: boolean;
 }
 
@@ -21,7 +21,14 @@ export function useFiltrosComuns(): FiltrosDaPagina {
     (parte: Partial<FiltrosComuns>) => navegar(caminho + escreverFiltros({ ...lerFiltros(window.location.search), ...parte }, window.location.search), { trocar: true }),
     [caminho],
   );
-  const limpar = useCallback(() => navegar(caminho + semFiltros(window.location.search, umSo ? escolhidos : []), { trocar: true }), [caminho, umSo, escolhidos]);
+  const limpar = useCallback(
+    (daTela: readonly string[] = []) => {
+      const p = new URLSearchParams(window.location.search);
+      for (const id of daTela) p.delete(id);
+      navegar(caminho + semFiltros(p.toString(), umSo ? escolhidos : []), { trocar: true });
+    },
+    [caminho, umSo, escolhidos],
+  );
   return { filtros, mudar, limpar, tem: temFiltro(filtros) };
 }
 

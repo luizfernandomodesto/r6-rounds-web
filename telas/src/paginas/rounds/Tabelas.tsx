@@ -8,9 +8,9 @@ import type { TabelaCrua } from '../../../../shared/contrato';
 import { eventosPorRound } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
-import { Cabeca } from '../../componentes/Cabeca';
 import { IconeVolta } from '../../componentes/Icones';
 import { Seg } from '../../componentes/Seg';
+import { Topo } from '../../componentes/Topo';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { paraAsContas, semEscolhaDeTime, temFiltro } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
@@ -20,9 +20,9 @@ import { usePool } from '../../nucleo/usePool';
 import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
 import { rounds as T } from '../../textos/rounds';
-import { EnvioParado, Rodape } from '../comuns/Atualizado';
+import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
-import { BarraDeFiltros, useFiltrosDeRounds } from './Comum';
+import { useAdversarios, useFiltrosDeRounds } from './Comum';
 import { comResultado, dosBombs, roundsDosFiltros } from './contas';
 import { SEM, Ver } from './Linhas';
 import { useLinhasDaLista } from './memoria';
@@ -45,6 +45,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   const aba: Aba = ABAS.find((a) => a === abaPedida && ve(`tabela.${a}`)) ?? primeira;
   const { valores, extras, scrim } = useFiltrosDeRounds(dados, aba === 'tracker' ? 'tracker' : 'rounds');
   const { linhas, mais, abrir, caixa } = useLinhasDaLista();
+  const adversarios = useAdversarios(dados);
   const { mapa, lado, res, bomb, strat } = valores;
 
   // "Voltar": os filtros valem nas duas telas
@@ -91,23 +92,26 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
 
   return (
     <>
-      <Cabeca
-        antes={
-          <Link some className="link voltar" para={`${CAMINHOS.rounds}${volta.size ? `?${volta.toString()}` : ''}`}>
-            <IconeVolta />
-            {t(T.titulo)}
-          </Link>
+      <Topo
+        tela={t(T.tabelaCompleta)}
+        sub={
+          <>
+            <Link some className="link voltar" para={`${CAMINHOS.rounds}${volta.size ? `?${volta.toString()}` : ''}`}>
+              <IconeVolta />
+              {t(T.titulo)}
+            </Link>
+            {t(T.maisNovasPrimeiro)} <Selo conferidaEm={conferidaEm} />
+          </>
         }
-        titulo={t(T.tabelaCompleta)}
-        sub={t(T.maisNovasPrimeiro)}
-        lado={
+        adversarios={adversarios}
+        extras={extras}
+        troca={
           abas.length > 1 && (
             <Seg rotulo={t(T.abas)} classe="troca" opcoes={abas.map((a) => ({ valor: a, nome: t(NOME_DA_ABA[a]) }))} valor={aba} aoMudar={(a) => mudarAba(a === primeira ? '' : a)} />
           )
         }
       />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros tela={t(T.tabelaCompleta)} dados={dados} extras={extras} />
       {aba === 'tracker' && !semEscolhaDeTime(filtros) && !filtros.porAdversario && <p className="nota um-aviso">{t(T.semTier)}</p>}
       <section className="cartao completa">
         {total === 0 ? (
@@ -144,7 +148,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
           </div>
         )}
       </section>
-      <Rodape semSelo conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

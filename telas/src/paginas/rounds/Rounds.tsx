@@ -16,7 +16,7 @@ import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import { Grande } from '../inicio/Grande';
 import type { PaginaDeDados } from '../inicio/Inicio';
-import { BarraDeFiltros, LinkDaTabela, SemNada, TopoDeRounds, useFiltrosDeRounds } from './Comum';
+import { LinkDaTabela, SemNada, TopoDeRounds, useFiltrosDeRounds } from './Comum';
 import { comResultado, enderecoDoRound, faixaDosRounds, NA_FAIXA, type Parte, roundsDosFiltros } from './contas';
 import { CabecalhoDosRounds, LinhaDeRound, SEM } from './Linhas';
 import { useLinhasDaLista } from './memoria';
@@ -39,9 +39,8 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
 
   return (
     <>
-      <TopoDeRounds dados={dados} ativo="rounds" indices={lista} conferidaEm={conferidaEm} />
+      <TopoDeRounds dados={dados} ativo="rounds" indices={lista} conferidaEm={conferidaEm} extras={veLista ? extras : extras.filter((e) => e.id !== 'res')} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros tela={t(T.titulo)} dados={dados} extras={veLista ? extras : extras.filter((e) => e.id !== 'res')} />
       {lista.length === 0 ? (
         <SemNada titulo={t(T.semRounds)} />
       ) : (

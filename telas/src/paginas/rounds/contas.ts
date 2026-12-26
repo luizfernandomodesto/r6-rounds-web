@@ -18,7 +18,6 @@ export interface FiltroDeRoundsDaTela {
   strat: string;
 }
 
-export const ladoDaTela = (v: string): Lado | '' => (v === 'atk' || v === 'def' ? v : '');
 export const resultadoDaTela = (v: string): Resultado | '' => (v === 'W' || v === 'L' ? v : '');
 
 /**

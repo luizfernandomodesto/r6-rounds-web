@@ -47,14 +47,16 @@ main { max-width: var(--pagina); margin: 0 auto; padding: 26px var(--margem) 48p
 .cabeca h1 { font-family: var(--num); font-size: 32px; font-weight: 750; letter-spacing: -.028em; line-height: 1.1; }
 .cabeca p { color: var(--tinta-3); margin-top: 2px; }
 .cabeca-acoes { display: flex; gap: 8px; }
+/* os filtros: uma fila embaixo do título, a partir da esquerda, em toda tela */
+.cabeca-f { display: flex; flex: 1 0 100%; min-width: 0; }
 
 /* ================================================================ controles */
 .escolha { position: relative; display: inline-flex; align-items: center; }
 .escolha select { appearance: none; -webkit-appearance: none; height: 40px; padding: 0 36px 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-size: var(--t-m); font-weight: 600; color: var(--tinta); cursor: pointer; max-width: 100%; text-overflow: ellipsis; }
 .escolha select:hover { border-color: var(--borda-bt-mouse); }
 .escolha .chev { position: absolute; right: 11px; width: 16px; height: 16px; color: var(--tinta-3); pointer-events: none; }
-.filtros .f-cel, .barra-f > .f-cel { display: none; }
-.f-pc { display: flex; flex-wrap: wrap; gap: 8px; }
+.filtros .f-cel { display: none; }
+.f-pc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--r-bt); border: 1px solid transparent; font-weight: 700; font-size: var(--t-m); white-space: nowrap; transition: background-color .16s, border-color .16s, transform .16s; }
 .botao:active { transform: translateY(1px); }
@@ -434,7 +436,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .ver:hover { background: var(--acao); color: var(--sobre-cor); }
 
 /* ================================================================ JOGADOR */
-.cabeca .lado-seg { min-width: 300px; }
 .seletor.jogadores a { flex: 0 0 auto; min-width: 150px; justify-content: flex-start; padding-left: 7px; }
 .seletor.jogadores .avatar { width: 30px; height: 30px; }
 
@@ -596,9 +597,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
 /* ================================================================ ROUNDS e DUELOS */
 .cabeca .troca { min-width: 240px; }
-.barra-f { margin-bottom: 16px; }
-.barra-f .campos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.barra-f .folha { display: none; }
 .limpar { height: 40px; padding: 0 12px; border: 0; background: none; color: var(--acao-t); font-weight: 700; }
 
 .banda { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 16px; padding: 22px 28px; }
@@ -884,7 +882,8 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   main { padding: 4px 16px 28px; }
   .so-cel { display: inline; }
-  .cabeca { gap: 10px 12px; margin-bottom: 14px; }
+  /* pelo alto: o que está ligado, escrito embaixo do botão, não move nem ele nem o título */
+  .cabeca { align-items: flex-start; gap: 10px 12px; margin-bottom: 14px; }
   .cabeca h1 { font-size: 28px; }
   .cabeca p { font-size: var(--t-p); }
   .cabeca-t { min-width: 0; }
@@ -893,7 +892,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   /* filtros num botao; abre uma folha embaixo */
   .f-pc { display: none; }
-  .filtros .f-cel, .barra-f > .f-cel { display: block; }
+  .cabeca-f { flex: none; }
+  /* pela ponta: o texto embaixo do botão não o tira do canto */
+  .filtros .f-cel { display: flex; flex-direction: column; align-items: flex-end; }
   .f-cel > .bt-filtro { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 44px; padding: 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 700; list-style: none; cursor: pointer; }
     .f-cel[open]::before { content: ''; position: fixed; inset: 0; background: var(--veu); z-index: 39; }
   .folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--por-cima); border-radius: 24px 24px 0 0; padding: 14px 20px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; max-height: 84vh; overflow-y: auto; box-shadow: var(--sombra-folha); }
@@ -972,7 +973,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .strats .p { width: auto; }
 
   /* jogador */
-  .cabeca .lado-seg { order: 3; width: 100%; min-width: 0; }
+  .cabeca .lado-seg { width: 100%; }
   .seletor.jogadores a { min-width: 0; padding-right: 12px; }
   .g-jogador { display: flex; flex-direction: column; gap: 12px; }
   .g-jhero { padding: 18px; gap: 18px; }
@@ -1012,12 +1013,8 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .por-mapa .thumb { width: 46px; height: 34px; }
 
   /* rounds e duelos */
-  .cabeca .troca { width: 100%; min-width: 0; order: 3; }
-  .barra-f { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
-  .barra-f .campos { display: none; }
-  .barra-f .folha { display: none; }
-  .barra-f > .f-cel[open] .folha { display: flex; }
-  .barra-f summary b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); }
+  .cabeca-acoes:has(> .troca) { width: 100%; }
+  .cabeca .troca { width: 100%; min-width: 0; }
   .folha .campos-cel { display: flex; flex-direction: column; gap: 10px; }
   .banda { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 16px; padding: 18px; margin-bottom: 12px; }
   .bd-num .num { font-size: 56px; }

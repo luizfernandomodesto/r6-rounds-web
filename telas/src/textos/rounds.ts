@@ -13,7 +13,6 @@ export const rounds = {
   scrim: { en: 'Scrim', pt: 'Scrim' },
   todosOsScrims: { en: 'All Scrims', pt: 'Todos Os Scrims' },
   scrimEscolhido: { en: 'vs {adv}, {dia}', pt: 'vs {adv}, {dia}' },
-  osDoisLados: { en: 'Both Sides', pt: 'Os Dois Lados' },
   resultado: { en: 'Result', pt: 'Resultado' },
   qualquerResultado: { en: 'Any Result', pt: 'Qualquer Resultado' },
   vitoria: { en: 'Won', pt: 'Ganhos' },

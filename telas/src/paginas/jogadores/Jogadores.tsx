@@ -2,33 +2,31 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { painelAberturas, painelOperadores, painelUltimoVivo, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { adversariosDoPeriodo, type Dados, type FiltroBase, painelIndividualStats, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
-import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
-import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
 import { IconePessoa } from '../../componentes/Icones';
 import { coresDosJogadores } from '../../componentes/jogadores';
 import { LogoDa100T } from '../../componentes/Marca';
 import { Operadores } from '../../componentes/Operadores';
-import { Seg } from '../../componentes/Seg';
+import { Topo } from '../../componentes/Topo';
 import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
 import { guardar, lerGuardado } from '../../nucleo/guardado';
 import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
+import { useFiltroDeLado } from '../../nucleo/useFiltroDeLado';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
 import { DE_UM_JOGADOR, DO_TIME, PIZZAS, useVisao } from '../../nucleo/visao';
-import { inicio as I } from '../../textos/inicio';
 import { jogadores as T } from '../../textos/jogadores';
 import { operadores as O } from '../../textos/operadores';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { Aberturas } from './Aberturas';
 import { Comparado } from './Comparado';
-import { contasDoJogador, escolherJogador, type LadoDaTela, lerLado } from './contas';
+import { contasDoJogador, escolherJogador, type LadoDaTela } from './contas';
 import { Ganhos } from './Ganhos';
 import { HeroiDoJogador } from './Heroi';
 import { MapaDeDuelos } from './MapaDeDuelos';
@@ -72,8 +70,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const { filtros } = useFiltrosComuns();
   const { escolhidos } = usePool();
   const [pedido] = useFiltroDaPagina('jogador');
-  const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
-  const lado = lerLado(ladoPedido);
+  const { lado, extra: extraDoLado } = useFiltroDeLado();
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
   const { ve } = useVisao();
   const deUm = DE_UM_JOGADOR.some(ve);
@@ -105,33 +102,13 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
     if (faixa && atual) faixa.scrollLeft = atual.offsetLeft - (faixa.clientWidth - atual.offsetWidth) / 2;
   }, [quem]);
 
-  // na faixa que acompanha a rolagem: quem está na tela e o lado, que se escolhem no alto
-  const escolhas = [
-    ...(p !== null ? [dados.jogadores[p]!.nome] : deUm && temTodos ? [t(T.todos)] : []),
-    ...(lado ? [t(lado === 'atk' ? I.ataque : I.defesa)] : []),
-  ];
+  // na faixa que acompanha a rolagem: quem está na tela, que se escolhe no alto
+  const escolhas = p !== null ? [dados.jogadores[p]!.nome] : deUm && temTodos ? [t(T.todos)] : [];
   const operadores = contas ? [contas.perfil.operadorAtk, contas.perfil.operadorDef].flatMap((o) => (o ? [o.operador.toUpperCase()] : [])) : [];
 
   return (
     <>
-      <Cabeca
-        titulo={t(T.titulo)}
-        sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
-        meio={
-          <Seg<LadoDaTela>
-            classe="lado-seg"
-            rotulo={t(T.lado)}
-            valor={lado}
-            aoMudar={mudarLado}
-            opcoes={[
-              { valor: '', nome: t(T.todosOsLados) },
-              { valor: 'atk', nome: t(I.ataque) },
-              { valor: 'def', nome: t(I.defesa) },
-            ]}
-          />
-        }
-        lado={<Filtros tela={t(T.titulo)} escolhas={escolhas} adversarios={adversarios} />}
-      />
+      <Topo tela={t(T.titulo)} sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />} adversarios={adversarios} escolhas={escolhas} extras={[extraDoLado]} />
       <EnvioParado conferidaEm={conferidaEm} />
       {deUm && (
         <nav className="seletor jogadores" aria-label={t(T.escolher)} ref={seletor}>

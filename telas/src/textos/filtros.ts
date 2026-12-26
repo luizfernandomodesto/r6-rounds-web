@@ -1,6 +1,6 @@
 import type { Texto } from './tipos';
 
-/** Os filtros: tier, adversário e período. */
+/** Os filtros: tier, adversário, período e lado. */
 export const filtros = {
   filtros: { en: 'Filters', pt: 'Filtros' },
   verResultado: { en: 'Show Results', pt: 'Ver Resultado' },
@@ -19,6 +19,8 @@ export const filtros = {
   recentes: { en: 'Recent', pt: 'Recentes' },
   aZ: { en: 'A-Z', pt: 'A-Z' },
   nenhumAchado: { en: 'No opponent found', pt: 'Nenhum adversário encontrado' },
+  lado: { en: 'Side', pt: 'Lado' },
+  todosOsLados: { en: 'All', pt: 'Todos' },
   periodo: { en: 'Period', pt: 'Período' },
   todoOPeriodo: { en: 'All Time', pt: 'Todo O Período' },
   ultimos30: { en: 'Last 30 Days', pt: 'Últimos 30 Dias' },

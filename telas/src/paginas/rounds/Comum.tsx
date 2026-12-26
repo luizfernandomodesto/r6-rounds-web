@@ -2,26 +2,26 @@
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, bombCurto, type Dados, stratsDisponiveis } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
-import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
 import type { GrupoDeOpcoes } from '../../componentes/EscolhaDeVarios';
-import { type FiltroExtra, Filtros } from '../../componentes/Filtros';
+import type { FiltroExtra, FiltrosDaTela } from '../../componentes/Filtros';
 import { IconeSeta } from '../../componentes/Icones';
 import { estaMarcada, marcadasEm } from '../../componentes/marcadas';
 import { Miniatura } from '../../componentes/Miniatura';
+import { Topo } from '../../componentes/Topo';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { paraAsContas } from '../../nucleo/filtros';
 import { type ScrimEscolhido, scrimDoEndereco } from '../../nucleo/scrim';
 import { useT } from '../../nucleo/lingua';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
+import { useFiltroDeLado } from '../../nucleo/useFiltroDeLado';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
 import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
-import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { PeriodoEAtualizado } from '../comuns/Atualizado';
-import { type FiltroDeRoundsDaTela, ladoDaTela, mapasEBombsDosDados, resultadoDaTela, roundsDosBombs } from './contas';
+import { type FiltroDeRoundsDaTela, mapasEBombsDosDados, resultadoDaTela, roundsDosBombs } from './contas';
 
 /** Até quantos bombs de um mapa cabem no botão antes de "3 Bombsites". */
 const NO_BOTAO = 2;
@@ -63,7 +63,7 @@ const STRAT_POR_ROUND = ['rounds.lista', 'round.destaque', 'tabela.tracker', 'ta
 /** Os filtros de lado, resultado, bomb e strat (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
 export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
-  const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
+  const { lado, extra: extraDoLado } = useFiltroDeLado();
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
   const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
   const [stratPedida, mudarStrat] = useFiltroDaPagina('strat');
@@ -71,7 +71,6 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tr
   const { recebe, ve } = useVisao();
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
-  const lado = ladoDaTela(ladoPedido);
   const res = resultadoDaTela(resPedido);
   // nos duelos o filtro daria os números de cada jogador na strat: é só para quem já os vê em Strats
   const comStrat = recebe('rounds.strat') && STRAT_POR_ROUND.some((item) => ve(item)) && (tela !== 'duelos' || ve('strats.jogadores'));
@@ -84,39 +83,26 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tr
     return nomes.filter((s) => feitas.has(s.toLowerCase()));
   }, [comStrat, tela, dados, mapa, lado, bomb]);
   const strat = comStrat && stratPedida ? (strats.find((s) => s.toLowerCase() === stratPedida.toLowerCase()) ?? stratPedida) : '';
-  const extras: FiltroExtra[] = [
-    {
-      id: 'lado',
-      rotulo: t(T.lado),
-      valor: lado,
-      opcoes: [
-        { valor: '', nome: t(T.osDoisLados) },
-        { valor: 'atk', nome: t(I.ataque) },
-        { valor: 'def', nome: t(I.defesa) },
-      ],
-      aoMudar: mudarLado,
-    },
-    {
-      id: 'res',
-      rotulo: t(T.resultado),
-      valor: res,
-      opcoes: [
-        { valor: '', nome: t(T.qualquerResultado) },
-        { valor: 'W', nome: t(T.vitoria) },
-        { valor: 'L', nome: t(T.derrota) },
-      ],
-      aoMudar: mudarRes,
-    },
-    extraDoBomb,
-  ];
+  const extras: FiltroExtra[] = [extraDoLado, extraDoBomb];
   if (comStrat) {
     // a escolhida continua na lista mesmo que outro filtro a tenha deixado sem rounds: o seletor nunca diz "todas" com uma ligada
     const nomes = strat && !strats.includes(strat) ? [strat, ...strats] : strats;
     extras.push({ id: 'strat', rotulo: t(T.strat), valor: strat, opcoes: [{ valor: '', nome: t(T.todasAsStrats) }, ...nomes.map((s) => ({ valor: s, nome: s }))], aoMudar: mudarStrat });
   }
-  // o scrim escolhido aparece como mais um filtro, para dar para tirar
+  extras.push({
+    id: 'res',
+    rotulo: t(T.resultado),
+    valor: res,
+    opcoes: [
+      { valor: '', nome: t(T.qualquerResultado) },
+      { valor: 'W', nome: t(T.vitoria) },
+      { valor: 'L', nome: t(T.derrota) },
+    ],
+    aoMudar: mudarRes,
+  });
+  // o scrim escolhido aparece como mais um filtro, para dar para tirar; no fim, para não tirar os outros do lugar
   if (scrim) {
-    extras.unshift({
+    extras.push({
       id: 'sd',
       rotulo: t(T.scrim),
       valor: scrim.dia,
@@ -130,20 +116,35 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tr
   return { valores: { mapa, lado, res, bomb, strat }, extras, scrim };
 }
 
-/** O período dos rounds da lista, a hora do envio e a troca entre rounds e duelos. */
-export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Dados; ativo: 'rounds' | 'duels'; indices: readonly number[]; conferidaEm: number | null }) {
+/** Os adversários do filtro: os que aparecem no período escolhido. */
+export function useAdversarios(dados: Dados): readonly string[] {
+  const { filtros } = useFiltrosComuns();
+  return useMemo(() => adversariosDoPeriodo(dados, paraAsContas(filtros)), [dados, filtros]);
+}
+
+/** O período dos rounds da lista, a hora do envio, a troca entre rounds e duelos e os filtros. */
+export function TopoDeRounds({
+  dados,
+  ativo,
+  indices,
+  conferidaEm,
+  ...filtros
+}: { dados: Dados; ativo: 'rounds' | 'duels'; indices: readonly number[]; conferidaEm: number | null } & Pick<FiltrosDaTela, 'extras' | 'principais'>) {
   const t = useT();
   const { busca } = useEndereco();
   const { ve } = useVisao();
+  const adversarios = useAdversarios(dados);
   const dias = indices.flatMap((i) => {
     const { dia } = dados.rounds[i]!;
     return dia === null ? [] : [dia];
   });
   return (
-    <Cabeca
-      titulo={t(ativo === 'rounds' ? T.titulo : T.duelos)}
+    <Topo
+      tela={t(ativo === 'rounds' ? T.titulo : T.duelos)}
       sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
-      lado={
+      adversarios={adversarios}
+      {...filtros}
+      troca={
         ve('rounds') &&
         ve('duelos') && (
           <div className="seg troca" role="group" aria-label={t(T.visao)}>
@@ -157,16 +158,6 @@ export function TopoDeRounds({ dados, ativo, indices, conferidaEm }: { dados: Da
         )
       }
     />
-  );
-}
-
-export function BarraDeFiltros({ dados, tela, extras, principais }: { dados: Dados; tela: string; extras: readonly FiltroExtra[]; principais?: readonly string[] }) {
-  const { filtros } = useFiltrosComuns();
-  const adversarios = useMemo(() => adversariosDoPeriodo(dados, paraAsContas(filtros)), [dados, filtros]);
-  return (
-    <div className="barra-f">
-      <Filtros tela={tela} adversarios={adversarios} extras={extras} {...(principais && { principais })} />
-    </div>
   );
 }
 

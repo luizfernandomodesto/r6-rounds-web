@@ -1,8 +1,6 @@
 import { type RefObject, useId, useRef, useState } from 'react';
 import type { FiltrosComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
-import { semFiltros } from '../nucleo/pool';
-import { navegar, useEndereco } from '../nucleo/rota';
 import { useFaixaPresa } from '../nucleo/useFaixaPresa';
 import { useFiltrosComuns } from '../nucleo/useFiltros';
 import { filtros as F } from '../textos/filtros';
@@ -16,6 +14,7 @@ import { EscolhaDeTier, ListaDeTiers, useTiersEmPalavras } from './EscolhaDeTier
 import { EscolhaDeVarios, type FiltroDeVarios, ListaDeVarios } from './EscolhaDeVarios';
 import { IconeChevron, IconeFechar, IconeFiltro, IconeSubir } from './Icones';
 import { PERIODOS } from './periodos';
+import { Seg } from './Seg';
 import { useBalao } from './useBalao';
 
 export const mudancaDeAdversario = (nomes: readonly string[]): Partial<FiltrosComuns> => ({ porAdversario: nomes.length > 0, adversarios: nomes });
@@ -24,24 +23,33 @@ export const mudancaDeAdversario = (nomes: readonly string[]): Partial<FiltrosCo
 const NO_BOTAO = 2;
 
 /** Um filtro só de uma tela em que se escolhe uma opção (lado, resultado...). "" é o padrão. */
-interface FiltroDeUma {
+export interface FiltroDeUma {
   /** O nome no endereço. */
   id: string;
   rotulo: string;
   valor: string;
   opcoes: readonly Opcao[];
+  /** Poucas opções: em vez de uma lista, todas à vista, em fila (o lado). No celular elas ficam fora da folha. */
+  emFila?: boolean;
   aoMudar: (v: string) => void;
 }
 
-/** Um filtro só de uma tela, mostrado junto dos três de sempre: de uma opção ou, com `grupos`, de várias. */
+/** Um filtro só de uma tela, mostrado depois dos quatro de sempre: de uma opção ou, com `grupos`, de várias. */
 export type FiltroExtra = FiltroDeUma | FiltroDeVarios;
+
+export const naFila = (e: FiltroExtra): boolean => 'emFila' in e && e.emFila === true;
 
 /** O que está escolhido num filtro da tela, em palavras. */
 const nomeDoExtra = (e: FiltroExtra): string => ('grupos' in e ? e.texto : (e.opcoes.find((o) => o.valor === e.valor)?.nome ?? ''));
 
-/** Um filtro da tela à vista, no computador. */
-export const EscolhaExtra = ({ filtro: e }: { filtro: FiltroExtra }) =>
-  'grupos' in e ? <EscolhaDeVarios filtro={e} /> : <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />;
+const ListaDeUma = ({ filtro: e }: { filtro: FiltroDeUma }) => <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />;
+
+/** Um filtro da tela à vista. */
+export function EscolhaExtra({ filtro: e }: { filtro: FiltroExtra }) {
+  if ('grupos' in e) return <EscolhaDeVarios filtro={e} />;
+  if (e.emFila) return <Seg classe={classes('lado-seg', e.valor !== '' && 'ligado')} rotulo={e.rotulo} opcoes={e.opcoes} valor={e.valor} aoMudar={e.aoMudar} />;
+  return <ListaDeUma filtro={e} />;
+}
 
 /** 2031-01-05 -> 01/05/31 */
 const dataCurta = (iso: string): string => (iso ? `${iso.slice(5, 7)}/${iso.slice(8, 10)}/${iso.slice(2, 4)}` : '');
@@ -53,7 +61,6 @@ export const quantosFiltros = (f: FiltrosComuns): number =>
 function useControles(adversarios: readonly string[], extras: readonly FiltroExtra[]) {
   const t = useT();
   const { filtros: f, mudar, limpar } = useFiltrosComuns();
-  const { caminho } = useEndereco();
   const mapas = useMapasEmPalavras();
   const tier = useTiersEmPalavras(f.tiers);
   const [querDatas, setQuerDatas] = useState(false);
@@ -67,13 +74,10 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
   };
   const marcados = f.porAdversario ? f.adversarios : [];
   const atual = marcados.length > NO_BOTAO ? t(F.nAdversarios, { n: marcados.length }) : marcados.join(', ');
-  // os três de sempre e os da tela somem de uma vez só
+  // os de sempre e os da tela somem de uma vez só
   const limparTudo = () => {
     setQuerDatas(false);
-    if (!extras.length) return limpar();
-    const p = new URLSearchParams(window.location.search);
-    for (const e of extras) p.delete(e.id);
-    navegar(caminho + semFiltros(p.toString()), { trocar: true });
+    limpar(extras.map((e) => e.id));
   };
   return {
     f,
@@ -117,14 +121,14 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
   );
 }
 
-/** O que está escolhido agora, em palavras, menos os mapas: onde os filtros ficam atrás de um botão. */
-function semOsMapas(c: Controles, extras: readonly FiltroExtra[]): string[] {
-  const lista: string[] = [];
+/** O que está ligado agora, em palavras, menos o que está à vista em fila (o lado): onde os filtros ficam atrás de um botão. */
+function ligados(c: Controles): string[] {
+  const lista: string[] = c.mapas.padrao ? [] : [c.mapas.texto];
   if (c.atual) lista.push(c.atual);
   else if (!c.tier.padrao) lista.push(c.tier.texto);
   if (c.f.periodo) lista.push(c.opcoesDePeriodo.find((o) => o.valor === c.f.periodo)?.nome ?? '');
   else if (c.f.inicio || c.f.fim) lista.push([dataCurta(c.f.inicio), dataCurta(c.f.fim)].filter(Boolean).join(' / '));
-  for (const e of extras) if (e.valor !== '') lista.push(nomeDoExtra(e));
+  for (const e of c.extras) if (e.valor !== '' && !naFila(e)) lista.push(nomeDoExtra(e));
   return lista.filter(Boolean);
 }
 
@@ -151,8 +155,6 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
   const [listaDeTiers, setListaDeTiers] = useState(false);
   // o filtro da tela com a lista aberta
   const [listaDoExtra, setListaDoExtra] = useState('');
-  // o filtro que saiu da tela (os bombs, sem mapa escolhido) volta fechado
-  if (listaDoExtra && !c.extras.some((e) => e.id === listaDoExtra)) setListaDoExtra('');
   const titulo = `folha${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const fechar = () => folha.current?.close();
   return (
@@ -187,24 +189,6 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
           </span>
           {listaDeMapas && <ListaDeMapas aoFechar={() => setListaDeMapas(false)} />}
         </div>
-        {c.extras.map((e) => (
-          <div className="campo" key={e.id}>
-            <span className="rot">{e.rotulo}</span>
-            {'grupos' in e ? (
-              <>
-                <span className="escolha">
-                  <button type="button" className={classes('escolha-bt', e.valor !== '' && 'ligado')} aria-expanded={listaDoExtra === e.id} aria-label={`${e.rotulo}: ${e.texto}`} onClick={() => setListaDoExtra((a) => (a === e.id ? '' : e.id))}>
-                    <span>{e.texto}</span>
-                    <IconeChevron />
-                  </button>
-                </span>
-                {listaDoExtra === e.id && <ListaDeVarios filtro={e} aoFechar={() => setListaDoExtra('')} />}
-              </>
-            ) : (
-              <EscolhaExtra filtro={e} />
-            )}
-          </div>
-        ))}
         <div className="campo">
           <span className="rot">{t(F.tier)}</span>
           <span className="escolha">
@@ -239,6 +223,24 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
           <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
           {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
         </div>
+        {c.extras.map((e) => (
+          <div className="campo" key={e.id}>
+            <span className="rot">{e.rotulo}</span>
+            {'grupos' in e ? (
+              <>
+                <span className="escolha">
+                  <button type="button" className={classes('escolha-bt', e.valor !== '' && 'ligado')} aria-expanded={listaDoExtra === e.id} aria-label={`${e.rotulo}: ${e.texto}`} onClick={() => setListaDoExtra((a) => (a === e.id ? '' : e.id))}>
+                    <span>{e.texto}</span>
+                    <IconeChevron />
+                  </button>
+                </span>
+                {listaDoExtra === e.id && <ListaDeVarios filtro={e} aoFechar={() => setListaDoExtra('')} />}
+              </>
+            ) : (
+              <ListaDeUma filtro={e} />
+            )}
+          </div>
+        ))}
         <div className="folha-pe">
           <Botao variante="primario" grande onClick={fechar}>
             {t(F.verResultado)}
@@ -268,11 +270,17 @@ function subir(): void {
 }
 
 /**
- * O começo da faixa presa: em que tela a pessoa está e o que está escolhido fora da fila. Um toque volta ao alto, onde se muda isso.
- * No celular, onde a fila é um botão, embaixo vem tudo o que está ligado.
+ * A ponta da faixa presa: em que tela a pessoa está e o que não se vê na fila. Um toque volta ao alto, onde se muda isso.
+ * `lados` é o que está escolhido em fila (o lado): só é dito onde os botões dele não aparecem. No celular, onde a fila é um botão,
+ * embaixo vem tudo o que está ligado.
  */
-function Onde({ tela, escolhas, foraDaFila, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; ativos: readonly string[] }) {
+function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; lados: readonly string[]; ativos: readonly string[] }) {
   const t = useT();
+  const dito = (e: string, classe?: string) => (
+    <span key={e} className={classe}>
+      {e}
+    </span>
+  );
   return (
     <button type="button" className="f-onde" title={t(F.voltarAoTopo)} onClick={subir}>
       <span className="f-sobe">
@@ -281,14 +289,9 @@ function Onde({ tela, escolhas, foraDaFila, ativos }: { tela: string; escolhas: 
       <span className="f-textos">
         <span className="f-tela">
           <b className={classes(escolhas.length > 0 && 'f-so-pc')}>{tela}</b>
-          {escolhas.map((e) => (
-            <span key={e}>{e}</span>
-          ))}
-          {foraDaFila.map((e) => (
-            <span key={e} className="f-so-pc">
-              {e}
-            </span>
-          ))}
+          {escolhas.map((e) => dito(e))}
+          {foraDaFila.map((e) => dito(e, 'f-so-pc'))}
+          {lados.map((e) => dito(e, 'f-dito'))}
         </span>
         {ativos.length > 0 && <span className="f-ligados">{ativos.join(', ')}</span>}
       </span>
@@ -297,76 +300,65 @@ function Onde({ tela, escolhas, foraDaFila, ativos }: { tela: string; escolhas: 
   );
 }
 
-/**
- * Os mapas e os três filtros de sempre, que ficam no endereço: em fila no computador, num botão só no celular. Uma tela com muitos diz em
- * "principais" os que ficam à vista no computador; o resto (e os três de sempre) vai para o "mais filtros". Com `extrasNaPagina`, no
- * computador a página mostra os dela em outro lugar (no celular eles continuam na folha).
- *
- * Ao rolar, a fila fica presa no alto (ver useFaixaPresa): ninguém chega ao fim da página sem lembrar do que filtrou. `tela` é o nome
- * dela e `escolhas`, o que foi escolhido em outro controle da página (o jogador, o lado).
- */
-export function Filtros({
-  adversarios,
-  tela,
-  escolhas = [],
-  extras = [],
-  principais,
-  extrasNaPagina = false,
-}: {
+export interface FiltrosDaTela {
   adversarios: readonly string[];
+  /** O nome da tela. */
   tela: string;
+  /** O que foi escolhido em outro controle da página (o jogador): a faixa presa diz. */
   escolhas?: readonly string[];
+  /** Os filtros só desta tela, na ordem da fila. */
   extras?: readonly FiltroExtra[];
+  /** Numa tela com muitos, os dela que ficam à vista no computador; o resto vai para o "mais filtros". */
   principais?: readonly string[];
-  extrasNaPagina?: boolean;
-}) {
+}
+
+/**
+ * Os filtros de uma tela, que ficam no endereço: em fila no computador, num botão só no celular. A ordem é a mesma em toda parte: os
+ * quatro de sempre (mapas, tier, adversário e período), nunca escondidos, depois os da tela. "Clear Filters" vai no fim: ao aparecer,
+ * não tira nenhum do lugar. O lugar da fila na página é do Topo.
+ *
+ * Ao rolar, a fila fica presa no alto (ver useFaixaPresa): ninguém chega ao fim da página sem lembrar do que filtrou.
+ */
+export function Filtros({ adversarios, tela, escolhas = [], extras = [], principais }: FiltrosDaTela) {
   const t = useT();
   const c = useControles(adversarios, extras);
   const folha = useRef<HTMLDialogElement>(null);
   const { caixa, faixa, presa } = useFaixaPresa<HTMLDivElement>();
   const abrirFolha = () => folha.current?.showModal();
-  const aVista = extrasNaPagina ? [] : principais ? extras.filter((e) => principais.includes(e.id)) : extras;
-  const escondidos = principais ? c.quantos - aVista.filter((e) => e.valor !== '').length : 0;
+  const aVista = principais ? extras.filter((e) => principais.includes(e.id)) : extras;
   // no computador, o que filtra e não está na fila: a faixa diz em palavras
-  const deOutroLugar = extras.filter((e) => !aVista.includes(e));
-  const foraDaFila = principais ? semOsMapas(c, deOutroLugar) : deOutroLugar.filter((e) => e.valor !== '').map(nomeDoExtra);
-  const ativos = [...(c.mapas.padrao ? [] : [c.mapas.texto]), ...semOsMapas(c, extras)];
+  const foraDaFila = extras.filter((e) => e.valor !== '' && !aVista.includes(e)).map(nomeDoExtra);
+  const ativos = ligados(c);
+  const lados = extras.filter((e) => naFila(e) && e.valor !== '').map(nomeDoExtra);
   return (
     <div className={classes('filtros', presa && 'presa')} ref={caixa} style={presa ?? undefined}>
       <div className="f-faixa" ref={faixa}>
-        {presa && <Onde tela={tela} escolhas={escolhas} foraDaFila={foraDaFila} ativos={ativos} />}
         <div className="f-pc">
+          <EscolhaDeMapas />
+          <EscolhaDeTier tiers={c.f.tiers} aoMudar={c.mudar} desligada={c.atual !== ''} />
+          <EscolhaDeAdversario c={c} />
+          <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
+          {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
+          <span className="f-extras">
+            {aVista.map((e) => (
+              <EscolhaExtra key={e.id} filtro={e} />
+            ))}
+          </span>
+          {/* sem "principais", só na faixa apertada, onde os filtros desligados saem da fila */}
+          {(principais || presa) && (
+            <button type="button" className={classes('bt-mais', !principais && 'f-todos')} aria-haspopup="dialog" onClick={abrirFolha}>
+              <IconeFiltro />
+              {t(F.maisFiltros)}
+              {foraDaFila.length > 0 && <b>{foraDaFila.length}</b>}
+            </button>
+          )}
           {c.quantos > 0 && (
             <button type="button" className="link limpar-pc" onClick={c.limpar}>
               {t(F.limpar)}
             </button>
           )}
-          <EscolhaDeMapas />
-          {aVista.map((e) => (
-            <EscolhaExtra key={e.id} filtro={e} />
-          ))}
-          {principais ? (
-            <button type="button" className="bt-mais" aria-haspopup="dialog" onClick={abrirFolha}>
-              <IconeFiltro />
-              {t(F.maisFiltros)}
-              {escondidos > 0 && <b>{escondidos}</b>}
-            </button>
-          ) : (
-            <>
-              <EscolhaDeTier tiers={c.f.tiers} aoMudar={c.mudar} desligada={c.atual !== ''} />
-              <EscolhaDeAdversario c={c} />
-              <Escolha rotulo={t(F.periodo)} valor={c.periodo} opcoes={c.opcoesDePeriodo} aoMudar={c.mudarPeriodo} ligada={c.comPeriodo} />
-              {c.comDatas && <Datas inicio={c.f.inicio} fim={c.f.fim} aoMudar={c.mudar} />}
-              {/* só na faixa apertada, onde os filtros desligados saem da fila */}
-              {presa && (
-                <button type="button" className="bt-mais f-todos" aria-haspopup="dialog" onClick={abrirFolha}>
-                  <IconeFiltro />
-                  {t(F.maisFiltros)}
-                </button>
-              )}
-            </>
-          )}
         </div>
+        {presa && <Onde tela={tela} escolhas={escolhas} foraDaFila={foraDaFila.filter(Boolean)} lados={lados} ativos={ativos} />}
         <BotaoDaFolha c={c} ativos={ativos} abrir={abrirFolha} />
       </div>
       <FolhaDeFiltros c={c} folha={folha} />

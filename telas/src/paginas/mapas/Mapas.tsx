@@ -1,14 +1,13 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
-import { Cabeca } from '../../componentes/Cabeca';
 import { Dobra } from '../../componentes/Dobra';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
 import { Vazio } from '../../componentes/Estados';
-import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
 import { IconeDefesa } from '../../componentes/Icones';
 import { Operadores } from '../../componentes/Operadores';
+import { Topo } from '../../componentes/Topo';
 import { CAMINHOS, semBarraNoFim } from '../../nucleo/destinos';
 import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
@@ -114,14 +113,10 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
   const { periodo } = contas;
   return (
     <>
-      <Cabeca
-        titulo={t(T.titulo)}
-        sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros tela={t(T.titulo)} adversarios={adversarios} />}
-      />
+      <Topo tela={t(T.titulo)} sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />} adversarios={adversarios} />
       <EnvioParado conferidaEm={conferidaEm} />
       {contas.resumo.scrims === 0 ? (
-        <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />
+        <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
       ) : (
         <Quadros dados={dados} contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}

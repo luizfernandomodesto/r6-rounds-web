@@ -3,8 +3,6 @@ import type { Texto } from './tipos';
 /** Textos da tela "Jogadores". Os nomes dos números são os da planilha. */
 export const jogadores = {
   titulo: { en: 'Players', pt: 'Jogadores' },
-  lado: { en: 'Side', pt: 'Lado' },
-  todosOsLados: { en: 'All', pt: 'Todos' },
   escolher: { en: 'Player', pt: 'Jogador' },
   semJogador: { en: 'No Player Selected', pt: 'Nenhum Jogador Escolhido' },
   semRounds: { en: 'No Rounds With Kills', pt: 'Nenhum Round Com Kills' },

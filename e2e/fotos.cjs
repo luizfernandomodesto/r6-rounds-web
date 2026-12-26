@@ -103,7 +103,7 @@ async function principal() {
     await abrirTudo(pagina);
     await pagina.locator('.g-duelo .dm-area').click({ position: { x: 120, y: 90 } });
     await inteira(pagina, `jogador-${largura}-abertos_inteira`);
-    await pagina.locator('.lado-seg label', { hasText: 'Defense' }).click();
+    await pagina.locator('.lado-seg:visible label', { hasText: 'Defense' }).click();
     await pagina.locator('.g-jogador[data-lado="def"]').waitFor();
     await pagina.evaluate(() => window.scrollTo(0, 0));
     await duas(pagina, `jogador-defesa-${largura}`);

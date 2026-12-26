@@ -5,24 +5,22 @@
  */
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, type Lado } from '../../../../shared/painel/src/index.ts';
-import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
-import { EscolhaExtra, type FiltroExtra, Filtros } from '../../componentes/Filtros';
+import type { FiltroExtra } from '../../componentes/Filtros';
 import { IconeBusca, IconeFechar } from '../../componentes/Icones';
-import { Seg } from '../../componentes/Seg';
+import { Topo } from '../../componentes/Topo';
 import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
+import { useFiltroDeLado } from '../../nucleo/useFiltroDeLado';
 import { useFiltroDaPagina, useFiltrosComuns, useTextoDaPagina } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
 import { useVisao } from '../../nucleo/visao';
-import { inicio as I } from '../../textos/inicio';
 import { strats as T } from '../../textos/strats';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { SemNada, useFiltroDeBomb } from '../rounds/Comum';
 import { useLinhasDaLista } from '../rounds/memoria';
-import { ladoDaTela } from '../rounds/contas';
 import { buscarStrats, contasDasStrats, diasDasStrats, doLado, type Strat } from './contas';
 import { Extremos } from './Extremos';
 import { ListaDoLado } from './ListaDoLado';
@@ -35,7 +33,7 @@ const EM_CIMA = 'top:';
 export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { filtros } = useFiltrosComuns();
-  const [ladoPedido, mudarLado] = useFiltroDaPagina('lado');
+  const { lado, extra: extraDoLado } = useFiltroDeLado();
   const [minimoPedido, mudarMinimo] = useFiltroDaPagina('min');
   // a strat aberta, a busca e a ordem ficam no endereço: dá para mandar o link, e o "voltar" de um round cai no mesmo lugar
   const [pedida, abrir] = useFiltroDaPagina('ver');
@@ -49,7 +47,6 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   // uma strat só abre se há o que ver dentro dela
   const abre = ve('strats.jogadores') || ve('strats.rounds') || (ve('strats.irParaRounds') && ve('rounds.lista'));
 
-  const lado = ladoDaTela(ladoPedido);
   // ataque e defesa nunca no mesmo quadro: com os dois na tela, um de cada, o ataque primeiro
   const lados: readonly Lado[] = lado ? [lado] : ['atk', 'def'];
   const minimo = MINIMOS.includes(minimoPedido) ? minimoPedido : '';
@@ -61,8 +58,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
   const achadas = useMemo(() => buscarStrats(strats, texto), [strats, texto]);
 
   const extras: FiltroExtra[] = [
-    // sem nenhum mapa escolhido, a lista de bombs teria os de todos eles
-    ...(escolhidos.length || bomb ? [extraDoBomb] : []),
+    extraDoLado,
+    extraDoBomb,
     {
       id: 'min',
       rotulo: t(T.vezesFiltro),
@@ -88,28 +85,8 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
 
   return (
     <>
-      <Cabeca
-        titulo={t(T.titulo)}
-        sub={<PeriodoEAtualizado dias={dias ? [dias.inicio, dias.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros tela={t(T.titulo)} escolhas={lado ? [t(lado === 'atk' ? I.ataque : I.defesa)] : []} adversarios={adversarios} extras={extras} extrasNaPagina />}
-      />
+      <Topo tela={t(T.titulo)} sub={<PeriodoEAtualizado dias={dias ? [dias.inicio, dias.fim] : []} conferidaEm={conferidaEm} />} adversarios={adversarios} extras={extras} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <div className="strats-f">
-        <Seg
-          classe="lado-seg"
-          rotulo={t(T.lado)}
-          valor={lado}
-          aoMudar={mudarLado}
-          opcoes={[
-            { valor: '', nome: t(T.osDoisLados) },
-            { valor: 'atk', nome: t(I.ataque) },
-            { valor: 'def', nome: t(I.defesa) },
-          ]}
-        />
-        {extras.map((e) => (
-          <EscolhaExtra key={e.id} filtro={e} />
-        ))}
-      </div>
       {strats.length === 0 ? (
         <SemNada titulo={t(T.nada)} />
       ) : (

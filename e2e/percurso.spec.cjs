@@ -437,6 +437,145 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   expect(erros).toEqual([]);
 });
 
+test('os filtros ficam no mesmo lugar em todas as abas', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const abas = ['/', '/maps/all', '/maps?mapa=Bank', '/strats', '/strats?mapa=Bank', '/players?jogador=Pipoca', '/players?jogador=*', '/rounds', '/rounds/duels', '/rounds/table'];
+  /** Cada filtro à vista e onde ele está, em px. */
+  const filtros = () =>
+    page.locator('.f-pc .escolha, .f-pc .lado-seg, .bt-filtro, .cabeca > .lado-seg').evaluateAll((es) =>
+      es
+        .filter((e) => e.checkVisibility())
+        .map((e) => {
+          const { left, right, top } = e.getBoundingClientRect();
+          const nome = (e.matches('[aria-label]') ? e : (e.querySelector('[aria-label]') ?? e)).getAttribute('aria-label') ?? 'Filters';
+          // o botão do celular fica encostado na direita: com um filtro ligado ele ganha a conta e cresce para a esquerda
+          return { nome: nome.split(':')[0], x: Math.round(e.matches('.bt-filtro') ? right : left), y: Math.round(top + window.scrollY) };
+        }),
+    );
+  for (const [width, height] of celular() ? [[390, 844], [768, 1024]] : [[1900, 1000], [1440, 900], [1200, 800], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    const lugares = new Map();
+    for (const aba of abas) {
+      await page.goto(aba);
+      await page.locator('main .cartao').first().waitFor();
+      const vistos = await filtros();
+      const nomes = vistos.map((f) => f.nome);
+      if (celular()) expect(nomes[0], aba).toBe('Filters');
+      else expect(nomes.slice(0, 4), aba).toEqual(['Maps', 'Opponent Tier', 'Opponent', 'Period']);
+      // o lado vem logo depois, e os bombs depois dele
+      if (!celular() && nomes.length > 4) expect(nomes[4], aba).toBe('Side');
+      if (nomes.includes('Bombsite')) expect(nomes[5], aba).toBe('Bombsite');
+      for (const { nome, x, y } of vistos) {
+        // no celular o lado fica embaixo da troca "Rounds | Duels", onde ela existe
+        const lugar = celular() && nome === 'Side' ? `${x}` : `${x}, ${y}`;
+        if (['Filters', 'Maps', 'Opponent Tier', 'Opponent', 'Period', 'Side', 'Bombsite'].includes(nome)) expect(lugar, `${nome} em ${aba}, ${width} px`).toBe(lugares.get(nome) ?? lugar);
+        lugares.set(nome, lugar);
+      }
+      await semSobraNaLargura(page);
+    }
+    expect([...lugares.keys()]).toContain('Side');
+    // no celular, o que está ligado, escrito embaixo do botão, não o tira da ponta
+    if (celular()) {
+      for (const aba of ['/', '/strats', '/rounds', '/rounds/table']) {
+        await page.goto(`${aba}?p=30&adv=1&nome=M80&nome=Cloud9`);
+        await page.locator('main .cartao').first().waitFor();
+        const [botao] = await filtros();
+        expect(`${botao.x}, ${botao.y}`, `${aba} com filtros, ${width} px`).toBe(lugares.get('Filters'));
+      }
+    }
+  }
+
+  // limpar tira o lado também, em toda aba; o jogador escolhido fica
+  await page.goto('/players?jogador=Pipoca&lado=atk');
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
+  await page.locator(celular() ? 'dialog[open]' : '.f-pc').getByRole('button', { name: 'Clear Filters' }).click();
+  await expect(page).toHaveURL(/\/players\?jogador=Pipoca$/);
+  expect(erros).toEqual([]);
+});
+
+test('as listas dos filtros abrem dentro da janela, no alto e na faixa presa, e não andam enquanto se marca', async ({ page }) => {
+  test.skip(celular(), 'no celular os filtros são uma folha');
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  const faixa = page.locator('.presa > .f-faixa');
+  const balao = page.locator('.f-pc .balao');
+  const caixa = async () => {
+    const { x, y, width, height } = await balao.boundingBox();
+    return [x, y, x + width, y + height].map(Math.round);
+  };
+  /** Abre cada lista da fila: nenhuma passa das bordas nem alarga a página. */
+  const abrirTodas = async (onde) => {
+    const botoes = page.locator('.f-pc .escolha-bt:visible:enabled');
+    for (let i = 0; i < (await botoes.count()); i++) {
+      const qual = `${await botoes.nth(i).getAttribute('aria-label')} em ${onde}`;
+      await botoes.nth(i).click();
+      const [esquerda, , direita] = await caixa();
+      expect(esquerda, qual).toBeGreaterThanOrEqual(0);
+      expect(direita, qual).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+      await semSobraNaLargura(page);
+      await page.keyboard.press('Escape');
+      await expect(balao).toHaveCount(0);
+    }
+  };
+  for (const width of [1366, 1024, 920]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const caminho of ['/rounds', '/strats?mapa=Bank', '/strats?de=2020-01-01&ate=2099-12-31&adv=1&nome=M80&lado=atk']) {
+      await page.goto(caminho);
+      await page.locator('main .cartao').first().waitFor();
+      await abrirTodas(`${caminho}, ${width} px`);
+      await page.evaluate(() => window.scrollTo(0, 700));
+      if (await faixa.count()) await abrirTodas(`${caminho}, presa, ${width} px`);
+    }
+  }
+
+  // o nome no botão muda a cada adversário marcado, e a lista fica onde abriu
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('main .cartao').first().waitFor();
+  await page.getByRole('button', { name: /^Opponent:/ }).click();
+  const aberta = await caixa();
+  for (const nome of ['M80', 'Cloud9']) {
+    await balao.getByLabel(nome, { exact: true }).first().check();
+    await expect(page).toHaveURL(new RegExp(`nome=${nome}`));
+    expect((await caixa())[0], nome).toBe(aberta[0]);
+  }
+  await page.keyboard.press('Escape');
+
+  // na faixa presa, quem pede as datas ainda vê o período, para desistir delas
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/strats');
+  await page.locator('main .cartao').first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 5000));
+  await expect(faixa).toBeInViewport({ ratio: 1 });
+  await faixa.getByLabel('Period', { exact: true }).selectOption('datas');
+  await expect(faixa.locator('.datas input').first()).toBeInViewport({ ratio: 1 });
+  await expect(faixa.getByLabel('Period', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect((await faixa.boundingBox()).height).toBeLessThanOrEqual(58);
+
+  // o lado tocado na faixa fica onde está, com os outros filtros; quando a pessoa rola, a faixa se arruma
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto('/players?jogador=Pipoca');
+  await page.locator('main .cartao').first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(faixa).toBeInViewport({ ratio: 1 });
+  const lado = faixa.locator('.lado-seg');
+  const antes = await lado.boundingBox();
+  for (const nome of ['Attack', 'Defense', 'All', 'Defense']) {
+    await lado.locator('label', { hasText: nome }).click();
+    const agora = await lado.boundingBox();
+    expect([Math.round(agora.x), Math.round(agora.y)], nome).toEqual([Math.round(antes.x), Math.round(antes.y)]);
+  }
+  await expect(page).toHaveURL(/[?&]lado=def/);
+  await page.waitForTimeout(450);
+  await page.mouse.wheel(0, 60);
+  await expect.poll(async () => (await faixa.boundingBox()).height).toBeLessThanOrEqual(58);
+  await expect(lado).toBeInViewport({ ratio: 1 });
+  expect(erros).toEqual([]);
+});
+
 test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está ligado e mudam dali mesmo', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/players?jogador=Pipoca&lado=atk');
@@ -512,6 +651,40 @@ test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está l
       if (celular()) await expect(onde.locator('.f-ligados')).toContainText('Last 30 Days');
       else await expect(faixa).toContainText('Last 30 Days');
     }
+  }
+
+  /** O que o nome da tela e o que vem depois dele mostram na faixa, com o ponto do meio. */
+  const escrito = () => onde.locator('.f-tela > *').evaluateAll((es) => es.filter((e) => e.checkVisibility()).map((e) => getComputedStyle(e, '::before').content.replaceAll(/["]|none|normal/g, '') + e.textContent));
+  // o lado tocado no alto não deixa a faixa em duas linhas; tocado nela, não some da mão
+  if (!celular()) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/rounds');
+    await page.locator('main .cartao').first().waitFor();
+    await page.locator('.lado-seg:visible label', { hasText: 'Attack' }).click();
+    await descer(5000);
+    await expect(faixa).toBeInViewport({ ratio: 1 });
+    expect((await faixa.boundingBox()).height).toBeLessThanOrEqual(58);
+    await faixa.locator('.lado-seg label', { hasText: 'All' }).click();
+    await expect(page).not.toHaveURL(/[?&]lado=/);
+    await faixa.locator('.lado-seg label', { hasText: 'Defense' }).click();
+    await expect(page).toHaveURL(/[?&]lado=def/);
+    // endereço com um operador que não existe (a lista fica vazia, e a página, curta): nenhum ponto solto
+    await page.setViewportSize({ width: 1440, height: 400 });
+    await page.goto('/rounds/duels?op=zzz');
+    await page.locator('main .cartao').first().waitFor();
+    await descer(5000);
+    await expect(faixa).toBeInViewport({ ratio: 1 });
+    expect((await escrito()).join('')).toBe('Duels');
+  } else {
+    await page.goto('/rounds/duels?lado=atk&res=W');
+    await page.locator('main .cartao').first().waitFor();
+    // o teclado anda na ordem da tela: os filtros, a troca de visão, o lado
+    const ordem = await page.locator('.bt-filtro, .cabeca-acoes, .cabeca > .lado-seg').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(ordem).toHaveLength(3);
+    expect(ordem).toEqual(ordem.toSorted((a, b) => a - b));
+    await descer(5000);
+    await expect(faixa).toBeInViewport({ ratio: 1 });
+    expect(await escrito()).toEqual(['Duels', '·Attack']);
   }
 
   // com muitos filtros ligados, quem pede as datas ali mesmo as recebe, e elas ficam até a pessoa sair dali
@@ -1150,6 +1323,8 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   };
   const partesDe = async (barra) => {
     await barra.scrollIntoViewIfNeeded();
+    // rolar fecha o balão, e o aviso da rolagem só chega no quadro seguinte: sem esperar, ele podia vir depois do toque
+    await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))));
     const textos = [];
     for (const parte of await barra.locator('.parte').all()) textos.push(await apontar(parte));
     return textos;
@@ -1437,7 +1612,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   const doQuadro = async (alvo) => (await page.locator(`${alvo} .strat-bt`).allTextContents()).map((x) => x.trim());
   const [ataqueAntes, defesaAntes] = [await doQuadro('.extremo.bom.atk'), await doQuadro('.extremo.bom.def')];
   expect(ataqueAntes).not.toEqual(defesaAntes);
-  await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
+  await page.locator('.lado-seg:visible label', { hasText: 'Defense' }).click();
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
   await expect(page.locator('.extremo h2')).toHaveText(['Best Defense Strats', 'Worst Defense Strats']);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Defense Strats']);
@@ -1468,7 +1643,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   // nenhuma strat com rounds bastantes: uma linha no lugar dos quadros vazios, e a lista continua
   for (const mapa of ['Bank', 'Border', 'Kafe']) {
     await page.goto(`/strats?mapa=${mapa}&p=7`);
-    await page.locator('.strats-f').waitFor();
+    await page.locator('.lado-seg:visible').waitFor();
     const comStrat = await page.locator('.extremo .strat-bt').count();
     await expect(page.locator('.sem-extremos')).toHaveCount(comStrat || !(await page.locator('.lista-do-lado').count()) ? 0 : 1);
     await expect(page.locator('.extremo')).toHaveCount(comStrat ? 4 : 0);
@@ -1761,7 +1936,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page.locator('.g-jogador h2').first()).toHaveText(primeiro);
   await expect(page.locator('.g-todos, .g-ultimo, .g-pizza')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText('Team Round Winrate');
-  await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
+  await page.locator('.lado-seg:visible label', { hasText: 'Defense' }).click();
   await opcoes.first().click();
   await expect(page).toHaveURL(/[?&]jogador=todos(&|$)/);
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
@@ -1770,10 +1945,10 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   // a ordem por uma coluna que saiu volta para o K/D, com a seta no título
   await page.locator('.g-todos th.c-op button').click();
   await expect(page.locator('.g-todos th.c-op')).toHaveAttribute('aria-sort', 'ascending');
-  await page.locator('.lado-seg label', { hasText: 'Attack' }).click();
+  await page.locator('.lado-seg:visible label', { hasText: 'Attack' }).click();
   await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Attacker']);
   await expect(page.locator('.g-todos th[aria-sort]')).toHaveText('K/D');
-  await page.locator('.lado-seg label', { hasText: 'Defense' }).click();
+  await page.locator('.lado-seg:visible label', { hasText: 'Defense' }).click();
   await expect(page.locator('.g-jogador')).toHaveCount(0);
   await semSobraNaLargura(page);
   // e fica lembrada, como um jogador
@@ -1783,7 +1958,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   const nome = (await chip.locator('span').last().textContent()).trim();
   await chip.click();
   await expect(page.locator('.g-jogador h2').first()).toHaveText(nome);
-  await page.locator('.lado-seg label', { hasText: 'Attack' }).click();
+  await page.locator('.lado-seg:visible label', { hasText: 'Attack' }).click();
   await expect(page).toHaveURL(/[?&]lado=atk(&|$)/);
   await expect(page.locator('.g-jogador')).toHaveAttribute('data-lado', 'atk');
   await semSobraNaLargura(page);
@@ -2264,9 +2439,11 @@ test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Ro
   await fechar();
   for (const onde of await bombsDasStrats()) expect(onde).toMatch(/Bank.*CEO|Kafe.*Kitchen/);
   await semSobraNaLargura(page);
+  // sem mapa escolhido o filtro está lá do mesmo jeito, no lugar em que fica em Rounds
   await page.goto('/strats');
-  await expect(page.locator('.strats-f')).toBeVisible();
-  await expect(page.locator('button[aria-label^="Bombsite:"]')).toHaveCount(0);
+  await abrir();
+  await expect(lista.locator('h3').first()).toHaveText('Bank');
+  await fechar();
 
   // com a faixa presa no alto também: o que entra na fila ao marcar não tira a lista do lugar, e o clique seguinte não cai num round
   if (!celular()) {
@@ -2292,16 +2469,13 @@ test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Ro
     }
     await page.setViewportSize(tamanho);
   } else {
-    // o filtro que sai da folha (Strats sem nenhum mapa) volta fechado
-    await page.goto('/strats?mapa=Bank');
+    // limpar pela folha tira os bombs, o mapa e o lado
+    await page.goto('/strats?mapa=Bank&lado=atk');
     await abrir(true);
     await caixa('CEO').check();
     await page.getByRole('button', { name: 'Clear Filters' }).click();
-    await expect(botao).toHaveCount(0);
-    await page.locator('dialog[open] button[aria-label^="Map:"], dialog[open] button[aria-label^="Maps:"]').first().click();
-    await page.locator('dialog[open] .mapas-lista').getByRole('checkbox', { name: 'Kafe' }).check();
-    await expect(botao).toBeVisible();
-    await expect(lista).toHaveCount(0);
+    await expect(botao).toHaveText('All Bombsites');
+    await expect(page).not.toHaveURL(/mapa=|lado=|bomb=/);
   }
   expect(erros).toEqual([]);
 });

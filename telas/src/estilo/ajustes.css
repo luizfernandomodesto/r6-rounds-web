@@ -81,7 +81,7 @@ button.link { border: 0; background: none; padding: 0; }
 .escolha .escolha-bt { display: inline-flex; align-items: center; height: 40px; max-width: 230px; padding: 0 36px 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-size: var(--t-m); font-weight: 600; }
 .escolha-bt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .escolha-bt.ligado { border-color: var(--acao-t); color: var(--acao-forte-t); background: var(--acao-suave); }
-.balao { position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; width: 300px; background: var(--por-cima); border: 1px solid var(--borda-por-cima); border-radius: var(--r-in); box-shadow: var(--sombra-por-cima); padding: 10px; }
+.balao { position: absolute; left: 0; top: calc(100% + 6px); z-index: 45; width: 300px; background: var(--por-cima); border: 1px solid var(--borda-por-cima); border-radius: var(--r-in); box-shadow: var(--sombra-por-cima); padding: 10px; }
 .adv { display: flex; flex-direction: column; gap: 8px; }
 .adv-busca { gap: 8px; padding-left: 12px; }
 .adv-busca .ic { color: var(--tinta-3); }
@@ -92,13 +92,19 @@ button.link { border: 0; background: none; padding: 0; }
 .adv .adv-item { display: block; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--tinta); font-size: var(--t-m); font-weight: 600; text-align: left; }
 .adv .adv-item:hover { background: var(--suave); }
 .adv .adv-item.ligado { background: var(--acao-suave); color: var(--acao-forte-t); }
-.mapas-escolha .balao { left: 0; right: auto; width: 250px; padding: 8px; }
+.mapas-escolha .balao { width: 250px; padding: 8px; }
 /* o nome no botão muda a cada mapa marcado: com a largura do nome padrão, a lista aberta não anda embaixo do mouse */
+@media (min-width: 900px) {
+  .mapas-escolha .escolha-bt { min-width: 160px; }
+}
 @media (min-width: 1100px) {
   .mapas-escolha .escolha-bt { min-width: 167px; }
 }
-.tier-escolha .balao { left: 0; right: auto; width: 200px; padding: 8px; }
-.varios-escolha .balao { left: 0; right: auto; width: 230px; padding: 8px; }
+@media (min-width: 1501px) {
+  .mapas-escolha .escolha-bt { min-width: 176px; }
+}
+.tier-escolha .balao { width: 200px; padding: 8px; }
+.varios-escolha .balao { width: 230px; padding: 8px; }
 .varios-escolha .adv-listas { max-height: 420px; overscroll-behavior: contain; }
 .varios { gap: 6px; }
 .varios .adv-listas { padding-top: 6px; border-top: 1px solid var(--linha-2); }
@@ -117,9 +123,18 @@ button.link { border: 0; background: none; padding: 0; }
 .data input { width: 108px; height: 40px; padding: 0 10px; border: 1px solid var(--borda-data); border-radius: var(--r-bt); background: var(--campo); font-size: var(--t-m); font-weight: 600; }
 .data.campo-errado input { border-color: var(--ruim); }
 .data small { color: var(--ruim-t); }
-.limpar-pc { align-self: center; margin-right: 6px; }
-/* na fila que começa na esquerda (Rounds) ele vai para o fim: ao aparecer, não empurra a lista em que se está marcando */
-.barra-f .limpar-pc { order: 1; margin: 0 0 0 6px; }
+.limpar-pc { align-self: center; margin-left: 6px; }
+/* os filtros da tela, depois dos quatro de sempre, na mesma fila */
+.f-extras { display: contents; }
+/* o lado, com os três nomes à vista, na altura dos outros filtros */
+.f-pc .lado-seg label { flex: 1 0 auto; }
+.f-pc .lado-seg span { min-height: 32px; }
+/* a fila mais longa (Duels) numa linha só também num notebook */
+@media (min-width: 900px) and (max-width: 1500px) {
+  .f-pc .escolha > :is(select, .escolha-bt) { padding: 0 31px 0 12px; }
+  .f-pc .escolha .chev { right: 9px; }
+  .f-pc .lado-seg span { padding: 0 12px; }
+}
 /* um filtro ligado tem a mesma cor em toda parte, seja botão ou lista */
 .escolha.ligada select { border-color: var(--acao-t); color: var(--acao-forte-t); background: var(--acao-suave); }
 .escolha.ligada .chev, .escolha-bt.ligado .chev { color: var(--acao-forte-t); }
@@ -143,20 +158,21 @@ button.link { border: 0; background: none; padding: 0; }
 .f-sobe { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--suave); color: var(--tinta-2); }
 .f-sobe .ic { width: 17px; height: 17px; }
 .f-onde:hover .f-sobe { background: var(--acao-suave); color: var(--acao-forte-t); }
-/* em Rounds a fila começa na esquerda: o nome da tela vai para a outra ponta */
-.barra-f .presa .f-onde { order: 2; }
 .f-pc .bt-mais.f-todos { display: none; }
-/* sem largura para tudo: do nome da tela fica o que foi escolhido nela, e em Rounds, de fila longa, ficam os filtros ligados e o botão
-   de todos. Nenhum nome sai cortado */
-.aperta > .f-pc { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
-.presa > .aperta > .f-onde { flex: 1 1 0; min-width: 34px; }
-.aperta .f-tela b:not(:last-child) { display: none; }
-.aperta .f-tela b + *::before { content: none; }
-.barra-f .aperta > .f-pc { justify-content: flex-start; }
-/* ("inteira": há uma lista aberta, e nada entra nem sai da fila enquanto isso) */
-.barra-f .aperta:not(.inteira) > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])) { display: none; }
-.barra-f .aperta:not(.inteira) .bt-mais.f-todos { display: inline-flex; }
-.barra-f .aperta > .f-onde { justify-content: flex-end; }
+/* o lado escolhido se vê nos botões dele; em palavras, só onde eles não aparecem */
+.f-dito { display: none; }
+/* sem largura para tudo: do nome da tela fica o que foi escolhido nela, e da fila saem os filtros desligados, primeiro os da tela e só
+   depois ("justa") os quatro de sempre; o botão de todos entra no lugar deles. Nenhum nome sai cortado */
+.aperta > .f-pc { flex: 0 1 auto; flex-wrap: wrap; }
+.presa > .aperta > .f-onde { flex: 1 1 0; min-width: 34px; justify-content: flex-end; }
+.aperta .f-tela b:has(+ span:not(.f-dito)) { display: none; }
+.aperta .f-tela b:has(+ span:not(.f-dito)) + *::before { content: none; }
+/* ("inteira": há um filtro em uso, e nada entra nem sai da fila enquanto isso; "no-lado": é o lado. O período que acabou de pedir as
+   datas também fica: é nele que se desiste delas) */
+.aperta:not(.inteira) .f-extras > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])),
+.aperta:not(.inteira, .no-lado) .f-extras > .lado-seg:not(.ligado),
+.justa > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true']), :has(+ .datas)) { display: none; }
+.aperta:not(.inteira) .bt-mais.f-todos { display: inline-flex; }
 /* do tamanho em que só caberiam duas letras, fica a seta */
 @media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
 /* na janela mais estreita com a lista em colunas, a foto do mapa dá lugar à strat */
@@ -165,11 +181,11 @@ button.link { border: 0; background: none; padding: 0; }
   .lr { grid-template-columns: 66px minmax(74px, 1fr) 42px 122px 66px minmax(76px, 1fr) minmax(104px, 1.3fr) minmax(128px, 1fr) 40px; }
 }
 /* nem os ligados cabem numa linha: viram texto, como no celular, e mudam no botão de todos */
-.barra-f .cheia > .f-pc > :is(.escolha, .datas):not(:has([aria-expanded='true'])) { display: none; }
-.barra-f .cheia > .f-onde { order: 0; justify-content: flex-start; }
-.barra-f .cheia > .f-pc { flex: none; flex-wrap: nowrap; }
-.barra-f .cheia .f-textos { display: grid; }
-.barra-f .cheia .f-ligados { display: block; }
+.cheia .f-pc :is(.escolha, .datas, .lado-seg):not(:has([aria-expanded='true'])) { display: none; }
+.cheia > .f-pc { flex: none; flex-wrap: nowrap; }
+.cheia .f-textos { display: grid; }
+.cheia .f-dito { display: inline; }
+.cheia .f-ligados { display: block; }
 /* o teclado e os atalhos param embaixo da faixa, e não atrás dela */
 html { scroll-padding-top: 132px; }
 @media (max-width: 899px) {
@@ -179,8 +195,8 @@ html { scroll-padding-top: 132px; }
   .presa > .f-faixa > .f-onde { flex: 0 1 auto; min-width: 0; }
   .presa .f-cel .f-ativos, .presa .f-so-pc { display: none; }
   .presa .f-ligados { display: block; }
-  .presa .f-so-pc + *::before { content: none; }
-  .barra-f .presa .f-onde { order: 0; }
+  .f-dito { display: inline; }
+  .presa b.f-so-pc + *::before { content: none; }
 }
 .f-cel > .bt-filtro b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); }
 .folha:not([open]) { display: none; }
@@ -203,6 +219,8 @@ html { scroll-padding-top: 132px; }
 
 /* ---------------------------------------------------------------- cabeça, rodapé, quando atualizou */
 .link.voltar { font-size: var(--t-p); margin-bottom: 4px; }
+/* na linha embaixo do título, para a fila de filtros começar na altura de sempre */
+.cabeca p > .voltar { margin: 0 14px 0 0; font-size: inherit; vertical-align: top; }
 .link.voltar:hover .ic { transform: translateX(-3px); }
 .atual.velho { background: var(--aviso-s); color: var(--aviso-t); }
 .atual.velho::before { background: var(--aviso); }
@@ -461,7 +479,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .dm-rot { background: var(--atras-da-palavra); padding: 1px 7px; border-radius: 6px; }
 
 /* ---------------------------------------------------------------- rounds e duelos (o que o desenho não cobre) */
-.barra-f .f-pc { flex-wrap: wrap; justify-content: flex-start; }
 /* a linha inteira abre o round; o botão do vídeo fica por cima */
 .lista ol li { position: relative; }
 .abre-round { color: inherit; }
@@ -558,9 +575,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .completa .pe-lista, .completa .sem-nada { padding-left: 14px; padding-right: 14px; }
   .crua th:first-child, .crua td:first-child { padding-left: 14px; }
 }
-/* a folha de filtros do celular aqui é um <dialog> (o desenho usa <details>) */
-.barra-f .filtros .folha[open] { display: block; }
-
 /* "mais filtros" no computador: a mesma folha, como janela no meio */
 .f-pc .bt-mais { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 700; font-size: var(--t-m); }
 .f-pc .bt-mais .ic { width: 16px; height: 16px; }
@@ -672,7 +686,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .link::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
 /* o que está filtrado, embaixo do botão "Filters" do celular */
 .f-cel .f-ativos { margin-top: 4px; max-width: 180px; margin-left: auto; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); text-align: right; line-height: 1.3; }
-.barra-f .f-cel .f-ativos { margin-left: 0; text-align: left; }
 
 /* partida escolhida no gráfico: o ponto marcado, o atalho para o mapa de duelos e a etiqueta que tira o filtro */
 .graf.tempo .ponto.escolhido { outline: 3px solid var(--acao-t); outline-offset: 3px; border-radius: 50%; }
@@ -841,7 +854,7 @@ a.vod-nome:focus-visible { outline: none; }
 .col-titulo > button:is(.ascending, .descending) span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .col-titulo > button.ascending .chev { transform: rotate(180deg); }
 .col-titulo > button.filtrada { background: var(--acao-suave); color: var(--acao-forte-t); }
-.col-titulo .balao { left: -7px; right: auto; width: 270px; text-align: left; }
+.col-titulo .balao { left: -7px; width: 270px; text-align: left; }
 .col-titulo.a-direita .balao { left: auto; right: -5px; }
 .col-escolha { display: flex; flex-direction: column; gap: 8px; }
 .col-ordem { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--linha-2); }
@@ -1023,8 +1036,6 @@ a.vod-nome:focus-visible { outline: none; }
 }
 
 /* ================================================================ STRATS */
-.strats-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; }
-.strats-f .lado-seg { min-width: 300px; }
 /* ataque e defesa nunca no mesmo quadro: o de cada lado tem a cor dele no alto, e com os dois o ataque fica à esquerda */
 .do-lado { position: relative; overflow: hidden; }
 .do-lado::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--atk); }
@@ -1141,10 +1152,6 @@ a.vod-nome:focus-visible { outline: none; }
   .tab-strats .p { width: auto; padding-left: 6px; }
   .tab-strats .p .trilho { display: none; }
   .tab-strats { white-space: normal; }
-  /* o bomb e as vezes ficam na folha de filtros */
-  .strats-f > .escolha { display: none; }
-  .strats-f { margin-bottom: 12px; }
-  .strats-f .lado-seg { width: 100%; min-width: 0; }
   .sem-extremos { margin-bottom: 16px; padding: 14px 16px; }
   .g-extremos, .g-extremos.dois { grid-template: none; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; gap: 12px; margin-bottom: 16px; }
   .extremo { padding: 14px 16px; }

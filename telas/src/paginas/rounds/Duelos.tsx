@@ -12,13 +12,13 @@ import { useVisao } from '../../nucleo/visao';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
-import { BarraDeFiltros, LinkDaTabela, SemNada, TopoDeRounds, useFiltrosDeRounds } from './Comum';
+import { LinkDaTabela, SemNada, TopoDeRounds, useFiltrosDeRounds } from './Comum';
 import { duelosDosFiltros, enderecoDoRound, faixaDosDuelos, type FaixaDeDuelos, situacaoDaTela, temOperadores, tipoDaTela } from './contas';
 import { CabecalhoDosDuelos, LinhaDeDuelo, SEM } from './Linhas';
 import { useLinhasDaLista } from './memoria';
 
-/** Os filtros à vista no computador (os do desenho); o resto fica em "mais filtros". */
-const PRINCIPAIS = ['sd', 'j', 'tipo', 'lado', 'pri'];
+/** Os filtros dela à vista no computador, depois dos quatro de toda tela; o resto fica em "mais filtros". */
+const PRINCIPAIS = ['lado', 'j', 'tipo', 'pri', 'sd'];
 
 export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
@@ -50,7 +50,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const indices = useMemo(() => [...new Set(lista.map((d) => d.round))], [lista]);
   const { linhas, mais, abrir } = useLinhasDaLista();
 
-  // a ordem do desenho: jogador e tipo antes de mapa, lado...
+  // o lado primeiro, como em toda tela; depois os que são só dos duelos
   const escolha = (id: string, rotulo: string, valor: string, todos: string, opcoes: [string, string][], aoMudar: (v: string) => void): FiltroExtra => ({
     id,
     rotulo,
@@ -59,19 +59,19 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
     aoMudar,
   });
   const extrasDosDuelos: FiltroExtra[] = [
+    ...extras.filter((e) => e.id === 'lado'),
     escolha('j', t(T.jogador), jogador, t(T.todosOsJogadores), dados.jogadores.map((j) => [j.nome, j.nome]), mudarJogador),
     ...(veLista ? [escolha('tipo', t(T.tipo), tipo, t(T.killsEMortes), [['kill', t(T.soKills)], ['morte', t(T.soMortes)]], mudarTipo)] : []),
-    ...extras,
-    escolha('sit', t(T.situacao), situacao, t(T.qualquerSituacao), [['vantagem', t(T.vantagem)], ['igual', t(T.igual)], ['desvantagem', t(T.desvantagem)]], mudarSituacao),
     escolha('pri', t(T.primeiroDuelo), primeiros === '1' ? '1' : '', t(T.qualquerDuelo), [['1', t(T.soPrimeiros)]], mudarPrimeiros),
+    ...extras.filter((e) => e.id !== 'lado'),
+    escolha('sit', t(T.situacao), situacao, t(T.qualquerSituacao), [['vantagem', t(T.vantagem)], ['igual', t(T.igual)], ['desvantagem', t(T.desvantagem)]], mudarSituacao),
     ...(comOperador ? [escolha('op', t(T.operador), operador.toLowerCase(), t(T.todosOsOperadores), operadores.map((o) => [o, o.toUpperCase()]), mudarOperador)] : []),
   ];
 
   return (
     <>
-      <TopoDeRounds dados={dados} ativo="duels" indices={indices} conferidaEm={conferidaEm} />
+      <TopoDeRounds dados={dados} ativo="duels" indices={indices} conferidaEm={conferidaEm} extras={extrasDosDuelos} principais={PRINCIPAIS} />
       <EnvioParado conferidaEm={conferidaEm} />
-      <BarraDeFiltros tela={t(T.duelos)} dados={dados} extras={extrasDosDuelos} principais={PRINCIPAIS} />
       {lista.length === 0 ? (
         <SemNada titulo={t(dados.eventos.length ? T.semDuelos : T.semKillsNosDados)} />
       ) : (

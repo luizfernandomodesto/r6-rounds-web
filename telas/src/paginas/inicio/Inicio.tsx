@@ -3,10 +3,9 @@ import type { Remessa } from '../../../../shared/contrato';
 import type { Quadrado } from '../../../../shared/visao';
 import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
-import { Cabeca } from '../../componentes/Cabeca';
 import { Vazio } from '../../componentes/Estados';
-import { Filtros } from '../../componentes/Filtros';
 import { Grade, type Molde } from '../../componentes/Grade';
+import { Topo } from '../../componentes/Topo';
 import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
 import { useFiltrosComuns } from '../../nucleo/useFiltros';
@@ -78,11 +77,7 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
 
   return (
     <>
-      <Cabeca
-        titulo={t(C.inicio)}
-        sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />}
-        lado={<Filtros tela={t(C.inicio)} adversarios={adversarios} />}
-      />
+      <Topo tela={t(C.inicio)} sub={<PeriodoEAtualizado dias={periodo ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />} adversarios={adversarios} />
       <EnvioParado conferidaEm={conferidaEm} />
       <Grade
         className="g-home"
@@ -95,7 +90,7 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
           ['o', 'inicio.opens', comNumeros && <Opens contas={contas} abrirCom={alvo?.id === 'opens' ? alvo : undefined} />],
         ]}
       />
-      {!comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={limpar}>{t(F.limpar)}</Botao>} />}
+      {!comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={naoContados} />
     </>
   );

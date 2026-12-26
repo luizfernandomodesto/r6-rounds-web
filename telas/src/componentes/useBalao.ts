@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface Balao<C extends HTMLElement> {
   aberto: boolean;
@@ -9,6 +9,9 @@ interface Balao<C extends HTMLElement> {
   caixa: RefObject<C | null>;
   botao: RefObject<HTMLButtonElement | null>;
 }
+
+/** A folga entre o balão e a borda da janela. */
+const FOLGA = 8;
 
 /** Sai do campo em que a pessoa está digitando, para valer o que ela escreveu (as datas valem ao sair do campo). */
 export function largarCampo(): void {
@@ -28,6 +31,17 @@ export function useBalao<C extends HTMLElement>({ rolarFecha = false }: { rolarF
     setAberto(false);
     botao.current?.focus();
   }, []);
+  // o botão pode estar perto da borda (a fila de filtros muda com a tela, a língua e o que está ligado): o balão desliza o que faltar
+  // para caber na janela. A cada desenho, porque o que se marca nele pode mudar o botão de linha
+  useLayoutEffect(() => {
+    const balao = caixa.current?.querySelector<HTMLElement>(':scope > .balao');
+    if (!balao) return;
+    balao.style.translate = 'none';
+    const { left, right } = balao.getBoundingClientRect();
+    const sobra = right - (document.documentElement.clientWidth - FOLGA);
+    const desvio = sobra > 0 ? Math.max(-sobra, FOLGA - left) : Math.max(0, FOLGA - left);
+    if (desvio !== 0) balao.style.translate = `${desvio}px`;
+  });
   useEffect(() => {
     if (!aberto) return;
     const aoSair = (e: PointerEvent | FocusEvent) => {

@@ -25,8 +25,6 @@ export const strats = {
   mapa: { en: 'Map', pt: 'Mapa' },
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   semBomb: { en: 'No Bombsite', pt: 'Sem Bomb' },
-  lado: { en: 'Side', pt: 'Lado' },
-  osDoisLados: { en: 'All', pt: 'Todos' },
   vezes: { en: 'Played', pt: 'Vezes' },
   ganhosEPerdidos: { en: 'W / L', pt: 'V / D' },
   winrate: { en: 'Winrate', pt: 'Winrate' },

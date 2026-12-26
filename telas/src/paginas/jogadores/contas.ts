@@ -22,7 +22,6 @@ import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 
 export type LadoDaTela = '' | 'atk' | 'def';
 
-export const lerLado = (texto: string): LadoDaTela => (texto === 'atk' || texto === 'def' ? texto : '');
 
 /**
  * Quem a tela mostra: o do endereço, senão o jogador ligado à conta (só o administrador liga), senão o último

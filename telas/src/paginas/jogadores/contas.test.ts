@@ -8,7 +8,8 @@ import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../..
 import { camposDeNumeros } from '../../componentes/camposDeNumeros';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { porCento } from '../../nucleo/formatos';
-import { contasDoJogador, escolherJogador, lerLado, type LadoDaTela } from './contas';
+import { lerLado } from '../../nucleo/useFiltroDeLado';
+import { contasDoJogador, escolherJogador, type LadoDaTela } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
