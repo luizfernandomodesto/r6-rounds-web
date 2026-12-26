@@ -5,7 +5,8 @@
 import { type Dados, diaISO, type MapaJogado, type Placar, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { outrosNomesDoMapa } from '../../componentes/mapas';
 import type { Sentido } from '../../componentes/ordem';
-import { comecoDosUltimos, diaValido, type FiltrosComuns } from '../../nucleo/filtros';
+import { CAMINHOS } from '../../nucleo/destinos';
+import { comecoDosUltimos, diaValido, type FiltrosComuns, lerFiltros, soComuns, tiersMarcados } from '../../nucleo/filtros';
 import { ehDeFora } from '../../nucleo/pool';
 import { maisNovosPrimeiro } from '../inicio/contas';
 
@@ -388,4 +389,28 @@ export function escreverEscolha(e: EscolhaDeVods, busca = ''): string {
   por(ORDEM_NO_ENDERECO, padrao ? '' : `${e.ordem.coluna}.${e.ordem.sentido === 'descending' ? 'desc' : 'asc'}`);
   const texto = p.toString();
   return texto ? `?${texto}` : '';
+}
+
+/**
+ * A VODs só com os scrims de um resultado (W, T ou L), nos mesmos mapas, período, adversários e tiers da tela em que a pessoa
+ * está: a lista de lá tem os scrims que o número daqui contou. `busca`: a da tela, com os filtros comuns; `mapas`: os escolhidos um
+ * a um (vazio = o pool, ou todos).
+ */
+export function enderecoDosScrims({ mapas: scrims }: Dados, busca: string, mapas: readonly string[], resultado: Resultado, hoje: Date = new Date()): string {
+  const f = lerFiltros(busca);
+  const periodo = chaveDoPeriodo(f);
+  const escolha: EscolhaDeVods = {
+    ...SEM_ESCOLHA,
+    filtros: {
+      res: [resultado],
+      ...(periodo && { data: [periodo] }),
+      mapa: mapas.length ? mapas.map((m) => m.toLowerCase()) : f.foraDoPool ? [TODOS_OS_MAPAS] : [],
+      // como nas contas: com adversário escolhido o tier não vale
+      ...(f.porAdversario ? { adv: f.adversarios.map((a) => a.toLowerCase()) } : { tier: tiersMarcados(f.tiers).map(String) }),
+    },
+  };
+  // o scrim ainda sem tier na planilha não entra nas contas, e sem nada marcado ele apareceria na lista
+  const sobra = !f.porAdversario && !escolha.filtros.tier?.length && scrims.some((j) => j.tier === null && filtroDaEscolha(escolha, hoje)(j));
+  const certa = sobra ? { ...escolha, filtros: { ...escolha.filtros, tier: ['1', '2', '3'] } } : escolha;
+  return CAMINHOS.vods + escreverEscolha(certa, soComuns(busca));
 }

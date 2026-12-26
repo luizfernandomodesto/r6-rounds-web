@@ -812,6 +812,40 @@ test('Maps e Strats: o mapa se escolhe num lugar só, o filtro de mapas, que con
   expect(erros).toEqual([]);
 });
 
+test('Maps: vitórias, empates e derrotas abrem a VODs só com esses scrims, com os mesmos filtros', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/maps/all');
+  await entrar(page, 'ana');
+  const resultados = page.locator('.m-wdl .m-res');
+  const linhas = page.locator('.vod-lista > li');
+  const NOMES = [['wins', 'W'], ['draws', 'T'], ['losses', 'L']];
+  for (const [caminho, mapa] of [['/maps/all', null], ['/maps/all?mapa=Bank,Kafe&p=30', /^(Bank|Kafe)$/], ['/maps?mapa=Bank&tiers=1', /^Bank$/]]) {
+    await page.goto(caminho);
+    await expect(resultados).toHaveCount(3);
+    const numeros = (await resultados.locator('b').allTextContents()).map(Number);
+    await expect(page.locator('.m-geral .anel')).toContainText(`${numeros.reduce((a, b) => a + b, 0)} scrims`);
+    await semSobraNaLargura(page);
+    for (const [i, [nome, resultado]] of NOMES.entries()) {
+      await expect(resultados.nth(i)).toContainText(nome);
+      if (!numeros[i]) {
+        // sem nenhum, não há lista para abrir
+        await expect(page.locator('.m-wdl li').nth(i).locator('a')).toHaveCount(0);
+        continue;
+      }
+      await resultados.nth(i).click();
+      await expect(page).toHaveURL(/\/vods\?/);
+      await expect(page.locator('.vod-quantos')).toContainText(new RegExp(`^${numeros[i]} `));
+      const mostrados = await linhas.count();
+      expect(mostrados).toBeGreaterThan(0);
+      await expect(linhas.locator(`.vod-res .res-${resultado}`)).toHaveCount(mostrados);
+      if (mapa) for (const m of await linhas.locator('strong.vod-nome, .link-linha.vod-nome').allTextContents()) expect(m.trim()).toMatch(mapa);
+      await page.goBack();
+      await expect(resultados).toHaveCount(3);
+    }
+  }
+  expect(erros).toEqual([]);
+});
+
 test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do mapa em cada linha', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/maps?mapa=Bank');

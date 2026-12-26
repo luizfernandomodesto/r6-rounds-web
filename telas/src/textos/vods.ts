@@ -30,6 +30,7 @@ export const vods = {
   semBans: { en: 'No bans', pt: 'Nenhum ban' },
   roundsDe: { en: 'Rounds of {mapa}, {dia}', pt: 'Rounds de {mapa}, {dia}' },
   verRounds: { en: 'Rounds Of This Scrim', pt: 'Rounds Deste Scrim' },
+  vodsDestes: { en: 'VODs Of These Scrims', pt: 'VODs Destes Scrims' },
   bansDoTimeCurto: { en: '100T Bans', pt: 'Bans 100T' },
   bansDoAdversarioCurto: { en: 'Enemy Bans', pt: 'Bans Inimigos' },
   noAtaqueColuna: { en: '{coluna} (Attack)', pt: '{coluna} (Ataque)' },

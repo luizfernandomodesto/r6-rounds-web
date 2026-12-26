@@ -63,7 +63,7 @@ function Quadros({ dados, contas, nome, um, mapa }: PropsDosQuadros) {
       className="g-mapa"
       molde={ve(`${q}.bombs`) || !ve(`${q}.winrate`) ? MOLDE : SEM_BOMBS}
       quadros={[
-        ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} um={um} /></div>],
+        ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} mapa={mapa} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ['r', 'geral.ranking', um ? null : <Ranking contas={contas} />],

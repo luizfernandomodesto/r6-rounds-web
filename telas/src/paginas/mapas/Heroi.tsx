@@ -1,14 +1,18 @@
 import { type Dados, formatarDia, type MapaJogado } from '../../../../shared/painel/src/index.ts';
+import { Anel } from '../../componentes/Anel';
 import { classes } from '../../componentes/classes';
+import { IconeChevron } from '../../componentes/Icones';
 import { LogoDoTime } from '../../componentes/LogoDoTime';
 import { Miniatura } from '../../componentes/Miniatura';
 import { Par } from '../../componentes/Par';
-import { useT } from '../../nucleo/lingua';
+import { porCento } from '../../nucleo/formatos';
+import { useLingua, useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { enderecoDoScrim } from '../../nucleo/scrim';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
 import { Grande } from '../inicio/Grande';
+import { enderecoDosScrims } from '../vods/vods';
 import type { ContasDosMapas } from './contas';
 
 const LETRA = { W: I.letraW, L: I.letraL, T: I.letraT } as const;
@@ -53,11 +57,38 @@ function Scrim({ jogo, para, comMapa }: { jogo: MapaJogado; para: string | null;
   );
 }
 
-/** A resposta principal da tela: a foto e o nome do mapa (ou dos mapas juntos), o winrate, V/E/D e os últimos scrims. */
-export function Heroi({ dados, contas, nome, um }: { dados: Dados; contas: ContasDosMapas; nome: string; um: boolean }) {
+const RESULTADOS = [
+  { cor: 'w', n: 'vitorias', resultado: 'W' },
+  { cor: 'd', n: 'empates', resultado: 'T' },
+  { cor: 'l', n: 'derrotas', resultado: 'L' },
+] as const;
+
+/** Vitórias, empates ou derrotas: o quadradinho abre a VODs só com esses scrims. Zero não tem o que abrir. */
+function Resultado({ n, nome, para }: { n: number; nome: string; para: string }) {
   const t = useT();
+  const conteudo = (
+    <>
+      <b>{n}</b>
+      <span>{nome}</span>
+    </>
+  );
+  return n > 0 ? (
+    <Link className="m-res" para={para} title={t(V.vodsDestes)}>
+      {conteudo}
+      <IconeChevron />
+    </Link>
+  ) : (
+    <span className="m-res">{conteudo}</span>
+  );
+}
+
+/** A resposta principal da tela: a foto e o nome do mapa (ou dos mapas juntos), o winrate, V/E/D e os últimos scrims. */
+export function Heroi({ dados, contas, nome, mapa, um }: { dados: Dados; contas: ContasDosMapas; nome: string; mapa: string; um: boolean }) {
+  const t = useT();
+  const { lingua } = useLingua();
   const { busca } = useEndereco();
   const { mapas, resumo, tira } = contas;
+  const scrims = resumo.scrims === 1 ? t(I.umScrim) : t(I.scrims, { n: resumo.scrims });
   const fotos = mapas.map((m) => m.mapa).sort((a, b) => a.localeCompare(b));
   return (
     <section className="principal g-mhero" aria-label={nome}>
@@ -77,30 +108,24 @@ export function Heroi({ dados, contas, nome, um }: { dados: Dados; contas: Conta
         )}
         <h2>{nome}</h2>
       </div>
-      <div className="m-num">
-        <b>
-          <Grande valor={resumo.winrate} />
-        </b>
-        <span>
-          {t(I.winrate)}
-          <br />
-          {resumo.scrims === 1 ? t(I.umScrim) : t(I.scrims, { n: resumo.scrims })}
-        </span>
+      <div className="m-geral">
+        <div>
+          <Anel raio={86} espessura={16} partes={RESULTADOS.map(({ cor, n }) => ({ cor, v: resumo[n] }))} rotulo={`${t(I.winrate)}: ${porCento(resumo.winrate, 0, lingua)}, ${scrims}`}>
+            <span>{t(I.winrate)}</span>
+            <b>
+              <Grande valor={resumo.winrate} />
+            </b>
+            <span>{scrims}</span>
+          </Anel>
+          <ul className="m-wdl">
+            {RESULTADOS.map(({ cor, n, resultado }) => (
+              <li key={cor} className={cor}>
+                <Resultado n={resumo[n]} nome={t(I[n])} para={enderecoDosScrims(dados, busca, mapa ? mapa.split(',') : [], resultado)} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <ul className="wdl">
-        <li className="w">
-          <b>{resumo.vitorias}</b>
-          <span>{t(I.vitorias)}</span>
-        </li>
-        <li className="d">
-          <b>{resumo.empates}</b>
-          <span>{t(I.empates)}</span>
-        </li>
-        <li className="l">
-          <b>{resumo.derrotas}</b>
-          <span>{t(I.derrotas)}</span>
-        </li>
-      </ul>
       {tira.length > 0 && (
         <div className="m-ult">
           <h3>{tira.length === 1 ? t(I.ultimo) : t(I.ultimos, { n: tira.length })}</h3>

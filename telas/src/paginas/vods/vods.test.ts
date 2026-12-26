@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { diaISO, lerPlanilha, type MapaJogado } from '../../../../shared/painel/src/index.ts';
+import { lerFiltros, paraAsContas } from '../../nucleo/filtros';
+import { corteDoEndereco, mapasDosDados, passaNoCorte, soDosMapas } from '../../nucleo/pool';
+import { contasDosMapas } from '../mapas/contas';
 import {
   bansDaColuna,
   buscarVods,
@@ -10,6 +13,7 @@ import {
   chavesDe,
   COLUNAS,
   type ColunaDeVod,
+  enderecoDosScrims,
   escreverEscolha,
   type EscolhaDeVods,
   grupoInteiro,
@@ -301,5 +305,69 @@ describe('a escolha no endereço', () => {
     });
     expect(lerEscolha(escreverEscolha(escolha))).toEqual(escolha);
     expect(lerEscolha('?vmapa=Bank&mapa=Club').filtros).toEqual({ mapa: ['bank'] });
+  });
+});
+
+describe('das vitórias, empates e derrotas de Maps para a lista', () => {
+  const HOJE = new Date(2031, 2, 1);
+  const RESULTADOS = [['W', 'vitorias'], ['T', 'empates'], ['L', 'derrotas']] as const;
+  const todos = mapasDosDados(dados);
+  const adversarios = [...new Set(lista.map((j) => j.adversario))].slice(0, 3);
+  const nome = (a: string): string => `nome=${encodeURIComponent(a)}`;
+
+  /** A lista que abre ao clicar num resultado, com o endereço dela. */
+  const abre = (qual: typeof dados, busca: string, mapas: readonly string[], resultado: 'W' | 'T' | 'L') => {
+    const url = new URL(enderecoDosScrims(qual, busca, mapas, resultado, HOJE), 'http://x');
+    expect(url.pathname).toBe('/vods');
+    return { busca: url.search, scrims: buscarVods(scrimsDaLista(qual), lerEscolha(url.search), HOJE) };
+  };
+
+  it('a lista tem o mesmo tanto de scrims que o número, com qualquer filtro', () => {
+    const quem = ['', 'tiers=1', 'tiers=13', `adv=1&${nome(adversarios[0]!)}`, `adv=1&${adversarios.map(nome).join('&')}`];
+    const quando = ['', 'p=30', 'p=7', 'de=2031-01-10', 'ate=2031-02-10', 'de=2031-01-10&ate=2031-02-10'];
+    const quais: [string, string[]][] = [['', []], ['fora=1', []], [`mapa=${todos.slice(0, 2).join(',')}`, todos.slice(0, 2)], ...todos.map((m): [string, string[]] => [`mapa=${m}`, [m]])];
+    let soma = 0;
+    for (const [mapa, mapas] of quais) {
+      const vistos = soDosMapas(dados, passaNoCorte(corteDoEndereco('/maps/all', `?${mapa}`, todos)));
+      for (const p of quando) {
+        for (const q of quem) {
+          const busca = `?${[mapa, p, q].filter(Boolean).join('&')}`;
+          const { resumo } = contasDosMapas(vistos, paraAsContas(lerFiltros(busca), HOJE), mapas.length === 1, HOJE);
+          for (const [resultado, n] of RESULTADOS) {
+            expect(abre(dados, busca, mapas, resultado).scrims, `${busca} ${resultado}`).toHaveLength(resumo[n]);
+            soma += resumo[n];
+          }
+        }
+      }
+    }
+    expect(soma).toBeGreaterThan(500);
+  });
+
+  it('só os scrims daquele resultado, daquele mapa e daqueles adversários', () => {
+    const { scrims } = abre(dados, `?mapa=Bank,Kafe&adv=1&${adversarios.map(nome).join('&')}`, ['Bank', 'Kafe'], 'W');
+    expect(scrims.length).toBeGreaterThan(0);
+    for (const j of scrims) {
+      expect(['Bank', 'Kafe']).toContain(j.mapa);
+      expect(adversarios).toContain(j.adversario);
+      expect(saldo(j)).toBeGreaterThan(0);
+    }
+  });
+
+  it('o scrim ainda sem tier, que Maps não conta, não aparece na lista', () => {
+    const vencido = doPool.find((j) => saldo(j) > 0 && j.tier !== null)!;
+    const sem = { ...dados, mapas: dados.mapas.map((j) => (j === vencido ? { ...j, tier: null } : j)) };
+    const { vitorias } = contasDosMapas(soDosMapas(sem, passaNoCorte(corteDoEndereco('/maps/all', '', todos))), {}, false, HOJE).resumo;
+    const { busca, scrims } = abre(sem, '', [], 'W');
+    expect(scrims).toHaveLength(vitorias);
+    expect(lerEscolha(busca).filtros.tier).toEqual(['1', '2', '3']);
+    // e, quando não precisa, o filtro de tier fica limpo
+    const comTier = { ...dados, mapas: dados.mapas.map((j) => ({ ...j, tier: j.tier ?? 2 })) };
+    expect(lerEscolha(abre(comTier, '', [], 'W').busca).filtros.tier).toBeUndefined();
+  });
+
+  it('os filtros da tela de onde a pessoa veio ficam guardados, menos o mapa', () => {
+    const { busca } = abre(dados, '?mapa=Bank&p=30&tiers=1', ['Bank'], 'L');
+    expect(Object.fromEntries(new URLSearchParams(busca))).toMatchObject({ p: '30', tiers: '1', vres: 'L', vmapa: 'bank', vtier: '1', vdia: '30d' });
+    expect(new URLSearchParams(busca).has('mapa')).toBe(false);
   });
 });

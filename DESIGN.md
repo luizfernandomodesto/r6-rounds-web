@@ -260,6 +260,9 @@ leva adiante: ela usa os das colunas dela).
   (o botão do vídeo é o do vídeo); no celular e na janela estreita, pelo atalho da linha aberta. Em Maps, cada linha dos últimos scrims faz o mesmo,
   com a logo do adversário, no computador e no celular. Os filtros das outras telas vão junto, menos quando esconderiam esse scrim. A lista de rounds de um scrim só vai do round 1 ao último, na ordem em que foi jogado; a de
   todos começa pelos mais novos.
+- No bloco índigo de Maps, o anel ("Winrate", a % e o total de scrims) e os três resultados ocupam a largura toda do quadro, um ao lado dos outros, e crescem com ele
+  (medidas em `cqi`, a largura do quadro, e não a da janela). Cada resultado é um botão: abre a VODs só com os scrims dele, com o mapa, os tiers, os adversários e o
+  período da tela já marcados nas colunas; a lista tem sempre a quantidade que o número mostra (`paginas/vods/vods.test.ts`). Com zero, não é botão (pedido do analista).
 - Tocar numa partida do gráfico de desempenho filtra o mapa de duelos; há os botões Traded, Trade kills e
   Disadvantage; no celular, tocar no operador mostra OPK e OPD.
 - No celular, o filtro escolhido aparece escrito embaixo do botão "Filters".
