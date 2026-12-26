@@ -27,6 +27,8 @@
 
 /* ================================================================ Winrate Over Time */
 .hm-tempo { grid-area: t; display: flex; flex-direction: column; max-height: 440px; padding-bottom: 14px; }
+/* sem a agenda, os goals ficam do lado do gráfico: os dois acabam juntos */
+.hm-meio:not(:has(> .ha)) .hm-tempo { max-height: none; }
 .hm-tempo .cab { gap: 4px 16px; margin-bottom: 10px; }
 .hm-tempo .cab h2 { margin-right: auto; }
 .hm-tempo .seg span { min-height: 30px; font-size: var(--t-p); }
@@ -193,9 +195,11 @@
   .hm-mapas .mapas tbody .thumb { display: none; }
   .hm-mapas .mapas :is(th, td) { font-size: var(--t-p); }
   .hm-mapas .mapas .p .trilho { display: none; }
+  .hm-mapas .mapas :is(tbody, tfoot) td.g-ini:not(:first-child) { padding-left: 8px; }
+  .hm-mapas .mapas thead .g-ini { border-left-width: 6px; }
   .hm-mapas.todas .mapas :is(th, td) { font-size: 12.5px; letter-spacing: -.02em; }
   .hm-mapas.todas .mapas td.c-pct { font-size: 14px; }
-  .hm-mapas.todas .mapas :is(tbody, tfoot) td.g-ini:not(:first-child) { padding-left: 6px; }
+  .hm-mapas.todas .mapas :is(tbody, tfoot) td.g-ini:not(:first-child) { padding-left: 4px; }
   .hm-mapas.todas .mapas thead .g-ini { border-left-width: 4px; }
 }
 

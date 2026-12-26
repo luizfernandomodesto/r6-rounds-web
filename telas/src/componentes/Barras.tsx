@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useLingua, useT } from '../nucleo/lingua';
 import { inicio as I } from '../textos/inicio';
@@ -33,12 +34,14 @@ export function BarraDividida({ partes, classe, casas = 0, total }: { partes: re
   return (
     <span className={classes('dividida', classe)} aria-hidden="true">
       {comValor.map((p) => {
-        const mostrar = (e: { currentTarget: HTMLElement }) => {
-          if (ativa !== p) abrir(e.currentTarget, p.nome);
+        const abrirAqui = (e: { currentTarget: HTMLElement }) => abrir(e.currentTarget, p.nome);
+        const passar = (e: PointerEvent<HTMLElement>) => {
+          if (e.pointerType !== 'touch' && ativa !== p) abrirAqui(e);
         };
-        // também no movimento: rolar a página fecha o balão com o mouse ainda na cor
+        // também no movimento: rolar a página fecha o balão com o mouse ainda na cor. O toque abre sempre, sem olhar se já está aberto:
+        // o "dedo saiu" que vem antes dele pode ainda não ter sido desenhado, e fecharia o balão logo depois
         return (
-          <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={mostrar} onPointerMove={mostrar} onPointerLeave={fechar} onClick={mostrar}>
+          <span key={p.cor} className="parte" style={{ flex: p.v }} onPointerEnter={passar} onPointerMove={passar} onPointerLeave={fechar} onClick={abrirAqui}>
             <i className={classes(p.cor, ativa && ativa !== p && 'apagada')} />
           </span>
         );

@@ -1367,11 +1367,15 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   // na Home, a mesma conta das colunas da linha
   const linhas = page.locator('.hm-mapas tr:has(.wdl-barra)');
   expect(await linhas.count()).toBeGreaterThan(5);
+  // celular lento: o "dedo saiu" de um toque chegava depois do clique e fechava o balão que ele tinha acabado de abrir
+  const lento = celular() && (await page.context().newCDPSession(page));
+  if (lento) await lento.send('Emulation.setCPUThrottlingRate', { rate: 5 });
   for (const linha of await linhas.all()) {
     const [w, d, l] = (await linha.locator('th, td').allTextContents()).slice(2, 5).map(Number);
     const certas = [['Win', w], ['Draw', d], ['Loss', l]].filter(([, n]) => n > 0).map(([nome, n]) => `${nome}: ${((100 * n) / (w + d + l)).toFixed(1)}%`);
     expect(await partesDe(linha.locator('.wdl-barra'))).toEqual(certas);
   }
+  if (lento) await lento.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   if (!celular()) {
     // rolar fecha o balão; mexer na mesma cor traz de volta. Fora da barra, some
     const verde = linhas.first().locator('.parte').first();
