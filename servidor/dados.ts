@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import type { AvisoDaRemessa, NomeDaTabela, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaDeErro, RespostaDoEnvio, RespostaSituacaoDosDados, ResumoDaRemessa } from '../shared/contrato';
+import { agendaAte } from './agenda';
 import type { Banco } from './banco';
 import { type Contagem, conferirRemessa, encolheu } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
@@ -207,6 +208,7 @@ export function situacaoDosDados(b: Banco, c: Contexto): Response {
     recebidaEm: atual?.recebida_em ?? null,
     conferidaEm: numero(b.lerAjuste('conferida_em')),
     escondidos: escondidosDe(b, papel),
+    agendaAte: agendaAte(b, papel),
   };
   return c.json(resposta);
 }

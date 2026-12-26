@@ -47,6 +47,8 @@ export interface RespostaSituacaoDosDados {
   conferidaEm: number | null;
   /** O mesmo de `RespostaEu`: se for diferente do que está na tela, o administrador mudou o que esta conta vê. */
   escondidos: Item[];
+  /** Até que dia vai a agenda do time ("2031-01-20"); null = nunca chegou, ou a conta não a vê. A Home só guarda o lugar dela quando existe. */
+  agendaAte: string | null;
 }
 
 /** O que cada tipo de conta não vê. */

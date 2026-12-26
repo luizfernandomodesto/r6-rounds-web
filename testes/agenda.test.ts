@@ -135,13 +135,14 @@ describe('a agenda do time', () => {
     expect((await ler(jogadora))!.eventos.map((e) => e.titulo)).toEqual(nomes.map(([, limpo]) => limpo));
   });
 
-  it('não mexe nos dados da planilha nem no registro de atividade', async () => {
+  it('não mexe nos dados da planilha nem no registro de atividade; a situação só passa a dizer até que dia ela vai', async () => {
     const situacao = async () => (await chefe.get<RespostaSituacaoDosDados>('/api/dados/situacao')).corpo;
     const registro = async () => (await chefe.get<RespostaRegistro>('/api/admin/registro')).corpo;
-    const antes = [await situacao(), await registro()];
+    const antes = [await situacao(), await registro()] as const;
+    expect(antes[0].agendaAte).toBeNull();
     await mandar(CERTA);
     await mandar({ ...CERTA, eventos: [] });
-    expect([await situacao(), await registro()]).toEqual(antes);
+    expect([await situacao(), await registro()]).toEqual([{ ...antes[0], agendaAte: CERTA.ate }, antes[1]]);
   });
 
   it('quem está de fora não lê; quem não vê o quadrado recebe "não existe"; o administrador vê sempre', async () => {
@@ -159,6 +160,7 @@ describe('a agenda do time', () => {
       expect((await chefe.post('/api/admin/visao/esconder', { papel: 'player', item })).status).toBe(200);
       expect([item, await veem()]).toEqual([item, [404, 200, 200]]);
       expect((await jogadora.get('/api/agenda')).corpo).toEqual({ erro: 'nao_existe' });
+      expect((await jogadora.get<RespostaSituacaoDosDados>('/api/dados/situacao')).corpo.agendaAte).toBeNull();
       await chefe.post('/api/admin/visao/mostrar', { papel: 'player', item });
     }
     // os goals da Home são outro quadrado

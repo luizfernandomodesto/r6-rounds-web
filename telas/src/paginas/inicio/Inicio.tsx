@@ -34,6 +34,8 @@ export interface PaginaDeDados {
   dados: Dados;
   tabelas: Remessa['tabelas'];
   conferidaEm: number | null;
+  /** Até que dia vai a agenda do time; null = não há. */
+  agendaAte: string | null;
 }
 
 /** Os que saem dos scrims da planilha, com os filtros do alto. Os goals e a agenda não têm filtro. */
@@ -43,7 +45,7 @@ const DA_PLANILHA: readonly Quadrado[] = ['inicio.mapas', 'inicio.lados', 'inici
  * A primeira tela: os números da Homepage da planilha (winrate de mapas e de cada lado, no tempo e por mapa, e os opens), os goals de
  * quem olha e o que o time tem marcado hoje.
  */
-export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
+export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   const t = useT();
   const { ve } = useVisao();
   const { pessoa } = useEu();
@@ -59,16 +61,17 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
   const comNumeros = daPlanilha && totais.total > 0;
 
   const hoje = diaDeHoje();
-  // com a aba Goals escondida, a lista viria vazia e o botão não levaria a lugar nenhum
-  const comGoals = ve('inicio.goals') && ve('goals');
+  const comGoals = ve('inicio.goals');
   const { goals, erro: erroDosGoals, recarregar } = useGoals(comGoals);
-  const doQuadro = goals && goalsDoInicio(goals, mexeEmGoals(pessoa.papel) ? null : (pessoa.jogador ?? ''), hoje);
+  const deTodos = mexeEmGoals(pessoa.papel);
+  const doQuadro = goals && goalsDoInicio(goals, deTodos ? null : (pessoa.jogador ?? ''), hoje);
   const poucos = doQuadro !== null && doQuadro.lista.length < 2;
 
   const agenda = useAgenda(ve('inicio.agenda'));
   const situacao = situacaoDaAgenda(agenda.resposta, agenda.erro !== null, hoje);
-  // enquanto a agenda não foi ligada (ou parou faz tempo), só o administrador, que é quem resolve, vê o quadro
-  const comAgenda = ve('inicio.agenda') && (veAvisos || (situacao !== 'nao_ligada' && situacao !== 'parada'));
+  // enquanto a agenda não foi ligada (ou parou faz tempo), só o administrador, que é quem resolve, vê o quadro; ou quem não tem mais nada na Home
+  const existe = situacao === 'certa' || ((situacao === 'esperando' || situacao === 'erro') && agendaAte !== null && hoje <= agendaAte);
+  const comAgenda = ve('inicio.agenda') && (veAvisos || existe || !(daPlanilha || comGoals));
   const comTempo = comNumeros && ve('inicio.tempo');
 
   const quadros = {
@@ -81,6 +84,7 @@ export function Inicio({ dados, conferidaEm }: PaginaDeDados) {
           lista={doQuadro?.lista ?? null}
           atrasados={doQuadro?.atrasados ?? 0}
           cabem={noCelular ? 3 : comTempo && comAgenda ? 5 : 4}
+          deTodos={deTodos}
           deuErro={erroDosGoals !== null}
           hoje={hoje}
           indiceDe={(nome) => dados.jogadores.findIndex((j) => j.nome === nome)}

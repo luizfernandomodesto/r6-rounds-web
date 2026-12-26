@@ -15,8 +15,13 @@ describe('os dias', () => {
 
 describe('o horário de um evento', () => {
   it('a hora de começar e a de acabar, no relógio do aparelho', () => expect(horarioNoDia(evento(em(5, 14), em(5, 17, 30)), '2031-01-05')).toEqual({ inicio: '14:00', fim: '17:30' }));
-  it('o que atravessa a meia-noite mostra as duas horas nos dois dias', () => {
-    for (const dia of ['2031-01-05', '2031-01-06']) expect(horarioNoDia(evento(em(5, 22), em(6, 1)), dia)).toEqual({ inicio: '22:00', fim: '01:00' });
+  it('o que atravessa a meia-noite mostra as duas horas no dia em que começa e só o fim no seguinte', () => {
+    expect(horarioNoDia(evento(em(5, 22), em(6, 1)), '2031-01-05')).toEqual({ inicio: '22:00', fim: '01:00' });
+    expect(horarioNoDia(evento(em(5, 22), em(6, 1)), '2031-01-06')).toEqual({ inicio: null, fim: '01:00' });
+  });
+  it('de mais de um dia: o fim leva o dia junto, o meio é o dia todo e o último diz até quando', () => {
+    const viagem = evento(em(5, 18), em(7, 9));
+    expect(['2031-01-05', '2031-01-06', '2031-01-07'].map((dia) => horarioNoDia(viagem, dia))).toEqual([{ inicio: '18:00', fim: '01/07/31 09:00' }, null, { inicio: null, fim: '09:00' }]);
   });
   it('de dia inteiro, e o que cobre o dia todo sem ser de dia inteiro, não têm hora', () => {
     expect(horarioNoDia({ titulo: 'Folga', de: '2031-01-05', ate: '2031-01-05' }, '2031-01-05')).toBeNull();

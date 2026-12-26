@@ -11,7 +11,8 @@ import type { Lingua } from '../../textos/tipos';
 
 const ABA = { rounds: comum.abaRounds, mapas: comum.abaMapas, eventos: comum.abaEventos } as const;
 
-function useAgora(): number {
+/** A hora de agora, que anda com a tela aberta. */
+export function useAgora(): number {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
     const relogio = window.setInterval(() => setAgora(Date.now()), 60_000);

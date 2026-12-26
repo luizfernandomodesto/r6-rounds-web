@@ -106,7 +106,12 @@ const situacaoDe = (page, caminho) => page.evaluate((c) => fetch(c).then((r) => 
 
 /** O pé do cartão de mapas da Home: "40 W 19 D 20 L". */
 const scrimsDaHome = (page) => page.locator('.hm-cartoes .hm-ved');
-const contagemDeScrims = async (page) => (await scrimsDaHome(page).locator('span').allTextContents()).join(' ');
+const contagemDeScrims = async (page) => {
+  await scrimsDaHome(page).waitFor();
+  return (await scrimsDaHome(page).locator('span').allTextContents()).join(' ');
+};
+/** No celular a tabela da Home mostra um grupo de colunas por vez. */
+const abaDosMapas = (page, nome) => page.locator('.hm-mapas .seg label', { hasText: nome }).click();
 const somaDosScrims = (texto) => texto.split(' ').reduce((s, x) => s + (parseInt(x, 10) || 0), 0);
 
 test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a língua', async ({ page }) => {
@@ -237,12 +242,12 @@ test('as sete telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   if (celular()) {
     await expect(tabela.locator('thead th')).toHaveText(['Map', 'Scrims', 'Wins', 'Draws', 'Losses', 'Win %']);
     for (const [aba, titulos] of [['Attack', ['Map', 'Won / Lost', 'Win %']], ['Defense', ['Map', 'Won / Lost', 'Win %']], ['Opens', ['Map', 'Overall', 'Attack', 'Defense']]]) {
-      await page.locator('.hm-mapas .seg').getByText(aba, { exact: true }).click();
+      await abaDosMapas(page, aba);
       await expect(tabela.locator('thead th')).toHaveText(titulos);
       await expect(tabela.locator('th[aria-sort="descending"]')).toHaveText(titulos.at(aba === 'Opens' ? 1 : -1));
       await semSobraNaLargura(page);
     }
-    await page.locator('.hm-mapas .seg').getByText('Overall', { exact: true }).click();
+    await abaDosMapas(page, 'Overall');
   } else {
     await expect(page.locator('.hm-grupos th')).toHaveText(['Overall', 'Attack', 'Defense', 'Opens (OPK / OPD)']);
   }
@@ -1162,7 +1167,7 @@ test('os mapas: o pool competitivo é o padrão, "All maps" soma o Consulate, e 
   await page.goto('/rounds');
   await expect(page.locator('.lista.rounds li').first()).toBeVisible();
   await abrir();
-  const [a, b] = [doPool[0], doPool[1]];
+  const [a, b] = [doPool[0], doPool[1]].toSorted();
   await page.getByRole('checkbox', { name: a, exact: true }).check();
   await page.getByRole('checkbox', { name: b, exact: true }).check();
   await semSobraNaLargura(page);
@@ -1180,7 +1185,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
-  const tudo = parseInt(await contagemDeScrims(page), 10);
+  const tudo = somaDosScrims(await contagemDeScrims(page));
   const onde = page.locator(celular() ? 'dialog[open]' : '.f-pc');
   const abrir = async () => {
     if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
@@ -1193,12 +1198,12 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   const nomes = (await onde.locator('.adv-listas ul').last().locator('.cx-nome').allTextContents()).slice(0, 2);
   const caixa = (nome) => onde.locator('.adv-listas ul').last().getByRole('checkbox', { name: nome, exact: true });
   await caixa(nomes[0]).check();
-  const um = parseInt(await contagemDeScrims(page), 10);
+  const um = somaDosScrims(await contagemDeScrims(page));
   await caixa(nomes[1]).check();
   await semSobraNaLargura(page);
-  const dois = parseInt(await contagemDeScrims(page), 10);
+  const dois = somaDosScrims(await contagemDeScrims(page));
   await caixa(nomes[0]).uncheck();
-  const outro = parseInt(await contagemDeScrims(page), 10);
+  const outro = somaDosScrims(await contagemDeScrims(page));
   await caixa(nomes[0]).check();
   expect(um + outro).toBe(dois);
   expect(dois).toBeLessThan(tudo);
@@ -1208,7 +1213,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
 
   // recarregar guarda, e vale nas outras telas; a busca de VODs, que tem os filtros das colunas, só leva adiante
   await page.reload();
-  expect(parseInt(await contagemDeScrims(page), 10)).toBe(dois);
+  expect(somaDosScrims(await contagemDeScrims(page))).toBe(dois);
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await menu.getByRole('link', { name: 'VODs', exact: true }).click();
   await expect(page.locator('.vod .vod-adv').first()).toBeVisible();
@@ -1224,7 +1229,7 @@ test('dois adversários ao mesmo tempo, em todas as telas', async ({ page }) => 
   await expect(caixa(nomes[0])).toBeChecked();
   await onde.getByRole('button', { name: 'All Opponents', exact: true }).click();
   await expect(page).not.toHaveURL(/nome=/);
-  expect(parseInt(await contagemDeScrims(page), 10)).toBe(tudo);
+  expect(somaDosScrims(await contagemDeScrims(page))).toBe(tudo);
   expect(erros).toEqual([]);
 });
 
@@ -1291,7 +1296,7 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
     page.locator(seletor).evaluateAll((es) => [...new Set(es.map((e) => [e.querySelector('.ganhos'), e.querySelector('.perdidos')].map((x) => getComputedStyle(x).color).join(' ')))]);
   const VERDE_E_VERMELHO = ['rgb(7, 112, 76) rgb(184, 39, 52)'];
   for (const [grupo, aba] of [['atk', 'Attack'], ['def', 'Defense'], ['opens', 'Opens']]) {
-    if (celular()) await page.locator('.hm-mapas .seg').getByText(aba, { exact: true }).click();
+    if (celular()) await abaDosMapas(page, aba);
     const onde = `.hm-mapas td.gr-${grupo} .par`;
     await expect(page.locator(onde).first()).toBeVisible();
     expect(await cores(onde), onde).toEqual(VERDE_E_VERMELHO);
@@ -1347,7 +1352,8 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
     return balao.textContent();
   };
   const partesDe = async (barra) => {
-    await barra.scrollIntoViewIfNeeded();
+    // no meio da tela: no celular a barra do menu cobre o pé
+    await barra.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     // rolar fecha o balão, e o aviso da rolagem só chega no quadro seguinte: sem esperar, ele podia vir depois do toque
     await page.evaluate(() => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))));
     const textos = [];
@@ -1368,7 +1374,7 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
     const verde = linhas.first().locator('.parte').first();
     await verde.scrollIntoViewIfNeeded();
     const texto = await apontar(verde);
-    await page.mouse.wheel(0, 3);
+    await page.mouse.wheel(0, -3);
     await expect(balao).toHaveCount(0);
     expect(await apontar(verde)).toBe(texto);
     await expect(linhas.first().locator('i.apagada')).not.toHaveCount(0);

@@ -9,6 +9,7 @@ import { useVeAvisos } from '../../nucleo/sessao';
 import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { agenda as T, diasDaSemana } from '../../textos/agenda';
 import { comum as C } from '../../textos/comum';
+import { useAgora } from '../comuns/Atualizado';
 import { diaDaSemana, horarioNoDia, parouDeChegar, type Situacao, somarDias } from './agenda';
 
 /** Quantos eventos do dia aparecem antes do botão que mostra o resto. */
@@ -24,6 +25,7 @@ interface Props {
 /** O que o time tem marcado no dia: o nome, a hora de começar e a de acabar. As setas trocam o dia. */
 export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
   const t = useT();
+  const veAvisos = useVeAvisos();
   const [passo, setPasso] = useState(0);
   const dia = somarDias(hoje, passo);
   const agenda = situacao === 'certa' ? resposta!.agenda! : null;
@@ -65,7 +67,7 @@ export function Agenda({ resposta, situacao, hoje, aoTentar }: Props) {
           <Botao onClick={aoTentar}>{t(C.tentarDeNovo)}</Botao>
         </p>
       ) : (
-        <p className="hm-nada">{situacao === 'parada' ? <Parada resposta={resposta} /> : t(T.naoLigada)}</p>
+        <p className="hm-nada">{situacao === 'parada' && veAvisos ? <Parada resposta={resposta} /> : t(T.naoLigada)}</p>
       )}
       {agenda && <Parada resposta={resposta} />}
     </section>
@@ -86,7 +88,7 @@ function Dia({ eventos, dia }: { eventos: readonly EventoDaAgenda[]; dia: string
           return (
             <li key={i}>
               <b>{e.titulo || t(T.semNome)}</b>
-              <span>{horario ? t(T.horario, horario) : t(T.diaTodo)}</span>
+              <span>{!horario ? t(T.diaTodo) : horario.inicio === null ? t(T.ate, { fim: horario.fim }) : t(T.horario, { inicio: horario.inicio, fim: horario.fim })}</span>
             </li>
           );
         })}
@@ -105,7 +107,7 @@ function Parada({ resposta }: { resposta: RespostaDaAgenda | null }) {
   const t = useT();
   const { lingua } = useLingua();
   const veAvisos = useVeAvisos();
-  const [agora] = useState(() => Date.now());
+  const agora = useAgora();
   const recebidaEm = resposta?.agenda?.recebidaEm;
   if (!veAvisos || recebidaEm === undefined || !parouDeChegar(recebidaEm, agora)) return null;
   const { dia, hora } = diaEHora(recebidaEm);

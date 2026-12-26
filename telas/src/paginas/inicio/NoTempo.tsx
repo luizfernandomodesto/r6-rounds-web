@@ -31,6 +31,7 @@ export function NoTempo({ contas }: { contas: ContasDoInicio }) {
   // o winrate de cada lado e o dos mapas são de outros quadrados: o que a conta não vê lá também não aparece aqui
   const quais: Qual[] = !ve('inicio.lados') ? ['mapas'] : ve('inicio.mapas') ? ['lados', 'mapas'] : ['lados'];
   const [pedida, setPedida] = useState<Qual>('lados');
+  /** O dia (ou a segunda-feira) com o mouse, o foco ou o último toque. */
   const [visto, setVisto] = useState<number | null>(null);
   const qual = quais.includes(pedida) ? pedida : quais[0]!;
 
@@ -56,8 +57,9 @@ export function NoTempo({ contas }: { contas: ContasDoInicio }) {
     }),
   );
   const eixo = eixoDoGrafico(series.flatMap((s) => s.valores));
-  // o filtro pode ter encurtado a linha com o mouse ainda em cima
-  const i = visto !== null && visto < dias.length ? visto : dias.length - 1;
+  // o filtro pode ter tirado da linha o dia que estava escolhido: volta para o último
+  const achado = visto === null ? -1 : dias.indexOf(visto);
+  const i = achado < 0 ? dias.length - 1 : achado;
 
   return (
     <section className="cartao hm-tempo" id="over-time" aria-label={t(T.noTempo)}>
@@ -103,7 +105,7 @@ export function NoTempo({ contas }: { contas: ContasDoInicio }) {
           marcas={eixo.marcas}
           faixa={eixo.faixa}
           referencia={0.5}
-          escolha={{ visto: i, aoVer: setVisto }}
+          escolha={{ visto: i, aoVer: (qual) => setVisto(qual === null ? null : dias[qual]!) }}
         />
       ) : (
         <p className="hm-nada">{t(porDia ? I.semDias : I.semSemanas)}</p>

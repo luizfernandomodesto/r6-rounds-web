@@ -15,7 +15,7 @@ export type EstadoDosDados =
   | { fase: 'carregando' }
   | { fase: 'vazio' }
   | { fase: 'erro'; erro: ErroDaApi }
-  | ({ fase: 'pronto'; conferidaEm: number | null } & Baixado);
+  | ({ fase: 'pronto'; conferidaEm: number | null; agendaAte: string | null } & Baixado);
 
 interface Valor {
   estado: EstadoDosDados;
@@ -51,7 +51,7 @@ type Pronto = Extract<EstadoDosDados, { fase: 'pronto' }>;
 async function carregar(): Promise<EstadoDosDados | null> {
   try {
     const [baixado, situacao] = await Promise.all([baixar(), pedir<RespostaSituacaoDosDados>('/api/dados/situacao')]);
-    return { fase: 'pronto', ...baixado, conferidaEm: situacao.conferidaEm };
+    return { fase: 'pronto', ...baixado, conferidaEm: situacao.conferidaEm, agendaAte: situacao.agendaAte };
   } catch (erro) {
     const e = comoErro(erro);
     if (e.codigo === 'sem_sessao') return null;
@@ -108,7 +108,8 @@ export function ComDados({ children }: { children: ReactNode }) {
           if (mudou) await atualizar();
         } else {
           if (mudou) await atualizar();
-          setEstado((atual): EstadoDosDados => (atual.fase === 'pronto' && atual.conferidaEm !== situacao.conferidaEm ? ({ ...atual, conferidaEm: situacao.conferidaEm } satisfies Pronto) : atual));
+          const { conferidaEm, agendaAte } = situacao;
+          setEstado((atual): EstadoDosDados => (atual.fase === 'pronto' && (atual.conferidaEm !== conferidaEm || atual.agendaAte !== agendaAte) ? ({ ...atual, conferidaEm, agendaAte } satisfies Pronto) : atual));
         }
       } catch {
         // sem rede agora: os números que estão na tela continuam; na próxima volta tenta de novo

@@ -164,10 +164,10 @@ function ComNumeros({ pagina, titulo }: { pagina: (p: PaginaDeDados) => ReactNod
       </>
     );
   }
-  const { dados, tabelas, conferidaEm } = estado;
+  const { dados, tabelas, conferidaEm, agendaAte } = estado;
   return (
     <ComPool dados={dados} tabelas={tabelas}>
-      {(doPool) => pagina({ ...doPool, conferidaEm })}
+      {(doPool) => pagina({ ...doPool, conferidaEm, agendaAte })}
     </ComPool>
   );
 }

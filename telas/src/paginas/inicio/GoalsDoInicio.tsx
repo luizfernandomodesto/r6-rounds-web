@@ -22,6 +22,8 @@ interface Props {
   atrasados: number;
   /** Quantos cabem no quadro. */
   cabem: number;
+  /** Staff e administradores: a lista é a mesma da aba, e o botão diz quantos são. O jogador vê aqui só os dele e os do time. */
+  deTodos: boolean;
   deuErro: boolean;
   hoje: string;
   /** O lugar do jogador na planilha, que dá a cor de quem não tem foto. */
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** Os goals abertos de quem olha e os do time (Staff e administradores: os de todos), só para ler, e o botão que leva à aba. */
-export function GoalsDoInicio({ lista, atrasados, cabem, deuErro, hoje, indiceDe, aoTentar }: Props) {
+export function GoalsDoInicio({ lista, atrasados, cabem, deTodos, deuErro, hoje, indiceDe, aoTentar }: Props) {
   const t = useT();
   const { busca } = useEndereco();
   const n = lista?.length ?? 0;
@@ -67,7 +69,7 @@ export function GoalsDoInicio({ lista, atrasados, cabem, deuErro, hoje, indiceDe
         </ul>
       )}
       <Link className="botao hg-todos" para={CAMINHOS.goals + soComuns(busca)}>
-        {abertos > cabem ? t(T.verOsN, { n: abertos }) : t(T.verTodos)}
+        {deTodos && abertos > cabem ? t(T.verOsN, { n: abertos }) : t(T.verTodos)}
         <IconeSeta />
       </Link>
     </section>

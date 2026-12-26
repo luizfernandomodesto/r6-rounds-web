@@ -119,7 +119,7 @@ export function MapRanking({ contas }: { contas: ContasDoInicio }) {
   const temGeral = naTela.some((g) => g.id === 'geral');
 
   return (
-    <section className={classes('cartao hm-mapas', todas && 'todas')} id="map-ranking" aria-label={t(T.ranking)}>
+    <section className={classes('cartao hm-mapas', todas && temGeral && 'todas')} id="map-ranking" aria-label={t(T.ranking)}>
       <div className="cab">
         <h2>{t(T.ranking)}</h2>
         {temGeral && (

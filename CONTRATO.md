@@ -50,7 +50,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste; o mesmo `Clear-Site-Data` |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
 | `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
-| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos}` |
+| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos, agendaAte}` |
 | `GET /api/agenda` | | `{agenda: {eventos, de, ate, recebidaEm}}`, ou `{agenda: null}` se ela nunca chegou. Erro: `404 nao_existe` para quem não vê `inicio.agenda` |
 
 `pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
@@ -141,7 +141,8 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 - `de` e `ate` são o primeiro e o último dia que o script leu. Lista vazia num dia entre eles = nada marcado; fora deles, ou com
   `agenda: null`, não dá para saber: não diga que o dia está livre.
 - `recebidaEm` anda a cada mudança e, sem mudança, a cada 6 horas mais ou menos. Passou de um dia, a agenda parou de chegar.
-- Vem uma vez, ao abrir a Home; ela não muda a `versao` dos dados. O texto é de fora do site: nunca entra como HTML.
+- A Home pede ao abrir, a cada 2 minutos com a aba à vista e ao voltar a ela. `agendaAte`, de `GET /api/dados/situacao`, diz antes se há
+  agenda, para o quadro não aparecer e sumir. Ela não muda a `versao` dos dados. O texto é de fora do site: nunca entra como HTML.
 
 ## Administrador (os outros recebem `403 so_administrador`)
 

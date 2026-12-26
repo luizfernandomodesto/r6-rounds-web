@@ -132,6 +132,9 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'goals.outros': ['goals.jogadores'],
 };
 
+/** Quadrado que mostra o que é de outra tela: some com ela. */
+const PEDE: Partial<Record<Quadrado, Tela>> = { 'inicio.goals': 'goals' };
+
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];
 export const telaDo = (q: Quadrado): Tela => q.slice(0, q.indexOf('.')) as Tela;
 /** As telas na ordem do menu, cada uma com os quadrados dela. */
@@ -139,9 +142,9 @@ export const TELAS: ReadonlyMap<Tela, readonly Quadrado[]> = TODOS.reduce((m, q)
 
 export const ehItem = (texto: string): texto is Item => Object.hasOwn(QUADRADOS, texto) || TELAS.has(texto as Tela);
 
-/** O quadrado aparece se nem ele, nem os de fora, nem a tela estão escondidos; a tela, se sobra algum quadrado nela. */
+/** O quadrado aparece se nem ele, nem os de fora, nem a tela (nem a que ele pede) estão escondidos; a tela, se sobra algum quadrado nela. */
 export function estaAVista(escondidos: ReadonlySet<string>, item: Item): boolean {
-  const solto = (q: Quadrado): boolean => !escondidos.has(q) && (DENTRO_DE[q]?.some(solto) ?? true);
+  const solto = (q: Quadrado): boolean => !escondidos.has(q) && (DENTRO_DE[q]?.some(solto) ?? true) && (!PEDE[q] || estaAVista(escondidos, PEDE[q]));
   const quadrados = TELAS.get(item as Tela);
   if (quadrados) return !escondidos.has(item) && quadrados.some(solto);
   return !escondidos.has(telaDo(item as Quadrado)) && solto(item as Quadrado);

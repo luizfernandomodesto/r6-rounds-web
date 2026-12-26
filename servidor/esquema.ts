@@ -186,5 +186,11 @@ export const PASSOS: readonly string[] = [
     enviada_em  INTEGER NOT NULL,
     versao      TEXT NOT NULL
   );
+  -- a Home desligada quadrado por quadrado (todos os que ela tinha) continua desligada: os dois novos também nascem escondidos
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT h.papel, n.column1 FROM (
+    SELECT papel FROM escondidos WHERE item IN ('inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens')
+    GROUP BY papel HAVING COUNT(*) = 4
+  ) h, (VALUES ('inicio.goals'), ('inicio.agenda')) n;
   `,
 ];

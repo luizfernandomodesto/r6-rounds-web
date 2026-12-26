@@ -163,6 +163,9 @@ describe('o que está à vista', () => {
   it('com a tela escondida, os quadrados dela somem; com o quadrado de fora escondido, o de dentro também', () => {
     expect(estaAVista(new Set<Item>(['jogadores']), 'jogadores.todos')).toBe(false);
     expect(estaAVista(new Set<Item>(['jogadores']), 'mapas.bombsJogadores')).toBe(true);
+    // o quadro dos goals na Home some com a aba, e a Home que só tinha ele também
+    expect(estaAVista(new Set<Item>(['goals']), 'inicio.goals')).toBe(false);
+    expect(estaAVista(new Set<Item>(['goals', 'inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens', 'inicio.agenda']), 'inicio')).toBe(false);
     for (const [dentro, foras] of Object.entries(DENTRO_DE) as [Quadrado, readonly Quadrado[]][]) {
       expect(estaAVista(new Set(foras), dentro), dentro).toBe(false);
       for (const fora of foras) {

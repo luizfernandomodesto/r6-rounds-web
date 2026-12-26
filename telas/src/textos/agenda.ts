@@ -12,6 +12,7 @@ export const agenda = {
   nada: { en: 'Nothing Scheduled Yet', pt: 'Nada Marcado Ainda' },
   diaTodo: { en: 'All Day', pt: 'O Dia Todo' },
   horario: { en: '{inicio} to {fim}', pt: '{inicio} às {fim}' },
+  ate: { en: 'Until {fim}', pt: 'Até {fim}' },
   semNome: { en: 'Busy', pt: 'Ocupado' },
   mais: { en: '{n} More', pt: 'Mais {n}' },
   menos: { en: 'Show Less', pt: 'Mostrar Menos' },

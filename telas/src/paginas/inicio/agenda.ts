@@ -10,12 +10,19 @@ export const somarDias = (dia: string, n: number): string => new Date(Date.parse
 /** 0 = domingo. */
 export const diaDaSemana = (dia: string): number => new Date(`${dia}T00:00:00Z`).getUTCDay();
 
-/** Quando começa e acaba, no relógio do aparelho; null = toma o dia inteiro. */
-export function horarioNoDia(evento: EventoDaAgenda, dia: string): { inicio: string; fim: string } | null {
+/**
+ * Quando começa e acaba, no relógio do aparelho; null = toma o dia inteiro; `inicio` null = começou num dia antes deste. O fim leva o
+ * dia junto quando dura 24 horas ou mais: só a hora pareceria do mesmo dia.
+ */
+export function horarioNoDia(evento: EventoDaAgenda, dia: string): { inicio: string | null; fim: string } | null {
   if (ehDeDiaInteiro(evento)) return null;
   const [ano, mes, d] = dia.split('-').map(Number) as [number, number, number];
-  if (evento.inicio <= new Date(ano, mes - 1, d).getTime() && evento.fim >= new Date(ano, mes - 1, d + 1).getTime()) return null;
-  return { inicio: diaEHora(evento.inicio).hora, fim: diaEHora(evento.fim).hora };
+  const antes = evento.inicio < new Date(ano, mes - 1, d).getTime();
+  const acabaDepois = evento.fim >= new Date(ano, mes - 1, d + 1).getTime();
+  if (acabaDepois && evento.inicio <= new Date(ano, mes - 1, d).getTime()) return null;
+  const fim = diaEHora(evento.fim);
+  if (antes) return { inicio: null, fim: fim.hora };
+  return { inicio: diaEHora(evento.inicio).hora, fim: evento.fim - evento.inicio >= DIA ? `${fim.dia} ${fim.hora}` : fim.hora };
 }
 
 export type Situacao = 'esperando' | 'erro' | 'nao_ligada' | 'parada' | 'certa';

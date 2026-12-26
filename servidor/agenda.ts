@@ -1,4 +1,5 @@
 import { type EnvioDaAgenda, type EventoDaAgenda, FORMATO_DA_AGENDA, MAXIMO_DE_EVENTOS, MAXIMO_DO_TITULO, type RespostaDaAgenda, type RespostaDoEnvioDaAgenda } from '../shared/agenda';
+import type { Papel } from '../shared/contrato';
 import { ehDia } from '../shared/goals';
 import { estaAVista } from '../shared/visao';
 import type { Banco } from './banco';
@@ -40,10 +41,15 @@ export async function receberAgenda(b: Banco, c: Contexto): Promise<Response> {
   return c.json(resposta);
 }
 
+const vemAgenda = (b: Banco, papel: Papel): boolean => estaAVista(new Set(escondidosDe(b, papel)), 'inicio.agenda');
+
+/** O último dia que o script leu; null = nunca chegou, ou a conta não vê o quadrado. */
+export const agendaAte = (b: Banco, papel: Papel): string | null => (vemAgenda(b, papel) ? (b.um<{ ate: string }>('SELECT ate FROM agenda')?.ate ?? null) : null);
+
 /** Quem não vê o quadrado recebe o mesmo que receberia se a agenda não existisse. */
 export function lerAgenda(b: Banco, c: Contexto): Response {
   const { papel } = exigirSessao(b, c).pessoa;
-  if (!estaAVista(new Set(escondidosDe(b, papel)), 'inicio.agenda')) throw new Recusa('nao_existe');
+  if (!vemAgenda(b, papel)) throw new Recusa('nao_existe');
   const l = guardada(b);
   const resposta: RespostaDaAgenda = { agenda: l && { eventos: JSON.parse(l.corpo) as EventoDaAgenda[], de: l.de, ate: l.ate, recebidaEm: l.recebida_em } };
   return c.json(resposta);

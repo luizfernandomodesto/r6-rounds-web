@@ -1,6 +1,6 @@
 /* A Home: os cartões, o gráfico, os goals, a agenda e a tabela por mapa. */
 .g-home, .hm-meio { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-.hm-meio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); grid-template-rows: minmax(0, 1fr) auto; }
+.hm-meio { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-areas: var(--larga); grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; }
 .g-home .cab .icq { margin: 0; }
 .g-home .cab .link { padding: 0; border: 0; background: none; }
 .hm-nada { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; min-height: 66px; padding: 12px; border-radius: var(--r-in); background: var(--suave); color: var(--tinta-2); font-weight: 600; text-align: center; }

@@ -114,7 +114,10 @@ export function Grafico({ series, xs, rotulo, marcas = [0, 0.25, 0.5, 0.75, 1], 
                 className="graf-coluna"
                 style={{ left: `${antes / 10}%`, width: `${(depois - antes) / 10}%` }}
                 aria-label={series.flatMap((s) => (s.valores[i] === null ? [] : [s.dicas[i]])).join('. ')}
-                onPointerEnter={() => escolha.aoVer(i)}
+                // o dedo que rola a página passa por cima sem escolher; o toque escolhe no onClick
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') escolha.aoVer(i);
+                }}
                 onPointerLeave={(e) => {
                   if (e.pointerType === 'mouse') escolha.aoVer(null);
                 }}

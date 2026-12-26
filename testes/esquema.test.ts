@@ -5,6 +5,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { PAPEL, PASSOS } from '../servidor/esquema';
+import { estaAVista, type Item } from '../shared/visao';
 
 const PASSO_DO_DONO = 2;
 const PASSO_DOS_TIPOS = 4;
@@ -175,6 +176,17 @@ describe('o passo dos goals', () => {
 });
 
 describe('o passo da agenda', () => {
+  it('a Home desligada quadrado por quadrado continua desligada', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DA_AGENDA)) b.exec(passo);
+    b.exec("INSERT INTO escondidos (papel, item) VALUES ('player', 'inicio.mapas'), ('player', 'inicio.lados'), ('player', 'inicio.tempo'), ('player', 'inicio.opens'), ('staff', 'inicio.mapas'), ('staff', 'inicio.lados'), ('staff', 'inicio.tempo')");
+    b.exec(PASSOS[PASSO_DA_AGENDA]!);
+    const de = (papel: string) => b.prepare('SELECT item FROM escondidos WHERE papel = ? ORDER BY item').all(papel).map((l) => l['item'] as Item);
+    expect(de('player')).toEqual(['inicio.agenda', 'inicio.goals', 'inicio.lados', 'inicio.mapas', 'inicio.opens', 'inicio.tempo']);
+    expect(estaAVista(new Set(de('player')), 'inicio')).toBe(false);
+    expect(de('staff')).toHaveLength(3);
+  });
+
   it('em um site que já existe só cria a tabela, de uma linha só', () => {
     const b = new DatabaseSync(':memory:');
     for (const passo of PASSOS.slice(0, PASSO_DA_AGENDA)) b.exec(passo);
