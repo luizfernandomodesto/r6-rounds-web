@@ -130,7 +130,7 @@
     .ha-poucos b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
     .ha-poucos span { font-size: 16px; }
     /* o dia de um evento só, que é o mais comum: o bloco ocupa a coluna inteira */
-    .ha-poucos li:only-child b { font-size: 28px; line-height: 1.15; }
+    .ha-poucos li:only-child b { font-size: 26px; line-height: 1.15; }
     .ha-poucos li:only-child span { font-size: 19px; }
     .ha .hm-nada { min-height: 76px; }
   }
