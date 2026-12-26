@@ -7,7 +7,7 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, type FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { soDosMapas } from '../../nucleo/pool';
 import { MINIMO_DE_ROUNDS_DO_MAPA, type MapaNaLista, NA_TIRA } from '../inicio/contas';
-import { type BombDoLado, bombsDaLista, contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, MAIOR_WINRATE, MAIS_JOGADOS, ordenarBombs, ordenarMapas, poucosRounds, roundsDoBomb } from './contas';
+import { type BombDoLado, bombsDaLista, contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, MAIOR_WINRATE, MAIS_JOGADOS, OPK_AO_LADO, ordenarBombs, ordenarMapas, poucosRounds, roundsDoBomb } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -310,11 +310,13 @@ describe('a lista de bombs de cada lado', () => {
 });
 
 describe('a ordem dos mapas por winrate', () => {
-  /** Metade dos rounds em cada lado; `atk` e `def` são os winrates deles. */
+  /** Metade dos rounds em cada lado; `atk` e `def` são os winrates deles. O OPK é o contrário do winrate do lado, com um primeiro duelo por round. */
   const mapa = (nome: string, [vitorias, empates, derrotas]: readonly [number, number, number], rounds: number, atk = 0.5, def = 0.5): MapaNaLista => {
     const scrims = vitorias + empates + derrotas;
     const n = rounds / 2;
-    return { mapa: nome, vitorias, empates, derrotas, scrims, winrate: scrims ? vitorias / scrims : 0, atk: { w: atk * n, n, valor: n ? atk : 0 }, def: { w: def * n, n, valor: n ? def : 0 }, rounds };
+    const taxa = (v: number, de = n) => ({ w: v * de, n: de, valor: de ? v : 0 });
+    const duelos = { atk: taxa(1 - atk), def: taxa(1 - def), geral: taxa(1 - (atk + def) / 2, rounds) };
+    return { mapa: nome, vitorias, empates, derrotas, scrims, winrate: scrims ? vitorias / scrims : 0, atk: taxa(atk), def: taxa(def), duelos, rounds };
   };
   const MAPAS_DE_TESTE = [
     mapa('Kafe', [1, 0, 3], 48, 0.75, 0.25),
@@ -334,6 +336,26 @@ describe('a ordem dos mapas por winrate', () => {
     expect(nomes('atk', 'descending')).toEqual(['Kafe', 'Club', 'Bank', 'Novo', 'Vazio']);
     expect(nomes('atk', 'ascending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
     expect(nomes('def', 'descending')).toEqual(['Club', 'Bank', 'Kafe', 'Novo', 'Vazio']);
+  });
+
+  it('pelo OPK, cada coluna com a porcentagem dela; o mínimo é o de primeiros duelos', () => {
+    expect(nomes('atkOpk', 'descending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+    expect(nomes('defOpk', 'descending')).toEqual(['Kafe', 'Bank', 'Club', 'Novo', 'Vazio']);
+    expect(nomes('defOpk', 'ascending')).toEqual(['Club', 'Bank', 'Kafe', 'Novo', 'Vazio']);
+    // 5 de 8, 4 de 8 e 3 de 8
+    expect(nomes('opk', 'descending')).toEqual(['Bank', 'Kafe', 'Club', 'Novo', 'Vazio']);
+    // rounds de sobra, mas quase nenhum com o primeiro duelo na planilha; e nenhum: "poucos" num, um traço no outro
+    const [bank, kafe] = [MAPAS_DE_TESTE[2]!, MAPAS_DE_TESTE[0]!];
+    const semDuelos = { ...bank, duelos: { ...bank.duelos, geral: { w: 3, n: 3, valor: 1 } } };
+    const nenhum = { ...kafe, duelos: { ...kafe.duelos, geral: { w: 0, n: 0, valor: 0 } } };
+    expect([semDuelos, nenhum].map((m) => [poucosRounds(m, 'winrate'), poucosRounds(m, 'opk')])).toEqual([[false, true], [false, false]]);
+    for (const sentido of ['ascending', 'descending'] as const) {
+      expect(ordenarMapas([nenhum, semDuelos, MAPAS_DE_TESTE[4]!], { id: 'opk', sentido }).map((m) => m.mapa)).toEqual(['Club', 'Bank', 'Kafe']);
+    }
+  });
+
+  it('o OPK ao lado de cada winrate é o do mesmo lado', () => {
+    expect(OPK_AO_LADO).toEqual({ atk: 'atkOpk', def: 'defOpk', winrate: 'opk' });
   });
 
   it('pelo nome e pelos scrims, todos entram na ordem', () => {

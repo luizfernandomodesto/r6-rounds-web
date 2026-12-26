@@ -42,11 +42,13 @@ export interface MapaNaLista {
   winrate: number;
   atk: Taxa;
   def: Taxa;
+  /** Os primeiros duelos: o OPK (`w`) sobre OPK + OPD. */
+  duelos: TaxaPorLado;
   /** Rounds jogados (ataque + defesa). */
   rounds: number;
 }
 
-/** O winrate dos rounds depois de um primeiro duelo, no total e em cada lado. */
+/** Uma conta no total e em cada lado. */
 export type TaxaPorLado = Record<Lado, Taxa>;
 
 /** O winrate com OPK (o primeiro duelo foi nosso) e com OPD (foi deles). */
@@ -168,6 +170,7 @@ const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
   winrate: m.winPct,
   atk: taxa(m.atk.w, m.atk.w + m.atk.l),
   def: taxa(m.def.w, m.def.w + m.def.l),
+  duelos: { geral: duelosGanhos(m.duelos.geral), atk: duelosGanhos(m.duelos.atk), def: duelosGanhos(m.duelos.def) },
   rounds: m.rounds,
 });
 

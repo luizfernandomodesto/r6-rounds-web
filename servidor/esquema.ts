@@ -202,4 +202,9 @@ export const PASSOS: readonly string[] = [
   WHERE item IN ('mapas.winrate', 'mapas.numeros', 'mapas.bombs', 'mapas.tempo', 'mapas.bans', 'mapas.duelos', 'mapas.perdidos', 'mapas.operadores')
   GROUP BY papel HAVING COUNT(*) = 8;
   `,
+  `
+  -- o ranking dos mapas ganhou as colunas do OPK: quem não via o OPK por mapa na Home, ou o OPK nos números da mesma tela, continua sem ver
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'mapas.rankingOpk' FROM escondidos WHERE item IN ('inicio.opens', 'mapas.numeros');
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'geral.rankingOpk' FROM escondidos WHERE item IN ('inicio.opens', 'geral.numeros');
+  `,
 ];

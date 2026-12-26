@@ -16,6 +16,7 @@ const PASSO_SEM_JOGADORES_EM_MAPS = 9;
 const PASSO_DOS_GOALS = 10;
 const PASSO_DA_AGENDA = 11;
 const PASSO_DO_RANKING = 12;
+const PASSO_DO_OPK_NO_RANKING = 13;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -221,5 +222,27 @@ describe('o passo do ranking na tela de um mapa', () => {
     expect(linhas).toEqual([...deUm, 'mapas.ranking'].map((x) => `player ${x}`).sort());
     expect(estaAVista(new Set(linhas.map((l) => l.slice('player '.length) as Item)), 'mapas')).toBe(false);
     for (const fica of deUm) expect(depois(deUm.filter((x) => x !== fica).map((x): [string, string] => ['player', x]))).not.toContain('player mapas.ranking');
+  });
+});
+
+describe('o passo do OPK no ranking dos mapas', () => {
+  const depois = escondidosDepois(PASSO_DO_OPK_NO_RANKING);
+
+  it('quem não via o OPK por mapa na Home continua sem ver; quem não o via numa das telas de Maps, só nela', () => {
+    expect(depois([['player', 'inicio.opens']])).toEqual(['player geral.rankingOpk', 'player inicio.opens', 'player mapas.rankingOpk']);
+    expect(depois([['staff', 'geral.numeros']])).toEqual(['staff geral.numeros', 'staff geral.rankingOpk']);
+    expect(depois([['staff', 'mapas.numeros'], ['player', 'mapas.numeros'], ['player', 'inicio.opens']])).toEqual([
+      'player geral.rankingOpk',
+      'player inicio.opens',
+      'player mapas.numeros',
+      'player mapas.rankingOpk',
+      'staff mapas.numeros',
+      'staff mapas.rankingOpk',
+    ]);
+  });
+
+  it('quem via passa a ver', () => {
+    expect(depois([])).toEqual([]);
+    expect(depois([['player', 'geral.ranking'], ['staff', 'jogadores']])).toEqual(['player geral.ranking', 'staff jogadores']);
   });
 });

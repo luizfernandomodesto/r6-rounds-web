@@ -30,32 +30,48 @@ export function mapaEscolhido(dados: Dados, filtro: FiltroBase, pedido: string):
   return [...lista].sort((a, b) => (vezes.get(b.toLowerCase()) ?? 0) - (vezes.get(a.toLowerCase()) ?? 0) || a.localeCompare(b))[0] ?? '';
 }
 
-/** As setas da lista de mapas por winrate. */
-export const SETAS_DOS_MAPAS = ['mapa', 'scrims', 'atk', 'def', 'winrate'] as const;
+/** As setas da lista de mapas por winrate: a do OPK vem ao lado da do winrate, no ataque, na defesa e no total. */
+export const SETAS_DOS_MAPAS = ['mapa', 'scrims', 'atk', 'atkOpk', 'def', 'defOpk', 'winrate', 'opk'] as const;
 export type SetaDosMapas = (typeof SETAS_DOS_MAPAS)[number];
 
 /** Como a lista de mapas começa. */
 export const MAIOR_WINRATE = { id: 'winrate', sentido: 'descending' } as const;
 
-const deLado = (id: string): id is 'atk' | 'def' => id === 'atk' || id === 'def';
+/** O OPK que fica ao lado de cada winrate. */
+export const OPK_AO_LADO = { atk: 'atkOpk', def: 'defOpk', winrate: 'opk' } as const satisfies Partial<Record<SetaDosMapas, SetaDosMapas>>;
+export type SetaDeWinrate = keyof typeof OPK_AO_LADO;
+export type SetaDeOpk = (typeof OPK_AO_LADO)[SetaDeWinrate];
 
-/** Sem nenhum round do lado, ou nenhum scrim, a coluna tem um traço no lugar do número. */
-export const semNumero = (m: MapaNaLista, id: string): boolean => (deLado(id) ? m[id].n : m.scrims) === 0;
+/** Cada coluna de porcentagem: a taxa (sem nada em `n`, a linha tem um traço) e de quantos rounds, ou primeiros duelos, ela saiu. */
+const TAXAS: Record<SetaDeWinrate | SetaDeOpk, (m: MapaNaLista) => { valor: number; n: number; de: number }> = {
+  atk: ({ atk }) => ({ ...atk, de: atk.n }),
+  def: ({ def }) => ({ ...def, de: def.n }),
+  winrate: (m) => ({ valor: m.winrate, n: m.scrims, de: m.rounds }),
+  atkOpk: ({ duelos: { atk } }) => ({ ...atk, de: atk.n }),
+  defOpk: ({ duelos: { def } }) => ({ ...def, de: def.n }),
+  opk: ({ duelos: { geral } }) => ({ ...geral, de: geral.n }),
+};
+const temTaxa = (id: string): id is keyof typeof TAXAS => Object.hasOwn(TAXAS, id);
 
-/** Com menos rounds que o mínimo (no ataque e na defesa, só os daquele lado), o número da coluna ainda não diz se o mapa vai bem ou mal. */
-export const poucosRounds = (m: MapaNaLista, id: string): boolean => !semNumero(m, id) && (deLado(id) ? m[id].n : m.rounds) < MINIMO_DE_ROUNDS_DO_MAPA;
+/** Com menos rounds (ou duelos) que o mínimo, o número da coluna ainda não diz se o mapa vai bem ou mal. */
+export function poucosRounds(m: MapaNaLista, id: string): boolean {
+  if (!temTaxa(id)) return false;
+  const { n, de } = TAXAS[id](m);
+  return n > 0 && de < MINIMO_DE_ROUNDS_DO_MAPA;
+}
 
 /**
- * Os mapas pelo nome, pelos scrims (os que têm placar, os da linha) ou pelo winrate (de scrims, ou de rounds num lado). Nos winrates, o que
- * tem poucos rounds vai para o fim nos dois sentidos, e o que tem um traço, para depois dele. No empate, o que perdeu menos vem antes, e
- * depois o mais jogado.
+ * Os mapas pelo nome, pelos scrims (os que têm placar, os da linha), pelo winrate (de scrims, ou de rounds num lado) ou pelo OPK. Nas
+ * porcentagens, o que tem poucos rounds vai para o fim nos dois sentidos, e o que tem um traço, para depois dele. No empate, o que perdeu
+ * menos vem antes, e depois o mais jogado.
  */
 export function ordenarMapas(mapas: readonly MapaNaLista[], { id, sentido }: Ordem): MapaNaLista[] {
   if (id === 'mapa') return ordenarLinhas(mapas, (m) => m.mapa, sentido);
   const base = [...mapas].sort((a, b) => a.derrotas - b.derrotas || b.rounds - a.rounds || a.mapa.localeCompare(b.mapa));
-  if (id === 'scrims') return ordenarLinhas(base, (m) => m.vitorias + m.empates + m.derrotas, sentido);
-  const doGrupo = (passa: (m: MapaNaLista) => boolean) => ordenarLinhas(base.filter(passa), (m) => (deLado(id) ? m[id].valor : m.winrate), sentido);
-  return [...doGrupo((m) => !semNumero(m, id) && !poucosRounds(m, id)), ...doGrupo((m) => poucosRounds(m, id)), ...base.filter((m) => semNumero(m, id))];
+  if (!temTaxa(id)) return ordenarLinhas(base, (m) => m.vitorias + m.empates + m.derrotas, sentido);
+  const taxa = TAXAS[id];
+  const doGrupo = (passa: (m: MapaNaLista) => boolean) => ordenarLinhas(base.filter((m) => taxa(m).n > 0 && passa(m)), (m) => taxa(m).valor, sentido);
+  return [...doGrupo((m) => !poucosRounds(m, id)), ...doGrupo((m) => poucosRounds(m, id)), ...base.filter((m) => taxa(m).n === 0)];
 }
 
 export interface BombDoLado {

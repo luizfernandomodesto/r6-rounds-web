@@ -127,6 +127,14 @@ describe('a lista de todos os mapas, a de Maps', () => {
       const todos = todosNaLista(dados, filtro);
       expect(todos.map((m) => m.mapa).sort()).toEqual([...new Set(dados.mapas.map((m) => m.mapa))].filter(Boolean).sort());
       expect(todos.filter((m) => m.scrims > 0)).toEqual(contasDoInicio(dados, filtro).mapas);
+      // o OPK é o da tabela da Home (a "Opens" da planilha), no total e em cada lado
+      const daHome = new Map(contasDoInicio(dados, filtro).painel.mapas.map((m) => [m.mapa, m.duelos]));
+      for (const m of todos.filter((x) => x.scrims > 0)) {
+        for (const lado of ['geral', 'atk', 'def'] as const) {
+          const { opk, opd } = daHome.get(m.mapa)![lado];
+          expect([m.mapa, lado, m.duelos[lado]]).toEqual([m.mapa, lado, { w: opk, n: opk + opd, valor: opk + opd ? opk / (opk + opd) : 0 }]);
+        }
+      }
     }
     expect(todosNaLista(dados, umDia).some((m) => m.scrims === 0)).toBe(true);
   });

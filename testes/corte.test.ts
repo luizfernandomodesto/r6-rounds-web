@@ -150,6 +150,16 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     for (const p of ['rounds.strat', 'rounds.duelo', 'rounds.temDuelista'] as const) expect(semSetinha.has(p), p).toBe(true);
   });
 
+  it('o ranking dos mapas sem o OPK não leva os primeiros duelos; com ele, só de que lado foi cada um', () => {
+    const tem = (...q: Quadrado[]) => ['rounds.duelo', 'rounds.temDuelista', 'rounds.duelista', 'rounds.kills'].filter((p) => partesAVista(so(...q)).has(p as Parte));
+    for (const tela of ['mapas', 'geral'] as const) {
+      expect(tem(`${tela}.ranking`)).toEqual([]);
+      expect(tem(`${tela}.ranking`, `${tela}.rankingOpk`)).toEqual(['rounds.duelo']);
+      // dentro da lista: sem ela, os números dele também não saem
+      expect(tem(`${tela}.rankingOpk`)).toEqual([]);
+    }
+  });
+
   it('o nome do adversário da kill só vai para quem o vê', () => {
     const remessa = structuredClone(inteira);
     remessa.tabelas.eventos.linhas.forEach((l, i) => l.push(i ? 'Rival' : 'Opponent'));

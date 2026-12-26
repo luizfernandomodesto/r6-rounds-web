@@ -274,13 +274,10 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .du-mapas td .par { font-size: var(--t-p); }
 .du-abre { margin-top: 12px; align-self: flex-start; }
 
-/* os mapas por winrate: os títulos e as linhas têm as mesmas colunas. Na lista estreita, V/E/D vai embaixo do nome e a barra sai */
+/* os mapas por winrate: os títulos e as linhas têm as mesmas colunas. Onde cabem, winrate e OPK lado a lado, no ataque, na defesa e no total;
+   na lista estreita, um dos dois por vez, trocado nos botões em cima deles, e V/E/D vai embaixo do nome */
 .rk-lista { container-type: inline-size; }
 .rk-titulos, .rk-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) 42px 42px 58px; gap: 8px; align-items: center; }
-.rk-scrims { display: none; }
-/* que o número é winrate se lê no título: por extenso numa linha só, em duas, ou, na lista mais estreita, "Winrate" uma vez em cima dos três nomes curtos */
-.rk-titulos .tc-curto, .rk-grupo { display: none; }
-.rk-titulos .tc-inteiro { width: min-content; line-height: 1.2; text-align: center; }
 .rk-titulos .ct-mapa { grid-column: auto; }
 .rk-titulos .ct-mapa > button { max-width: none; padding-right: 0; }
 .rk-linha { padding: 8px 0; border-top: 1px solid var(--linha-2); }
@@ -289,16 +286,34 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .rk-nome :is(span, em) { display: block; font-style: normal; font-size: var(--t-p); color: var(--tinta-3); white-space: nowrap; }
 .rk-nome em { line-height: 1.25; white-space: normal; }
 a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
-.rk-scrims { gap: 6px; text-align: center; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
-.rk-lado { display: grid; justify-items: center; gap: 5px; }
+.rk-scrims { display: none; grid-template-rows: auto 18px; text-align: center; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
+.rk-win { text-align: center; }
+/* a barra e a quantidade de OPK têm a mesma altura: as porcentagens da linha ficam alinhadas */
+.rk-lado { display: grid; grid-template-rows: auto 18px; justify-items: center; }
+:is(.rk-lado, .rk-scrims) > :is(.trilho, .wdl-barra) { align-self: center; }
 .rk-lado b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .rk-lado .trilho { width: min(100%, 110px); height: 6px; }
-.rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; text-align: center; letter-spacing: -.02em; }
+.rk-opk small { font-size: var(--t-p); line-height: 18px; color: var(--tinta-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
 :is(.rk-lado.fraco b, .rk-pct.fraco) { color: var(--tinta-3); }
 /* com mapas marcados, os outros continuam no lugar deles, mais apagados; embaixo do mouse ou com o foco do teclado, voltam (o toque deixa os dois presos na linha) */
 .g-rank li.apagado { opacity: .4; transition: opacity .15s; }
 .g-rank li.apagado:has(:focus-visible) { opacity: 1; }
 @media (hover: hover) { .g-rank li.apagado:hover { opacity: 1; } }
+
+/* que número é aquele se lê em cima dele: por extenso em cada título ou, na lista estreita, uma vez em cima dos três nomes curtos */
+.rk-titulos .tc-curto { display: none; }
+@container (max-width: 669.98px) {
+  .rk-titulos { row-gap: 2px; }
+  .rk-titulos > .col-titulo { grid-row: 2; }
+  .rk-titulos .tc-inteiro { display: none; }
+  .rk-titulos .tc-curto { display: inline; }
+  .rk-titulos > :is(.rk-grupo, .rk-troca) { grid-area: 1 / -4 / 2 / -1; }
+  .rk-troca span { padding: 0 6px; font-size: var(--t-p); }
+  .rk-grupo { display: flex; align-items: center; gap: 8px; font-size: var(--t-p); font-weight: 650; color: var(--tinta-2); }
+  .rk-grupo::before, .rk-grupo::after { content: ''; flex: 1; height: 1px; background: var(--linha); }
+  .ve-winrate :is(.rk-opk, .ct-atkOpk, .ct-defOpk, .ct-opk), .ve-opk :is(.rk-win, .ct-atk, .ct-def, .ct-winrate) { display: none !important; }
+}
 @container (max-width: 322px) {
   .rk-titulos, .rk-linha { grid-template-columns: minmax(0, 1fr) 42px 42px 58px; }
   .rk-titulos > :is(.ct-mapa, .ct-scrims) { grid-area: 2 / 1; }
@@ -311,38 +326,39 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
   .rk-titulos > .col-titulo.ct-scrims:not(:has(.ascending, .descending)) { display: none; }
   .rk-titulos:has(.ct-scrims > :is(.ascending, .descending)) > .ct-mapa { visibility: hidden; }
 }
+/* os botões já dizem que é OPK: fica só a quantidade */
+@container (max-width: 419.98px) { .rk-opk small span { display: none; } }
+@container (min-width: 420px) {
+  .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
+  /* os botões sobem para a linha do nome do quadro, que tem lugar de sobra */
+  .rk-troca { margin-top: -50px; }
+  .g-rank .thumb { width: 52px; height: 38px; }
+}
 /* V/E/D embaixo do nome: "Scrims" começa junto com ele */
-@container (max-width: 599.98px) {
+@container (max-width: 759.98px) {
   .rk-titulos > .col-titulo.ct-scrims.ct-scrims { justify-content: flex-start; }
   .rk-titulos > .col-titulo.ct-scrims.ct-scrims > button { margin-left: -3px; }
 }
-@container (max-width: 419.98px) {
-  .rk-titulos { row-gap: 2px; }
-  .rk-titulos > .col-titulo { grid-row: 2; }
-  .rk-titulos .tc-inteiro { display: none; }
-  .rk-titulos .tc-curto { display: inline; }
-  .rk-grupo { display: flex; align-items: center; gap: 8px; grid-area: 1 / -4 / 2 / -1; font-size: var(--t-p); font-weight: 650; color: var(--tinta-2); }
-  .rk-grupo::before, .rk-grupo::after { content: ''; flex: 1; height: 1px; background: var(--linha); }
+@container (min-width: 670px) {
+  .rk-titulos > :is(.rk-grupo, .rk-troca) { display: none; }
+  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) repeat(3, minmax(0, 110px)); }
+  .com-opk :is(.rk-titulos, .rk-linha) { grid-template-columns: 56px minmax(0, 1fr) repeat(6, 74px); }
 }
-/* nas duas linhas, um traço só embaixo delas: o sublinhado da primeira passaria por cima da segunda */
-@container (min-width: 420px) and (max-width: 759.98px) {
-  .rk-titulos .tc-inteiro { position: relative; }
+/* o título em duas linhas, com um traço só embaixo delas: o sublinhado da primeira passaria por cima da segunda */
+@container (min-width: 670px) and (max-width: 1079.98px) {
+  .rk-titulos .tc-inteiro { position: relative; width: min-content; line-height: 1.2; text-align: center; }
   .rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro { text-decoration: none; }
   .rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro::after { content: ''; position: absolute; inset: auto 0 -4px; height: 2px; background: currentColor; }
 }
-@container (min-width: 420px) {
-  .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
-  .g-rank .thumb { width: 52px; height: 38px; }
-}
-@container (min-width: 600px) {
-  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .85fr) 72px; gap: 16px; }
+@container (min-width: 760px) {
+  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.25fr) repeat(3, minmax(0, .85fr)); }
+  .com-opk :is(.rk-titulos, .rk-linha) { grid-template-columns: 56px minmax(80px, 1fr) minmax(100px, 1.4fr) repeat(6, minmax(72px, .8fr)); }
   .rk-titulos .ct-mapa { grid-column: 1 / 3; }
   .rk-scrims { display: grid; }
   .rk-ved { display: none !important; }
 }
-@container (min-width: 760px) {
-  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr) minmax(110px, .85fr) minmax(110px, .85fr) 116px; }
-  .rk-titulos .tc-inteiro { width: auto; }
+@container (min-width: 1080px) {
+  .com-opk :is(.rk-titulos, .rk-linha) { grid-template-columns: 56px minmax(80px, 1fr) minmax(100px, 1.4fr) repeat(6, 122px); }
 }
 .rk-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 

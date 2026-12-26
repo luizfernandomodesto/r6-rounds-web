@@ -73,7 +73,7 @@ function Quadros({ dados, contas, todos, nome, um, mapa }: PropsDosQuadros) {
       quadros={[
         ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} mapa={mapa} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
-        ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />],
+        ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} comOpk={ve(`${q}.rankingOpk`)} />],
         ...(temRanking ? [] : [tempo]),
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ...(temRanking ? [tempo] : []),
@@ -134,7 +134,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
         <div className="g-sem">
           <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
           {/* o mapa marcado não tem scrim no filtro, mas outro tem: a lista continua, para trocar de mapa dali. Na que junta os mapas, scrim só com placar, como no aviso */}
-          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => (um ? m.scrims : m.vitorias + m.empates + m.derrotas) > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />}
+          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => (um ? m.scrims : m.vitorias + m.empates + m.derrotas) > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} comOpk={ve(um ? 'mapas.rankingOpk' : 'geral.rankingOpk')} />}
         </div>
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />

@@ -45,6 +45,7 @@ export const QUADRADOS = {
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
   'mapas.ranking': [],
+  'mapas.rankingOpk': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
   'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'mapas.tempo': [],
@@ -57,6 +58,7 @@ export const QUADRADOS = {
   'geral.winrate': [],
   'geral.numeros': ['rounds', 'rounds.duelo'],
   'geral.ranking': [],
+  'geral.rankingOpk': ['rounds', 'rounds.duelo'],
   'geral.bombs': ['rounds'],
   'geral.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'geral.tempo': [],
@@ -123,6 +125,8 @@ export type Item = Tela | Quadrado;
 
 /** Quadrado que fica dentro de outro: some junto com ele. O que fica dentro de mais de um some quando nenhum deles está à vista. */
 export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
+  'mapas.rankingOpk': ['mapas.ranking'],
+  'geral.rankingOpk': ['geral.ranking'],
   'mapas.bombsJogadores': ['mapas.bombs'],
   'geral.bombsJogadores': ['geral.bombs'],
   'strats.abrir': ['strats.destaques', 'strats.lista'],

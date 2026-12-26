@@ -1199,14 +1199,14 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   const numeros = async (seletor) => (await linhas.locator(seletor).allTextContents()).map(parseFloat);
   const desce = (l) => [...l].sort((a, b) => b - a);
   await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();
-  // o título diz que o número é winrate: por extenso em cada um ou, no celular, uma vez em cima dos três
+  // o título diz que número é: por extenso em cada um ou, no celular, nos dois botões em cima dos três
   const titulos = () => page.locator('.g-rank .rk-titulos').evaluate((e) => e.innerText.split(/\s+/).join(' '));
-  expect(await titulos()).toBe(celular() ? 'Winrate Map Scrims ATK DEF Overall' : 'Map Scrims Attack Winrate Defense Winrate Overall Winrate');
+  expect(await titulos()).toBe(celular() ? 'Winrate OPK Map Scrims ATK DEF Overall' : 'Map Scrims Attack Winrate Attack OPK Defense Winrate Defense OPK Overall Winrate Overall OPK');
   expect(await numeros('.rk-pct')).toEqual(desce(await numeros('.rk-pct')));
   await seta(/^Map/).click();
   expect(await nomes()).toEqual([...deInicio].sort((a, b) => a.localeCompare(b)));
   await expect(page).toHaveURL(/ordm=mapa\.asc/);
-  for (const [nome, coluna] of [[/^Attack/, '.rk-lado.atk b'], [/^Defense/, '.rk-lado.def b']]) {
+  for (const [nome, coluna] of [[/^Attack Winrate/, '.rk-lado.atk b'], [/^Defense Winrate/, '.rk-lado.def b']]) {
     await seta(nome).click();
     const valores = await numeros(coluna);
     expect(valores).toEqual(desce(valores));
@@ -1216,6 +1216,41 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   await expect(page.locator('.b-lado.atk .b-titulos .descending')).toHaveText(/Rounds/);
   await page.reload();
   await expect(seta(/^Defense Winrate, Lowest winrate first$/)).toBeVisible();
+
+  // o OPK de cada mapa: a porcentagem e, embaixo, quantos. No celular ele troca de lugar com o winrate, e a ordem passa para o OPK do mesmo lado
+  const opk = (qual) => linhas.locator(`.o-${qual}`);
+  if (celular()) {
+    await expect(opk('defOpk').first()).toBeHidden();
+    await page.locator('.rk-troca label', { hasText: 'OPK' }).click();
+    await expect(page).toHaveURL(/ordm=defOpk\.asc/);
+    await expect(linhas.locator('.rk-win').first()).toBeHidden();
+    expect(await titulos()).toBe('Winrate OPK Map Scrims ATK DEF Overall');
+  } else await seta(/^Defense OPK/).click();
+  await expect(seta(/^Defense OPK, (Lowest|Highest) OPK percentage first$/)).toBeVisible();
+  for (const [nome, qual] of [[/^Attack OPK/, 'atkOpk'], [/^Defense OPK/, 'defOpk'], [/^Overall OPK/, 'opk']]) {
+    await seta(nome).click();
+    const valores = await numeros(`.o-${qual} b`);
+    expect(valores).toEqual(expect.arrayContaining([expect.any(Number)]));
+    const [primeira, segunda] = [valores[0], valores[1]];
+    const invertida = await seta(nome).getAttribute('class');
+    expect(invertida === 'ascending' ? primeira <= segunda : primeira >= segunda).toBe(true);
+    for (const texto of await opk(qual).locator('small').allTextContents()) expect(texto).toMatch(/^\d+ OPK$/);
+  }
+  // o total de cada mapa é a soma dos dois lados, e a porcentagem sai dele
+  for (const l of await linhas.all()) {
+    const [a, d, t] = await Promise.all(['atkOpk', 'defOpk', 'opk'].map(async (q) => (await l.locator(`.o-${q}`).getAttribute('title')).match(/\d+/g).map(Number)));
+    expect(t).toEqual([a[0] + d[0], a[1] + d[1]]);
+    await expect(l.locator('.o-opk b')).toHaveText(`${Math.round((100 * t[0]) / (t[0] + t[1]))}%`);
+  }
+  if (celular()) {
+    // na ordem do nome, continuam à vista os números escolhidos; e o botão volta ao winrate do mesmo lado
+    await seta(/^Map/).click();
+    await expect(opk('opk').first()).toBeVisible();
+    await seta(/^Overall OPK/).click();
+    await page.locator('.rk-troca label', { hasText: 'Winrate' }).click();
+    await expect(page).toHaveURL(/\/maps\/all$/);
+    await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();
+  }
 
   // o marcado sem nenhum scrim no filtro: embaixo do aviso, a lista continua, e dá para trocar de mapa dali
   await page.goto('/maps/all?p=7');
@@ -3151,7 +3186,14 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await mudar('mostrar', 'geral.tempo');
     await page.goto('/maps/all');
     await expect(page.locator('.g-graf ~ .g-bombs')).toHaveCount(1);
+    // o ranking sem o OPK: só os winrates, nenhum botão para trocar, e um endereço na ordem do OPK cai na ordem de sempre
+    await mudar('esconder', 'geral.rankingOpk');
     await mudar('mostrar', 'geral.ranking');
+    await page.goto('/maps/all?ordm=opk.desc');
+    await expect(page.locator('.g-rank .rk-pct').first()).toBeVisible();
+    await expect(page.locator('.g-rank :is(.rk-opk, .rk-troca)')).toHaveCount(0);
+    await expect(page.locator('.g-rank .rk-titulos').getByRole('button', { name: 'Overall Winrate, Highest winrate first' })).toBeVisible();
+    await mudar('mostrar', 'geral.rankingOpk');
 
     // sem a tela de um mapa, a lista por winrate marca o mapa na que junta todos
     await page.goto('/maps/all');

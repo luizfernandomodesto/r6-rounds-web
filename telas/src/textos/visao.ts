@@ -22,6 +22,7 @@ export const visao = {
 };
 
 const numeros: Texto = { en: 'Key Numbers', pt: 'Números Principais' };
+const opkPorMapa: Texto = { en: 'OPK By Map', pt: 'OPK Por Mapa' };
 const porBomb: Texto = { en: 'Players By Bombsite', pt: 'Jogadores Por Bomb' };
 const porStrat: Texto = { en: 'Players By Strat', pt: 'Jogadores Por Strat' };
 
@@ -42,6 +43,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'mapas.winrate': inicio.winrateDeMapas,
   'mapas.numeros': numeros,
   'mapas.ranking': inicio.mapasPorWinrate,
+  'mapas.rankingOpk': opkPorMapa,
   'mapas.bombs': mapas.bombs,
   'mapas.bombsJogadores': porBomb,
   'mapas.tempo': tabelas.noTempo,
@@ -54,6 +56,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'geral.winrate': inicio.winrate,
   'geral.numeros': numeros,
   'geral.ranking': inicio.mapasPorWinrate,
+  'geral.rankingOpk': opkPorMapa,
   'geral.bombs': mapas.bombs,
   'geral.bombsJogadores': porBomb,
   'geral.tempo': tabelas.noTempo,

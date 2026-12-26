@@ -796,8 +796,8 @@ a.vod-nome:focus-visible { outline: none; }
 .col-titulo > button { display: inline-flex; align-items: center; gap: 3px; min-height: 40px; max-width: 100%; margin-left: -7px; padding: 2px 5px 2px 7px; border: 0; border-radius: 9px; background: none; font-size: var(--t-p); font-weight: 700; line-height: 1.15; color: var(--tinta-3); text-align: left; }
 .col-titulo > button .ic { width: 14px; height: 14px; }
 .col-titulo > button:hover, .col-titulo > button[aria-expanded="true"] { background: var(--suave); color: var(--tinta); }
-:is(.ct-atk, .ct-atkNossos, .ct-atkDeles) > button { color: var(--atk-t); }
-:is(.ct-def, .ct-defNossos, .ct-defDeles) > button { color: var(--def-t); }
+:is(.ct-atk, .ct-atkOpk, .ct-atkNossos, .ct-atkDeles) > button { color: var(--atk-t); }
+:is(.ct-def, .ct-defOpk, .ct-defNossos, .ct-defDeles) > button { color: var(--def-t); }
 /* tier, placares, bans e resultado: no meio da coluna. O ícone fica fora da conta, e o nome continua no meio com ou sem ele */
 .col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) { text-align: center; }
 .col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button { position: relative; justify-content: center; max-width: calc(100% + 28px); margin: 0 -14px; padding: 2px 17px; text-align: center; }
