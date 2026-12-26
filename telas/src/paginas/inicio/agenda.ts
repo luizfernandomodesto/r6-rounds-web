@@ -22,7 +22,10 @@ export function horarioNoDia(evento: EventoDaAgenda, dia: string): { inicio: str
   if (acabaDepois && evento.inicio <= new Date(ano, mes - 1, d).getTime()) return null;
   const fim = diaEHora(evento.fim);
   if (antes) return { inicio: null, fim: fim.hora };
-  return { inicio: diaEHora(evento.inicio).hora, fim: evento.fim - evento.inicio >= DIA ? `${fim.dia} ${fim.hora}` : fim.hora };
+  // no dia seguinte já passou da mesma hora: só a hora não diria em que dia acaba. Pelo relógio, por causa do horário de verão
+  const mesmaHora = new Date(evento.inicio);
+  mesmaHora.setDate(mesmaHora.getDate() + 1);
+  return { inicio: diaEHora(evento.inicio).hora, fim: evento.fim >= mesmaHora.getTime() ? `${fim.dia} ${fim.hora}` : fim.hora };
 }
 
 export type Situacao = 'esperando' | 'erro' | 'nao_ligada' | 'parada' | 'certa';

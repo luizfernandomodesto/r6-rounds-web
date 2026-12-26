@@ -1344,6 +1344,8 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
+  // os goals e a agenda chegam depois e empurram a página, e rolagem fecha o balão
+  await expect(page.locator('.g-home .osso')).toHaveCount(0);
   const balao = page.locator('body > .dica:not(.explica-dica)');
   // 5 px acima da cor: a faixa que recebe o mouse é mais alta que a barra
   const apontar = async (parte) => {

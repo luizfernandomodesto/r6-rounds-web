@@ -23,6 +23,12 @@ describe('o horário de um evento', () => {
     const viagem = evento(em(5, 18), em(7, 9));
     expect(['2031-01-05', '2031-01-06', '2031-01-07'].map((dia) => horarioNoDia(viagem, dia))).toEqual([{ inicio: '18:00', fim: '01/07/31 09:00' }, null, { inicio: null, fim: '09:00' }]);
   });
+  it('acabar na mesma hora do dia seguinte leva o dia, também na noite de 23 horas do horário de verão', () => {
+    const verao = (dia: number, hora: number): number => new Date(2031, 2, dia, hora).getTime();
+    expect(horarioNoDia(evento(em(5, 14), em(6, 14)), '2031-01-05')).toEqual({ inicio: '14:00', fim: '01/06/31 14:00' });
+    expect(horarioNoDia(evento(verao(8, 14), verao(9, 14)), '2031-03-08')).toEqual({ inicio: '14:00', fim: '03/09/31 14:00' });
+    expect(horarioNoDia(evento(verao(8, 14), verao(9, 13)), '2031-03-08')).toEqual({ inicio: '14:00', fim: '13:00' });
+  });
   it('de dia inteiro, e o que cobre o dia todo sem ser de dia inteiro, não têm hora', () => {
     expect(horarioNoDia({ titulo: 'Folga', de: '2031-01-05', ate: '2031-01-05' }, '2031-01-05')).toBeNull();
     expect(horarioNoDia(evento(em(4, 20), em(7, 9)), '2031-01-05')).toBeNull();

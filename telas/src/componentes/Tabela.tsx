@@ -7,8 +7,6 @@ import { type Ordem, ordenarLinhas, proximoSentido } from './ordem';
 export interface Coluna<L> {
   id: string;
   titulo: string;
-  /** O nome para leitor de tela, quando o título na tela depende do grupo em cima dele ("Attack Win %"). */
-  nome?: string;
   valor: (l: L) => number | string;
   celula: (l: L) => ReactNode;
   /** A célula da linha de total. */
@@ -67,7 +65,7 @@ export function Tabela<L>({ colunas, linhas, chave, rotulo, inicial, ordem: daPa
                   {c.conta ? (
                     <TituloExplicado qual={c.conta} aoOrdenar={ordenar} />
                   ) : (
-                    <button type="button" aria-label={c.nome} onClick={ordenar}>
+                    <button type="button" onClick={ordenar}>
                       {c.titulo}
                       <IconeChevron />
                     </button>
