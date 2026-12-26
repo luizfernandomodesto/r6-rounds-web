@@ -30,7 +30,10 @@ export function Janela({ aberta, titulo, children, confirmar, fechar, perigo, ao
     <dialog
       ref={ref}
       className="janela"
-      onClose={aoFechar}
+      onClose={() => {
+        // o aviso de que fechou chega um instante depois: se ela já abriu de novo, é o da vez anterior
+        if (!ref.current?.open) aoFechar();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) aoFechar(); // toque no fundo escuro
       }}

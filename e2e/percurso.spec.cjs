@@ -3524,6 +3524,20 @@ test('goals: o texto não se perde com o "voltar", nem ao recarregar, nem quando
       await pergunta.getByRole('button', { name: 'Keep Editing' }).click();
       await expect(pergunta).toHaveCount(0);
     }
+    // "voltar" logo depois de "Keep Editing", antes de o navegador avisar que a pergunta fechou: ela aparece de novo, e fica
+    await page.goBack();
+    for (let vez = 0; vez < 5; vez++) {
+      await expect(pergunta).toBeVisible();
+      await pergunta.getByRole('button', { name: 'Keep Editing' }).evaluate(async (botao) => {
+        await new Promise((r) => requestAnimationFrame(r));
+        botao.click();
+        window.history.back();
+        await new Promise((r) => setTimeout(r, 100));
+      });
+    }
+    await expect(pergunta).toBeVisible();
+    await pergunta.getByRole('button', { name: 'Keep Editing' }).click();
+    await expect(pergunta).toHaveCount(0);
     await expect(texto).toHaveValue(`${marca} escrito`);
 
     // deixou de ser Staff: a janela diz por que não salva, e o texto continua lá
