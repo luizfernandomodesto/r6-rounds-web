@@ -20,6 +20,8 @@ export const goals = {
 
   feitosDe: { en: '{feitos} of {total} done', pt: '{feitos} de {total} feitos' },
   feitos: { en: 'Done ({n})', pt: 'Feitos ({n})' },
+  placar: { en: 'Goals', pt: 'Goals' },
+  placarPorExtenso: { en: 'Goals: {feitos} of {total} done', pt: 'Goals: {feitos} de {total} feitos' },
   nenhum: { en: 'No goals', pt: 'Nenhum goal' },
   vazio: { en: 'No Goals Yet', pt: 'Nenhum Goal Ainda' },
   vazioComFiltro: { en: 'No Goals With These Filters', pt: 'Nenhum Goal Com Estes Filtros' },

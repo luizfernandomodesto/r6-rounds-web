@@ -3799,6 +3799,61 @@ test('goals: com "Goals Of Other Players" escondido, o Player vê os do time e o
   await admin.contexto.close();
 });
 
+test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos goals dele; quem não vê os dos outros não vê o número deles', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const admin = await abrirDeAdministrador(browser);
+  const numero = page.locator('.jh-goals');
+  let vez = 0;
+  /** Os goals que o servidor devolve nesta tela: o banco é um só para todos os testes, e outros criam e apagam ao mesmo tempo. */
+  const responder = async (daVez) => {
+    const dia = (n) => page.evaluate((d) => { const x = new Date(); x.setDate(x.getDate() + d); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map((v) => String(v).padStart(2, '0')).join('-'); }, n);
+    const goals = await Promise.all(
+      daVez.map(async ([jogador, prazo, progresso]) => ({ id: `falso${++vez}`, jogador, lado: 'ambos', texto: 'x', prazo: prazo === null ? null : await dia(prazo), progresso, anexo: null, criadoEm: vez, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? vez : null })),
+    );
+    await page.unroute('**/api/goals');
+    await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals } }));
+  };
+  try {
+    await page.goto('/players');
+    await entrar(page, await chefe.criar(usuario('goals.cartao'), 'player', 'Zebrinha'));
+    await expect(page.locator('.jh-nome h2')).toHaveText('Zebrinha');
+
+    await responder([['Zebrinha', 2, 'novo']]);
+    await page.reload();
+    await expect(numero).toHaveText('Goals0 / 1');
+    await expect(numero).toHaveAccessibleName('Goals: 0 of 1 done');
+
+    // o de hoje, os sem prazo e os feitos contam; o que passou do prazo, os do time e os dos outros não
+    await responder([['Zebrinha', 0, 'andando'], ['ZEBRINHA', null, 'feito'], ['Zebrinha', null, 'novo'], ['Zebrinha', -1, 'novo'], ['Zebrinha', -3, 'feito'], [null, 4, 'novo'], ['Pipoca', null, 'feito']]);
+    await page.reload();
+    await expect(numero).toHaveText('Goals1 / 3');
+    await page.getByRole('navigation', { name: 'Player' }).getByRole('link', { name: 'Pipoca' }).click();
+    await expect(numero).toHaveText('Goals1 / 1');
+    await semSobraNaLargura(page);
+    await numero.click();
+    await expect(page).toHaveURL(/\/goals\?gpara=Pipoca$/);
+    await expect(page.locator('.gl-quadro h2')).toHaveText(['Pipoca']);
+    await page.unroute('**/api/goals');
+
+    const { ok } = await chefe.pedir('/api/admin/visao/esconder', { papel: 'player', item: 'goals.outros' });
+    expect(ok).not.toBe(false);
+    await page.goto('/players?jogador=Pipoca');
+    await expect(page.locator('.jh-nome h2')).toHaveText('Pipoca');
+    await expect(numero).toHaveCount(0);
+    await page.goto('/players?jogador=Zebrinha');
+    await expect(numero).toHaveText(/^Goals\d+ \/ \d+$/);
+    // Staff e administradores continuam vendo os de todos
+    await admin.pagina.goto('/players?jogador=Pipoca');
+    await expect(admin.pagina.locator('.jh-goals')).toHaveText(/^Goals\d+ \/ \d+$/);
+  } finally {
+    await chefe.pedir('/api/admin/visao/mostrar', { papel: 'player', item: 'goals.outros' });
+  }
+  expect(erros).toEqual([]);
+  expect(admin.erros).toEqual([]);
+  await admin.contexto.close();
+});
+
 test('os sete itens do menu cabem em toda largura, inteiros e sem encostar um no outro, nas duas línguas', async ({ page }) => {
   await page.goto('/');
   await entrar(page, 'ana');

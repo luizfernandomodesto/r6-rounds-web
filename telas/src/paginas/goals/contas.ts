@@ -36,6 +36,26 @@ export const atrasados = (goals: readonly Goal[], hoje: string): Goal[] => goals
 /** Os feitos: o último que ficou pronto primeiro. */
 export const feitos = (goals: readonly Goal[]): Goal[] => goals.filter((g) => g.progresso === 'feito').sort((a, b) => (b.feitoEm ?? 0) - (a.feitoEm ?? 0) || b.criadoEm - a.criadoEm);
 
+/**
+ * Os que contam hoje: os sem prazo e os que ainda estão no prazo, feitos ou não. O que passou do prazo não conta mais.
+ */
+export const noPrazo = (goals: readonly Goal[], hoje: string): Goal[] => goals.filter((g) => g.prazo === null || diasQueFaltam(g.prazo, hoje) >= 0);
+
+/** O "0 / 1" de um jogador: quantos ele já cumpriu, dos que contam hoje. Os do time não entram. */
+export function placarDosGoals(goals: readonly Goal[], jogador: string, hoje: string): { feitos: number; total: number } {
+  const dele = noPrazo(goals, hoje).filter((g) => g.jogador !== null && mesmoJogador(g.jogador, jogador));
+  return { feitos: feitos(dele).length, total: dele.length };
+}
+
+/**
+ * O quadro da Home: os abertos que contam hoje, o prazo mais perto primeiro, e quantos já passaram do prazo. `soDe`: null = os de todos
+ * (Staff e administradores); senão só os do jogador da conta ("" = conta sem jogador) e os do time.
+ */
+export function goalsDoInicio(goals: readonly Goal[], soDe: string | null, hoje: string): { lista: Goal[]; atrasados: number } {
+  const dela = abertos(soDe === null ? goals : goals.filter((g) => g.jogador === null || mesmoJogador(g.jogador, soDe)));
+  return { lista: noPrazo(dela, hoje), atrasados: atrasados(dela, hoje).length };
+}
+
 /** O lado filtrado. Um goal dos dois lados vale nos dois. */
 export const valeNoLado = (doGoal: LadoDoGoal, filtro: Lado | ''): boolean => filtro === '' || doGoal === 'ambos' || doGoal === filtro;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Goal } from '../../../../shared/goals';
-import { abertos, atrasados, cartoesPorLinha, comecoDoTexto, diaDeHoje, diasQueFaltam, feitos, ladoQueCobre, medidasQueCabem, montarQuadro, pedacosDoTexto, quantoFalta, tamanhoEmPalavras, valeNoLado } from './contas';
+import { abertos, atrasados, cartoesPorLinha, comecoDoTexto, diaDeHoje, diasQueFaltam, feitos, goalsDoInicio, ladoQueCobre, medidasQueCabem, montarQuadro, noPrazo, pedacosDoTexto, placarDosGoals, quantoFalta, tamanhoEmPalavras, valeNoLado } from './contas';
 import { nomeDoAnexo } from './envio';
 
 let feitoAgora = 0;
@@ -50,6 +50,51 @@ describe('o prazo', () => {
     expect(quantoFalta({ prazo: '2020-01-01', progresso: 'feito' }, HOJE)).toBeNull();
     const lista = [goal({ prazo: '2031-02-01' }), goal({ prazo: '2031-02-01', progresso: 'feito' }), goal({ prazo: HOJE }), goal()];
     expect(atrasados(lista, HOJE)).toEqual([lista[0]]);
+  });
+});
+
+describe('o "0 / 1" do jogador', () => {
+  const de = (muda: Partial<Goal>) => goal({ jogador: 'Trovao', ...muda });
+
+  it('um aberto no prazo é 0 de 1; feito, 1 de 1', () => {
+    expect(placarDosGoals([de({ prazo: '2031-03-05' })], 'Trovao', HOJE)).toEqual({ feitos: 0, total: 1 });
+    expect(placarDosGoals([de({ prazo: '2031-03-05', progresso: 'feito' })], 'Trovao', HOJE)).toEqual({ feitos: 1, total: 1 });
+  });
+
+  it('conta os sem prazo e os de hoje; o que passou do prazo sai, feito ou não', () => {
+    const lista = [de({}), de({ progresso: 'feito' }), de({ prazo: HOJE, progresso: 'andando' }), de({ prazo: '2031-02-28' }), de({ prazo: '2031-02-28', progresso: 'feito' })];
+    expect(noPrazo(lista, HOJE)).toEqual(lista.slice(0, 3));
+    expect(placarDosGoals(lista, 'Trovao', HOJE)).toEqual({ feitos: 1, total: 3 });
+  });
+
+  it('só os dele: nem os do time, nem os dos outros; maiúscula no nome não muda', () => {
+    const lista = [goal(), goal({ jogador: 'Pipoca' }), goal({ jogador: 'TROVAO' })];
+    expect(placarDosGoals(lista, 'Trovao', HOJE)).toEqual({ feitos: 0, total: 1 });
+    expect(placarDosGoals(lista, 'Cometa', HOJE)).toEqual({ feitos: 0, total: 0 });
+  });
+});
+
+describe('o quadro da Home', () => {
+  const lista = [
+    goal({ id: 'time' }),
+    goal({ id: 'dele', jogador: 'Trovao', prazo: '2031-03-04' }),
+    goal({ id: 'outro', jogador: 'Pipoca', prazo: HOJE }),
+    goal({ id: 'feito', jogador: 'Trovao', progresso: 'feito' }),
+    goal({ id: 'passou', jogador: 'Trovao', prazo: '2031-02-01' }),
+    goal({ id: 'passou-outro', jogador: 'Pipoca', prazo: '2031-02-01' }),
+  ];
+  const ids = (soDe: string | null) => goalsDoInicio(lista, soDe, HOJE).lista.map((g) => g.id);
+
+  it('Staff vê os de todos, o prazo mais perto primeiro; feitos e vencidos não entram', () => {
+    expect(ids(null)).toEqual(['outro', 'dele', 'time']);
+    expect(goalsDoInicio(lista, null, HOJE).atrasados).toBe(2);
+  });
+
+  it('o jogador vê os dele e os do time; a conta sem jogador, só os do time', () => {
+    expect(ids('trovao')).toEqual(['dele', 'time']);
+    expect(goalsDoInicio(lista, 'trovao', HOJE).atrasados).toBe(1);
+    expect(ids('')).toEqual(['time']);
+    expect(goalsDoInicio(lista, '', HOJE).atrasados).toBe(0);
   });
 });
 

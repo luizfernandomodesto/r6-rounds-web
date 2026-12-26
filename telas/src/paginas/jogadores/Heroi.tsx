@@ -10,6 +10,7 @@ import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
+import { GoalsDele } from './GoalsDele';
 
 /** A diferença para o time em pontos percentuais ("+2% vs time"). */
 function Pontos({ valor, media }: { valor: number; media: number }) {
@@ -110,7 +111,10 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
       <div className="jh-quem">
         <Retrato nome={nome} indice={p} />
         <div className="jh-txt">
-          <h2>{nome}</h2>
+          <div className="jh-nome">
+            <h2>{nome}</h2>
+            <GoalsDele nome={nome} />
+          </div>
           <ul className="jh-info">
             {info.map((x) => (
               <li key={x.titulo} className={'foto' in x ? 'foto' : undefined}>
