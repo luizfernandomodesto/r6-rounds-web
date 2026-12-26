@@ -278,6 +278,9 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .rk-lista { container-type: inline-size; }
 .rk-titulos, .rk-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) 42px 42px 58px; gap: 8px; align-items: center; }
 .rk-scrims { display: none; }
+/* que o número é winrate se lê no título: por extenso numa linha só, em duas, ou, na lista mais estreita, "Winrate" uma vez em cima dos três nomes curtos */
+.rk-titulos .tc-curto, .rk-grupo { display: none; }
+.rk-titulos .tc-inteiro { width: min-content; line-height: 1.2; text-align: center; }
 .rk-titulos .ct-mapa { grid-column: auto; }
 .rk-titulos .ct-mapa > button { max-width: none; padding-right: 0; }
 .rk-linha { padding: 8px 0; border-top: 1px solid var(--linha-2); }
@@ -298,7 +301,7 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 @media (hover: hover) { .g-rank li.apagado:hover { opacity: 1; } }
 @container (max-width: 322px) {
   .rk-titulos, .rk-linha { grid-template-columns: minmax(0, 1fr) 42px 42px 58px; }
-  .rk-titulos > :is(.ct-mapa, .ct-scrims) { grid-area: 1 / 1; }
+  .rk-titulos > :is(.ct-mapa, .ct-scrims) { grid-area: 2 / 1; }
   .rk-titulos > .ct-scrims { justify-self: end; }
   .g-rank .thumb { display: none; }
 }
@@ -313,6 +316,20 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
   .rk-titulos > .col-titulo.ct-scrims.ct-scrims { justify-content: flex-start; }
   .rk-titulos > .col-titulo.ct-scrims.ct-scrims > button { margin-left: -3px; }
 }
+@container (max-width: 419.98px) {
+  .rk-titulos { row-gap: 2px; }
+  .rk-titulos > .col-titulo { grid-row: 2; }
+  .rk-titulos .tc-inteiro { display: none; }
+  .rk-titulos .tc-curto { display: inline; }
+  .rk-grupo { display: flex; align-items: center; gap: 8px; grid-area: 1 / -4 / 2 / -1; font-size: var(--t-p); font-weight: 650; color: var(--tinta-2); }
+  .rk-grupo::before, .rk-grupo::after { content: ''; flex: 1; height: 1px; background: var(--linha); }
+}
+/* nas duas linhas, um traço só embaixo delas: o sublinhado da primeira passaria por cima da segunda */
+@container (min-width: 420px) and (max-width: 759.98px) {
+  .rk-titulos .tc-inteiro { position: relative; }
+  .rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro { text-decoration: none; }
+  .rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro::after { content: ''; position: absolute; inset: auto 0 -4px; height: 2px; background: currentColor; }
+}
 @container (min-width: 420px) {
   .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
   .g-rank .thumb { width: 52px; height: 38px; }
@@ -322,6 +339,10 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
   .rk-titulos .ct-mapa { grid-column: 1 / 3; }
   .rk-scrims { display: grid; }
   .rk-ved { display: none !important; }
+}
+@container (min-width: 760px) {
+  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.2fr) minmax(110px, .85fr) minmax(110px, .85fr) 116px; }
+  .rk-titulos .tc-inteiro { width: auto; }
 }
 .rk-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 

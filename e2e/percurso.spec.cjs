@@ -1198,7 +1198,10 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   const seta = (nome) => page.locator('.g-rank .rk-titulos').getByRole('button', { name: nome });
   const numeros = async (seletor) => (await linhas.locator(seletor).allTextContents()).map(parseFloat);
   const desce = (l) => [...l].sort((a, b) => b - a);
-  await expect(seta(/^Winrate, Highest winrate first$/)).toBeVisible();
+  await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();
+  // o título diz que o número é winrate: por extenso em cada um ou, no celular, uma vez em cima dos três
+  const titulos = () => page.locator('.g-rank .rk-titulos').evaluate((e) => e.innerText.split(/\s+/).join(' '));
+  expect(await titulos()).toBe(celular() ? 'Winrate Map Scrims ATK DEF Overall' : 'Map Scrims Attack Winrate Defense Winrate Overall Winrate');
   expect(await numeros('.rk-pct')).toEqual(desce(await numeros('.rk-pct')));
   await seta(/^Map/).click();
   expect(await nomes()).toEqual([...deInicio].sort((a, b) => a.localeCompare(b)));
@@ -1212,7 +1215,7 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   }
   await expect(page.locator('.b-lado.atk .b-titulos .descending')).toHaveText(/Rounds/);
   await page.reload();
-  await expect(seta(/^Defense, Lowest winrate first$/)).toBeVisible();
+  await expect(seta(/^Defense Winrate, Lowest winrate first$/)).toBeVisible();
 
   // o marcado sem nenhum scrim no filtro: embaixo do aviso, a lista continua, e dá para trocar de mapa dali
   await page.goto('/maps/all?p=7');

@@ -22,9 +22,9 @@ const DE_WINRATE = { ascending: T.menorPrimeiro, descending: T.maiorPrimeiro } a
 const TITULOS: Record<SetaDosMapas, TituloComSeta> = {
   mapa: { nome: V.mapa, sentidos: { ascending: V.aZ, descending: V.zA }, texto: true },
   scrims: { nome: tabelas.scrims, sentidos: { ascending: T.menosScrims, descending: T.maisScrims } },
-  atk: { nome: I.ataque, curto: I.atq, sentidos: DE_WINRATE },
-  def: { nome: I.defesa, curto: I.def, sentidos: DE_WINRATE },
-  winrate: { nome: I.winrate, sentidos: DE_WINRATE },
+  atk: { nome: T.winrateAtaque, curto: I.atq, sentidos: DE_WINRATE },
+  def: { nome: T.winrateDefesa, curto: I.def, sentidos: DE_WINRATE },
+  winrate: { nome: T.winrateGeral, curto: I.geral, sentidos: DE_WINRATE },
 };
 
 /** O winrate de rounds de um lado; sem nenhum round dele, um traço. */
@@ -33,7 +33,7 @@ function DoLado({ lado, taxa, poucos }: { lado: 'atk' | 'def'; taxa: Taxa; pouco
   const { lingua } = useLingua();
   return (
     <span className={classes('rk-lado', lado, poucos && 'fraco')} title={taxa.n > 0 ? t(I.deRounds, { w: taxa.w, n: taxa.n }) : undefined}>
-      <span className="so-leitor">{t(lado === 'atk' ? I.ataque : I.defesa)} </span>
+      <span className="so-leitor">{t(lado === 'atk' ? T.winrateAtaque : T.winrateDefesa)} </span>
       <b>{taxa.n > 0 ? porCento(taxa.valor, 0, lingua) : '-'}</b>
       {taxa.n > 0 ? <Trilho valor={taxa.valor} cor={lado} /> : <span className="trilho" />}
     </span>
@@ -65,6 +65,11 @@ export function Ranking({ mapas, marcados }: { mapas: readonly MapaNaLista[]; ma
       <div className="rk-lista">
         <TitulosComSeta
           classe="rk-titulos"
+          antes={
+            <span className="rk-grupo" aria-hidden="true">
+              {t(I.winrate)}
+            </span>
+          }
           setas={SETAS_DOS_MAPAS}
           titulos={TITULOS}
           ordem={ordem}
@@ -89,7 +94,7 @@ export function Ranking({ mapas, marcados }: { mapas: readonly MapaNaLista[]; ma
                 </span>
                 <DoLado lado="atk" taxa={m.atk} poucos={poucosRounds(m, 'atk')} />
                 <DoLado lado="def" taxa={m.def} poucos={poucosRounds(m, 'def')} />
-                <span className="so-leitor">{t(I.winrate)} </span>
+                <span className="so-leitor">{t(T.winrateGeral)} </span>
                 <b className={classes('rk-pct', m.scrims > 0 && !poucosRounds(m, 'winrate') ? (m.winrate >= 0.5 ? 'bom' : 'ruim') : 'fraco')}>{m.scrims > 0 ? porCento(m.winrate, 0, lingua) : '-'}</b>
               </>
             );
