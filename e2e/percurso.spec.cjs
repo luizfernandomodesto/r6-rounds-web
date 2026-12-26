@@ -1151,7 +1151,7 @@ test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e d
   // com um mapa só, a foto dele em todas as linhas, e sem a seta de mapa, que não teria o que ordenar
   await page.goto('/maps?mapa=Bank');
   if (celular()) await page.locator('.g-bombs .abre').click();
-  await expect(setas).toHaveText(['Bombsite', 'Attack', 'Defense']);
+  await expect(setas).toHaveText(['Bombsite', 'Attack Winrate', 'Defense Winrate']);
   const quantos = await linhas.count();
   expect(quantos).toBeGreaterThan(2);
   await expect(linhas.locator('img.thumb').filter({ visible: true })).toHaveCount(quantos);
@@ -1159,7 +1159,7 @@ test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e d
   const doComeco = await nomes();
 
   // o 1º toque: o maior winrate em cima; o 2º: o menor; o 3º: a ordem do começo. Fica no endereço, e recarregar não perde
-  for (const [nome, lado, id] of [['Attack', 'atk', 'atk'], ['Defense', 'def', 'def']]) {
+  for (const [nome, lado, id] of [['Attack Winrate', 'atk', 'atk'], ['Defense Winrate', 'def', 'def']]) {
     await titulo(nome).click();
     await expect(titulo(nome)).toHaveAccessibleName(`${nome}, Highest winrate first`);
     await expect(page).toHaveURL(new RegExp(`[?&]ord=${id}\\.desc`));
@@ -1187,13 +1187,13 @@ test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e d
 
   // com todos os mapas, as linhas que aparecem são as primeiras de todas naquela ordem; o bomb aberto continua à vista
   await page.goto('/maps/all');
-  await expect(setas).toHaveText(['Map', 'Bombsite', 'Attack', 'Defense']);
+  await expect(setas).toHaveText(['Map', 'Bombsite', 'Attack Winrate', 'Defense Winrate']);
   const primeiras = celular() ? 3 : 5;
   await expect(aVista).toHaveCount(primeiras);
   const aberto = aVista.first();
   const nomeDoAberto = await aberto.locator('.link-linha').getAttribute('aria-label');
   await aberto.locator('.link-linha').click();
-  await titulo('Attack').click();
+  await titulo('Attack Winrate').click();
   await emOrdem('atk', true);
   await expect(page.locator('.bombs > li:has(.b-mais)').filter({ visible: true }).locator('.link-linha')).toHaveAttribute('aria-label', nomeDoAberto);
   await page.locator(`.bombs .link-linha[aria-expanded="true"]`).click();
@@ -1219,9 +1219,22 @@ test('os bombs: a foto do mapa em cada linha, as setas de mapa, bomb, ataque e d
   expect(await mapasDasLinhas()).toEqual([...emAlfabeto].reverse());
 
   // a seta fica junto da palavra nos quatro títulos, também no botão largo do celular
-  const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('span').getBoundingClientRect().right)));
+  const longe = await page.locator('.b-titulos button').evaluateAll((bs) => bs.map((b) => Math.round(b.querySelector('.ic').getBoundingClientRect().left - b.querySelector('.ic').previousElementSibling.getBoundingClientRect().right)));
   expect(longe).toHaveLength(4);
   expect(longe.every((vao) => vao >= 0 && vao <= 4), `${longe}`).toBe(true);
+  // no computador, "Winrate" fica no meio da porcentagem que a seta ordena, e o nome do lado no começo da barra
+  if (!celular()) {
+    const fora = await page.locator('.b-titulos').evaluate((titulos) =>
+      ['atk', 'def'].flatMap((l) => {
+        const caixa = (e) => e.getBoundingClientRect();
+        const meio = (e) => (caixa(e).left + caixa(e).right) / 2;
+        const [nome, win] = [titulos.querySelector(`.ct-${l} .b-lado`), titulos.querySelector(`.ct-${l} .b-win > span`)];
+        const linha = document.querySelector(`.bombs > li .bb.${l}`);
+        return [caixa(nome).left - caixa(linha.querySelector('.trilho')).left, meio(win) - meio(linha.querySelector('b'))];
+      }),
+    );
+    expect(fora.every((x) => Math.abs(x) <= 1), `${fora}`).toBe(true);
+  }
 
   // o quadradinho: o resultado e o número do round, contra quem, quando e a strat. Os mesmos da lista de rounds
   await page.goto('/maps?mapa=Bank');

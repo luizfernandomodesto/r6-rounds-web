@@ -77,7 +77,8 @@ const porNome = (id: SetaDosBombs) => id === 'mapa' || id === 'bomb';
 
 /**
  * Os títulos das colunas, com a seta da VODs: o primeiro toque ordena (de A a Z, ou o maior winrate daquele lado em cima), o segundo inverte e
- * o terceiro volta à ordem do começo.
+ * o terceiro volta à ordem do começo. Em cada lado, o nome fica no começo da barra e "Winrate", com a seta, em cima da porcentagem, para se
+ * ver que é ela que ordena; o botão é a coluna inteira.
  */
 function Titulos({ setas, ordem, aoOrdenar }: { setas: readonly SetaDosBombs[]; ordem: Ordem | null; aoOrdenar: (o: Ordem | null) => void }) {
   const t = useT();
@@ -86,11 +87,24 @@ function Titulos({ setas, ordem, aoOrdenar }: { setas: readonly SetaDosBombs[]; 
     <div className="b-titulos" role="group" aria-label={t(V.ordem)}>
       {setas.map((id) => {
         const sentido = ordem?.id === id ? ordem.sentido : undefined;
+        const nome = porNome(id) ? t(TITULO[id]) : `${t(TITULO[id])} ${t(I.winrate)}`;
         return (
           <div key={id} className={`col-titulo ct-${id}`}>
-            <button type="button" className={sentido} aria-label={sentido && `${t(TITULO[id])}, ${nomeDo(id, sentido)}`} onClick={() => aoOrdenar(proximaOrdem(ordem, id, porNome(id)))}>
-              <span>{t(TITULO[id])}</span>
-              <IconeChevron />
+            <button type="button" className={sentido} aria-label={sentido && `${nome}, ${nomeDo(id, sentido)}`} onClick={() => aoOrdenar(proximaOrdem(ordem, id, porNome(id)))}>
+              {porNome(id) ? (
+                <>
+                  <span>{nome}</span>
+                  <IconeChevron />
+                </>
+              ) : (
+                <>
+                  <span className="b-lado">{t(TITULO[id])}</span>{' '}
+                  <span className="b-win">
+                    <span>{t(I.winrate)}</span>
+                    <IconeChevron />
+                  </span>
+                </>
+              )}
             </button>
           </div>
         );
