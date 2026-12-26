@@ -274,19 +274,40 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .du-mapas td .par { font-size: var(--t-p); }
 .du-abre { margin-top: 12px; align-self: flex-start; }
 
-.ranking .seg { margin-bottom: 6px; }
-.ranking li > :is(a, .linha-item) { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.25fr) 52px; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--linha-2); }
-.ranking li:first-child > :is(a, .linha-item) { border-top: 0; }
-.ranking li a:hover .rk-nome strong { color: var(--acao-t); }
-.rk-nome strong { display: block; font-size: var(--t-m); }
-.rk-nome span { display: block; font-size: var(--t-p); color: var(--tinta-3); white-space: nowrap; }
-.rk-meio { display: grid; gap: 6px; }
-.rk-lados { display: flex; justify-content: space-between; gap: 6px; font-size: var(--t-p); font-weight: 700; white-space: nowrap; }
-.rk-lados .atk { color: var(--atk-t); }
-.rk-lados .def { color: var(--def-t); }
-.rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; text-align: right; letter-spacing: -.02em; }
-.ranking li.extra { display: none; }
-.ranking.tudo li.extra { display: block; }
+/* os mapas por winrate: os títulos e as linhas têm as mesmas colunas. Na lista estreita, V/E/D vai embaixo do nome e a barra sai */
+.rk-lista { container-type: inline-size; }
+.rk-titulos, .rk-linha { display: grid; grid-template-columns: 46px minmax(0, 1fr) 42px 42px 58px; gap: 8px; align-items: center; }
+.rk-titulos .ct-mapa { grid-column: 1 / 3; }
+.rk-titulos > .col-titulo.ct-scrims.ct-scrims, .rk-scrims { display: none; }
+.rk-linha { padding: 8px 0; border-top: 1px solid var(--linha-2); }
+.g-rank .thumb { width: 46px; height: 34px; }
+.rk-nome strong { display: block; font-size: var(--t-m); line-height: 1.3; }
+.rk-nome :is(span, em) { display: block; font-style: normal; font-size: var(--t-p); color: var(--tinta-3); white-space: nowrap; }
+a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
+.rk-scrims { gap: 6px; text-align: center; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
+.rk-lado { display: grid; justify-items: center; gap: 5px; }
+.rk-lado b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rk-lado .trilho { width: min(100%, 110px); height: 6px; }
+.rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; text-align: center; letter-spacing: -.02em; }
+:is(.rk-lado.fraco b, .rk-pct.fraco) { color: var(--tinta-3); }
+/* com mapas marcados, os outros continuam no lugar deles, mais apagados; embaixo do mouse ou com o foco, voltam */
+.g-rank li.apagado { opacity: .4; transition: opacity .15s; }
+.g-rank li.apagado:is(:hover, :focus-within) { opacity: 1; }
+@container (max-width: 322px) {
+  .rk-titulos, .rk-linha { grid-template-columns: minmax(0, 1fr) 42px 42px 58px; }
+  .rk-titulos .ct-mapa { grid-column: auto; }
+  .g-rank .thumb { display: none; }
+}
+@container (min-width: 420px) {
+  .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
+  .g-rank .thumb { width: 52px; height: 38px; }
+}
+@container (min-width: 600px) {
+  .rk-titulos, .rk-linha { grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .85fr) 72px; gap: 16px; }
+  .rk-titulos > .col-titulo.ct-scrims.ct-scrims { display: flex; }
+  .rk-scrims { display: grid; }
+  .rk-ved { display: none !important; }
+}
 .rk-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 
 .perdidos li + li { border-top: 1px solid var(--linha-2); }
@@ -861,8 +882,13 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   .g-mapa, .g-jogador { grid-template-areas: var(--media); }
   .du-blocos { grid-template-columns: 1fr 1fr; }
-  .g-mapa .g-kpis { grid-template-columns: 1fr; }
-  .g-mapa .kpi-corpo { align-items: center; }
+  /* os três números dividem a largura que sobra ao lado da capa: a tendência vai embaixo do número, como no celular */
+  .g-mapa .g-kpis { gap: 12px; }
+  .g-mapa .kpi { justify-content: flex-start; padding: 14px; gap: 6px; }
+  .g-mapa .kpi h2 { font-size: var(--t-p); }
+  .g-mapa .kpi .num { font-size: 38px; }
+  .g-mapa .kpi-corpo { flex-direction: column; align-items: stretch; gap: 6px; }
+  .g-mapa .kpi .faisca { flex: none; height: 30px; }
 
 
   .dm { grid-template-columns: 1fr; }
@@ -951,13 +977,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .graf.tempo .ponto.com-marca { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
 
   .anel-dentro b { font-size: 50px; }
-  .ranking li.extra { display: none; }
-  .ranking li:nth-child(n + 4) { display: none; }
-  .ranking.tudo li { display: block; }
-  .ranking li > :is(a, .linha-item) { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1.2fr) 46px; gap: 10px; }
-  .ranking .thumb { width: 46px; height: 34px; }
-  .rk-lados { flex-direction: column; gap: 0; line-height: 1.35; }
-  .rk-pct { font-size: 19px; }
   .perdidos li.extra-cel { display: none; }
 
   /* mapa */
@@ -1110,8 +1129,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .anel-dentro b { font-size: 42px; }
   .tira { gap: 3px; }
   .tira li { border-radius: 6px; }
-  .ranking li > :is(a, .linha-item) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 44px; }
-  .ranking .thumb { display: none; }
   .destaques:has(.dq.ruim) { grid-template-columns: minmax(0, 1fr); }
   .jh-kd .num { font-size: 72px; }
   .jh-faixa dd { font-size: 19px; }
@@ -1147,8 +1164,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .resumo { display: block; margin-top: 2px; font-size: var(--t-p); font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--tinta-3); }
   .resumo .v { font-weight: 500; }
   .dobra > .dobra-cx:checked ~ .cab .resumo { display: none; }
-
-  .ranking .rk-nome span { font-size: var(--t-p); }
 
   .g-tempo { order: 1; }
   .g-prim { order: 2; }
@@ -1202,26 +1217,27 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .dobra-ic { display: none; }
 
 @media (min-width: 900px) {
-  /* sem nenhum "pior", nenhum lugar guardado para ele */
-  .b-lados:has(.dq.ruim) .destaques { grid-template-rows: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-  /* o cartão dos mapas e o do gráfico têm a altura dos vizinhos: quem cresce é a foto e o desenho, sem deixar um vazio */
+  /* a segunda linha, que é a do ranking, fica com a altura que sobra: os três números não esticam, e a foto e as linhas crescem juntas */
+  .g-mapa { grid-template-rows: auto 1fr; }
+  .g-rank, .rk-lista, .g-rank ol { display: flex; flex-direction: column; }
+  .rk-lista, .g-rank ol, .g-rank li { flex: 1; }
+  .g-rank li { display: grid; }
   .capa { flex: 1; min-height: 204px; max-height: 380px; }
   .capa .thumb.grande, .mosaico { height: 100%; }
   .capa > .thumb.grande, .mosaico { position: absolute; inset: 0; }
   .g-graf { display: flex; flex-direction: column; }
   .g-graf .dobra-corpo { flex: 1; display: flex; flex-direction: column; }
   .g-graf .graf { flex: 1; min-height: 262px; }
-  /* com a lista ou um bomb aberto, a capa fica do tamanho que tinha e acompanha a rolagem, em vez de esticar ou deixar a coluna vazia */
-  .a-mhero:has(~ .g-bombs [aria-expanded='true']) .g-mhero { align-self: start; position: sticky; top: 132px; }
-  .a-mhero:has(~ .g-bombs [aria-expanded='true']) .capa { min-height: var(--capa, 320px); }
+  /* sem nenhum "pior", nenhum lugar guardado para ele */
+  .b-lados:has(.dq.ruim) .destaques { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
   /* a tabela por mapa aberta não estica os vizinhos */
   .g-mapa:has(.g-opkd [aria-expanded='true']) :is(.g-bans, .g-perd) { align-self: start; }
 }
 /* a lista de todos os bans também não. Os vizinhos mudam com a largura e com o que o cargo vê: qualquer um que divida a linha com ela */
 @media (min-width: 900px) {
-  .g-mapa:has(.g-bans [aria-expanded='true']) :is(.g-opkd, .g-perd, .g-graf, .g-rank) { align-self: start; }
+  .g-mapa:has(.g-bans [aria-expanded='true']) :is(.g-opkd, .g-perd, .g-graf) { align-self: start; }
 }
 @media (max-width: 899px) {
   .capa > .thumb.grande, .mosaico { height: 192px; }

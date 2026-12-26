@@ -55,7 +55,7 @@ type PropsDoLink = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
 /** Um link de dentro do site. Se a tela de lá está escondida para esta conta, o que ele mostra continua, sem ser link. */
 export function Link({ para, some = false, onClick, children, ...resto }: PropsDoLink) {
   const { abre } = useVisao();
-  if (!abre(para)) return some ? null : <span className={classes('linha-item', resto.className)}>{children}</span>;
+  if (!abre(para)) return some ? null : <span className={classes('linha-item', resto.className)} aria-current={resto['aria-current']}>{children}</span>;
   return (
     <a
       href={para}

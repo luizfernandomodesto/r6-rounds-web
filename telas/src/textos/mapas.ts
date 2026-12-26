@@ -16,6 +16,8 @@ export const mapas = {
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   maisRounds: { en: 'Most rounds first', pt: 'Mais rounds primeiro' },
   menosRounds: { en: 'Fewest rounds first', pt: 'Menos rounds primeiro' },
+  maisScrims: { en: 'Most scrims first', pt: 'Mais scrims primeiro' },
+  menosScrims: { en: 'Fewest scrims first', pt: 'Menos scrims primeiro' },
   maiorPrimeiro: { en: 'Highest winrate first', pt: 'Maior winrate primeiro' },
   menorPrimeiro: { en: 'Lowest winrate first', pt: 'Menor winrate primeiro' },
   resultadoDoRound: { en: '{resultado}, Round {n}', pt: '{resultado}, Round {n}' },

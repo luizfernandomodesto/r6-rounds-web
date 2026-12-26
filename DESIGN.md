@@ -100,6 +100,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Grafico`, `Dica` | Linhas no tempo em SVG próprio; o balão abre com mouse, teclado ou toque |
 | `TituloExplicado` | O nome de uma das duas contas do OPK com o "i" ao lado e o balão que explica (o que a conta é, numa frase, sem exemplo). Abre ao passar o mouse, ao chegar pelo teclado ou ao tocar; Esc, tocar fora ou rolar fecha. Aberto pelo mouse ou pelo teclado, ele não recebe o clique: o botão que ficar embaixo dele continua funcionando. No título que ordena uma tabela, tocar no nome ordena e tocar no "i" explica. O lugar do balão (dele e do dos gráficos) sai de `lugarDaDica.ts`: nunca passa da tela |
 | `Dobra` | Cartão que no celular abre com um toque |
+| `TitulosComSeta` | Os títulos das colunas de uma lista, cada um com a seta que ordena por ele (os mapas e os bombs, em Maps) |
 | `Seg`, `Barras`, `Miniatura` | Geral / Ataque / Defesa, barras finas, foto do mapa |
 | `BarraDividida`, `BarraWDL` | Barra de várias cores: o mouse (ou o dedo) numa cor mostra o nome e a % dela, com as casas do número ao lado, e as outras clareiam (dentro de um link, o toque abre o link). O `Anel` faz igual. Barra nova de mais de uma cor usa a `BarraDividida` |
 | `AvatarDoJogador`, `Retrato`, `Avatar` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho); conta de usuário é sempre com iniciais |
@@ -133,7 +134,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   marca. Com uma das duas telas escondida para o cargo: sem a que junta, a lista mostra um
   mapa por vez; sem a de um mapa, um só marcado também abre na que junta.
   **As duas têm os mesmos quadros, com os mesmos nomes e nos mesmos lugares** (pedido do analista: a que junta é a visão geral das telas de cada
-  mapa): a foto, winrate, V, E, D (o mouse numa cor do anel acende o resultado dela ao lado e clareia os outros) e os últimos 5; ataque, defesa e primeiros duelos com tendência; o melhor e o pior bomb de cada lado
+  mapa): a foto, winrate, V, E, D (o mouse numa cor do anel acende o resultado dela ao lado e clareia os outros) e os últimos 5; ataque, defesa e primeiros duelos com tendência; **os mapas por winrate** (abaixo); o melhor e o pior bomb de cada lado
   com um quadradinho por round (o mouse, ou o dedo, num deles diz o resultado e o número do round, o
   adversário, a data e a strat, só para quem vê em outro lugar a de cada round, como o filtro de strat), e a lista dos bombs, cada um com a foto do mapa (tocar no nome mostra os
   jogadores daquele bomb naquele lado). **Ataque à esquerda e defesa à direita, separados** (pedido do analista: "sem que um filtro impacte no outro"; no celular, a defesa embaixo do
@@ -144,6 +145,11 @@ diante é computador (menu no topo, grade, tudo aberto).
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; e os
   operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
   deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
+  **O ranking dos mapas fica ao lado da capa, embaixo dos três números, e os bombs embaixo dos dois, na largura toda** (pedido do analista: é o que se espera ver ao abrir Maps; as
+  medidas estão em `MOLDE`, em `Mapas.tsx`). Com mapas marcados, nenhum sai da lista nem muda de lugar ou de número: os marcados ficam acesos e os outros apagados (40%; embaixo do
+  mouse ou com o foco, voltam). Por isso as telas de Maps recebem também os mapas que não estão marcados (`corteDoEndereco`), e cortam elas mesmas o resto. Tocar num mapa marca só
+  ele; tocar no único marcado desmarca. Setas em **Map**, **Scrims**, **Attack**, **Defense** e **Winrate** (`ordm=`), começando pelo maior winrate; o mapa sem nenhum scrim no filtro
+  fica no fim, com um traço. Em lista estreita, V/E/D vai embaixo do nome. Para o cargo que não vê o ranking, o gráfico no tempo sobe para o lugar dele.
 - **Strats** (`/strats`): com todos os mapas, com vários ou com um só no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita; cada linha com a foto do mapa. Sem nenhuma com rounds bastantes (um mapa em 7 dias), uma linha só no lugar dos quadros vazios. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
   esquerda e a defesa à direita, com a cor do lado no alto; com um lado escolhido, melhores e piores ficam lado a lado e a lista
@@ -154,8 +160,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   já têm W ou L na planilha. Filtros próprios: lado, bombs e vezes feita.
 - **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
   de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
-  bombs de cada lado mostra os 5 mais jogados nele, e os outros num botão; o winrate com OPK e com OPD abre mapa a mapa em "By Map"; e há um quadro a
-  mais, os mapas por winrate, que leva à tela de cada um. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
+  bombs de cada lado mostra os 5 mais jogados nele, e os outros num botão; e o winrate com OPK e com OPD abre mapa a mapa em "By Map". Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
   scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais com W ou L naquele lado (faltando dois
   assim, dos com 6 ou mais, o mínimo da tela de um mapa); com a mesma porcentagem, não há "pior".
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da

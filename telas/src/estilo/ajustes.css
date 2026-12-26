@@ -233,10 +233,6 @@ html { scroll-padding-top: 132px; }
 .avisos summary { cursor: pointer; font-weight: 700; min-height: 28px; display: flex; align-items: center; }
 .avisos ul { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 
-/* ---------------------------------------------------------------- ranking com amostra */
-.rk-nome em { display: block; font-style: normal; font-size: var(--t-p); color: var(--tinta-3); }
-.rk-pct.fraco { color: var(--tinta-3); }
-
 /* fotos dos jogadores */
 img.avatar { object-fit: cover; background: var(--atras-da-foto); }
 img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atras-da-foto); }
@@ -282,10 +278,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .b-titulos .ct-mapa, .b-titulos .ct-mapa + .ct-bomb { grid-column: auto; }
 .b-titulos .ct-mapa > button { max-width: none; padding-right: 3px; }
 .b-titulos .ct-winrate { grid-column: 5; }
-/* a palavra no meio da coluna, com a seta do lado dentro do botão: o vão da esquerda desconta a largura dela. Nem o botão nem a coluna do lado cobrem a seta */
-.b-titulos > .col-titulo:is(.ct-rounds, .ct-winrate) { display: flex; justify-content: center; pointer-events: none; }
-.b-titulos > .col-titulo:is(.ct-rounds, .ct-winrate) > button { flex: none; max-width: none; margin: 0 0 0 17px; padding: 2px 3px; pointer-events: auto; }
-.b-titulos > .col-titulo:is(.ct-rounds, .ct-winrate) > button .ic { position: static; }
 .b-lados + .nota { margin-top: 14px; }
 @container (min-width: 520px) {
   .bombs li, .b-titulos { grid-template-columns: 52px minmax(0, 1fr) 54px minmax(0, 1.1fr) 46px 58px; gap: 12px; }
@@ -301,7 +293,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .bombs li, .b-titulos { column-gap: 8px; }
   .b-titulos .ct-mapa > button { padding-right: 0; }
   .b-titulos .ct-mapa + .ct-bomb > button { margin-left: -3px; padding-left: 3px; }
-  .b-titulos > .col-titulo:is(.ct-rounds, .ct-winrate) > button { padding: 2px; }
+  .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { padding: 2px; }
 }
 .b-mais .quadrados { margin: 4px 0 16px; }
 .numeros th, .numeros td { white-space: nowrap; }
@@ -696,15 +688,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .banda .bd-lados > div { min-width: 0; }
 }
 
-/* o pior mapa, logo abaixo dos primeiros da lista */
-.rk-pior { margin-top: 4px; }
-.rk-pior > :is(a, .linha-item) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: var(--r-in); background: var(--ruim-s); }
-.rk-pior > * > span { font-size: var(--t-p); font-weight: 700; color: var(--ruim-t); }
-.rk-pior strong { flex: 1; min-width: 0; }
-.rk-pior b { font-family: var(--num); font-size: 20px; font-weight: 750; }
-.rk-pior.so-cel { display: none; }
-@media (max-width: 899px) { .rk-pior.so-cel { display: block; } }
-
 /* links soltos ("All scrims", "← Rounds"): a área do toque tem 44px sem mudar o desenho */
 .link { position: relative; }
 .link::after { content: ''; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
@@ -834,6 +817,10 @@ a.vod-nome:focus-visible { outline: none; }
 .col-titulo > button.filtrada { background: var(--acao-suave); color: var(--acao-forte-t); }
 .col-titulo .balao { left: -7px; width: 270px; text-align: left; }
 .col-titulo.a-direita .balao { left: auto; right: -5px; }
+/* TitulosComSeta: a palavra no meio da coluna, com a seta do lado dentro do botão; o vão da esquerda desconta a largura dela. Nem o botão nem a coluna do lado cobrem a seta */
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) { display: flex; justify-content: center; pointer-events: none; }
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { flex: none; max-width: none; margin: 0 0 0 17px; padding: 2px 3px; pointer-events: auto; }
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button .ic { position: static; }
 .col-escolha { display: flex; flex-direction: column; gap: 8px; }
 .col-ordem { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--linha-2); }
 .col-ordem button { min-height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: none; font-weight: 600; text-align: left; }

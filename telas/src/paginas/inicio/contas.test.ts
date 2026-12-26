@@ -6,7 +6,7 @@ import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
 import { paraAsContas, SEM_FILTRO, semEscolhaDeTime } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
-import { contasDoInicio, eixoDoGrafico, graficoPorDia, jogosDoInicio, MINIMO_DE_ROUNDS_DO_MAPA, NA_TIRA, ranking, type MapaNaLista } from './contas';
+import { contasDoInicio, eixoDoGrafico, graficoPorDia, jogosDoInicio, NA_TIRA, todosNaLista } from './contas';
 
 const tudo = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 // o que a tela recebe por padrão: só os mapas do pool
@@ -112,23 +112,23 @@ describe('os números da primeira tela', () => {
 
 });
 
-const mapa = (nome: string, vitorias: number, derrotas: number, rounds: number): MapaNaLista => ({
-  mapa: nome,
-  vitorias,
-  empates: 0,
-  derrotas,
-  scrims: vitorias + derrotas,
-  winrate: vitorias + derrotas ? vitorias / (vitorias + derrotas) : 0,
-  atk: { w: 0, n: rounds / 2, valor: 0.5 },
-  def: { w: 0, n: rounds / 2, valor: 0.5 },
-  rounds,
-});
-
 describe('o desenho do gráfico da Home', () => {
   it('o eixo fica entre 25% e 75% enquanto tudo cabe ali, e abre de 0 a 100% quando algo sai', () => {
     expect(eixoDoGrafico([0.25, null, 0.75]).faixa).toEqual([0.25, 0.75]);
     expect(eixoDoGrafico([]).faixa).toEqual([0.25, 0.75]);
     for (const fora of [0, 0.24, 0.76, 1]) expect(eixoDoGrafico([0.5, fora])).toEqual({ faixa: [0, 1], marcas: [0, 0.25, 0.5, 0.75, 1] });
+  });
+});
+
+describe('a lista de todos os mapas, a de Maps', () => {
+  it('tem os mesmos números da lista da Home, e também o mapa sem nenhum scrim no filtro', () => {
+    const umDia = paraAsContas({ ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-10' });
+    for (const filtro of [paraAsContas(SEM_FILTRO), umDia]) {
+      const todos = todosNaLista(dados, filtro);
+      expect(todos.map((m) => m.mapa).sort()).toEqual([...new Set(dados.mapas.map((m) => m.mapa))].filter(Boolean).sort());
+      expect(todos.filter((m) => m.scrims > 0)).toEqual(contasDoInicio(dados, filtro).mapas);
+    }
+    expect(todosNaLista(dados, umDia).some((m) => m.scrims === 0)).toBe(true);
   });
 });
 
@@ -140,21 +140,6 @@ describe('mapa sem placar na planilha', () => {
     const m = mapas.find((x) => x.mapa === alvo.mapa)!;
     expect(m.scrims).toBe(m.vitorias + m.empates + m.derrotas + 1);
     for (const x of mapas) expect(x.vitorias / x.scrims).toBeCloseTo(x.winrate, 12);
-  });
-});
-
-describe('o que entra em ranking', () => {
-  it('mapa com poucos rounds vai para o fim, mesmo com 100%', () => {
-    const r = ranking([mapa('Novo', 1, 0, MINIMO_DE_ROUNDS_DO_MAPA - 1), mapa('Velho', 1, 3, 48)], 'geral');
-    expect(r.map((x) => [x.mapa.mapa, x.poucos])).toEqual([
-      ['Velho', false],
-      ['Novo', true],
-    ]);
-  });
-
-  it('no ataque conta o mínimo de rounds de ataque, e mapa sem round do lado fica fora', () => {
-    const r = ranking([mapa('Curto', 2, 0, 20), mapa('Zero', 0, 0, 0)], 'atk');
-    expect(r.map((x) => [x.mapa.mapa, x.poucos])).toEqual([['Curto', true]]);
   });
 });
 

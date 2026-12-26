@@ -21,6 +21,7 @@ import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
+import { type MapaNaLista, todosNaLista } from '../inicio/contas';
 import { useLinhaDosNaoContados } from '../inicio/naoContados';
 import { Bans } from './Bans';
 import { Bombs } from './Bombs';
@@ -32,19 +33,24 @@ import { Perdidos } from './Perdidos';
 import { PorDuelo } from './PorDuelo';
 import { Ranking } from './Ranking';
 
-/** O mesmo para um mapa e para vários. O `r` (os mapas por winrate) só existe com mais de um: sem ele, o gráfico ocupa a linha. */
+/** O mesmo para um mapa e para vários: ao lado da capa, os três números e o ranking dos mapas; os bombs embaixo, na largura toda (pedido do analista). */
 const MOLDE: Molde = {
-  larga: 'hhhhkkkkkkkk/hhhhbbbbbbbb/rrrrrggggggg/nnnnddddpppp/oooooooooooo',
-  media: 'hhhhhkkkkkkk/bbbbbbbbbbbb/gggggggggggg/rrrrrrrrrrrr/nnnnnnpppppp/dddddddddddd/oooooooooooo',
+  larga: 'hhhhkkkkkkkk/hhhhrrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnddddpppp/oooooooooooo',
+  media: 'hhhhhkkkkkkk/hhhhhrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnnnpppppp/dddddddddddd/oooooooooooo',
 };
 
-/** Para a conta que não vê os bombs: o gráfico sobe para o lado da capa. Sem isso os três números esticavam até embaixo, vazios. */
-const SEM_BOMBS: Molde = { ...MOLDE, larga: 'hhhhkkkkkkkk/hhhhgggggggg/rrrrrrrrrrrr/nnnnddddpppp/oooooooooooo' };
+/** Para a conta que não vê o ranking: o gráfico sobe para o lado da capa. Sem isso os três números esticavam até embaixo, vazios. */
+const SEM_RANKING: Molde = {
+  larga: 'hhhhkkkkkkkk/hhhhgggggggg/bbbbbbbbbbbb/nnnnddddpppp/oooooooooooo',
+  media: 'hhhhhkkkkkkk/hhhhhggggggg/bbbbbbbbbbbb/nnnnnnpppppp/dddddddddddd/oooooooooooo',
+};
 
 /** O que muda de um mapa para vários: o endereço de cada quadrado na lista do que cada conta vê, e o nome do mapa em cada linha. */
 interface PropsDosQuadros {
   dados: Dados;
   contas: ContasDosMapas;
+  /** Todos os mapas, também os que não estão marcados. */
+  todos: readonly MapaNaLista[];
   /** O nome do mapa, ou dos mapas juntos ("Competitive Pool", "Bank, Border"). */
   nome: string;
   um: boolean;
@@ -52,7 +58,7 @@ interface PropsDosQuadros {
   mapa: string;
 }
 
-function Quadros({ dados, contas, nome, um, mapa }: PropsDosQuadros) {
+function Quadros({ dados, contas, todos, nome, um, mapa }: PropsDosQuadros) {
   const t = useT();
   const { busca } = useEndereco();
   const { ve } = useVisao();
@@ -60,12 +66,12 @@ function Quadros({ dados, contas, nome, um, mapa }: PropsDosQuadros) {
   return (
     <Grade
       className="g-mapa"
-      molde={ve(`${q}.bombs`) || !ve(`${q}.winrate`) ? MOLDE : SEM_BOMBS}
+      molde={ve(`${q}.ranking`) ? MOLDE : SEM_RANKING}
       quadros={[
         ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} mapa={mapa} um={um} /></div>],
         ['k', `${q}.numeros`, <Numeros contas={contas} />],
+        ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} />],
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
-        ['r', 'geral.ranking', um ? null : <Ranking contas={contas} />],
         ['g', `${q}.tempo`, <NoTempo contas={contas} />],
         ['n', `${q}.bans`, <Bans contas={contas} />],
         ['d', `${q}.duelos`, <PorDuelo porDuelo={contas.porDuelo} comMapas={!um} />],
@@ -97,9 +103,14 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
   const um = abre(CAMINHOS.mapas) && (escolhidos.length === 1 || !abre(CAMINHOS.todosOsMapas));
   const { texto } = useMapasEmPalavras();
   const mapa = um ? mapaEscolhido(dados, filtro, escolhidos[0] ?? '') : escolhidos.join(',');
-  // a tela de um mapa recebe também os outros (é deles que sai o mais jogado, quando o endereço não diz o mapa)
-  const daTela = useMemo(() => (um ? soDosMapas(dados, (x) => x !== '' && x.toLowerCase() === mapa.toLowerCase()) : dados), [dados, um, mapa]);
+  // a tela recebe também os mapas que não estão marcados: a lista por winrate e a de adversários são de todos, e o resto só dos marcados
+  const daTela = useMemo(() => {
+    if (!um && !mapa) return dados;
+    const marcados = mapa.toLowerCase().split(',');
+    return soDosMapas(dados, (x) => x !== '' && marcados.includes(x.toLowerCase()));
+  }, [dados, um, mapa]);
   const contas = useMemo(() => contasDosMapas(daTela, filtro, um), [daTela, filtro, um]);
+  const todos = useMemo(() => todosNaLista(dados, filtro), [dados, filtro]);
   const naoContados = useLinhaDosNaoContados(contas);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
 
@@ -118,7 +129,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       {contas.resumo.scrims === 0 ? (
         <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
       ) : (
-        <Quadros dados={dados} contas={contas} nome={um ? mapa : texto} um={um} mapa={mapa} />
+        <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={um ? [] : naoContados} />
     </>

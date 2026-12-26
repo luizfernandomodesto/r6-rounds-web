@@ -44,6 +44,7 @@ export const QUADRADOS = {
 
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
+  'mapas.ranking': [],
   'mapas.bombs': ['rounds'],
   'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'mapas.tempo': [],
@@ -52,12 +53,12 @@ export const QUADRADOS = {
   'mapas.perdidos': ['rounds', 'rounds.video'],
   'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
-  // os mesmos quadrados da tela de um mapa, com os mapas juntos, e mais a lista deles
+  // os mesmos quadrados da tela de um mapa, com os mapas juntos
   'geral.winrate': [],
   'geral.numeros': ['rounds', 'rounds.duelo'],
+  'geral.ranking': [],
   'geral.bombs': ['rounds'],
   'geral.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
-  'geral.ranking': [],
   'geral.tempo': [],
   'geral.bans': ['scrims.bans'],
   'geral.duelos': ['rounds', 'rounds.duelo'],

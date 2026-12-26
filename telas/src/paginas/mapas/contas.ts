@@ -6,7 +6,7 @@ import { bansDoMapa, derrotasRecentes, MINIMO_DE_ROUNDS_DO_MAPA, painelOperadore
 import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats, type Round } from '../../../../shared/painel/src/index.ts';
 import { type Ordem, ordenarLinhas } from '../../componentes/ordem';
-import { contasDoInicio, maisNovosPrimeiro, periodoDos } from '../inicio/contas';
+import { contasDoInicio, type MapaNaLista, maisNovosPrimeiro, periodoDos } from '../inicio/contas';
 
 /** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds com W ou L. */
 export const MINIMO_DE_ROUNDS_DO_BOMB = 6;
@@ -28,6 +28,31 @@ export function mapaEscolhido(dados: Dados, filtro: FiltroBase, pedido: string):
   const vezes = new Map<string, number>();
   for (const m of dados.mapas) if (peso(m) > 0) vezes.set(m.mapa.toLowerCase(), (vezes.get(m.mapa.toLowerCase()) ?? 0) + 1);
   return [...lista].sort((a, b) => (vezes.get(b.toLowerCase()) ?? 0) - (vezes.get(a.toLowerCase()) ?? 0) || a.localeCompare(b))[0] ?? '';
+}
+
+/** As setas da lista de mapas por winrate. */
+export const SETAS_DOS_MAPAS = ['mapa', 'scrims', 'atk', 'def', 'winrate'] as const;
+export type SetaDosMapas = (typeof SETAS_DOS_MAPAS)[number];
+
+/** Como a lista de mapas começa. */
+export const MAIOR_WINRATE = { id: 'winrate', sentido: 'descending' } as const;
+
+/** De quantos rounds sai o número da coluna: no ataque e na defesa, só os daquele lado. */
+const roundsDaColuna = (m: MapaNaLista, id: string): number => (id === 'atk' || id === 'def' ? m[id].n : m.rounds);
+
+/** Com menos rounds que o mínimo, o número da coluna ainda não diz se o mapa vai bem ou mal. */
+export const poucosRounds = (m: MapaNaLista, id: string): boolean => m.scrims > 0 && roundsDaColuna(m, id) < MINIMO_DE_ROUNDS_DO_MAPA;
+
+/**
+ * Os mapas pelo nome, pelos scrims ou pelo winrate (de scrims, ou de rounds num lado). Nos winrates, o que tem poucos rounds vai para o fim
+ * nos dois sentidos, e o que não tem nenhum, para depois dele. No empate, o que perdeu menos vem antes, e depois o mais jogado.
+ */
+export function ordenarMapas(mapas: readonly MapaNaLista[], { id, sentido }: Ordem): MapaNaLista[] {
+  if (id === 'mapa') return ordenarLinhas(mapas, (m) => m.mapa, sentido);
+  const base = [...mapas].sort((a, b) => a.derrotas - b.derrotas || b.rounds - a.rounds || a.mapa.localeCompare(b.mapa));
+  if (id === 'scrims') return ordenarLinhas(base, (m) => m.scrims, sentido);
+  const doGrupo = (passa: (m: MapaNaLista) => boolean) => ordenarLinhas(base.filter(passa), (m) => (id === 'atk' || id === 'def' ? m[id].valor : m.winrate), sentido);
+  return [...doGrupo((m) => m.scrims > 0 && !poucosRounds(m, id)), ...doGrupo((m) => poucosRounds(m, id)), ...base.filter((m) => m.scrims === 0)];
 }
 
 export interface BombDoLado {

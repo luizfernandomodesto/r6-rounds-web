@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, type FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { soDosMapas } from '../../nucleo/pool';
-import { NA_TIRA } from '../inicio/contas';
-import { type BombDoLado, bombsDaLista, contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, MAIS_JOGADOS, ordenarBombs, roundsDoBomb } from './contas';
+import { MINIMO_DE_ROUNDS_DO_MAPA, type MapaNaLista, NA_TIRA } from '../inicio/contas';
+import { type BombDoLado, bombsDaLista, contasDosMapas, decididos, listaDeMapas, mapaEscolhido, MINIMO_DE_ROUNDS_DO_BOMB, MAIOR_WINRATE, MAIS_JOGADOS, ordenarBombs, ordenarMapas, poucosRounds, roundsDoBomb } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = lerPlanilha(remessa.tabelas);
@@ -306,5 +306,46 @@ describe('a lista de bombs de cada lado', () => {
       expect(ordenarBombs(doLado, { id, sentido: 'descending' })).toEqual(certo([...valores].reverse()));
     }
     expect(doLado).toEqual(antes);
+  });
+});
+
+describe('a ordem dos mapas por winrate', () => {
+  /** Metade dos rounds em cada lado; `atk` e `def` são os winrates deles. */
+  const mapa = (nome: string, [vitorias, empates, derrotas]: readonly [number, number, number], rounds: number, atk = 0.5, def = 0.5): MapaNaLista => {
+    const scrims = vitorias + empates + derrotas;
+    const n = rounds / 2;
+    return { mapa: nome, vitorias, empates, derrotas, scrims, winrate: scrims ? vitorias / scrims : 0, atk: { w: atk * n, n, valor: n ? atk : 0 }, def: { w: def * n, n, valor: n ? def : 0 }, rounds };
+  };
+  const MAPAS_DE_TESTE = [
+    mapa('Kafe', [1, 0, 3], 48, 0.75, 0.25),
+    mapa('Novo', [1, 0, 0], MINIMO_DE_ROUNDS_DO_MAPA - 2, 1, 1),
+    mapa('Bank', [2, 1, 1], 48, 0.25, 0.5),
+    mapa('Vazio', [0, 0, 0], 0),
+    mapa('Club', [2, 0, 2], 48, 0.5, 0.75),
+  ];
+  const nomes = (id: string, sentido: 'ascending' | 'descending') => ordenarMapas(MAPAS_DE_TESTE, { id, sentido }).map((m) => m.mapa);
+
+  it('começa pelo maior winrate; no empate, quem perdeu menos', () => {
+    expect(ordenarMapas(MAPAS_DE_TESTE, MAIOR_WINRATE).map((m) => m.mapa)).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+  });
+
+  it('nos winrates, o mapa com poucos rounds e o sem nenhum ficam no fim nos dois sentidos, mesmo com 100%', () => {
+    expect(nomes('winrate', 'ascending')).toEqual(['Kafe', 'Bank', 'Club', 'Novo', 'Vazio']);
+    expect(nomes('atk', 'descending')).toEqual(['Kafe', 'Club', 'Bank', 'Novo', 'Vazio']);
+    expect(nomes('atk', 'ascending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+    expect(nomes('def', 'descending')).toEqual(['Club', 'Bank', 'Kafe', 'Novo', 'Vazio']);
+  });
+
+  it('pelo nome e pelos scrims, todos entram na ordem', () => {
+    expect(nomes('mapa', 'ascending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+    expect(nomes('mapa', 'descending')).toEqual(['Vazio', 'Novo', 'Kafe', 'Club', 'Bank']);
+    expect(nomes('scrims', 'descending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+    expect(nomes('scrims', 'ascending')).toEqual(['Vazio', 'Novo', 'Bank', 'Club', 'Kafe']);
+  });
+
+  it('num lado, o mínimo é o de rounds daquele lado; sem nenhum scrim, não é "poucos"', () => {
+    const curto = mapa('Curto', [2, 0, 0], MINIMO_DE_ROUNDS_DO_MAPA + 4);
+    expect([poucosRounds(curto, 'winrate'), poucosRounds(curto, 'atk'), poucosRounds(curto, 'def')]).toEqual([false, true, true]);
+    expect(poucosRounds(mapa('Vazio', [0, 0, 0], 0), 'winrate')).toBe(false);
   });
 });

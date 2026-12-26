@@ -88,10 +88,10 @@ export const mapasPedidos = (busca: string): string[] => [
 ];
 
 /**
- * A tela de um mapa recebe também os outros: é deles que saem o mais jogado, quando o endereço não diz o mapa, e a lista de adversários.
- * Nas outras telas, `mapa` corta os dados.
+ * As telas de Maps recebem também os mapas que não estão marcados: é deles que saem a lista por winrate, a de adversários e o mais jogado,
+ * quando o endereço não diz o mapa. O resto da tela, ela mesma corta. Nas outras telas, `mapa` corta os dados.
  */
-export const umMapaPorVez = (caminho: string): boolean => semBarraNoFim(caminho) === CAMINHOS.mapas;
+const COM_OS_OUTROS: readonly string[] = [CAMINHOS.mapas, CAMINHOS.todosOsMapas];
 
 /** Que mapas uma tela recebe: todos (não corta nada), o pool e mais os pedidos, ou só os pedidos. */
 export interface Corte {
@@ -109,7 +109,7 @@ export function corteDoEndereco(caminho: string, busca: string, existem: readonl
   if (SEM_CORTE.includes(semBarraNoFim(caminho))) return { modo: 'todos', mapas: [] };
   const nomes = new Set(existem.map((m) => m.toLowerCase()));
   const mapas = mapasPedidos(busca).filter((m) => nomes.has(m));
-  if (mapas.length && !umMapaPorVez(caminho)) return { modo: 'pedidos', mapas };
+  if (mapas.length && !COM_OS_OUTROS.includes(semBarraNoFim(caminho))) return { modo: 'pedidos', mapas };
   return { modo: lerFiltros(busca).foraDoPool ? 'todos' : 'pool', mapas };
 }
 

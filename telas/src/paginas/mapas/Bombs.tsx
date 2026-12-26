@@ -6,10 +6,11 @@ import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeChevron } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
-import { escreverOrdem, lerOrdem, type Ordem, proximoSentido } from '../../componentes/ordem';
+import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
 import { Par } from '../../componentes/Par';
 import { Quadrados } from '../../componentes/Quadrados';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
+import { TitulosComSeta, type TituloComSeta } from '../../componentes/TitulosComSeta';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
@@ -72,47 +73,12 @@ function Winrate({ bomb: { linha, lado } }: { bomb: BombDoLado }) {
   );
 }
 
-const TITULO = { mapa: V.mapa, bomb: T.bomb, rounds: C.rounds, winrate: I.winrate } as const;
-/** O que cada sentido quer dizer. */
-const SENTIDO = {
-  mapa: { ascending: V.aZ, descending: V.zA },
-  bomb: { ascending: V.aZ, descending: V.zA },
-  rounds: { ascending: T.menosRounds, descending: T.maisRounds },
-  winrate: { ascending: T.menorPrimeiro, descending: T.maiorPrimeiro },
-} as const;
-
-/** Os títulos das colunas de um lado, com a seta da VODs: o primeiro toque ordena (de A a Z, ou o maior em cima), e o segundo inverte. */
-function Titulos({ setas, ordem, aoOrdenar }: { setas: readonly SetaDosBombs[]; ordem: Ordem; aoOrdenar: (o: Ordem) => void }) {
-  const t = useT();
-  return (
-    <div className="b-titulos" role="group" aria-label={t(V.ordem)}>
-      {setas.map((id) => {
-        const sentido = ordem.id === id ? ordem.sentido : undefined;
-        return (
-          <div key={id} className={`col-titulo ct-${id}`}>
-            <button
-              type="button"
-              className={sentido}
-              aria-label={sentido && `${t(TITULO[id])}, ${t(SENTIDO[id][sentido])}`}
-              onClick={() => aoOrdenar({ id, sentido: proximoSentido(ordem, id, id === 'mapa' || id === 'bomb') })}
-            >
-              <span>{t(TITULO[id])}</span>
-              <IconeChevron />
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Antes de abrir algo num dos lados, guarda a altura da foto do cartão ao lado: enquanto houver algo aberto, ela fica desse tamanho (`--capa`, no css). */
-function guardarACapa(dentro: Element) {
-  if (dentro.closest('.g-bombs')?.querySelector('[aria-expanded="true"]')) return;
-  const grade = dentro.closest<HTMLElement>('.g-mapa');
-  const capa = grade?.querySelector('.capa');
-  if (grade && capa) grade.style.setProperty('--capa', `${capa.clientHeight}px`);
-}
+const TITULOS: Record<SetaDosBombs, TituloComSeta> = {
+  mapa: { nome: V.mapa, sentidos: { ascending: V.aZ, descending: V.zA }, texto: true },
+  bomb: { nome: T.bomb, sentidos: { ascending: V.aZ, descending: V.zA }, texto: true },
+  rounds: { nome: C.rounds, sentidos: { ascending: T.menosRounds, descending: T.maisRounds } },
+  winrate: { nome: I.winrate, sentidos: { ascending: T.menorPrimeiro, descending: T.maiorPrimeiro } },
+};
 
 /** A ordem de cada lista no endereço, com os nomes da aba Strats: ordenar uma não mexe na outra. */
 const ORDEM = { atk: 'ord', def: 'ordd' } as const;
@@ -131,13 +97,8 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
   const bombs = ordenarBombs(doLado, ordem);
   const [aberto, setAberto] = useState('');
   const [tudo, setTudo] = useState(false);
-  const abreJogadores = (chave: string, { currentTarget }: MouseEvent<HTMLButtonElement>) => {
-    guardarACapa(currentTarget);
-    setAberto(aberto === chave ? '' : chave);
-  };
   // o botão fica no fim da lista: ao fechar, a tela vai com ele; senão a pessoa cairia lá embaixo, em outro quadro
   const abreOuFecha = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
-    guardarACapa(currentTarget);
     flushSync(() => {
       setTudo(!tudo);
       if (tudo) setAberto('');
@@ -147,7 +108,7 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
   if (bombs.length === 0) return <p className="sem-grafico">{t(T.semBombs)}</p>;
   return (
     <>
-      <Titulos setas={setas} ordem={ordem} aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIS_JOGADOS) ? '' : escreverOrdem(o))} />
+      <TitulosComSeta classe="b-titulos" setas={setas} titulos={TITULOS} ordem={ordem} aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIS_JOGADOS) ? '' : escreverOrdem(o))} />
       <ul className={classes('bombs', tudo && 'tudo')}>
         {bombs.map((b, i) => {
           const { linha, mapa } = b;
@@ -161,7 +122,7 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
               <Miniatura mapa={mapa} />
               <span className="b-nome">
                 {abre ? (
-                  <button type="button" className="link-linha" aria-label={um ? undefined : `${linha.nome}, ${mapa}`} aria-expanded={estaAberto} onClick={(e) => abreJogadores(chave, e)}>
+                  <button type="button" className="link-linha" aria-label={um ? undefined : `${linha.nome}, ${mapa}`} aria-expanded={estaAberto} onClick={() => setAberto(estaAberto ? '' : chave)}>
                     {linha.nome}
                   </button>
                 ) : (
@@ -175,7 +136,7 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
               {estaAberto && (
                 <div className="b-mais">
                   <Quadrados rounds={b.rounds} />
-                  <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} quadro="bombs" />
+                  <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} quadro="meia" />
                 </div>
               )}
             </li>

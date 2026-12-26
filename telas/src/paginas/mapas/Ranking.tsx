@@ -1,89 +1,110 @@
-import { useState } from 'react';
 import { BarraWDL, Trilho } from '../../componentes/Barras';
-import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { Miniatura } from '../../componentes/Miniatura';
-import { Seg } from '../../componentes/Seg';
+import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
+import { TitulosComSeta, type TituloComSeta } from '../../componentes/TitulosComSeta';
 import { CAMINHOS } from '../../nucleo/destinos';
-import { enderecoCom } from '../../nucleo/filtros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { comMapas } from '../../nucleo/pool';
 import { Link, useEndereco } from '../../nucleo/rota';
+import { useFiltroDaPagina } from '../../nucleo/useFiltros';
+import { usePool } from '../../nucleo/usePool';
+import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
-import { type ContasDoInicio, type Lado, MINIMO_DE_ROUNDS_DO_MAPA, ranking } from '../inicio/contas';
+import { mapas as T } from '../../textos/mapas';
+import { tabelas } from '../../textos/tabelas';
+import { vods as V } from '../../textos/vods';
+import { MINIMO_DE_ROUNDS_DO_MAPA, type MapaNaLista, type Taxa } from '../inicio/contas';
+import { MAIOR_WINRATE, ordenarMapas, poucosRounds, type SetaDosMapas, SETAS_DOS_MAPAS } from './contas';
 
-/** Quantos mapas aparecem antes do "todos" (no celular o css mostra 3). */
-const ANTES = 5;
-const NO_CELULAR = 3;
+const DE_WINRATE = { ascending: T.menorPrimeiro, descending: T.maiorPrimeiro } as const;
+const TITULOS: Record<SetaDosMapas, TituloComSeta> = {
+  mapa: { nome: V.mapa, sentidos: { ascending: V.aZ, descending: V.zA }, texto: true },
+  scrims: { nome: tabelas.scrims, sentidos: { ascending: T.menosScrims, descending: T.maisScrims } },
+  atk: { nome: I.ataque, curto: I.atq, sentidos: DE_WINRATE },
+  def: { nome: I.defesa, curto: I.def, sentidos: DE_WINRATE },
+  winrate: { nome: I.winrate, sentidos: DE_WINRATE },
+};
 
-/** Mapas do melhor para o pior. No ataque ou na defesa, o número é o winrate de rounds daquele lado. */
-export function Ranking({ contas }: { contas: ContasDoInicio }) {
+/** O winrate de rounds de um lado; sem nenhum round dele, um traço. */
+function DoLado({ lado, taxa, poucos }: { lado: 'atk' | 'def'; taxa: Taxa; poucos: boolean }) {
+  const t = useT();
+  const { lingua } = useLingua();
+  return (
+    <span className={classes('rk-lado', lado, poucos && 'fraco')} title={taxa.n > 0 ? t(I.deRounds, { w: taxa.w, n: taxa.n }) : undefined}>
+      <b>{taxa.n > 0 ? porCento(taxa.valor, 0, lingua) : '-'}</b>
+      <Trilho valor={taxa.valor} cor={lado} />
+    </span>
+  );
+}
+
+/**
+ * Todos os mapas do melhor para o pior, com o winrate de cada um, no total e em cada lado. Com mapas marcados, os outros continuam no lugar
+ * deles, apagados: dá para ver em que posição o marcado está e trocar de mapa num toque (pedido do analista).
+ */
+export function Ranking({ mapas, marcados }: { mapas: readonly MapaNaLista[]; marcados: readonly string[] }) {
   const t = useT();
   const { lingua } = useLingua();
   const { busca } = useEndereco();
-  const [lado, setLado] = useState<Lado>('geral');
-  const [tudo, setTudo] = useState(false);
-  const lista = ranking(contas.mapas, lado);
-  // o pior mapa com amostra, quando ficaria escondido: a tela responde "onde vai mal" sem precisar abrir a lista
-  const iPior = lista.reduce((ultimo, x, i) => (x.poucos ? ultimo : i), -1);
-  const pior = !tudo && iPior >= NO_CELULAR ? lista[iPior] : undefined;
+  const { todos } = usePool();
+  const { abre } = useVisao();
+  const [pedida, mudarOrdem] = useFiltroDaPagina('ordm');
+  const ordem = lerOrdem(pedida, SETAS_DOS_MAPAS, MAIOR_WINRATE);
+  // o mesmo que marcar o mapa no filtro; tocar no único marcado desmarca, e a tela volta a todos
+  const deUm = abre(CAMINHOS.mapas) ? CAMINHOS.mapas : CAMINHOS.todosOsMapas;
+  const para = (mapa: string, marcado: boolean) => (marcado && marcados.length === 1 ? CAMINHOS.todosOsMapas + comMapas(busca, [], todos) : deUm + comMapas(busca, [mapa], todos));
   return (
-    <section className={classes('cartao', 'g-rank', 'ranking', tudo && 'tudo')} data-modo={lado}>
+    <section className="cartao g-rank">
       <div className="cab">
         <h2>{t(I.mapasPorWinrate)}</h2>
       </div>
-      <Seg
-        rotulo={t(I.mapasPorWinrate)}
-        valor={lado}
-        aoMudar={setLado}
-        opcoes={[
-          { valor: 'geral', nome: t(I.geral) },
-          { valor: 'atk', nome: t(I.ataque) },
-          { valor: 'def', nome: t(I.defesa) },
-        ]}
-      />
-      <ol>
-        {lista.map(({ mapa: m, valor, poucos }, i) => (
-          <li key={m.mapa} className={classes(i >= ANTES && 'extra', poucos && 'poucos')}>
-            <Link para={enderecoCom(CAMINHOS.mapas, busca, { mapa: m.mapa })}>
-              <Miniatura mapa={m.mapa} />
-              <span className="rk-nome">
-                <strong>{m.mapa}</strong>
-                <span>{lado === 'geral' ? t(I.ved, { w: m.vitorias, d: m.empates, l: m.derrotas }) : t(I.deRounds, { w: m[lado].w, n: m[lado].n })}</span>
-                {poucos && <em>{t(I.abaixoDoMinimo, { n: MINIMO_DE_ROUNDS_DO_MAPA })}</em>}
-              </span>
-              <span className="rk-meio">
-                <span className="rk-lados">
-                  <span className="atk">
-                    {t(I.atq)} {porCento(m.atk.valor, 0, lingua)}
-                  </span>
-                  <span className="def">
-                    {t(I.def)} {porCento(m.def.valor, 0, lingua)}
-                  </span>
+      <div className="rk-lista">
+        <TitulosComSeta
+          classe="rk-titulos"
+          setas={SETAS_DOS_MAPAS}
+          titulos={TITULOS}
+          ordem={ordem}
+          aoOrdenar={(o) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIOR_WINRATE) ? '' : escreverOrdem(o))}
+        />
+        <ol>
+          {ordenarMapas(mapas, ordem).map((m) => {
+            const marcado = marcados.includes(m.mapa);
+            const jogados = m.vitorias + m.empates + m.derrotas;
+            const placar = m.scrims > 0 ? t(I.ved, { w: m.vitorias, d: m.empates, l: m.derrotas }) : t(I.scrims, { n: 0 });
+            const linha = (
+              <>
+                <Miniatura mapa={m.mapa} />
+                <span className="rk-nome">
+                  <strong>{m.mapa}</strong>
+                  <span className="rk-ved">{placar}</span>
+                  {poucosRounds(m, ordem.id) && <em>{t(I.abaixoDoMinimo, { n: MINIMO_DE_ROUNDS_DO_MAPA })}</em>}
                 </span>
-                {lado === 'geral' ? <BarraWDL w={m.vitorias} d={m.empates} l={m.derrotas} total={m.scrims} /> : <Trilho valor={valor} cor={lado} />}
-              </span>
-              <b className={classes('rk-pct', poucos ? 'fraco' : valor >= 0.5 ? 'bom' : 'ruim')}>{porCento(valor, 0, lingua)}</b>
-            </Link>
-          </li>
-        ))}
-      </ol>
-      {pior && (
-        <p className={classes('rk-pior', iPior < ANTES && 'so-cel')}>
-          <Link para={enderecoCom(CAMINHOS.mapas, busca, { mapa: pior.mapa.mapa })}>
-            <span>{t(I.piorMapa)}</span>
-            <strong>{pior.mapa.mapa}</strong>
-            <b className={pior.valor >= 0.5 ? 'bom' : 'ruim'}>{porCento(pior.valor, 0, lingua)}</b>
-          </Link>
-        </p>
-      )}
-      {lista.length > 3 && (
-        <div className="rk-pe">
-          <Botao className={lista.length <= ANTES ? 'so-cel' : undefined} aria-expanded={tudo} onClick={() => setTudo((a) => !a)}>
-            {tudo ? t(I.menosMapas) : t(I.todosOsMapas, { n: lista.length })}
-          </Botao>
-        </div>
-      )}
+                <span className="rk-scrims">
+                  <span>{placar}</span>
+                  {jogados > 0 ? <BarraWDL w={m.vitorias} d={m.empates} l={m.derrotas} total={m.scrims} /> : <span className="wdl-barra" />}
+                </span>
+                <DoLado lado="atk" taxa={m.atk} poucos={poucosRounds(m, 'atk')} />
+                <DoLado lado="def" taxa={m.def} poucos={poucosRounds(m, 'def')} />
+                <b className={classes('rk-pct', jogados > 0 && !poucosRounds(m, 'winrate') ? (m.winrate >= 0.5 ? 'bom' : 'ruim') : 'fraco')}>{jogados > 0 ? porCento(m.winrate, 0, lingua) : '-'}</b>
+              </>
+            );
+            return (
+              <li key={m.mapa} className={classes(marcados.length > 0 && !marcado && 'apagado')}>
+                {m.scrims > 0 ? (
+                  <Link className="rk-linha" para={para(m.mapa, marcado)} aria-current={marcado || undefined}>
+                    {linha}
+                  </Link>
+                ) : (
+                  <span className="rk-linha" aria-current={marcado || undefined}>
+                    {linha}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </section>
   );
 }

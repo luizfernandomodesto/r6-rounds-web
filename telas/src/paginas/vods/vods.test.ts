@@ -328,7 +328,8 @@ describe('das vitórias, empates e derrotas de Maps para a lista', () => {
     const quais: [string, string[]][] = [['', []], ['fora=1', []], [`mapa=${todos.slice(0, 2).join(',')}`, todos.slice(0, 2)], ...todos.map((m): [string, string[]] => [`mapa=${m}`, [m]])];
     let soma = 0;
     for (const [mapa, mapas] of quais) {
-      const vistos = soDosMapas(dados, passaNoCorte(corteDoEndereco('/maps/all', `?${mapa}`, todos)));
+      const doEndereco = soDosMapas(dados, passaNoCorte(corteDoEndereco('/maps/all', `?${mapa}`, todos)));
+      const vistos = mapas.length ? soDosMapas(doEndereco, (m) => mapas.includes(m)) : doEndereco;
       for (const p of quando) {
         for (const q of quem) {
           const busca = `?${[mapa, p, q].filter(Boolean).join('&')}`;

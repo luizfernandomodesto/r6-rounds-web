@@ -5,7 +5,7 @@
 import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
-import { conversaoDeOpk, type Dados, type FiltroBase, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
+import { conversaoDeOpk, type Dados, type FiltroBase, type LinhaDaHomepage, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
 import { comecoDosUltimos } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
 
@@ -44,14 +44,6 @@ export interface MapaNaLista {
   def: Taxa;
   /** Rounds jogados (ataque + defesa). */
   rounds: number;
-}
-
-export interface MapaNoRanking {
-  mapa: MapaNaLista;
-  /** O número grande do lado escolhido. */
-  valor: number;
-  /** Menos que o mínimo de rounds no lado escolhido: fica no fim, marcado. */
-  poucos: boolean;
 }
 
 /** O winrate dos rounds depois de um primeiro duelo, no total e em cada lado. */
@@ -167,22 +159,25 @@ export function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>
   return { ...de(linhas), mapas: linhas.map((m) => ({ mapa: m.mapa, ...de([m]) })) };
 }
 
+const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
+  mapa: m.mapa,
+  vitorias: m.wins,
+  empates: m.draws,
+  derrotas: m.losses,
+  scrims: m.scrims,
+  winrate: m.winPct,
+  atk: taxa(m.atk.w, m.atk.w + m.atk.l),
+  def: taxa(m.def.w, m.def.w + m.def.l),
+  rounds: m.rounds,
+});
+
+/** Todos os mapas dos números, também os que não têm nenhum scrim no filtro. */
+export const todosNaLista = (dados: Dados, filtro: FiltroBase): MapaNaLista[] => painelHomepage(dados, { ...filtro, mapas: mapasDosNumeros(dados) }).mapas.map(naLista);
+
 export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()): ContasDoInicio {
   const comMapas = { ...filtro, mapas: mapasDosNumeros(dados) };
   const painel = painelHomepage(dados, comMapas);
-  const mapas: MapaNaLista[] = painel.mapas
-    .filter((m) => m.scrims > 0)
-    .map((m) => ({
-      mapa: m.mapa,
-      vitorias: m.wins,
-      empates: m.draws,
-      derrotas: m.losses,
-      scrims: m.scrims,
-      winrate: m.winPct,
-      atk: taxa(m.atk.w, m.atk.w + m.atk.l),
-      def: taxa(m.def.w, m.def.w + m.def.l),
-      rounds: m.rounds,
-    }));
+  const mapas = painel.mapas.filter((m) => m.scrims > 0).map(naLista);
   const soma = (f: (m: PainelHomepage['mapas'][number]) => number) => painel.mapas.reduce((s, m) => s + f(m), 0);
   const opk = soma((m) => m.duelos.geral.opk);
   const opd = soma((m) => m.duelos.geral.opd);
@@ -207,25 +202,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     naoContados: naoContados(dados, filtro),
     periodo: periodoDos(jogos),
   };
-}
-
-/** O ranking do lado escolhido. Quem tem menos que o mínimo de rounds vai para o fim, marcado. */
-export function ranking(mapas: readonly MapaNaLista[], lado: Lado, minimo = MINIMO_DE_ROUNDS_DO_MAPA): MapaNoRanking[] {
-  return mapas
-    .map((m) => {
-      const rounds = lado === 'geral' ? m.rounds : m[lado].n;
-      return { mapa: m, valor: lado === 'geral' ? m.winrate : m[lado].valor, poucos: rounds < minimo, rounds };
-    })
-    .filter((x) => x.rounds > 0)
-    .sort(
-      (a, b) =>
-        Number(a.poucos) - Number(b.poucos) ||
-        b.valor - a.valor ||
-        a.mapa.derrotas - b.mapa.derrotas ||
-        b.rounds - a.rounds ||
-        a.mapa.mapa.localeCompare(b.mapa.mapa),
-    )
-    .map(({ mapa, valor, poucos }) => ({ mapa, valor, poucos }));
 }
 
 /**

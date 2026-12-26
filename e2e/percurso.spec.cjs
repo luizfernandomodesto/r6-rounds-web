@@ -1057,14 +1057,12 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   const numerosDe = async () => (await page.locator('.g-kpis .kpi').allTextContents()).map((x) => x.match(/(\d+) of (\d+)/).slice(1).map(Number));
   const doBank = await numerosDe();
   await expect(page.locator('.capa img')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Maps By Winrate' })).toHaveCount(0);
 
-  // os mesmos quadros, na mesma ordem; a mais, só a lista dos mapas
+  // os mesmos quadros, na mesma ordem
   await page.goto('/maps/all?mapa=Bank,Kafe');
   await expect(page.locator('.g-mhero h2')).toHaveText('Bank, Kafe');
   const deVarios = await titulosDe();
-  expect(deVarios.filter((x) => x !== 'Maps By Winrate').slice(1)).toEqual(deUm.slice(1));
-  expect(deVarios).toHaveLength(deUm.length + 1);
+  expect(deVarios.slice(1)).toEqual(deUm.slice(1));
   await expect(page.locator('.capa img')).toHaveCount(2);
 
   // os números são a soma dos dois mapas
@@ -1077,7 +1075,7 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   // cada linha diz de que mapa é: o scrim, o melhor e o pior bomb, os bombs e os rounds perdidos
   await page.goto('/maps/all');
   await expect(page.locator('.capa img')).toHaveCount(9);
-  const mapas = (await page.locator('.ranking .rk-nome strong').allTextContents()).join('|');
+  const mapas = (await page.locator('.g-rank .rk-nome strong').allTextContents()).join('|');
   await expect(page.locator('.m-ult small')).toHaveText(Array(5).fill(new RegExp(`^(${mapas})$`)));
   // e abre os rounds dele, do 1 ao último, com a logo do adversário ao lado do nome
   const scrims = page.locator('.m-ult a.m-scrim');
@@ -1101,7 +1099,7 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   const daDefesa = page.locator('.b-lado.def .bombs > li').filter({ visible: true });
   const aVista = bombs.filter({ visible: true });
   await expect(aVista).toHaveCount(celular() ? 3 : 5);
-  // com a lista ou um bomb aberto, a foto dos mapas fica do tamanho que estava; e cada foto cabe na fileira dela
+  // com a lista ou um bomb aberto, o quadro da foto fica do tamanho que estava; e cada foto cabe na fileira dela
   const altos = (seletor) => page.locator(seletor).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
   const [antes] = await altos('.capa');
   expect(await altos('.mosaico .thumb.grande')).toEqual((await altos('.mosaico > div')).flatMap((h) => Array(3).fill(h)));
@@ -1129,6 +1127,85 @@ test('Maps: com vários mapas, os mesmos quadros da tela de um, com o nome do ma
   await page.goto('/maps/all?mapa=Bank,Kafe');
   await page.locator('.g-perd a.link').click();
   await expect(page).toHaveURL(/\/rounds\?mapa=Bank%2CKafe$/);
+  expect(erros).toEqual([]);
+});
+
+test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aceso e os outros se apagam, com os mesmos números; os bombs embaixo, na largura toda', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/maps/all');
+  await entrar(page, 'ana');
+  const linhas = page.locator('.g-rank ol > li');
+  const nomes = () => linhas.locator('.rk-nome strong').allTextContents();
+  const lido = async () => (await linhas.allTextContents()).map((x) => x.replace(/\s+/g, ' '));
+  const forca = () => linhas.evaluateAll((es) => es.map((e) => Number(getComputedStyle(e).opacity)));
+  const caixa = (seletor) => page.locator(seletor).evaluate((e) => { const { left, right, top, bottom } = e.getBoundingClientRect(); return { left, right, top, bottom }; });
+  await expect(linhas).toHaveCount(9);
+  const [antes, deInicio] = [await lido(), await nomes()];
+  expect(new Set(await forca())).toEqual(new Set([1]));
+  await expect(page.locator('.g-rank [aria-current]')).toHaveCount(0);
+
+  // no computador, o ranking acaba junto com a capa, e os bombs vão embaixo dos dois, de ponta a ponta; no celular, um embaixo do outro
+  const [capa, rank, bombs, grade] = [await caixa('.a-mhero'), await caixa('.g-rank'), await caixa('.g-bombs'), await caixa('.g-mapa')];
+  if (celular()) expect([capa.bottom < rank.top, rank.bottom < bombs.top]).toEqual([true, true]);
+  else {
+    expect(rank.left).toBeGreaterThan(capa.right);
+    expect(Math.abs(rank.bottom - capa.bottom)).toBeLessThan(1.5);
+    expect(bombs.top).toBeGreaterThan(capa.bottom);
+    expect([Math.round(bombs.left), Math.round(bombs.right)]).toEqual([Math.round(grade.left), Math.round(grade.right)]);
+  }
+
+  // tocar num mapa marca ele no filtro; nenhum sai da lista, da ordem ou muda de número
+  const linha = (nome) => linhas.filter({ has: page.getByText(nome, { exact: true }) });
+  await linha('Kafe').locator('a').click();
+  await expect(page).toHaveURL(/\/maps\?mapa=Kafe$/);
+  await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
+  await expect(linhas).toHaveCount(9);
+  expect(await lido()).toEqual(antes);
+  await page.mouse.move(2, 2);
+  const acesos = async () => (await forca()).flatMap((o, i) => (o === 1 ? [deInicio[i]] : []));
+  await expect.poll(acesos).toEqual(['Kafe']);
+  await expect.poll(async () => Math.max(...(await forca()).filter((o) => o < 1))).toBeLessThanOrEqual(0.5);
+  await expect(page.locator('.g-rank [aria-current=true]')).toHaveCount(1);
+  await expect(page.locator('.m-geral .anel')).toContainText(await linha('Kafe').locator('.rk-pct').textContent());
+
+  // com dois marcados, os dois acesos; tocar no único marcado volta para todos
+  await page.goto('/maps/all?mapa=Bank,Kafe');
+  await expect(linhas).toHaveCount(9);
+  expect(await lido()).toEqual(antes);
+  expect((await acesos()).sort()).toEqual(['Bank', 'Kafe']);
+  await linha('Bank').locator('a').click();
+  await expect(page).toHaveURL(/\/maps\?mapa=Bank$/);
+  await linha('Bank').locator('a').click();
+  await expect(page).toHaveURL(/\/maps\/all$/);
+  await expect(page.locator('.g-rank [aria-current]')).toHaveCount(0);
+
+  // cada seta ordena pela coluna dela, e a do lado não atrapalha a dos bombs
+  const seta = (nome) => page.locator('.g-rank .rk-titulos').getByRole('button', { name: nome });
+  const numeros = async (seletor) => (await linhas.locator(seletor).allTextContents()).map(parseFloat);
+  const desce = (l) => [...l].sort((a, b) => b - a);
+  await expect(seta(/^Winrate, Highest winrate first$/)).toBeVisible();
+  expect(await numeros('.rk-pct')).toEqual(desce(await numeros('.rk-pct')));
+  await seta(/^Map/).click();
+  expect(await nomes()).toEqual([...deInicio].sort((a, b) => a.localeCompare(b)));
+  await expect(page).toHaveURL(/ordm=mapa\.asc/);
+  for (const [nome, coluna] of [[/^Attack/, '.rk-lado.atk b'], [/^Defense/, '.rk-lado.def b']]) {
+    await seta(nome).click();
+    const valores = await numeros(coluna);
+    expect(valores).toEqual(desce(valores));
+    await seta(nome).click();
+    expect(await numeros(coluna)).toEqual(desce(valores).reverse());
+  }
+  await expect(page.locator('.b-lado.atk .b-titulos .descending')).toHaveText(/Rounds/);
+  await page.reload();
+  await expect(seta(/^Defense, Lowest winrate first$/)).toBeVisible();
+
+  // "All Maps" traz os de fora do pool; e o filtro de datas vale para todos
+  await page.goto('/maps/all?fora=1');
+  await expect(linhas).toHaveCount(10);
+  await page.goto('/maps?mapa=Consulate');
+  await expect(linhas).toHaveCount(10);
+  await expect.poll(async () => page.locator('.g-rank [aria-current=true] strong').textContent()).toBe('Consulate');
+  await semSobraNaLargura(page);
   expect(erros).toEqual([]);
 });
 
@@ -1616,12 +1693,12 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
 
     // a barra que sai da tela embaixo do mouse leva o balão junto
     await page.goto('/maps/all');
-    const ranking = page.locator('.ranking');
-    await ranking.locator('ol li .parte').first().scrollIntoViewIfNeeded();
-    await apontar(ranking.locator('ol li .parte').first());
-    await ranking.getByRole('radio', { name: 'Overall' }).focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(ranking.locator('.wdl-barra')).toHaveCount(0);
+    const daLista = page.locator('.g-rank ol .parte').first();
+    await daLista.scrollIntoViewIfNeeded();
+    await apontar(daLista);
+    await page.getByRole('link', { name: 'Home', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.g-rank')).toHaveCount(0);
     await expect(balao).toHaveCount(0);
   }
 
@@ -3010,10 +3087,11 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(page).toHaveURL(/\/maps\/all\?|\/players\?/);
     expect(new URL(page.url()).searchParams.get('nome')).toBe('M80');
 
-    // o pior mapa continua sendo uma faixa, mesmo sem a tela dele para abrir
+    // sem a tela de um mapa, a lista por winrate marca o mapa na que junta todos
     await page.goto('/maps/all');
-    const pior = page.locator('.rk-pior .linha-item');
-    if (await pior.count()) expect((await pior.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await page.locator('.g-rank a.rk-linha').filter({ hasText: 'Kafe' }).click();
+    await expect(page).toHaveURL(/\/maps\/all\?mapa=Kafe$/);
+    await expect(page.locator('.g-mhero h2')).toHaveText('Kafe');
 
     // com só uma das telas de Maps: a que junta os mapas continua nela com um mapa marcado...
     await page.goto('/maps/all?mapa=Bank');
@@ -3026,6 +3104,8 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(page).toHaveURL(/\/maps\?mapa=\w+$/);
     await expect(page.locator('.g-mhero h2')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Clear Filters' })).toHaveCount(0);
+    // o aberto não tem para onde desmarcar: a linha dele não é um link, e continua marcada
+    await expect(page.locator('.g-rank span.linha-item[aria-current=true]')).toHaveCount(1);
     const umPorVez = await abrirMapas(page);
     await expect(umPorVez.getByRole('checkbox')).toHaveCount(0);
     await umPorVez.getByRole('button', { name: 'Kafe' }).click();

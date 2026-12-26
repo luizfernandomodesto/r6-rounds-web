@@ -38,8 +38,6 @@ export const inicio = {
   semDias: { en: 'Not enough days for a chart', pt: 'Dias insuficientes para o gráfico' },
 
   mapasPorWinrate: { en: 'Maps By Winrate', pt: 'Mapas Por Winrate' },
-  todosOsMapas: { en: 'All {n} Maps', pt: 'Os {n} Mapas' },
-  menosMapas: { en: 'Fewer Maps', pt: 'Menos Mapas' },
   abaixoDoMinimo: { en: 'Under {n} rounds', pt: 'Menos de {n} rounds' },
   ved: { en: '{w} W, {d} D, {l} L', pt: '{w} V, {d} E, {l} D' },
   atq: { en: 'ATK', pt: 'ATQ' },
@@ -56,7 +54,6 @@ export const inicio = {
   semRoundsDeDuelo: { en: 'No rounds with a first duel', pt: 'Nenhum round com primeiro duelo' },
   verPorMapa: { en: 'By Map', pt: 'Por Mapa' },
   fecharPorMapa: { en: 'Hide Maps', pt: 'Esconder Mapas' },
-  piorMapa: { en: 'Worst Map', pt: 'Pior Mapa' },
 
   semNada: { en: 'No Scrims With These Filters', pt: 'Nenhum Scrim Com Estes Filtros' },
   foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },

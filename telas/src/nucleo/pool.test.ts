@@ -81,9 +81,10 @@ describe('os mapas que o endereço pede', () => {
     expect(mostra('/rounds', '?mapa=Bank&fora=1')).toEqual(['Bank']);
   });
 
-  it('em Maps o mapa do endereço é o que está aberto: os outros continuam, e um link para o de fora abre', () => {
+  it('em Maps os mapas do endereço são os marcados: os outros continuam na lista, e um link para o de fora abre', () => {
     expect(mostra('/maps', '?mapa=Labs')).toEqual(['Bank', 'Labs', 'Lair', '']);
     expect(mostra('/maps/', '?mapa=consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
+    expect(mostra('/maps/all', '?mapa=Labs,consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
   });
 
   it('mapa que não existe nos dados não conta', () => {
