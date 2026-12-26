@@ -4,7 +4,8 @@
  */
 import { bansDoMapa, derrotasRecentes, MINIMO_DE_ROUNDS_DO_MAPA, painelOperadores, roundsDosBombs } from '../../../../shared/painel/src/analises/index.ts';
 import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
-import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats } from '../../../../shared/painel/src/index.ts';
+import { type Dados, type FiltroBase, type Lado, type LinhaDeBomb, painelBombStats, type Round } from '../../../../shared/painel/src/index.ts';
+import { type Ordem, ordenarLinhas } from '../../componentes/ordem';
 import { contasDoInicio, maisNovosPrimeiro, periodoDos } from '../inicio/contas';
 
 /** Para concorrer a melhor ou pior bomb, o bomb (num lado) tem que ter pelo menos estes rounds com W ou L. */
@@ -33,8 +34,8 @@ export interface BombDoLado {
   lado: Lado;
   mapa: string;
   linha: LinhaDeBomb;
-  /** W, L ou sem marca, do mais antigo para o mais novo. */
-  resultados: ('W' | 'L' | 'T' | null)[];
+  /** Do mais antigo para o mais novo. */
+  rounds: Round[];
 }
 
 /** Um bomb de um mapa, com os dois lados juntos. */
@@ -51,6 +52,19 @@ export const decididos = (linha: LinhaDeBomb): number => linha.w + linha.l;
 
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
+
+/** As colunas da lista de bombs: cada uma tem a sua seta. */
+export const COLUNAS_DOS_BOMBS = ['bomb', 'atk', 'def'] as const;
+
+/**
+ * Os bombs pelo nome ou pelo winrate de um lado. Com a mesma porcentagem, o que tem mais rounds vem antes; o que não tem nenhum com W ou
+ * L naquele lado vai para o fim nos dois sentidos, porque não é nem o melhor nem o pior.
+ */
+export function ordenarBombs(bombs: readonly BombNosDoisLados[], { id, sentido }: Ordem): BombNosDoisLados[] {
+  if (id !== 'atk' && id !== 'def') return ordenarLinhas(bombs, (b) => b.nome, sentido);
+  const com = bombs.filter((b) => decididos(b[id].linha) > 0).sort((a, b) => decididos(b[id].linha) - decididos(a[id].linha));
+  return [...ordenarLinhas(com, (b) => b[id].linha.winPctDecididos, sentido), ...bombs.filter((b) => decididos(b[id].linha) === 0)];
+}
 
 /**
  * O melhor e o pior bomb de um lado. Entre os bombs de vários mapas, primeiro só os que têm rounds de sobra (o mínimo de um mapa): com
@@ -79,8 +93,8 @@ export function contasDosMapas(dados: Dados, filtro: FiltroBase, um: boolean, ho
   const bombs = nomes.flatMap((mapa): BombNosDoisLados[] => {
     const painel = daBombStats.get(mapa.toLowerCase());
     if (!painel) return [];
-    const resultados = new Map(roundsDosBombs(dados, mapa, filtro).map((x) => [`${x.lado}|${x.bomb}`.toLowerCase(), x.resultados]));
-    const doLado = (lado: Lado, linha: LinhaDeBomb): BombDoLado => ({ lado, mapa, linha, resultados: resultados.get(`${lado}|${linha.bomb}`.toLowerCase()) ?? [] });
+    const rounds = new Map(roundsDosBombs(dados, mapa, filtro).map((x) => [`${x.lado}|${x.bomb}`.toLowerCase(), x.rounds]));
+    const doLado = (lado: Lado, linha: LinhaDeBomb): BombDoLado => ({ lado, mapa, linha, rounds: rounds.get(`${lado}|${linha.bomb}`.toLowerCase()) ?? [] });
     return painel.def.map((d, i) => ({ bomb: d.bomb, nome: d.nome, mapa, atk: doLado('atk', painel.atk[i]!), def: doLado('def', d) }));
   });
   const semBomb = nomes.reduce((s, mapa) => {

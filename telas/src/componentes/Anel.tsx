@@ -17,7 +17,10 @@ export interface ParteDoAnel {
   cor: 'w' | 'd' | 'l';
 }
 
-/** O anel da resposta principal. `rotulo` é lido por leitor de tela; `children` vai no meio. O mouse (ou o dedo) numa cor mostra a porcentagem dela. */
+/**
+ * O anel da resposta principal. `rotulo` é lido por leitor de tela; `children` vai no meio. O mouse (ou o dedo) numa cor mostra a porcentagem
+ * dela, e a cor fica em `data-cor`: a tela pode acender ao lado o que é dela.
+ */
 export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { partes: readonly ParteDoAnel[]; raio?: number; espessura?: number; rotulo: string; children: ReactNode }) {
   const t = useT();
   const { lingua } = useLingua();
@@ -50,7 +53,7 @@ export function Anel({ partes, raio = 84, espessura = 16, rotulo, children }: { 
     abrir(new DOMRect(e.clientX, e.clientY), texto(parte));
   };
   return (
-    <div className="anel" role="img" aria-label={[rotulo, ...comValor.map(texto)].join(", ")} onPointerMove={mostrar} onPointerLeave={largar} onClick={mostrar}>
+    <div className="anel" data-cor={(dica && ativa) ?? undefined} role="img" aria-label={[rotulo, ...comValor.map(texto)].join(", ")} onPointerMove={mostrar} onPointerLeave={largar} onClick={mostrar}>
       <svg viewBox={`0 0 ${tamanho} ${tamanho}`} aria-hidden="true">
         <g transform={`rotate(-90 ${c} ${c})`}>
           <circle cx={c} cy={c} r={raio} fill="none" className="arco trilha" strokeWidth={espessura} />

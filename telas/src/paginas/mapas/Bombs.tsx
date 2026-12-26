@@ -5,26 +5,30 @@ import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
 import { IconeChevron } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
+import { escreverOrdem, lerOrdem, type Ordem, proximaOrdem } from '../../componentes/ordem';
 import { Par } from '../../componentes/Par';
 import { Quadrados } from '../../componentes/Quadrados';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useVeAvisos } from '../../nucleo/sessao';
+import { useFiltroDaPagina } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
+import { vods as V } from '../../textos/vods';
 import { Grande } from '../inicio/Grande';
-import { type BombDoLado, type BombNosDoisLados, type ContasDosMapas, decididos, MINIMO_DE_ROUNDS_DO_BOMB, roundsDoBomb } from './contas';
+import { type BombDoLado, type BombNosDoisLados, COLUNAS_DOS_BOMBS, type ContasDosMapas, decididos, MINIMO_DE_ROUNDS_DO_BOMB, ordenarBombs, roundsDoBomb } from './contas';
 
-/** Com mais de um mapa, quantos bombs aparecem antes do "todos" (no celular o css mostra 3). */
+/** Com mais de um mapa, quantos bombs aparecem antes do "todos" . */
 const ANTES = 5;
+const ANTES_NO_CELULAR = 3;
 
 const ROTULO = { atk: { bom: T.melhorAtk, ruim: T.piorAtk }, def: { bom: T.melhorDef, ruim: T.piorDef } } as const;
 
 function Destaque({ tipo, bomb, um }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado; um: boolean }) {
   const t = useT();
-  const { linha, lado, mapa, resultados } = bomb;
+  const { linha, lado, mapa, rounds: jogados } = bomb;
   const rounds = t(I.deRounds, { w: linha.w, n: decididos(linha) });
   return (
     <div className={`dq ${tipo}`}>
@@ -46,24 +50,47 @@ function Destaque({ tipo, bomb, um }: { tipo: 'bom' | 'ruim'; bomb: BombDoLado; 
       <b>
         <Grande valor={linha.winPctDecididos} />
       </b>
-      <Quadrados resultados={resultados} />
+      <Quadrados rounds={jogados} />
     </div>
   );
 }
 
+/** Um lado do bomb. Sem nenhum round com W ou L não há porcentagem: um traço, como nas outras telas. */
 function Barra({ bomb }: { bomb: BombDoLado }) {
   const t = useT();
   const { lingua } = useLingua();
   const { linha, lado } = bomb;
+  const tem = decididos(linha) > 0;
   return (
     <span className={`bb ${lado}`}>
       <span className="bb-rot">{t(lado === 'atk' ? I.atq : I.def)}</span>
-      <Trilho valor={linha.winPctDecididos} cor={lado} />
-      <b>{decididos(linha) ? porCento(linha.winPctDecididos, 0, lingua) : ''}</b>
-      <small>
-        <Par ganhos={linha.w} perdidos={linha.l} />
-      </small>
+      {tem ? <Trilho valor={linha.winPctDecididos} cor={lado} /> : <span className="trilho" />}
+      <b>{tem ? porCento(linha.winPctDecididos, 0, lingua) : '-'}</b>
+      <small>{tem && <Par ganhos={linha.w} perdidos={linha.l} />}</small>
     </span>
+  );
+}
+
+const TITULO = { bomb: T.bomb, atk: I.ataque, def: I.defesa } as const;
+
+/** Os títulos das colunas: cada toque muda a ordem (maior winrate, menor winrate, e a do começo de novo), com a seta da VODs. */
+function Titulos({ ordem, aoOrdenar }: { ordem: Ordem | null; aoOrdenar: (o: Ordem | null) => void }) {
+  const t = useT();
+  const nomeDo = (id: string, sentido: Ordem['sentido']) => t(id === 'bomb' ? (sentido === 'ascending' ? V.aZ : V.zA) : sentido === 'descending' ? T.maiorPrimeiro : T.menorPrimeiro);
+  return (
+    <div className="b-titulos" role="group" aria-label={t(V.ordem)}>
+      {COLUNAS_DOS_BOMBS.map((id) => {
+        const sentido = ordem?.id === id ? ordem.sentido : undefined;
+        return (
+          <div key={id} className={`col-titulo ct-${id}`}>
+            <button type="button" className={sentido} aria-label={sentido && `${t(TITULO[id])}, ${nomeDo(id, sentido)}`} onClick={() => aoOrdenar(proximaOrdem(ordem, id, id === 'bomb'))}>
+              <span>{t(TITULO[id])}</span>
+              <IconeChevron />
+            </button>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -78,8 +105,9 @@ function guardarACapa(dentro: Element) {
 
 /**
  * O melhor e o pior bomb de cada lado, com um quadradinho por round: o ataque à esquerda e a defesa à direita, em cima das colunas
- * deles. Embaixo os bombs, e os jogadores de cada um a um toque. Com um mapa, todos os dele (no celular, num botão); com mais de um,
- * os mais jogados primeiro, com o nome do mapa, e os outros num botão.
+ * deles. Embaixo os bombs, cada um com a foto do mapa, e os jogadores de cada um a um toque. Com um mapa, todos os dele (no celular, num
+ * botão); com mais de um, os mais jogados primeiro, com o nome do mapa, e os outros num botão. O título de cada coluna muda a ordem, que
+ * fica no endereço.
  */
 export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   const t = useT();
@@ -90,7 +118,10 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   // o bomb que a planilha deixa zerado só faz sentido com o aviso ao lado, que é do administrador
   const doMapa = contas.bombs.filter((b) => veAvisos || roundsDoBomb(b) > 0 || foraDasContas(b) === 0);
   // de vários mapas, o bomb sem nenhum round só faria volume
-  const bombs = um ? doMapa : doMapa.filter((b) => roundsDoBomb(b) + foraDasContas(b) > 0).sort((a, b) => roundsDoBomb(b) - roundsDoBomb(a));
+  const doComeco = um ? doMapa : doMapa.filter((b) => roundsDoBomb(b) + foraDasContas(b) > 0).sort((a, b) => roundsDoBomb(b) - roundsDoBomb(a));
+  const [ordemPedida, mudarOrdem] = useFiltroDaPagina('ord');
+  const ordem = lerOrdem(ordemPedida, COLUNAS_DOS_BOMBS, null);
+  const bombs = ordem ? ordenarBombs(doComeco, ordem) : doComeco;
   const [aberto, setAberto] = useState('');
   const [tudo, setTudo] = useState(false);
   const comRounds = bombs.some((b) => roundsDoBomb(b) > 0);
@@ -109,20 +140,17 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   };
   const lista = (
     <>
-      <ul className={classes('bombs', !um && 'de-varios', tudo && 'tudo')}>
-        <li className="cabecalho" aria-hidden="true">
-          <span>{t(T.bomb)}</span>
-          <span>{t(I.ataque)}</span>
-          <span>{t(I.defesa)}</span>
-        </li>
+      <Titulos ordem={ordem} aoOrdenar={(o) => mudarOrdem(o ? escreverOrdem(o) : '')} />
+      <ul className={classes('bombs', tudo && 'tudo')}>
         {bombs.map((b, i) => {
           const chave = `${b.mapa}|${b.bomb}`;
           const rounds = roundsDoBomb(b);
           const fora = foraDasContas(b);
           const quantos = t(T.rounds, { n: rounds });
           return (
-            <li key={chave} className={classes(!um && i >= ANTES && 'extra')}>
-              {!um && <Miniatura mapa={b.mapa} />}
+            // o bomb aberto continua à vista em qualquer ordem
+            <li key={chave} className={classes(!um && aberto !== chave && (i >= ANTES ? 'extra' : i >= ANTES_NO_CELULAR && 'extra-cel'))}>
+              <Miniatura mapa={b.mapa} />
               <span className="b-nome">
                 {rounds > 0 && veJogadores ? (
                   <button type="button" className="link-linha" aria-label={um ? undefined : `${b.nome}, ${b.mapa}`} aria-expanded={aberto === chave} onClick={(e) => abreJogadores(chave, e)}>
@@ -143,7 +171,7 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
                     .map((x) => (
                       <div key={x.lado}>
                         <h3 className={`lado-tag ${x.lado}`}>{t(x.lado === 'atk' ? I.ataque : I.defesa)}</h3>
-                        <Quadrados resultados={x.resultados} />
+                        <Quadrados rounds={x.rounds} />
                         <TabelaDeNumeros jogadores={x.linha.jogadores} rounds={x.linha.rounds} roundsComKills={x.linha.roundsComKills} />
                       </div>
                     ))}
@@ -153,7 +181,7 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
           );
         })}
       </ul>
-      {!um && bombs.length > 3 && (
+      {!um && bombs.length > ANTES_NO_CELULAR && (
         <div className="rk-pe">
           <Botao className={bombs.length <= ANTES ? 'so-cel' : undefined} aria-expanded={tudo} onClick={abreOuFecha}>
             {tudo ? t(T.menosBombs) : t(T.osNBombs, { n: bombs.length })}

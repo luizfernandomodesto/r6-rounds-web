@@ -1,22 +1,22 @@
 /**
- * As telas de mapas: o resultado de cada round de cada bomb, os bans e as últimas derrotas.
+ * As telas de mapas: os rounds de cada bomb, os bans e as últimas derrotas.
  *
  * Os rounds de um bomb são as mesmas linhas da Bomb Stats (`painelBombStats`), para somar igual ao número grande.
  */
 import { CATALOGO, mapasConhecidos } from '../catalogo.ts';
 import { passa } from '../filtros.ts';
-import type { Dados, FiltroBase, Lado, MapaJogado, Opcoes, Resultado } from '../tipos.ts';
+import type { Dados, FiltroBase, Lado, MapaJogado, Opcoes, Round } from '../tipos.ts';
 
 export interface RoundsDoBomb {
   lado: Lado;
   /** Nome completo, "(Bank) CEO". */
   bomb: string;
-  /** Um por round, do mais antigo para o mais novo; null = sem W nem L marcado. */
-  resultados: (Resultado | null)[];
+  /** Do mais antigo para o mais novo. */
+  rounds: Round[];
 }
 
 /**
- * O resultado de cada round de cada bomb e lado do mapa. Só os bombs com pelo menos um round. Como o painel, deixa de
+ * Os rounds de cada bomb e lado do mapa. Só os bombs com pelo menos um round. Como o painel, deixa de
  * fora os bombs que a planilha não conta (o painel diz quantos são em `naoContados`).
  */
 export function roundsDosBombs(dados: Dados, mapa: string, filtro: FiltroBase = {}, opcoes: Opcoes = {}): RoundsDoBomb[] {
@@ -36,8 +36,8 @@ export function roundsDosBombs(dados: Dados, mapa: string, filtro: FiltroBase = 
     const r = dados.rounds[i]!;
     const k = `${r.lado}|${r.bomb}`.toLowerCase();
     let x = lista.get(k);
-    if (!x) lista.set(k, (x = { lado: r.lado!, bomb: r.bomb, resultados: [] }));
-    x.resultados.push(r.resultado);
+    if (!x) lista.set(k, (x = { lado: r.lado!, bomb: r.bomb, rounds: [] }));
+    x.rounds.push(r);
   }
   return [...lista.values()];
 }

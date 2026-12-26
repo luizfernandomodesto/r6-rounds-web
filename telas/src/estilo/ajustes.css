@@ -269,6 +269,10 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .g-bans { grid-area: n; }
 .quadrados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
 .quadrados i { width: 11px; height: 11px; border-radius: 3px; background: var(--neutro-2); }
+/* a fresta entre um quadradinho e outro também recebe o mouse: o balão não pisca ao passar por ela */
+.quadrados i { position: relative; }
+.quadrados i::after { content: ''; position: absolute; inset: -1.5px; }
+.quadrados i.ativo { outline: 2px solid var(--tinta); }
 .quadrados i.w { background: var(--bom); }
 .quadrados i.l { background: var(--ruim); }
 .bb small { display: none; }
@@ -277,6 +281,14 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .b-nota, .b-mais { grid-column: 1 / -1; }
 .b-mais { background: var(--suave); border-radius: var(--r-in); padding: 10px 12px; }
 .b-nome .link-linha { min-height: 28px; line-height: 1.3; }
+.b-titulos .ct-bomb { grid-column: 1 / 3; }
+/* no celular os números ficam um embaixo do outro: os três títulos viram uma fila de botões, um terço para cada */
+@media (max-width: 899px) {
+  .b-titulos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-bottom: 6px; }
+  .b-titulos .ct-bomb { grid-column: auto; }
+  .b-titulos .col-titulo > button { justify-content: center; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 2px 5px; background: var(--suave); }
+  .b-titulos .col-titulo > button .ic { position: static; }
+}
 .b-mais > div + div { margin-top: 14px; }
 .b-mais .quadrados { margin: 6px 0 8px; }
 .numeros th, .numeros td { white-space: nowrap; }
@@ -793,10 +805,10 @@ a.vod-nome:focus-visible { outline: none; }
 :is(.ct-atk, .ct-atkNossos, .ct-atkDeles) > button { color: var(--atk-t); }
 :is(.ct-def, .ct-defNossos, .ct-defDeles) > button { color: var(--def-t); }
 /* tier, placares, bans e resultado: no meio da coluna. O ícone fica fora da conta, e o nome continua no meio com ou sem ele */
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa) { text-align: center; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa) > button { position: relative; justify-content: center; max-width: calc(100% + 28px); margin: 0 -14px; padding: 2px 17px; text-align: center; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa) > button .ic { position: absolute; right: 2px; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa) > button.filtrada .ic:first-of-type { right: auto; left: 2px; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) { text-align: center; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button { position: relative; justify-content: center; max-width: calc(100% + 28px); margin: 0 -14px; padding: 2px 17px; text-align: center; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button .ic { position: absolute; right: 2px; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button.filtrada .ic:first-of-type { right: auto; left: 2px; }
 @media (min-width: 900px) {
   .vod-linha > :is(.vod-tier, .vod-atk, .vod-def) { text-align: center; }
   .vod-linha > .vod-bans, .vod-linha > .vod-res { justify-content: center; }

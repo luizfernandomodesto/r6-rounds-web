@@ -38,7 +38,7 @@ describe.each(FILTROS)('mapa: %s', (_nome, filtro, entra) => {
       const rounds = roundsDosBombs(dados, mapa, filtro);
       for (const [lado, linhas] of [['atk', painel.atk], ['def', painel.def]] as const) {
         for (const linha of linhas) {
-          const meus = rounds.find((x) => x.lado === lado && x.bomb === linha.bomb)?.resultados ?? [];
+          const meus = rounds.find((x) => x.lado === lado && x.bomb === linha.bomb)?.rounds.map((r) => r.resultado) ?? [];
           expect([mapa, lado, linha.bomb, meus.filter((x) => x === 'W').length, meus.filter((x) => x === 'L').length, meus.length]).toEqual([
             mapa, lado, linha.bomb, linha.w, linha.l, linha.rounds,
           ]);
