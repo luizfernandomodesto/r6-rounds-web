@@ -4517,6 +4517,8 @@ test('Home: a agenda mostra o dia com as horas de começar e de acabar, as setas
     const cabem = 4;
     await expect(eventos).toHaveCount(cabem);
     const alturas = () => page.locator('.hm-meio > section').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().height)));
+    // os goals chegam depois da agenda, e a linha cresce com eles: só com eles na tela a altura é a de verdade
+    await expect(page.locator('.hg-osso')).toHaveCount(0);
     const fechada = await alturas();
     await quadro.getByRole('button', { name: `${11 - cabem} More` }).click();
     await expect(eventos).toHaveCount(11);
