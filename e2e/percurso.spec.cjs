@@ -1976,6 +1976,81 @@ test('o nome do adversário nunca sai cortado: "DarkZero AC" inteiro, numa linha
   await page.setViewportSize(tamanho);
 });
 
+test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do título seguinte, e strat sem primeiro duelo no fim nos dois sentidos', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await expect(page.locator('.g-home')).toBeVisible();
+  // rounds: 0 adversário, 14 strat, 17 OPK ou OPD
+  const NOMES = ['Kitchen Freezer Take With Rotate', 'Hawt Breach GO GO GO', 'Small Tower Direct'];
+  await page.route('**/api/dados', async (rota) => {
+    const resposta = await rota.fetch();
+    const dados = await resposta.json();
+    const strats = new Map();
+    dados.tabelas.rounds.linhas.slice(1).forEach((r) => {
+      if (!strats.has(r[14])) strats.set(r[14], strats.size);
+      const n = strats.get(r[14]);
+      r[0] = 'Spacestation Gaming Academy';
+      if (n < 3) r[14] = NOMES[n];
+      if (n === 1) r[17] = '';
+    });
+    await rota.fulfill({ response: resposta, json: dados });
+  });
+  const tamanho = page.viewportSize();
+  for (const width of celular() ? [320, 390, 440] : [900, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: tamanho.height });
+    await page.goto('/strats');
+    await expect(page.locator('.lista-do-lado.def .strat-bt').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    // em cada quadro: o meio de cada título a partir da borda, e a distância da seta até o título seguinte da mesma linha
+    const medir = (alvo) => page.locator(alvo).evaluateAll((quadros) => quadros.map((q) => {
+      const caixa = (no) => { const g = document.createRange(); g.selectNodeContents(no); return g.getBoundingClientRect(); };
+      const ths = [...q.querySelectorAll('.tab-strats > thead > tr > th')].filter((h) => h.getBoundingClientRect().width > 1);
+      const textos = ths.map((h) => caixa(h.querySelector('button').firstChild));
+      const i = ths.findIndex((h) => h.hasAttribute('aria-sort'));
+      const seta = ths[i].querySelector('.chev path, .chev polyline').getBoundingClientRect();
+      const seguinte = textos[i + 1];
+      const naMesmaLinha = seguinte && seta.top < seguinte.bottom - 3 && seta.bottom > seguinte.top + 3;
+      return { meios: textos.map((t) => Math.round((t.left + t.right) / 2 - q.getBoundingClientRect().left)), seta: seta.width, folga: naMesmaLinha ? seguinte.left - seta.right : 99, rola: Math.max(...[...q.querySelectorAll('.rolagem')].map((e) => e.scrollWidth - e.clientWidth)) };
+    }));
+    const primeiros = { '.extremo': await medir('.extremo'), '.lista-do-lado': await medir('.lista-do-lado') };
+    for (const titulo of ['Played', 'Wins', 'Losses', 'Winrate', 'OPK / OPD']) {
+      for (const [alvo, primeiro] of Object.entries(primeiros)) {
+        for (const lado of ['atk', 'def']) await page.locator(`${alvo}.${lado}`).last().getByRole('button', { name: titulo, exact: true }).click();
+        const agora = await medir(alvo);
+        for (const q of agora) {
+          expect(q.meios, `${alvo} ${titulo} ${width}`).toEqual(primeiro[0].meios);
+          expect(q.seta, `${alvo} ${titulo} ${width}`).toBeGreaterThan(0);
+          expect(q.folga, `${alvo} ${titulo} ${width}`).toBeGreaterThan(4.5);
+          expect(q.rola, `${alvo} ${titulo} ${width}`).toBeLessThanOrEqual(0);
+        }
+      }
+    }
+    await semSobraNaLargura(page);
+    // strat aberta: o nome comprido do adversário quebra, sem passar por baixo do botão do vídeo nem alargar o quadro
+    await page.locator('.extremo.bom.atk .strat-bt').first().click();
+    await expect(page.locator('.strat-rounds li').first()).toBeVisible();
+    const folgas = await page.locator('.strat-rounds li').evaluateAll((lis) => lis.map((li) => { const g = document.createRange(); g.selectNodeContents(li.querySelector('.s-adv')); return (li.querySelector('.ver') ?? li).getBoundingClientRect()[li.querySelector('.ver') ? 'left' : 'right'] - g.getBoundingClientRect().right; }));
+    expect(Math.min(...folgas), String(width)).toBeGreaterThanOrEqual(0);
+    expect(await page.locator('.extremo.bom.atk .rolagem:has(> .tab-strats)').evaluate((e) => e.scrollWidth - e.clientWidth), String(width)).toBeLessThanOrEqual(0);
+    expect(await page.locator('.strat-dentro .numeros th[scope="row"]').first().evaluate((e) => getComputedStyle(e).boxShadow)).toBe('none');
+  }
+  // sem nenhum primeiro duelo não há porcentagem: fica no fim do maior para o menor e do menor para o maior
+  for (const sentido of ['desc', 'asc']) {
+    await page.goto(`/strats?ordd=duelos.${sentido}`);
+    const mais = page.locator('.lista-do-lado.def').getByRole('button', { name: 'Show More' });
+    await expect(page.locator('.lista-do-lado.def .strat-bt').first()).toBeVisible();
+    while (await mais.count()) await mais.click();
+    const lidos = await page.locator('.lista-do-lado.def .tab-strats > tbody > tr > td.c-duelos').allTextContents();
+    const semConta = lidos.filter((x) => !x.includes('%')).length;
+    expect(semConta).toBeGreaterThan(0);
+    expect(lidos.slice(-semConta).every((x) => x === '0 / 0'), sentido).toBe(true);
+  }
+  await page.setViewportSize(tamanho);
+  await page.unroute('**/api/dados');
+  expect(erros).toEqual([]);
+});
+
 test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e os rounds dela, e voltar de um round para o mesmo lugar', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');

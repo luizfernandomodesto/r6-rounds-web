@@ -14,12 +14,13 @@ export function lerOrdem(texto: string, colunas: readonly string[], padrao: Orde
   return colunas.includes(id) ? { id, sentido: sentido === 'desc' ? 'descending' : 'ascending' } : padrao;
 }
 
-/** Ordena pelo valor da coluna. Texto em ordem alfabética, número pelo tamanho; empate mantém a ordem que veio. */
-export function ordenarLinhas<L>(linhas: readonly L[], valor: (l: L) => number | string, sentido: Sentido): L[] {
+/** Ordena pelo valor da coluna. Texto em ordem alfabética, número pelo tamanho; empate mantém a ordem que veio, e o que não tem conta (null) fica no fim nos dois sentidos. */
+export function ordenarLinhas<L>(linhas: readonly L[], valor: (l: L) => number | string | null, sentido: Sentido): L[] {
   const s = sentido === 'ascending' ? 1 : -1;
   return [...linhas].sort((a, b) => {
     const x = valor(a);
     const y = valor(b);
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
     return s * (typeof x === 'string' || typeof y === 'string' ? String(x).localeCompare(String(y)) : x - y);
   });
 }

@@ -7,7 +7,8 @@ import { type Ordem, ordenarLinhas, proximoSentido } from './ordem';
 export interface Coluna<L> {
   id: string;
   titulo: string;
-  valor: (l: L) => number | string;
+  /** O que ordena a coluna; null = sem conta, no fim nos dois sentidos. */
+  valor: (l: L) => number | string | null;
   celula: (l: L) => ReactNode;
   /** A célula da linha de total. */
   pe?: ReactNode;

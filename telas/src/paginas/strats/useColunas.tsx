@@ -58,16 +58,15 @@ export function useColunas({ mapa, aberta, aoTocar, sempreComCor = false }: Opco
     {
       id: 'winrate',
       titulo: t(T.winrate),
-      // sem nenhum resultado, depois de todas
-      valor: (s) => (s.w + s.l === 0 ? -1 : s.winPctDecididos),
+      valor: (s) => (s.w + s.l === 0 ? null : s.winPctDecididos),
       celula: (s) => <WinrateDaStrat s={s} sempreComCor={sempreComCor} />,
       classe: 'p',
     },
     {
       id: 'duelos',
       titulo: t(T.duelos),
-      // pela porcentagem de OPK; sem nenhum primeiro duelo, depois de todas
-      valor: (s) => conversaoDeOpk(s.geral) ?? -1,
+      // pela porcentagem de OPK
+      valor: (s) => conversaoDeOpk(s.geral),
       celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} porcento={lingua} />,
       classe: 'c-duelos',
     },

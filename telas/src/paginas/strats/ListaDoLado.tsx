@@ -46,8 +46,8 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
   const { nome, numeros } = useColunas({ mapa, aberta, aoTocar });
   const colunas: Coluna<Strat>[] = [
     nome,
-    ...(mapa || meia ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc', texto: true }]),
-    ...(meia ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc', texto: true }]),
+    ...(mapa || meia ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc c-mapa-da-strat', texto: true }]),
+    ...(meia ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc c-bomb', texto: true }]),
     ...numeros.slice(0, -1),
     // o K/D sai das kills, que não vão para quem não vê nenhum quadrado com elas
     ...(recebe('rounds.kills')

@@ -19,4 +19,10 @@ describe('a ordem de uma tabela', () => {
     expect(proximoSentido(PADRAO, 'vezes', false)).toBe('ascending');
     expect(ordenarLinhas([1, 3, 2], (n) => n, 'descending')).toEqual([3, 2, 1]);
   });
+
+  it('o que não tem conta fica no fim, nos dois sentidos', () => {
+    const linhas = [{ n: null }, { n: 0 }, { n: 7 }, { n: null }, { n: 3 }];
+    expect(ordenarLinhas(linhas, (l) => l.n, 'ascending').map((l) => l.n)).toEqual([0, 3, 7, null, null]);
+    expect(ordenarLinhas(linhas, (l) => l.n, 'descending').map((l) => l.n)).toEqual([7, 3, 0, null, null]);
+  });
 });
