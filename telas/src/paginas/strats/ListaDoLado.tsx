@@ -2,12 +2,8 @@
 import { bombCurto, type Dados, type FiltroBase, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
-import { IconeChevron } from '../../componentes/Icones';
-import { Miniatura } from '../../componentes/Miniatura';
 import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
-import { Par } from '../../componentes/Par';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
 import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useFiltroDaPagina } from '../../nucleo/useFiltros';
@@ -15,6 +11,7 @@ import { useVisao } from '../../nucleo/visao';
 import { strats as T } from '../../textos/strats';
 import type { Strat } from './contas';
 import { DetalheDaStrat } from './Detalhe';
+import { useColunas } from './useColunas';
 
 const MAIS_FEITAS = { id: 'vezes', sentido: 'descending' } as const;
 
@@ -46,51 +43,17 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
   const titulo = t(lado === 'atk' ? T.asDoAtk : T.asDaDef);
 
+  const { nome, numeros } = useColunas({ mapa, aberta, aoTocar });
   const colunas: Coluna<Strat>[] = [
-    {
-      id: 'strat',
-      titulo: t(T.strat),
-      valor: (s) => s.strat,
-      celula: (s) => {
-        const nome = (
-          <>
-            <Miniatura mapa={s.mapa} />
-            <span>
-              <b>{s.strat}</b>
-              <small>
-                {!mapa && `${s.mapa}, `}
-                {bombCurto(s.bomb) || t(T.semBomb)}
-              </small>
-            </span>
-          </>
-        );
-        return aoTocar ? (
-          <button type="button" className="strat-bt" aria-expanded={aberta === s.chave} onClick={(e) => aoTocar(e.currentTarget, s)}>
-            {nome}
-            <IconeChevron />
-          </button>
-        ) : (
-          <span className="strat-bt linha-item">{nome}</span>
-        );
-      },
-    },
+    nome,
     ...(mapa || meia ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc', texto: true }]),
     ...(meia ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc', texto: true }]),
-    { id: 'vezes', titulo: t(T.vezes), valor: (s) => s.vezes, celula: (s) => s.vezes, classe: 'c-vezes' },
-    { id: 'vd', titulo: t(T.ganhosEPerdidos), valor: (s) => s.w - s.l, celula: (s) => <Par ganhos={s.w} perdidos={s.l} />, classe: 'so-pc c-vd' },
-    {
-      id: 'winrate',
-      titulo: t(T.winrate),
-      // sem nenhum resultado, depois de todas
-      valor: (s) => (s.w + s.l === 0 ? -1 : s.winPctDecididos),
-      celula: (s) => <WinrateDaStrat s={s} />,
-      classe: 'p',
-    },
+    ...numeros.slice(0, -1),
     // o K/D sai das kills, que não vão para quem não vê nenhum quadrado com elas
     ...(recebe('rounds.kills')
-      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'so-larga-strats c-kd' }]
+      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'c-kd' }]
       : []),
-    { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} />, classe: 'so-larga-strats' },
+    ...numeros.slice(-1),
   ];
 
   return (

@@ -4,19 +4,17 @@
  * Tocar numa strat abre ela ali mesmo, com os jogadores e os rounds, como na lista.
  */
 import { type ReactNode, useId, useState } from 'react';
-import { bombCurto, type Dados, type FiltroBase, type Lado } from '../../../../shared/painel/src/index.ts';
+import type { Dados, FiltroBase, Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
-import { IconeAviso, IconeChevron, IconeTrofeu } from '../../componentes/Icones';
-import { Miniatura } from '../../componentes/Miniatura';
+import { IconeAviso, IconeTrofeu } from '../../componentes/Icones';
 import type { Ordem } from '../../componentes/ordem';
-import { Par } from '../../componentes/Par';
-import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { WinrateDaStrat } from '../../componentes/WinrateDaStrat';
+import { Tabela } from '../../componentes/Tabela';
 import { useT } from '../../nucleo/lingua';
 import { strats as T } from '../../textos/strats';
 import { doLado, extremosDasStrats, type Strat } from './contas';
 import { DetalheDaStrat } from './Detalhe';
+import { useColunas } from './useColunas';
 
 /** Quantas aparecem antes de "Show All": com quatro quadros, menos em cada um, para os quatro caberem na tela. */
 const NO_TOPO = { um: 10, dois: 5 };
@@ -49,38 +47,7 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dado
   // de volta de um round, a strat aberta pode ser uma das que só aparecem em "Show All"
   const [tudo, setTudo] = useState(() => strats.findIndex((s) => s.chave === aberta) >= noTopo);
   const inicial: Ordem = { id: 'winrate', sentido: tom === 'bom' ? 'descending' : 'ascending' };
-  const colunas: Coluna<Strat>[] = [
-    {
-      id: 'strat',
-      titulo: t(T.strat),
-      valor: (s) => s.strat,
-      celula: (s) => {
-        const nome = (
-          <>
-            <Miniatura mapa={s.mapa} />
-            <span>
-              <b>{s.strat}</b>
-              <small>
-                {!mapa && `${s.mapa}, `}
-                {bombCurto(s.bomb) || t(T.semBomb)}
-              </small>
-            </span>
-          </>
-        );
-        return aoTocar ? (
-          <button type="button" className="strat-bt" aria-expanded={aberta === s.chave} onClick={(e) => aoTocar(e.currentTarget, s)}>
-            {nome}
-            <IconeChevron />
-          </button>
-        ) : (
-          <span className="strat-bt linha-item">{nome}</span>
-        );
-      },
-    },
-    { id: 'winrate', titulo: t(T.winrate), valor: (s) => s.winPctDecididos, celula: (s) => <WinrateDaStrat s={s} sempreComCor />, classe: 'p' },
-    { id: 'duelos', titulo: t(T.duelos), valor: (s) => s.geral.opk - s.geral.opd, celula: (s) => <Par ganhos={s.geral.opk} perdidos={s.geral.opd} /> },
-    { id: 'vezes', titulo: t(T.vezes), valor: (s) => s.vezes, celula: (s) => s.vezes, classe: 'c-vezes' },
-  ];
+  const { nome, numeros } = useColunas({ mapa, aberta, aoTocar, sempreComCor: true });
   return (
     <section className={classes('cartao', 'extremo', 'do-lado', lado, tom)}>
       <div className="cab">
@@ -100,7 +67,7 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dado
             linhas={strats}
             chave={(s) => s.chave}
             inicial={inicial}
-            colunas={colunas}
+            colunas={[nome, ...numeros]}
             ate={tudo ? strats.length : noTopo}
             detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} meia abrir={abrirRound} /> : null)}
           />

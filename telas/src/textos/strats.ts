@@ -26,7 +26,6 @@ export const strats = {
   bomb: { en: 'Bombsite', pt: 'Bomb' },
   semBomb: { en: 'No Bombsite', pt: 'Sem Bomb' },
   vezes: { en: 'Played', pt: 'Vezes' },
-  ganhosEPerdidos: { en: 'W / L', pt: 'V / D' },
   winrate: { en: 'Winrate', pt: 'Winrate' },
   kd: { en: 'K/D', pt: 'K/D' },
   duelos: { en: 'OPK / OPD', pt: 'OPK / OPD' },

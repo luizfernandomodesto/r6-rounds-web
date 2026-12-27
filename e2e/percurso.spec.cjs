@@ -1987,7 +1987,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   // ataque e defesa nunca no mesmo quadro: com todos os mapas, as melhores e as piores de cada lado (o ataque à esquerda)
   await expect(page.locator('.extremo h2')).toHaveText(['Best Attack Strats', 'Worst Attack Strats', 'Best Defense Strats', 'Worst Defense Strats']);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Attack Strats', 'Defense Strats']);
-  await expect(page.locator('.extremo.bom.atk thead th')).toHaveText(['Strat', 'Winrate', 'OPK / OPD', 'Played']);
+  await expect(page.locator('.extremo.bom.atk thead th')).toHaveText(['Strat', 'Played', 'Wins', 'Losses', 'Winrate', 'OPK / OPD']);
   const dosExtremos = async (qual) => (await page.locator(`.extremo.${qual} td.p b`).allTextContents()).map((x) => parseFloat(x));
   for (const lado of ['atk', 'def']) {
     const [boas, ruins] = [await dosExtremos(`bom.${lado}`), await dosExtremos(`ruim.${lado}`)];
@@ -1997,6 +1997,19 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
     expect(ruins).toEqual([...ruins].sort((a, b) => a - b));
     expect(boas.at(-1)).toBeGreaterThanOrEqual(50); // 50,4% aparece como 50%
     expect(ruins.at(-1)).toBeLessThanOrEqual(50);
+  }
+  // Played, Wins, Losses, Winrate e OPK / OPD com a porcentagem de cada um, nas mesmas colunas em todas as tabelas da aba
+  const linhasDe = (quadro) => page.locator(`${quadro} .tab-strats > tbody > tr:not(.detalhe)`).evaluateAll((trs) => trs.map((tr) => ['c-vezes', 'c-w', 'c-l', 'p', 'c-duelos'].map((c) => tr.querySelector(`td.${c}`).textContent.trim())));
+  for (const quadro of ['.extremo.bom.atk', '.extremo.ruim.atk', '.extremo.bom.def', '.extremo.ruim.def', '.lista-do-lado.atk', '.lista-do-lado.def']) {
+    const lidas = await linhasDe(quadro);
+    expect(lidas.length, quadro).toBeGreaterThan(2);
+    for (const [vezes, w, l, pct, duelos] of lidas) {
+      expect(+w + +l).toBeLessThanOrEqual(+vezes);
+      expect(pct).toBe(+w + +l ? `${Math.round((100 * +w) / (+w + +l))}%` : '-');
+      const [, opk, doOpk, opd, doOpd] = /^(\d+)(?: \((\d+)%\))? \/ (\d+)(?: \((\d+)%\))?$/.exec(duelos);
+      const n = +opk + +opd;
+      expect([doOpk, doOpd], duelos).toEqual(n ? [`${Math.round((100 * +opk) / n)}`, `${100 - Math.round((100 * +opk) / n)}`] : [undefined, undefined]);
+    }
   }
   const canto = async (alvo) => page.locator(alvo).evaluate((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().top].map(Math.round));
   if (!celular()) {
@@ -2018,6 +2031,14 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   const pcts = (await page.locator('.lista-do-lado.atk .tab-strats > tbody > tr > td.p b').allTextContents()).map((x) => parseFloat(x));
   expect(pcts).toEqual([...pcts].sort((a, b) => b - a));
   await expect(page.locator('.lista-do-lado.def th[aria-sort="descending"]')).toContainText('Played');
+  // Wins e Losses ordenam, e OPK / OPD vai pela porcentagem de OPK
+  for (const [titulo, classe, numero] of [['Wins', 'c-w', Number], ['Losses', 'c-l', Number], ['OPK / OPD', 'c-duelos', (x) => +(/\((\d+)%/.exec(x)?.[1] ?? -1)]]) {
+    await page.locator('.lista-do-lado.def').getByRole('button', { name: titulo, exact: true }).click();
+    await expect(page.locator('.lista-do-lado.def th[aria-sort="descending"]')).toContainText(titulo);
+    const lidos = (await page.locator(`.lista-do-lado.def .tab-strats > tbody > tr > td.${classe}`).allTextContents()).map(numero);
+    expect(lidos).toEqual([...lidos].sort((a, b) => b - a));
+  }
+  await page.locator('.lista-do-lado.def').getByRole('button', { name: 'Played', exact: true }).click();
   await page.locator('.lista-do-lado.def').getByRole('button', { name: 'Show More' }).click();
   await expect(page.locator('.lista-do-lado.def .strat-bt')).toHaveCount(50);
   await expect(page.locator('.lista-do-lado.atk .strat-bt')).toHaveCount(25);
@@ -2110,8 +2131,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
     expect(quantas).toBeGreaterThan(0);
     const fotos = page.locator(`${quadro} .strat-bt .thumb`);
     await expect(fotos).toHaveCount(quantas);
-    // no celular não há largura para a foto em nenhuma tabela de strats
-    await expect(fotos.first()).toBeVisible({ visible: !celular() });
+    await expect(fotos.first()).toBeVisible();
     expect((await page.locator(`${quadro} .strat-bt small`).allTextContents()).filter((x) => x.includes('Bank'))).toEqual([]);
   }
   await semSobraNaLargura(page);
