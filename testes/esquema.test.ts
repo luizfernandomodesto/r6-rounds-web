@@ -230,6 +230,7 @@ describe('o passo do OPK no ranking dos mapas', () => {
 
   it('quem não via o OPK por mapa na Home continua sem ver; quem não o via numa das telas de Maps, só nela', () => {
     expect(depois([['player', 'inicio.opens']])).toEqual(['player geral.rankingOpk', 'player inicio.opens', 'player mapas.rankingOpk']);
+    expect(depois([['player', 'inicio']])).toEqual(['player geral.rankingOpk', 'player inicio', 'player mapas.rankingOpk']);
     expect(depois([['staff', 'geral.numeros']])).toEqual(['staff geral.numeros', 'staff geral.rankingOpk']);
     expect(depois([['staff', 'mapas.numeros'], ['player', 'mapas.numeros'], ['player', 'inicio.opens']])).toEqual([
       'player geral.rankingOpk',

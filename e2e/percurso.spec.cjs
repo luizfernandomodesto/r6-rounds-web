@@ -1243,10 +1243,19 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
     await expect(l.locator('.o-opk b')).toHaveText(`${Math.round((100 * t[0]) / (t[0] + t[1]))}%`);
   }
   if (celular()) {
-    // na ordem do nome, continuam à vista os números escolhidos; e o botão volta ao winrate do mesmo lado
+    // na ordem do nome, continuam à vista os números escolhidos, também depois de recarregar; e o botão volta ao winrate do mesmo lado
     await seta(/^Map/).click();
     await expect(opk('opk').first()).toBeVisible();
+    await page.reload();
+    await expect(seta(/^Map, A to Z$/)).toBeVisible();
+    await expect(opk('opk').first()).toBeVisible();
+    await page.locator('.rk-troca label', { hasText: 'Winrate' }).click();
+    await expect(opk('opk').first()).toBeHidden();
+    await expect(page).toHaveURL(/\/maps\/all\?ordm=mapa\.asc$/);
+    await page.locator('.rk-troca label', { hasText: 'OPK' }).click();
+    await expect(opk('opk').first()).toBeVisible();
     await seta(/^Overall OPK/).click();
+    await expect(page).toHaveURL(/\/maps\/all\?ordm=opk\.desc$/);
     await page.locator('.rk-troca label', { hasText: 'Winrate' }).click();
     await expect(page).toHaveURL(/\/maps\/all$/);
     await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();

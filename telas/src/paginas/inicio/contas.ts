@@ -42,7 +42,7 @@ export interface MapaNaLista {
   winrate: number;
   atk: Taxa;
   def: Taxa;
-  /** Os primeiros duelos: o OPK (`w`) sobre OPK + OPD. */
+  /** Os primeiros duelos: o OPK (`w`) sobre OPK + OPD. Zerado no mapa sem scrim, mesmo com rounds já na planilha: a linha toda tem traços. */
   duelos: TaxaPorLado;
   /** Rounds jogados (ataque + defesa). */
   rounds: number;
@@ -161,6 +161,8 @@ export function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>
   return { ...de(linhas), mapas: linhas.map((m) => ({ mapa: m.mapa, ...de([m]) })) };
 }
 
+const SEM_DUELOS: TaxaPorLado = { geral: taxa(0, 0), atk: taxa(0, 0), def: taxa(0, 0) };
+
 const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
   mapa: m.mapa,
   vitorias: m.wins,
@@ -170,7 +172,7 @@ const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
   winrate: m.winPct,
   atk: taxa(m.atk.w, m.atk.w + m.atk.l),
   def: taxa(m.def.w, m.def.w + m.def.l),
-  duelos: { geral: duelosGanhos(m.duelos.geral), atk: duelosGanhos(m.duelos.atk), def: duelosGanhos(m.duelos.def) },
+  duelos: m.scrims > 0 ? { geral: duelosGanhos(m.duelos.geral), atk: duelosGanhos(m.duelos.atk), def: duelosGanhos(m.duelos.def) } : SEM_DUELOS,
   rounds: m.rounds,
 });
 

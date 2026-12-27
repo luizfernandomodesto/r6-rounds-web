@@ -138,6 +138,15 @@ describe('a lista de todos os mapas, a de Maps', () => {
     }
     expect(todosNaLista(dados, umDia).some((m) => m.scrims === 0)).toBe(true);
   });
+
+  it('o mapa com rounds na planilha e sem nenhuma linha de scrim tem traços em tudo, também no OPK', () => {
+    const alvo = dados.mapas[0]!.mapa;
+    const sem = { ...dados, mapas: dados.mapas.filter((m) => m.mapa !== alvo) };
+    expect(painelHomepage(sem, { ...paraAsContas(SEM_FILTRO), mapas: [alvo] }).mapas[0]!.duelos.geral.opk).toBeGreaterThan(0);
+    const m = todosNaLista({ ...sem, mapas: [...sem.mapas, { ...dados.mapas.find((x) => x.mapa === alvo)!, tier: null }] }, paraAsContas(SEM_FILTRO)).find((x) => x.mapa === alvo)!;
+    expect(m.scrims).toBe(0);
+    for (const taxa of [m.atk, m.def, ...Object.values(m.duelos)]) expect(taxa.n).toBe(0);
+  });
 });
 
 describe('mapa sem placar na planilha', () => {

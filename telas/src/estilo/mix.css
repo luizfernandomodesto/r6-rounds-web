@@ -327,12 +327,18 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
   .rk-titulos:has(.ct-scrims > :is(.ascending, .descending)) > .ct-mapa { visibility: hidden; }
 }
 /* os botões já dizem que é OPK: fica só a quantidade */
-@container (max-width: 419.98px) { .rk-opk small span { display: none; } }
+@container (max-width: 419.98px) { .rk-opk small span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @container (min-width: 420px) {
   .rk-titulos, .rk-linha { grid-template-columns: 52px minmax(0, 1fr) 62px 62px 72px; gap: 10px; }
   /* os botões sobem para a linha do nome do quadro, que tem lugar de sobra */
   .rk-troca { margin-top: -50px; }
   .g-rank .thumb { width: 52px; height: 38px; }
+}
+/* no celular deitado e na janela pequena os botões são mais altos: a linha do nome do quadro cresce com eles (até 736 px, mais a barra de
+   rolagem, que a lista não conta) */
+@media (min-width: 486px) and (max-width: 752.98px) {
+  .g-rank:has(.rk-troca) .cab { min-height: 34px; }
+  .rk-lista .rk-troca { margin-top: -59px; }
 }
 /* V/E/D embaixo do nome: "Scrims" começa junto com ele */
 @container (max-width: 759.98px) {

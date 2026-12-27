@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { BarraWDL, Trilho } from '../../componentes/Barras';
 import { classes } from '../../componentes/classes';
 import { Miniatura } from '../../componentes/Miniatura';
@@ -92,13 +91,18 @@ export function Ranking({ mapas, marcados, comOpk }: { mapas: readonly MapaNaLis
   const setas = comOpk ? SETAS_DOS_MAPAS : SEM_OPK;
   const ordem = lerOrdem(pedida, setas, MAIOR_WINRATE);
   const ordenar = (o: Ordem) => mudarOrdem(escreverOrdem(o) === escreverOrdem(MAIOR_WINRATE) ? '' : escreverOrdem(o));
-  // na lista estreita, a coluna que manda na ordem está sempre à vista; na ordem do nome ou dos scrims, valem os últimos números escolhidos
-  const [escolhidos, setEscolhidos] = useState<Numeros>('winrate');
-  const aVista: Numeros = ehOpk(ordem.id) ? 'opk' : ehWinrate(ordem.id) || !comOpk ? 'winrate' : escolhidos;
+  // na lista estreita, a coluna que manda na ordem está sempre à vista; na ordem do nome ou dos scrims, os números escolhidos vão no endereço
+  const [escolhidos, escolher] = useFiltroDaPagina('num');
+  const semNumeros = (id: string) => !ehOpk(id) && !ehWinrate(id);
+  const aVista: Numeros = comOpk && (ehOpk(ordem.id) || (semNumeros(ordem.id) && escolhidos === 'opk')) ? 'opk' : 'winrate';
+  const mostrar = (numeros: Numeros, o: Ordem) => {
+    escolher(numeros === 'opk' && semNumeros(o.id) ? 'opk' : '');
+    ordenar(o);
+  };
   const trocar = (numeros: Numeros) => {
-    setEscolhidos(numeros);
-    if (numeros === 'opk' && ehWinrate(ordem.id)) ordenar({ ...ordem, id: OPK_AO_LADO[ordem.id] });
-    if (numeros === 'winrate' && ehOpk(ordem.id)) ordenar({ ...ordem, id: WINRATE_AO_LADO[ordem.id] });
+    if (numeros === 'opk' && ehWinrate(ordem.id)) mostrar(numeros, { ...ordem, id: OPK_AO_LADO[ordem.id] });
+    else if (numeros === 'winrate' && ehOpk(ordem.id)) mostrar(numeros, { ...ordem, id: WINRATE_AO_LADO[ordem.id] });
+    else mostrar(numeros, ordem);
   };
   const n = MINIMO_DE_ROUNDS_DO_MAPA;
   const lado = { atk: I.atq, atkOpk: I.atq, def: I.def, defOpk: I.def }[ordem.id];
@@ -127,10 +131,7 @@ export function Ranking({ mapas, marcados, comOpk }: { mapas: readonly MapaNaLis
           setas={setas}
           titulos={TITULOS}
           ordem={ordem}
-          aoOrdenar={(o) => {
-            setEscolhidos(aVista);
-            ordenar(o);
-          }}
+          aoOrdenar={(o) => mostrar(aVista, o)}
         />
         <ol>
           {ordenarMapas(mapas, ordem).map((m) => {
