@@ -2,7 +2,7 @@
  * O que a primeira tela mostra, tirado das contas dos painéis (os mesmos números da planilha). Nada aqui inventa
  * uma conta: cada número vem do motor; aqui só se escolhe, ordena e soma o que ele deu.
  */
-import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
+import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, type RoundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { conversaoDeOpk, type Dados, type FiltroBase, type LinhaDaHomepage, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
@@ -44,6 +44,8 @@ export interface MapaNaLista {
   def: Taxa;
   /** Os primeiros duelos: o OPK (`w`) sobre OPK + OPD. Zerado no mapa sem scrim, mesmo com rounds já na planilha: a linha toda tem traços. */
   duelos: TaxaPorLado;
+  /** O winrate de rounds com OPK e com OPD. Zerado como os primeiros duelos. */
+  porDuelo: PorDuelo;
   /** Rounds jogados (ataque + defesa). */
   rounds: number;
 }
@@ -63,8 +65,8 @@ export interface ContasDoInicio {
   atk: Taxa;
   def: Taxa;
   duelos: Taxa;
-  /** O winrate de rounds com OPK e com OPD: no total e em cada mapa com algum desses rounds. */
-  porDuelo: PorDuelo & { mapas: ({ mapa: string } & PorDuelo)[] };
+  /** O winrate de rounds com OPK e com OPD, em todos os mapas juntos. */
+  porDuelo: PorDuelo;
   /** Os gráficos no tempo têm um ponto por dia (período de até 6 semanas) ou um por semana. */
   porDia: boolean;
   noTempo: PontoNoTempo[];
@@ -146,24 +148,23 @@ export function periodoDos(jogos: readonly { dia: number | null }[]): { inicio: 
   return dias.length ? { inicio: Math.min(...dias), fim: Math.max(...dias) } : null;
 }
 
-/** Os mapas são os do filtro; sem eles, os da Homepage. */
-export function porDuelo(dados: Dados, filtro: Parameters<typeof roundsPorDuelo>[1]): ContasDoInicio['porDuelo'] {
-  const linhas = roundsPorDuelo(dados, filtro);
-  const taxas = (quais: typeof linhas, duelo: 'opk' | 'opd'): TaxaPorLado => {
+/** O winrate com OPK e com OPD destes mapas juntos; sem nenhum mapa, tudo zerado. */
+function porDuelo(mapas: readonly RoundsPorDuelo[]): PorDuelo {
+  const taxas = (duelo: 'opk' | 'opd'): TaxaPorLado => {
     const doLado = (lado: 'atk' | 'def'): Taxa => {
-      const soma = (f: 'w' | 'l') => quais.reduce((s, m) => s + m[duelo][lado][f], 0);
+      const soma = (f: 'w' | 'l') => mapas.reduce((s, m) => s + m[duelo][lado][f], 0);
       return taxa(soma('w'), soma('w') + soma('l'));
     };
     const [atk, def] = [doLado('atk'), doLado('def')];
     return { atk, def, geral: taxa(atk.w + def.w, atk.n + def.n) };
   };
-  const de = (quais: typeof linhas): PorDuelo => ({ opk: taxas(quais, 'opk'), opd: taxas(quais, 'opd') });
-  return { ...de(linhas), mapas: linhas.map((m) => ({ mapa: m.mapa, ...de([m]) })) };
+  return { opk: taxas('opk'), opd: taxas('opd') };
 }
 
 const SEM_DUELOS: TaxaPorLado = { geral: taxa(0, 0), atk: taxa(0, 0), def: taxa(0, 0) };
 
-const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
+/** `rounds`: os do primeiro duelo de cada mapa. */
+const naLista = (rounds: ReturnType<typeof roundsPorDuelo>) => (m: LinhaDaHomepage): MapaNaLista => ({
   mapa: m.mapa,
   vitorias: m.wins,
   empates: m.draws,
@@ -173,16 +174,21 @@ const naLista = (m: LinhaDaHomepage): MapaNaLista => ({
   atk: taxa(m.atk.w, m.atk.w + m.atk.l),
   def: taxa(m.def.w, m.def.w + m.def.l),
   duelos: m.scrims > 0 ? { geral: duelosGanhos(m.duelos.geral), atk: duelosGanhos(m.duelos.atk), def: duelosGanhos(m.duelos.def) } : SEM_DUELOS,
+  porDuelo: porDuelo(m.scrims > 0 ? rounds.filter((x) => x.mapa.toLowerCase() === m.mapa.toLowerCase()) : []),
   rounds: m.rounds,
 });
 
 /** Todos os mapas dos números, também os que não têm nenhum scrim no filtro. */
-export const todosNaLista = (dados: Dados, filtro: FiltroBase): MapaNaLista[] => painelHomepage(dados, { ...filtro, mapas: mapasDosNumeros(dados) }).mapas.map(naLista);
+export function todosNaLista(dados: Dados, filtro: FiltroBase): MapaNaLista[] {
+  const comMapas = { ...filtro, mapas: mapasDosNumeros(dados) };
+  return painelHomepage(dados, comMapas).mapas.map(naLista(roundsPorDuelo(dados, comMapas)));
+}
 
 export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = new Date()): ContasDoInicio {
   const comMapas = { ...filtro, mapas: mapasDosNumeros(dados) };
   const painel = painelHomepage(dados, comMapas);
-  const mapas = painel.mapas.filter((m) => m.scrims > 0).map(naLista);
+  const doDuelo = roundsPorDuelo(dados, comMapas);
+  const mapas = painel.mapas.filter((m) => m.scrims > 0).map(naLista(doDuelo));
   const soma = (f: (m: PainelHomepage['mapas'][number]) => number) => painel.mapas.reduce((s, m) => s + f(m), 0);
   const opk = soma((m) => m.duelos.geral.opk);
   const opd = soma((m) => m.duelos.geral.opd);
@@ -198,7 +204,7 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     atk: taxa(soma((m) => m.atk.w), soma((m) => m.atk.w + m.atk.l)),
     def: taxa(soma((m) => m.def.w), soma((m) => m.def.w + m.def.l)),
     duelos: duelosGanhos({ opk, opd }),
-    porDuelo: porDuelo(dados, comMapas),
+    porDuelo: porDuelo(doDuelo),
     porDia,
     noTempo,
     winrateNoTempo: winrateNoTempo(jogos, porDia),

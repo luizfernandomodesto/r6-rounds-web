@@ -310,13 +310,14 @@ describe('a lista de bombs de cada lado', () => {
 });
 
 describe('a ordem dos mapas por winrate', () => {
-  /** Metade dos rounds em cada lado; `atk` e `def` são os winrates deles. O OPK é o contrário do winrate do lado, com um primeiro duelo por round. */
+  /** Metade dos rounds em cada lado; `atk` e `def` são os winrates deles. O OPK é o contrário do winrate do lado, com um primeiro duelo por round. Metade dos rounds com OPK, em que o winrate é o do ataque, e metade com OPD, em que é o da defesa. */
   const mapa = (nome: string, [vitorias, empates, derrotas]: readonly [number, number, number], rounds: number, atk = 0.5, def = 0.5): MapaNaLista => {
     const scrims = vitorias + empates + derrotas;
     const n = rounds / 2;
     const taxa = (v: number, de = n) => ({ w: v * de, n: de, valor: de ? v : 0 });
     const duelos = { atk: taxa(1 - atk), def: taxa(1 - def), geral: taxa(1 - (atk + def) / 2, rounds) };
-    return { mapa: nome, vitorias, empates, derrotas, scrims, winrate: scrims ? vitorias / scrims : 0, atk: taxa(atk), def: taxa(def), duelos, rounds };
+    const comO = (v: number) => ({ atk: taxa(v, n / 2), def: taxa(v, n / 2), geral: taxa(v) });
+    return { mapa: nome, vitorias, empates, derrotas, scrims, winrate: scrims ? vitorias / scrims : 0, atk: taxa(atk), def: taxa(def), duelos, porDuelo: { opk: comO(atk), opd: comO(def) }, rounds };
   };
   const MAPAS_DE_TESTE = [
     mapa('Kafe', [1, 0, 3], 48, 0.75, 0.25),
@@ -352,6 +353,17 @@ describe('a ordem dos mapas por winrate', () => {
     for (const sentido of ['ascending', 'descending'] as const) {
       expect(ordenarMapas([nenhum, semDuelos, MAPAS_DE_TESTE[4]!], { id: 'opk', sentido }).map((m) => m.mapa)).toEqual(['Club', 'Bank', 'Kafe']);
     }
+  });
+
+  it('pelo winrate com OPK e com OPD, cada um com a porcentagem dele; o mínimo é o de rounds com OPK, ou com OPD', () => {
+    expect(nomes('comOpk', 'descending')).toEqual(['Kafe', 'Club', 'Bank', 'Novo', 'Vazio']);
+    expect(nomes('comOpk', 'ascending')).toEqual(['Bank', 'Club', 'Kafe', 'Novo', 'Vazio']);
+    expect(nomes('comOpd', 'descending')).toEqual(['Club', 'Bank', 'Kafe', 'Novo', 'Vazio']);
+    // rounds de sobra no mapa, mas poucos com OPK
+    const bank = MAPAS_DE_TESTE[2]!;
+    const quaseSem = { ...bank, porDuelo: { ...bank.porDuelo, opk: { ...bank.porDuelo.opk, geral: { w: 11, n: 11, valor: 1 } } } };
+    expect([poucosRounds(quaseSem, 'winrate'), poucosRounds(quaseSem, 'comOpk'), poucosRounds(quaseSem, 'comOpd')]).toEqual([false, true, false]);
+    expect(ordenarMapas([quaseSem, MAPAS_DE_TESTE[0]!], { id: 'comOpk', sentido: 'descending' }).map((m) => m.mapa)).toEqual(['Kafe', 'Bank']);
   });
 
   it('o OPK ao lado de cada winrate é o do mesmo lado', () => {

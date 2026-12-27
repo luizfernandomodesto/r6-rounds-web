@@ -142,16 +142,16 @@ diante é computador (menu no topo, grade, tudo aberto).
   **Map**, **Bombsite** (de A a Z), **Rounds** e **Winrate**, sempre só os daquele lado (o winrate dos dois lados somados ele não quer). A lista começa pelos mais jogados, com a seta de
   Rounds marcada; o segundo toque inverte. Com um mapa só, a seta de mapa sai, porque não teria o que ordenar. No empate, o mais jogado vem antes; bomb sem nenhum round com W ou L naquele lado
   leva um traço e fica no fim nos dois sentidos do winrate. A ordem de cada lado fica no endereço, com os nomes da aba Strats (`ord=winrate.desc&ordd=bomb.asc`); winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
-  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado); últimos rounds perdidos com o link; e os
+  dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado: duas caixas embaixo dos três números do alto, pedido do analista); últimos rounds perdidos com o link; e os
   operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
   deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
-  **O ranking dos mapas fica ao lado da capa, embaixo dos três números, e os bombs embaixo dos dois, na largura toda** (pedido do analista: é o que se espera ver ao abrir Maps; as
+  **O ranking dos mapas fica ao lado da capa, embaixo dos três números e das duas caixas, e os bombs embaixo dos dois, na largura toda** (pedido do analista: é o que se espera ver ao abrir Maps; as
   medidas estão em `MOLDE`, em `Mapas.tsx`). Com mapas marcados, nenhum sai da lista nem muda de lugar ou de número: os marcados ficam acesos e os outros apagados (40%; embaixo do
   mouse ou com o foco do teclado, voltam). Por isso as telas de Maps recebem também os mapas que não estão marcados (`corteDoEndereco`), e cortam elas mesmas o resto. Tocar num mapa marca só
   ele, sem mexer na rolagem; tocar no único marcado desmarca. Sem nenhum scrim do marcado no filtro, a lista continua embaixo do aviso. Em cada lado e no total, o
-  winrate e o **OPK** (a porcentagem é a OPK Conversion, e embaixo vai a quantidade; pedido do analista), cada um com a sua seta (`ordm=`), além de **Map** e **Scrims**; a lista começa pelo maior winrate total. Os títulos dizem que
-  número é (**Attack Winrate**, **Attack OPK**...). Na lista estreita só cabem três: os botões **Winrate** | **OPK** em cima de ATK, DEF e Overall trocam um pelo outro, e a ordem passa para a coluna do mesmo lado. O OPK é um quadrado à parte na visibilidade
-  (`rankingOpk`, dentro do `ranking`); sem ele, os botões viram uma palavra só, "Winrate". Com poucos rounds (ou primeiros duelos, no OPK), o mapa vai para o fim com o número apagado; o mapa sem nenhum scrim no filtro
+  winrate e o **OPK** (a porcentagem é a OPK Conversion, e embaixo vai a quantidade; pedido do analista), cada um com a sua seta (`ordm=`), além de **Map** e **Scrims**; no fim da linha, o **winrate com OPK** e o **com OPD** do mapa, com os rounds ganhos e perdidos embaixo. As colunas ficam perto do nome do mapa, e os três winrates têm barra; a lista começa pelo maior winrate total. Os títulos dizem que
+  número é (**Attack Winrate**, **Attack OPK**...). Na lista estreita só cabem três: os botões **Winrate** | **OPK** | **With OPK/OPD** em cima dos números trocam uns pelos outros, e a ordem passa para a coluna do mesmo lado. O OPK é um quadrado à parte na visibilidade
+  (`rankingOpk`, dentro do `ranking`), e o winrate com OPK e com OPD é um só (`duelos`), nas caixas de cima e na lista; sem os dois, os botões viram uma palavra só, "Winrate". Com poucos rounds (ou primeiros duelos, no OPK), o mapa vai para o fim com o número apagado; o mapa sem nenhum scrim no filtro
   fica depois deles, com um traço. Em lista estreita, V/E/D vai embaixo do nome. Para o cargo que não vê o ranking, o gráfico no tempo sobe para o lugar dele.
 - **Strats** (`/strats`): com todos os mapas, com vários ou com um só no filtro, as melhores strats (acima de 50%) e as piores (abaixo de 50%), com winrate, OPK / OPD e
   vezes feita; cada linha com a foto do mapa. Sem nenhuma com rounds bastantes (um mapa em 7 dias), uma linha só no lugar dos quadros vazios. **Ataque e defesa nunca se misturam nesta aba**: cada um tem os seus quadros (melhores, piores e a lista), o ataque à
@@ -162,8 +162,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bombs e vezes feita.
 - **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
-  de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; a lista de
-  bombs de cada lado mostra os 5 mais jogados nele, e os outros num botão; e o winrate com OPK e com OPD abre mapa a mapa em "By Map". Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
+  de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; e a lista de
+  bombs de cada lado mostra os 5 mais jogados nele, e os outros num botão. Todo número é a soma das telas de cada mapa (`paginas/mapas/contas.test.ts`), menos o
   scrim ainda sem placar, que só a tela de um mapa conta. O melhor e o pior bomb saem dos que têm 12 rounds ou mais com W ou L naquele lado (faltando dois
   assim, dos com 6 ou mais, o mínimo da tela de um mapa); com a mesma porcentagem, não há "pior".
 - **Players** (`/players?jogador=&lado=`): um jogador por vez, com All / Attack / Defense, ou a opção **"All"** (a primeira da
@@ -189,7 +189,7 @@ diante é computador (menu no topo, grade, tudo aberto).
   strat, a setinha some. A lista de Rounds mostra a strat em toda largura, no celular também (pedido do analista). O filtro de strat existe para quem vê em algum lugar os rounds de cada uma; em Duels, só para quem vê os jogadores por strat.
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=&strat=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
-  botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista. A primeira kill e a primeira morte se chamam OPK e OPD no site inteiro; por extenso, só a explicação embaixo de "With OPK" e "With OPD", em Maps.
+  botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista. A primeira kill e a primeira morte se chamam OPK e OPD no site inteiro; por extenso, só a explicação embaixo de "Winrate With OPK" e "Winrate With OPD", em Maps.
 - **Duels** (`/rounds/duels`): K/D, duelos por situação, kills, mortes e primeiros; a lista de cada kill e morte, com o
   vídeo no momento. No computador ficam à vista, depois dos quatro de toda tela, o lado, o jogador, o tipo e o primeiro duelo, e os
   outros em "More Filters".

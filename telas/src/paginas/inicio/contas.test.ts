@@ -42,7 +42,7 @@ describe('os números da primeira tela', () => {
   });
 
   it.each(filtros)('%s: o winrate com OPK e com OPD é o dos mesmos rounds dos primeiros duelos', (_nome, filtro) => {
-    const { porDuelo, duelos } = contasDoInicio(dados, filtro);
+    const { porDuelo, duelos, mapas } = contasDoInicio(dados, filtro);
     // contado round a round, com as mesmas condições escritas à mão
     const nomes = (filtro.adversarios ?? []).map((n) => n.toLowerCase());
     const dia = (iso: string | null | undefined) => (iso ? Date.parse(iso) / 86_400_000 + 25_569 : null);
@@ -66,12 +66,15 @@ describe('os números da primeira tela', () => {
       expect(taxas.atk).toMatchObject(contar(duelo, 'atk', null));
       expect(taxas.def).toMatchObject(contar(duelo, 'def', null));
       expect(taxas.geral.valor).toBeCloseTo(taxas.geral.w / taxas.geral.n, 12);
-      for (const m of porDuelo.mapas) expect(m[duelo === 'OPK' ? 'opk' : 'opd'].geral).toMatchObject(contar(duelo, null, m.mapa));
+      // e em cada linha da lista de mapas, os do mapa dela
+      for (const m of mapas) expect(m.porDuelo[duelo === 'OPK' ? 'opk' : 'opd']).toMatchObject({ geral: contar(duelo, null, m.mapa), atk: contar(duelo, 'atk', m.mapa), def: contar(duelo, 'def', m.mapa) });
     }
     // o cartão "First duels won" conta também o round sem W nem L
     expect(porDuelo.opk.geral.n).toBeLessThanOrEqual(duelos.w);
     expect(porDuelo.opd.geral.n).toBeLessThanOrEqual(duelos.n - duelos.w);
-    expect(soma(porDuelo.mapas.map((m) => m.opk.geral.n))).toBe(porDuelo.opk.geral.n);
+    expect(soma(mapas.map((m) => m.porDuelo.opk.geral.n))).toBe(porDuelo.opk.geral.n);
+    // a lista com todos os mapas tem as mesmas linhas, e mais as que não têm scrim no filtro
+    expect(todosNaLista(dados, filtro).filter((m) => m.scrims > 0)).toEqual(mapas);
   });
 
   describe('o gráfico no tempo', () => {
@@ -145,7 +148,7 @@ describe('a lista de todos os mapas, a de Maps', () => {
     expect(painelHomepage(sem, { ...paraAsContas(SEM_FILTRO), mapas: [alvo] }).mapas[0]!.duelos.geral.opk).toBeGreaterThan(0);
     const m = todosNaLista({ ...sem, mapas: [...sem.mapas, { ...dados.mapas.find((x) => x.mapa === alvo)!, tier: null }] }, paraAsContas(SEM_FILTRO)).find((x) => x.mapa === alvo)!;
     expect(m.scrims).toBe(0);
-    for (const taxa of [m.atk, m.def, ...Object.values(m.duelos)]) expect(taxa.n).toBe(0);
+    for (const taxa of [m.atk, m.def, ...Object.values(m.duelos), ...Object.values(m.porDuelo.opk), ...Object.values(m.porDuelo.opd)]) expect(taxa.n).toBe(0);
   });
 });
 

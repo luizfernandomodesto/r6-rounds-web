@@ -9,8 +9,8 @@ export interface Molde {
   media: string;
 }
 
-/** A letra é a do molde. */
-export type QuadroDaGrade = readonly [letra: string, quadrado: Quadrado, conteudo: ReactNode];
+/** A letra é a do molde. Um lugar que é de mais de um quadrado aparece se a conta vê algum deles. */
+export type QuadroDaGrade = readonly [letra: string, quadrado: Quadrado | readonly Quadrado[], conteudo: ReactNode];
 
 interface Props extends HTMLAttributes<HTMLDivElement> {
   molde: Molde;
@@ -22,7 +22,7 @@ interface Props extends HTMLAttributes<HTMLDivElement> {
 /** Os quadrados de uma tela, só os que esta conta vê. */
 export function Grade({ molde, quadros, antes, style, ...resto }: Props) {
   const { ve } = useVisao();
-  const aVista = quadros.filter(([, quadrado, conteudo]) => conteudo && ve(quadrado));
+  const aVista = quadros.filter(([, quadrado, conteudo]) => conteudo && [quadrado].flat().some(ve));
   if (aVista.length === 0) return null;
   const letras = new Set(aVista.map(([letra]) => letra));
   const areas = { '--larga': paraOCss(arrumar(molde.larga, letras)), '--media': paraOCss(arrumar(molde.media, letras)) } as CSSProperties;

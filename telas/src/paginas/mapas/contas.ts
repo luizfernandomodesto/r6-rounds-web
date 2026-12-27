@@ -30,8 +30,8 @@ export function mapaEscolhido(dados: Dados, filtro: FiltroBase, pedido: string):
   return [...lista].sort((a, b) => (vezes.get(b.toLowerCase()) ?? 0) - (vezes.get(a.toLowerCase()) ?? 0) || a.localeCompare(b))[0] ?? '';
 }
 
-/** As setas da lista de mapas por winrate: a do OPK vem ao lado da do winrate, no ataque, na defesa e no total. */
-export const SETAS_DOS_MAPAS = ['mapa', 'scrims', 'atk', 'atkOpk', 'def', 'defOpk', 'winrate', 'opk'] as const;
+/** As setas da lista de mapas por winrate: a do OPK vem ao lado da do winrate, no ataque, na defesa e no total; no fim, o winrate com OPK e com OPD. */
+export const SETAS_DOS_MAPAS = ['mapa', 'scrims', 'atk', 'atkOpk', 'def', 'defOpk', 'winrate', 'opk', 'comOpk', 'comOpd'] as const;
 export type SetaDosMapas = (typeof SETAS_DOS_MAPAS)[number];
 
 /** Como a lista de mapas começa. */
@@ -41,15 +41,19 @@ export const MAIOR_WINRATE = { id: 'winrate', sentido: 'descending' } as const;
 export const OPK_AO_LADO = { atk: 'atkOpk', def: 'defOpk', winrate: 'opk' } as const satisfies Partial<Record<SetaDosMapas, SetaDosMapas>>;
 export type SetaDeWinrate = keyof typeof OPK_AO_LADO;
 export type SetaDeOpk = (typeof OPK_AO_LADO)[SetaDeWinrate];
+/** O winrate de rounds com OPK e com OPD. */
+export type SetaDeDuelo = 'comOpk' | 'comOpd';
 
 /** Cada coluna de porcentagem: a taxa (sem nada em `n`, a linha tem um traço) e de quantos rounds, ou primeiros duelos, ela saiu. */
-const TAXAS: Record<SetaDeWinrate | SetaDeOpk, (m: MapaNaLista) => { valor: number; n: number; de: number }> = {
+const TAXAS: Record<SetaDeWinrate | SetaDeOpk | SetaDeDuelo, (m: MapaNaLista) => { valor: number; n: number; de: number }> = {
   atk: ({ atk }) => ({ ...atk, de: atk.n }),
   def: ({ def }) => ({ ...def, de: def.n }),
   winrate: (m) => ({ valor: m.winrate, n: m.scrims, de: m.rounds }),
   atkOpk: ({ duelos: { atk } }) => ({ ...atk, de: atk.n }),
   defOpk: ({ duelos: { def } }) => ({ ...def, de: def.n }),
   opk: ({ duelos: { geral } }) => ({ ...geral, de: geral.n }),
+  comOpk: ({ porDuelo: { opk } }) => ({ ...opk.geral, de: opk.geral.n }),
+  comOpd: ({ porDuelo: { opd } }) => ({ ...opd.geral, de: opd.geral.n }),
 };
 const temTaxa = (id: string): id is keyof typeof TAXAS => Object.hasOwn(TAXAS, id);
 
@@ -61,7 +65,7 @@ export function poucosRounds(m: MapaNaLista, id: string): boolean {
 }
 
 /**
- * Os mapas pelo nome, pelos scrims (os que têm placar, os da linha), pelo winrate (de scrims, ou de rounds num lado) ou pelo OPK. Nas
+ * Os mapas pelo nome, pelos scrims (os que têm placar, os da linha), pelo winrate (de scrims, ou de rounds num lado, com OPK ou com OPD) ou pelo OPK. Nas
  * porcentagens, o que tem poucos rounds vai para o fim nos dois sentidos, e o que tem um traço, para depois dele. No empate, o que perdeu
  * menos vem antes, e depois o mais jogado.
  */

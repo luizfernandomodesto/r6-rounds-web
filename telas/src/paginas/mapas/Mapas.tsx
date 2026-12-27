@@ -33,16 +33,16 @@ import { Perdidos } from './Perdidos';
 import { PorDuelo } from './PorDuelo';
 import { Ranking } from './Ranking';
 
-/** O mesmo para um mapa e para vários: ao lado da capa, os três números e o ranking dos mapas; os bombs embaixo, na largura toda (pedido do analista). */
+/** O mesmo para um mapa e para vários: ao lado da capa, os cinco números e o ranking dos mapas; os bombs embaixo, na largura toda (pedido do analista). */
 const MOLDE: Molde = {
-  larga: 'hhhhkkkkkkkk/hhhhrrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnddddpppp/oooooooooooo',
-  media: 'hhhhhkkkkkkk/hhhhhrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnnnpppppp/dddddddddddd/oooooooooooo',
+  larga: 'hhhhkkkkkkkk/hhhhrrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnnnpppppp/oooooooooooo',
+  media: 'hhhhhkkkkkkk/hhhhhrrrrrrr/bbbbbbbbbbbb/gggggggggggg/nnnnnnpppppp/oooooooooooo',
 };
 
-/** Para a conta que não vê o ranking: o gráfico sobe para o lado da capa. Sem isso os três números esticavam até embaixo, vazios. */
+/** Para a conta que não vê o ranking: o gráfico sobe para o lado da capa. Sem isso os números esticavam até embaixo, vazios. */
 const SEM_RANKING: Molde = {
-  larga: 'hhhhkkkkkkkk/hhhhgggggggg/bbbbbbbbbbbb/nnnnddddpppp/oooooooooooo',
-  media: 'hhhhhkkkkkkk/hhhhhggggggg/bbbbbbbbbbbb/nnnnnnpppppp/dddddddddddd/oooooooooooo',
+  larga: 'hhhhkkkkkkkk/hhhhgggggggg/bbbbbbbbbbbb/nnnnnnpppppp/oooooooooooo',
+  media: 'hhhhhkkkkkkk/hhhhhggggggg/bbbbbbbbbbbb/nnnnnnpppppp/oooooooooooo',
 };
 
 /** O que muda de um mapa para vários: o endereço de cada quadrado na lista do que cada conta vê, e o nome do mapa em cada linha. */
@@ -72,13 +72,19 @@ function Quadros({ dados, contas, todos, nome, um, mapa }: PropsDosQuadros) {
       molde={temRanking ? MOLDE : SEM_RANKING}
       quadros={[
         ['h', `${q}.winrate`, <div className="a-mhero"><Heroi dados={dados} contas={contas} nome={nome} mapa={mapa} um={um} /></div>],
-        ['k', `${q}.numeros`, <Numeros contas={contas} />],
-        ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} comOpk={ve(`${q}.rankingOpk`)} />],
+        [
+          'k',
+          [`${q}.numeros`, `${q}.duelos`],
+          <div className="g-numeros">
+            {ve(`${q}.numeros`) && <Numeros contas={contas} />}
+            {ve(`${q}.duelos`) && <PorDuelo porDuelo={contas.porDuelo} />}
+          </div>,
+        ],
+        ['r', `${q}.ranking`, <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} de={q} />],
         ...(temRanking ? [] : [tempo]),
         ['b', `${q}.bombs`, <Bombs key={`b-${mapa}`} contas={contas} um={um} />],
         ...(temRanking ? [tempo] : []),
         ['n', `${q}.bans`, <Bans contas={contas} />],
-        ['d', `${q}.duelos`, <PorDuelo porDuelo={contas.porDuelo} comMapas={!um} />],
         ['p', `${q}.perdidos`, <Perdidos contas={contas} todos={enderecoCom(CAMINHOS.rounds, busca, { mapa })} um={um} />],
         [
           'o',
@@ -134,7 +140,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
         <div className="g-sem">
           <Vazio titulo={t(um && mapa ? T.semNoMapa : I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />
           {/* o mapa marcado não tem scrim no filtro, mas outro tem: a lista continua, para trocar de mapa dali. Na que junta os mapas, scrim só com placar, como no aviso */}
-          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => (um ? m.scrims : m.vitorias + m.empates + m.derrotas) > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} comOpk={ve(um ? 'mapas.rankingOpk' : 'geral.rankingOpk')} />}
+          {ve(um ? 'mapas.ranking' : 'geral.ranking') && todos.some((m) => (um ? m.scrims : m.vitorias + m.empates + m.derrotas) > 0) && <Ranking mapas={todos} marcados={mapa ? mapa.split(',') : []} de={um ? 'mapas' : 'geral'} />}
         </div>
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />

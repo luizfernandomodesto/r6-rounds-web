@@ -46,7 +46,7 @@ export function TitulosComSeta<Id extends string>({ setas, titulos, ordem, aoOrd
               aria-label={sentido ? `${t(nome)}, ${t(sentidos[sentido])}` : curto && t(nome)}
               onClick={() => aoOrdenar({ id, sentido: proximoSentido(ordem, id, texto) })}
             >
-              <span className={curto && 'tc-inteiro'}>{t(nome)}</span>
+              <span className="tc-inteiro">{t(nome)}</span>
               {curto && <span className="tc-curto">{t(curto)}</span>}
               <IconeChevron />
             </button>

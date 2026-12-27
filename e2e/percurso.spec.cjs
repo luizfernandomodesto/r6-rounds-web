@@ -265,41 +265,42 @@ test('as sete telas do menu, as tabelas da Home e a tela de todos os mapas', asy
   await expect(page.getByRole('heading', { name: 'Players' })).toHaveCount(0);
   await semSobraNaLargura(page);
 
-  // o winrate com OPK e com OPD, no total e por mapa
-  if (celular()) await page.locator('.g-opkd .cab label').click();
-  await expect(page.locator('.du-topo h3')).toHaveText([/^With OPK/, /^With OPD/]);
-  await expect(page.locator('.du-blocos > li').first().locator('li')).toHaveText([/^ATK\s*\d+%\s*\d+ \/ \d+$/, /^DEF\s*\d+%\s*\d+ \/ \d+$/]);
-  await page.getByRole('button', { name: 'By Map' }).click();
-  const porMapa = page.locator('.du-mapas table');
-  await expect(porMapa.locator('thead th')).toHaveText(['Map', 'With OPK', 'With OPD']);
-  await porMapa.getByRole('button', { name: 'With OPK' }).click();
-  const comOpk = (await porMapa.locator('tbody tr td:nth-child(2) b').allTextContents()).map((x) => parseFloat(x));
-  expect(comOpk).toEqual([...comOpk].sort((a, b) => b - a));
+  // o winrate com OPK e com OPD: as duas caixas embaixo dos três números, e a lista dos mapas embaixo delas (pedido do analista)
+  const caixasDoDuelo = async () => {
+    await expect(page.locator('.du-bloco h2')).toHaveText([/^Winrate With.OPK/, /^Winrate With.OPD/]);
+    for (const lados of await page.locator('.du-bloco ul').all()) await expect(lados.locator('li')).toHaveText([/^ATK\s*\d+%\s*\d+ \/ \d+$/, /^DEF\s*\d+%\s*\d+ \/ \d+$/]);
+    const [numeros, opk, opd, lista] = await Promise.all(['.g-kpis', '.du-bloco.opk', '.du-bloco.opd', '.g-rank'].map((c) => page.locator(c).boundingBox()));
+    expect(opk.y).toBeGreaterThan(numeros.y + numeros.height);
+    expect([Math.round(opk.y), Math.round(opk.height)]).toEqual([Math.round(opd.y), Math.round(opd.height)]);
+    expect([Math.round(opk.x), Math.round(opd.x + opd.width)]).toEqual([Math.round(numeros.x), Math.round(numeros.x + numeros.width)]);
+    expect(lista.y).toBeGreaterThan(opk.y + opk.height);
+    return Promise.all((await page.locator('.du-topo p').all()).map(async (e) => ({ pct: parseFloat(await e.locator('b').textContent()), par: (await e.locator('.par').textContent()).match(/\d+/g).map(Number) })));
+  };
+  const deTodos = await caixasDoDuelo();
+  // a soma das linhas da lista dá as caixas
+  const naLista = async (nome) => Promise.all(['comOpk', 'comOpd'].map(async (q) => {
+    const celulas = page.locator('.g-rank li').filter({ hasText: nome ?? /./ }).locator(`.o-${q}`);
+    const pares = (await celulas.locator('.par').allTextContents()).map((x) => x.match(/\d+/g).map(Number));
+    return { pct: parseFloat(await celulas.first().locator('b').textContent()), par: [0, 1].map((i) => pares.reduce((s, p) => s + p[i], 0)) };
+  }));
+  expect((await naLista()).map((x) => x.par)).toEqual(deTodos.map((x) => x.par));
+  const doBank = await naLista('Bank');
   await semSobraNaLargura(page);
-  const doBank = (await porMapa.locator('tbody tr', { hasText: 'Bank' }).locator('td b').allTextContents()).map((x) => parseFloat(x));
-  await page.getByRole('button', { name: 'Hide Maps' }).click();
-  await expect(porMapa).toHaveCount(0);
 
-  // na tela de um mapa, o mesmo quadrado só com os números dele, no lugar em que ficavam as strats
+  // na tela de um mapa, as mesmas caixas só com os números dele, que são os da linha dele na lista
   await page.goto('/maps?mapa=Bank');
-  if (celular()) {
-    await expect(page.locator('.du-blocos')).toBeHidden();
-    await page.locator('.g-opkd .cab label').click();
-  }
-  await expect(page.locator('.du-topo h3')).toHaveText([/^With OPK/, /^With OPD/]);
-  expect(doBank).toHaveLength(2);
+  const deUm = await caixasDoDuelo();
+  expect(deUm.map((x) => x.par)).toEqual(doBank.map((x) => x.par));
   // o número grande tem uma casa a mais que o da lista
-  const grandes = (await page.locator('.du-topo b').allTextContents()).map((x) => parseFloat(x));
-  grandes.forEach((x, i) => expect(Math.abs(x - doBank[i])).toBeLessThan(0.56));
-  await expect(page.getByRole('button', { name: 'By Map' })).toHaveCount(0);
+  deUm.forEach((x, i) => expect(Math.abs(x.pct - doBank[i].pct)).toBeLessThan(0.56));
   await expect(page.getByRole('heading', { name: 'Strats' })).toHaveCount(0);
-  const vizinhos = await Promise.all(['.g-bans', '.g-opkd', '.g-perd'].map((c) => page.locator(c).boundingBox()));
-  // no computador, os três lado a lado, com a mesma altura; no celular, um embaixo do outro
-  if (celular()) expect(vizinhos.map((c) => c.y)).toEqual(vizinhos.map((c) => c.y).toSorted((a, b) => a - b));
+  const vizinhos = await Promise.all(['.g-bans', '.g-perd'].map((c) => page.locator(c).boundingBox()));
+  // no computador, os dois lado a lado, com a mesma altura; no celular, um embaixo do outro
+  if (celular()) expect(vizinhos[1].y).toBeGreaterThan(vizinhos[0].y);
   else {
     expect(new Set(vizinhos.map((c) => `${Math.round(c.y)} ${Math.round(c.height)}`)).size).toBe(1);
-    const titulos = await Promise.all(['.g-bans', '.g-opkd', '.g-perd'].map((c) => page.locator(`${c} h2`).first().boundingBox()));
-    expect(Math.max(...titulos.map((c) => c.y)) - Math.min(...titulos.map((c) => c.y))).toBeLessThan(2);
+    const titulos = await Promise.all(['.g-bans', '.g-perd'].map((c) => page.locator(`${c} h2`).first().boundingBox()));
+    expect(Math.abs(titulos[0].y - titulos[1].y)).toBeLessThan(2);
   }
   await semSobraNaLargura(page);
   await page.goto('/maps/all');
@@ -1199,9 +1200,9 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
   const numeros = async (seletor) => (await linhas.locator(seletor).allTextContents()).map(parseFloat);
   const desce = (l) => [...l].sort((a, b) => b - a);
   await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();
-  // o título diz que número é: por extenso em cada um ou, no celular, nos dois botões em cima dos três
+  // o título diz que número é: por extenso em cada um ou, no celular, nos botões em cima dos três
   const titulos = () => page.locator('.g-rank .rk-titulos').evaluate((e) => e.innerText.split(/\s+/).join(' '));
-  expect(await titulos()).toBe(celular() ? 'Winrate OPK Map Scrims ATK DEF Overall' : 'Map Scrims Attack Winrate Attack OPK Defense Winrate Defense OPK Overall Winrate Overall OPK');
+  expect(await titulos()).toBe(celular() ? 'Winrate OPK With OPK/OPD Map Scrims ATK DEF Overall' : 'Map Scrims Attack Winrate Attack OPK Defense Winrate Defense OPK Overall Winrate Overall OPK Winrate With OPK Winrate With OPD');
   expect(await numeros('.rk-pct')).toEqual(desce(await numeros('.rk-pct')));
   await seta(/^Map/).click();
   expect(await nomes()).toEqual([...deInicio].sort((a, b) => a.localeCompare(b)));
@@ -1219,12 +1220,13 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
 
   // o OPK de cada mapa: a porcentagem e, embaixo, quantos. No celular ele troca de lugar com o winrate, e a ordem passa para o OPK do mesmo lado
   const opk = (qual) => linhas.locator(`.o-${qual}`);
+  const trocarPara = (nome) => page.locator('.rk-troca label').filter({ hasText: new RegExp(`^${nome}$`) }).click();
   if (celular()) {
     await expect(opk('defOpk').first()).toBeHidden();
-    await page.locator('.rk-troca label', { hasText: 'OPK' }).click();
+    await trocarPara('OPK');
     await expect(page).toHaveURL(/ordm=defOpk\.asc/);
     await expect(linhas.locator('.rk-win').first()).toBeHidden();
-    expect(await titulos()).toBe('Winrate OPK Map Scrims ATK DEF Overall');
+    expect(await titulos()).toBe('Winrate OPK With OPK/OPD Map Scrims ATK DEF Overall');
   } else await seta(/^Defense OPK/).click();
   await expect(seta(/^Defense OPK, (Lowest|Highest) OPK percentage first$/)).toBeVisible();
   for (const [nome, qual] of [[/^Attack OPK/, 'atkOpk'], [/^Defense OPK/, 'defOpk'], [/^Overall OPK/, 'opk']]) {
@@ -1249,16 +1251,40 @@ test('Maps: ao lado da capa, todos os mapas por winrate; o marcado continua aces
     await page.reload();
     await expect(seta(/^Map, A to Z$/)).toBeVisible();
     await expect(opk('opk').first()).toBeVisible();
-    await page.locator('.rk-troca label', { hasText: 'Winrate' }).click();
+    await trocarPara('Winrate');
     await expect(opk('opk').first()).toBeHidden();
     await expect(page).toHaveURL(/\/maps\/all\?ordm=mapa\.asc$/);
-    await page.locator('.rk-troca label', { hasText: 'OPK' }).click();
+    await trocarPara('OPK');
     await expect(opk('opk').first()).toBeVisible();
     await seta(/^Overall OPK/).click();
     await expect(page).toHaveURL(/\/maps\/all\?ordm=opk\.desc$/);
-    await page.locator('.rk-troca label', { hasText: 'Winrate' }).click();
+    await trocarPara('Winrate');
     await expect(page).toHaveURL(/\/maps\/all$/);
     await expect(seta(/^Overall Winrate, Highest winrate first$/)).toBeVisible();
+    // o winrate com OPK e com OPD, no terceiro botão: a ordem passa para o com OPK; de volta, para o total
+    await trocarPara('With OPK/OPD');
+    await expect(page).toHaveURL(/\/maps\/all\?ordm=comOpk\.desc$/);
+    await expect(linhas.locator(':is(.rk-win, .rk-opk)').first()).toBeHidden();
+    expect(await titulos()).toBe('Winrate OPK With OPK/OPD Map Scrims Winrate With OPK Winrate With OPD');
+    await seta(/^Scrims/).click();
+    await expect(page).toHaveURL(/ordm=scrims\.desc&num=duelo$|num=duelo&ordm=scrims\.desc$/);
+    await expect(opk('comOpd').first()).toBeVisible();
+    await seta(/^Winrate With OPD/).click();
+    await trocarPara('OPK');
+    await expect(page).toHaveURL(/\/maps\/all\?ordm=opk\.desc$/);
+    await trocarPara('With OPK/OPD');
+  }
+  // o winrate dos rounds com OPK, ou com OPD: a porcentagem e, embaixo, os ganhos e os perdidos de que ela saiu
+  for (const [nome, qual] of [[/^Winrate With OPK/, 'comOpk'], [/^Winrate With OPD/, 'comOpd']]) {
+    await seta(nome).click();
+    await expect(page).toHaveURL(new RegExp(`ordm=${qual}\\.`));
+    if ((await seta(nome).getAttribute('class')) === 'ascending') await seta(nome).click();
+    const [valores, pares] = [await numeros(`.o-${qual} b`), await opk(qual).locator('.par').allTextContents()];
+    expect(valores).toEqual(desce(valores));
+    pares.forEach((x, i) => {
+      const [w, l] = x.match(/\d+/g).map(Number);
+      expect(valores[i]).toBe(Math.round((100 * w) / (w + l)));
+    });
   }
 
   // o marcado sem nenhum scrim no filtro: embaixo do aviso, a lista continua, e dá para trocar de mapa dali
@@ -1732,11 +1758,11 @@ test('ganhos e perdidos: verde e vermelho, também nas colunas de ataque e defes
   await expect(page.locator('.m-ult .par').first()).toBeAttached();
   expect(await cores('.m-ult .par')).toEqual(['rgb(79, 233, 166) rgb(255, 151, 160)']);
   // no winrate com OPK e com OPD, os dois lados também: a cor do lado fica só no nome dele
-  expect(await page.locator('.du-blocos .par').count()).toBe(6);
-  expect(await cores('.du-blocos .par')).toEqual(VERDE_E_VERMELHO);
+  expect(await page.locator('.g-duelos .par').count()).toBe(6);
+  expect(await cores('.g-duelos .par')).toEqual(VERDE_E_VERMELHO);
   await page.goto('/maps/all');
-  await expect(page.locator('.du-blocos .par')).toHaveCount(6);
-  expect(await cores('.du-blocos .par')).toEqual(VERDE_E_VERMELHO);
+  await expect(page.locator('.g-duelos .par')).toHaveCount(6);
+  expect(await cores('.g-duelos .par')).toEqual(VERDE_E_VERMELHO);
   expect(erros).toEqual([]);
 });
 
@@ -2279,11 +2305,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await marcarMapas(page, mapa);
   await expect(page).toHaveURL(new RegExp(`[?&]mapa=${mapa}(&|$)`));
   await expect(page.locator('.g-mhero h2')).toHaveText(mapa);
-  if (celular()) {
-    await expect(page.locator('.du-blocos')).toBeHidden();
-    await page.locator('.g-opkd .cab label').click();
-  }
-  await expect(page.locator('.du-blocos')).toBeVisible();
+  await expect(page.locator('.g-duelos')).toBeVisible();
   await semSobraNaLargura(page);
   // o melhor e o pior bomb de cada lado, em cima da lista dele: o ataque à esquerda da defesa e, no celular, em cima dela
   await expect(page.locator('.b-lado.atk .dq-rot')).toHaveText(['Best On Attack', 'Worst On Attack']);
@@ -3195,14 +3217,27 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await mudar('mostrar', 'geral.tempo');
     await page.goto('/maps/all');
     await expect(page.locator('.g-graf ~ .g-bombs')).toHaveCount(1);
-    // o ranking sem o OPK: só os winrates, nenhum botão para trocar, e um endereço na ordem do OPK cai na ordem de sempre
-    await mudar('esconder', 'geral.rankingOpk');
+    // o winrate com OPK e com OPD some das caixas de cima e da lista de mapas; sem os três números, ficam só as caixas, no mesmo lugar
+    await expect(page.locator('.g-numeros > .g-kpis + .g-duelos')).toHaveCount(1);
+    await mudar('esconder', 'geral.numeros');
+    await page.goto('/maps/all');
+    await expect(page.locator('.g-numeros > .g-duelos:only-child')).toBeVisible();
+    await mudar('mostrar', 'geral.numeros');
+    // o ranking sem o OPK e sem o winrate com OPK e com OPD: só os winrates, nenhum botão para trocar, e um endereço na ordem do OPK cai na ordem de sempre
     await mudar('mostrar', 'geral.ranking');
+    await mudar('esconder', 'geral.rankingOpk');
+    await page.goto('/maps/all?ordm=opk.desc');
+    await expect(page.getByRole('button', { name: /^Overall Winrate, Highest winrate first$/ })).toBeVisible();
+    await expect(page.locator('.g-rank .rk-opk')).toHaveCount(0);
+    await expect(page.locator('.g-rank .rk-duelo')).not.toHaveCount(0);
+    expect((await page.locator('.rk-troca label').allTextContents()).join(' | ')).toBe('Winrate | With OPK/OPD');
+    await mudar('esconder', 'geral.duelos');
     await page.goto('/maps/all?ordm=opk.desc');
     await expect(page.locator('.g-rank .rk-pct').first()).toBeVisible();
-    await expect(page.locator('.g-rank :is(.rk-opk, .rk-troca)')).toHaveCount(0);
+    await expect(page.locator('.g-rank :is(.rk-opk, .rk-duelo, .rk-troca)')).toHaveCount(0);
+    await expect(page.locator('.g-duelos')).toHaveCount(0);
     await expect(page.locator('.g-rank .rk-titulos').getByRole('button', { name: 'Overall Winrate, Highest winrate first' })).toBeVisible();
-    await mudar('mostrar', 'geral.rankingOpk');
+    await mudar('mostrar', 'geral.rankingOpk', 'geral.duelos');
 
     // sem a tela de um mapa, a lista por winrate marca o mapa na que junta todos
     await page.goto('/maps/all');

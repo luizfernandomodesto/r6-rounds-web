@@ -47,14 +47,8 @@ export const inicio = {
   semAdversario: { en: 'No opponent name', pt: 'Sem nome do adversário' },
 
   porDuelo: { en: 'Winrate By OPK And OPD', pt: 'Winrate Por OPK E OPD' },
-  comOpk: { en: 'With OPK', pt: 'Com OPK' },
-  comOpd: { en: 'With OPD', pt: 'Com OPD' },
   opkQuer: { en: 'First kill of the round', pt: 'Primeira kill do round' },
   opdQuer: { en: 'First death of the round', pt: 'Primeira morte do round' },
-  opkEOpd: { en: 'With OPK {opk}, with OPD {opd}', pt: 'Com OPK {opk}, com OPD {opd}' },
-  semRoundsDeDuelo: { en: 'No rounds with a first duel', pt: 'Nenhum round com primeiro duelo' },
-  verPorMapa: { en: 'By Map', pt: 'Por Mapa' },
-  fecharPorMapa: { en: 'Hide Maps', pt: 'Esconder Mapas' },
 
   semNada: { en: 'No Scrims With These Filters', pt: 'Nenhum Scrim Com Estes Filtros' },
   foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },

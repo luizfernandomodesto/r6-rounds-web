@@ -44,26 +44,26 @@ export const QUADRADOS = {
 
   'mapas.winrate': [],
   'mapas.numeros': ['rounds', 'rounds.duelo'],
+  'mapas.duelos': ['rounds', 'rounds.duelo'],
   'mapas.ranking': [],
   'mapas.rankingOpk': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
   'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'mapas.tempo': [],
   'mapas.bans': ['scrims.bans'],
-  'mapas.duelos': ['rounds', 'rounds.duelo'],
   'mapas.perdidos': ['rounds', 'rounds.video'],
   'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
   // os mesmos quadrados da tela de um mapa, com os mapas juntos
   'geral.winrate': [],
   'geral.numeros': ['rounds', 'rounds.duelo'],
+  'geral.duelos': ['rounds', 'rounds.duelo'],
   'geral.ranking': [],
   'geral.rankingOpk': ['rounds', 'rounds.duelo'],
   'geral.bombs': ['rounds'],
   'geral.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
   'geral.tempo': [],
   'geral.bans': ['scrims.bans'],
-  'geral.duelos': ['rounds', 'rounds.duelo'],
   'geral.perdidos': ['rounds', 'rounds.video'],
   'geral.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
 
