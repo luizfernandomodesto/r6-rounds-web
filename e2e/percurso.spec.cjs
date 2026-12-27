@@ -1997,7 +1997,7 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t�
     await rota.fulfill({ response: resposta, json: dados });
   });
   const tamanho = page.viewportSize();
-  for (const width of celular() ? [320, 390, 440] : [900, 1366, 1440, 1920]) {
+  for (const width of celular() ? [320, 390, 440] : [900, 1366, 1440, 1600, 1920]) {
     await page.setViewportSize({ width, height: tamanho.height });
     await page.goto('/strats');
     await expect(page.locator('.lista-do-lado.def .strat-bt').first()).toBeVisible();
@@ -2035,6 +2035,27 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t�
     expect(await page.locator('.extremo.bom.atk .rolagem:has(> .tab-strats)').evaluate((e) => e.scrollWidth - e.clientWidth), String(width)).toBeLessThanOrEqual(0);
     expect(await page.locator('.strat-dentro .numeros th[scope="row"]').first().evaluate((e) => getComputedStyle(e).boxShadow)).toBe('none');
   }
+  // abrir uma strat da lista não mexe nas colunas, e as linhas continuam indo até a borda do quadro
+  for (const [width, busca] of celular() ? [[390, ''], [768, '?lado=atk'], [820, '?lado=atk']] : [[1600, ''], [1024, '?lado=atk'], [1440, '?lado=atk'], [1024, '?mapa=Bank&lado=atk']]) {
+    await page.setViewportSize({ width, height: tamanho.height });
+    await page.goto(`/strats${busca}`);
+    const lista = page.locator('.lista-do-lado.atk');
+    await expect(lista.locator('.strat-bt').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const colunas = () => lista.evaluate((q) => {
+      const borda = q.querySelector('.rolagem').getBoundingClientRect().right;
+      const titulos = [...q.querySelectorAll('.tab-strats > thead > tr > th')].map((h) => Math.round(h.getBoundingClientRect().left));
+      return [...titulos, ...[...q.querySelectorAll('.tab-strats > tbody > tr:not(.detalhe)')].slice(0, 3).map((r) => Math.round(borda - r.getBoundingClientRect().right))];
+    });
+    const fechada = await colunas();
+    expect(fechada.slice(-3)).toEqual([0, 0, 0]);
+    await lista.locator('.strat-bt').nth(1).click();
+    await expect(page.locator('.strat-dentro')).toHaveCount(1);
+    expect(await colunas(), `${width} ${busca}`).toEqual(fechada);
+  }
+  // o K/D só entra onde cabe: a ordem por ele, onde ele não entra, volta para Played
+  await page.goto('/strats?ord=kd.desc');
+  await expect(page.locator('.lista-do-lado.atk th[aria-sort]')).toHaveText('Played');
   // sem nenhum primeiro duelo não há porcentagem: fica no fim do maior para o menor e do menor para o maior
   for (const sentido of ['desc', 'asc']) {
     await page.goto(`/strats?ordd=duelos.${sentido}`);

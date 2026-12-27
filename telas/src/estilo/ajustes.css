@@ -974,8 +974,9 @@ a.vod-nome:focus-visible { outline: none; }
 .strat-bt .chev { width: 16px; height: 16px; flex: none; color: var(--tinta-3); transition: transform .16s; }
 .strat-bt[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .strat-bt:hover b { color: var(--acao-forte-t); }
-.tab-strats .p .trilho { width: var(--barra); }
-.tab-strats .p b { min-width: 42px; }
+.tab-strats .p .celula-barra { flex-direction: var(--wr-em, column-reverse); gap: var(--wr-vao, 5px); }
+.tab-strats .p .trilho { width: var(--wr-barra, 52px); }
+.tab-strats .p b { min-width: var(--wr-num, 0); line-height: 1.2; }
 .tab-strats td:is(.c-vezes, .c-w, .c-l) { font-variant-numeric: tabular-nums; }
 .tab-strats td.c-w { color: var(--bom-t); }
 .tab-strats td.c-l { color: var(--ruim-t); }
@@ -985,53 +986,39 @@ a.vod-nome:focus-visible { outline: none; }
 .tab-strats .strat-bt { white-space: normal; }
 /* as colunas têm largura certa: ficam no mesmo lugar em todos os quadros, e não andam quando a ordem muda os nomes que estão na tela */
 @container strats (min-width: 630px) {
-  .tab-strats { --barra: clamp(60px, calc(34cqi - 185px), 170px); --winrate: 68px; table-layout: fixed; }
-  .tab-strats > thead th:first-child { width: min(100cqi - 384px, 300px); }
-  .tab-strats > thead :is(.c-vezes, .c-l) { width: 57px; }
-  .tab-strats > thead .c-w { width: 46px; }
-  .tab-strats > thead .p { width: var(--winrate); }
+  .tab-strats { --col-nome: min(100cqi - 384px, 300px); --col-vezes: 57px; --col-vitorias: 46px; --col-winrate: 68px; --col-duelos: 156px; table-layout: fixed; }
+  .tab-strats.com-kd { --col-nome: min(100cqi - 462px, 300px); --col-vezes: 59px; --col-vitorias: 48px; --col-duelos: 162px; }
+  .tab-strats > thead th:first-child { width: var(--col-nome); }
+  .tab-strats > thead :is(.c-vezes, .c-l) { width: var(--col-vezes); }
+  .tab-strats > thead .c-w { width: var(--col-vitorias); }
+  .tab-strats > thead .p { width: var(--col-winrate); }
   .tab-strats > thead .c-kd { width: 64px; }
-  .tab-strats > thead .c-duelos { width: 156px; }
-}
-@container strats (min-width: 780px) {
-  .tab-strats { --winrate: calc(var(--barra) + 66px); }
-  .tab-strats > thead th:first-child { width: 290px; }
-  .tab-strats > thead :is(.c-vezes, .c-l) { width: 60px; }
-  .tab-strats > thead .c-w { width: 49px; }
-  .tab-strats > thead .c-duelos { width: 168px; }
-  /* um lado só: o mapa e o bomb têm coluna, e a barra fica menor */
-  .tab-strats:not(.tab-extremos, .tab-meia) { --barra: clamp(60px, calc(20cqi - 150px), 170px); }
-  .tab-strats:not(.tab-extremos, .tab-meia) > thead th:first-child { width: 28cqi; }
-  .tab-strats > thead .c-mapa-da-strat { width: 84px; }
-  .tab-strats > thead .c-bomb { width: 120px; }
-}
-@container strats (max-width: 899px) { .tab-strats .c-kd { display: none; } }
-@container strats (min-width: 780px) and (max-width: 1049px) {
-  .tab-strats:not(.tab-extremos, .tab-meia) { --winrate: 68px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) > thead th:first-child { width: min(100cqi - 582px, 330px); }
-  .tab-strats:not(.tab-extremos, .tab-meia) > thead :is(.c-vezes, .c-l) { width: 57px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) > thead .c-w { width: 46px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) > thead .c-duelos { width: 156px; }
-  .tab-strats > thead .c-bomb { width: 112px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) .c-kd { display: none; }
-  .tab-strats:not(.tab-extremos, .tab-meia) .p .celula-barra { flex-direction: column-reverse; gap: 5px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) .p .trilho { flex: none; width: 52px; }
-  .tab-strats:not(.tab-extremos, .tab-meia) .p b { min-width: 0; line-height: 1.2; }
+  .tab-strats > thead .c-duelos { width: var(--col-duelos); }
 }
 @container strats (min-width: 630px) and (max-width: 669px) {
-  .tab-strats > thead th:first-child { width: calc(100cqi - 376px); }
-  .tab-strats > thead :is(.c-vezes, .c-l) { width: 56px; }
-  .tab-strats > thead .c-duelos { width: 150px; }
+  .tab-strats { --col-nome: calc(100cqi - 376px); --col-vezes: 56px; --col-duelos: 150px; }
   .tab-strats .par small { font-size: 12px; }
   .tab-strats .strat-bt { gap: 8px; }
   .tab-strats > tbody > tr:not(.detalhe) > th:first-child { padding-right: 2px; }
   .tab-strats .strat-bt .thumb { width: 38px; height: 29px; }
 }
-/* a barra da winrate embaixo do número, para o nome da strat não ficar apertado */
-@container strats (max-width: 779px) {
-  .tab-strats .p .celula-barra { flex-direction: column-reverse; gap: 5px; }
-  .tab-strats .p .trilho { flex: none; width: 52px; }
-  .tab-strats .p b { min-width: 0; line-height: 1.2; }
+@container strats (min-width: 670px) and (max-width: 759px) {
+  .tab-strats.com-kd .strat-bt { gap: 8px; }
+  .tab-strats.com-kd .strat-bt .thumb { width: 40px; height: 30px; }
+}
+/* um lado só: o mapa e o bomb têm coluna */
+.tab-um-lado > thead .c-mapa-da-strat { width: 84px; }
+.tab-um-lado > thead .c-bomb { width: 112px; }
+@container strats (max-width: 1049px) { .tab-strats.tab-um-lado { --col-nome: min(100cqi - 582px, 330px); } }
+/* com espaço, a barra da winrate fica ao lado do número, e não embaixo; quanto mais colunas, mais larga a tabela precisa ser */
+@container strats (min-width: 780px) {
+  .tab-strats:not(.com-kd, .tab-um-lado) { --col-nome: 290px; --col-vezes: 60px; --col-vitorias: 49px; --col-duelos: 168px; --wr-barra: clamp(60px, calc(34cqi - 185px), 170px); --col-winrate: calc(var(--wr-barra) + 66px); --wr-em: row; --wr-vao: 8px; --wr-num: 42px; }
+}
+@container strats (min-width: 870px) {
+  .tab-strats.com-kd:not(.tab-um-lado) { --col-nome: 290px; --col-vezes: 60px; --col-vitorias: 49px; --col-duelos: 168px; --wr-barra: clamp(60px, calc(34cqi - 185px), 170px); --col-winrate: calc(var(--wr-barra) + 66px); --wr-em: row; --wr-vao: 8px; --wr-num: 42px; }
+}
+@container strats (min-width: 1050px) {
+  .tab-strats.tab-um-lado { --col-nome: 290px; --col-vezes: 60px; --col-vitorias: 49px; --col-duelos: 168px; --wr-barra: clamp(60px, calc(20cqi - 150px), 170px); --col-winrate: calc(var(--wr-barra) + 66px); --wr-em: row; --wr-vao: 8px; --wr-num: 42px; }
 }
 /* estreito (celular, e meia tela pequena): o nome na largura toda e, embaixo dele, os números, cada um embaixo do seu título */
 @container strats (max-width: 629px) {
@@ -1096,7 +1083,6 @@ a.vod-nome:focus-visible { outline: none; }
   .strat-dentro { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 899px) {
-  .tab-strats .so-pc { display: none; }
   .strat-bt small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; margin-top: 2px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
   .lista-do-lado { padding: 14px 16px; }
   .lista-do-lado > .rolagem { margin: 0 -16px; }

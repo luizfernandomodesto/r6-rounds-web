@@ -9,18 +9,23 @@ const consultas = {
   meia: window.matchMedia(`${CELULAR}, (min-width: 900px) and (max-width: 1199px)`),
 };
 export type Quadro = keyof typeof consultas;
+/** Onde o K/D cabe na lista de strats: com ataque e defesa na tela, cada lista tem metade dela. */
+const cabeKd = { umLado: window.matchMedia('(min-width: 1120px)'), doisLados: window.matchMedia('(min-width: 1600px)') };
 
 const assinar = (consulta: MediaQueryList) => (avisar: () => void) => {
   consulta.addEventListener('change', avisar);
   return () => consulta.removeEventListener('change', avisar);
 };
 const assinaturas = { inteira: assinar(consultas.inteira), meia: assinar(consultas.meia) };
+const assinaturasDoKd = { umLado: assinar(cabeKd.umLado), doisLados: assinar(cabeKd.doisLados) };
 const assinarCelular = assinar(DE_CELULAR);
 const assinarMedia = assinar(MEDIA);
 
 export function useTelaEstreita(qual: Quadro): boolean {
   return useSyncExternalStore(assinaturas[qual], () => consultas[qual].matches);
 }
+
+export const useCabeKd = (lados: keyof typeof cabeKd): boolean => useSyncExternalStore(assinaturasDoKd[lados], () => cabeKd[lados].matches);
 
 /** O desenho de celular: menu embaixo e filtros num botão (o mesmo corte do estilo). */
 export const useNoCelular = (): boolean => useSyncExternalStore(assinarCelular, () => DE_CELULAR.matches);

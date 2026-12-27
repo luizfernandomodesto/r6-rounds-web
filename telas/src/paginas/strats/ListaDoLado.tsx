@@ -7,6 +7,7 @@ import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useFiltroDaPagina } from '../../nucleo/useFiltros';
+import { useCabeKd, useNoCelular } from '../../nucleo/useTelaEstreita';
 import { useVisao } from '../../nucleo/visao';
 import { strats as T } from '../../textos/strats';
 import type { Strat } from './contas';
@@ -43,14 +44,18 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
   const titulo = t(lado === 'atk' ? T.asDoAtk : T.asDaDef);
 
+  // a coluna que não cabe não entra na tabela (nem na ordem): escondida pelo estilo, ela ainda tomaria a largura das outras
+  const cabeKd = useCabeKd(meia ? 'doisLados' : 'umLado');
+  const umLado = !useNoCelular() && !meia;
+  // o K/D sai das kills, que não vão para quem não vê nenhum quadrado com elas
+  const comKd = recebe('rounds.kills') && cabeKd;
   const { nome, numeros } = useColunas({ mapa, aberta, aoTocar });
   const colunas: Coluna<Strat>[] = [
     nome,
-    ...(mapa || meia ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt so-pc c-mapa-da-strat', texto: true }]),
-    ...(meia ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt so-pc c-bomb', texto: true }]),
+    ...(mapa || !umLado ? [] : [{ id: 'mapa', titulo: t(T.mapa), valor: (s: Strat) => s.mapa, celula: (s: Strat) => s.mapa, classe: 'c-txt c-mapa-da-strat', texto: true }]),
+    ...(!umLado ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt c-bomb', texto: true }]),
     ...numeros.slice(0, -1),
-    // o K/D sai das kills, que não vão para quem não vê nenhum quadrado com elas
-    ...(recebe('rounds.kills')
+    ...(comKd
       ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'c-kd' }]
       : []),
     ...numeros.slice(-1),
@@ -69,7 +74,7 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
       ) : (
         <Tabela
           rotulo={titulo}
-          classe={classes('mapas', 'tab-strats', meia && 'tab-meia')}
+          classe={classes('mapas', 'tab-strats', umLado ? 'tab-um-lado' : 'tab-meia', comKd && 'com-kd')}
           linhas={strats}
           chave={(s) => s.chave}
           inicial={MAIS_FEITAS}
