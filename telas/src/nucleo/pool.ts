@@ -105,6 +105,8 @@ const SEM_CORTE: readonly string[] = [CAMINHOS.round, CAMINHOS.vods];
 
 /** O corte que o endereço pede. Mapa que não existe nos dados não conta. */
 export function corteDoEndereco(caminho: string, busca: string, existem: readonly string[]): Corte {
+  // a Home não tem filtro: os do endereço são das outras telas, e só passam por ela
+  if (semBarraNoFim(caminho) === CAMINHOS.inicio) return { modo: 'pool', mapas: [] };
   // o round aberto é um só, venha de onde vier; na busca de VODs quem escolhe os mapas é a coluna Map
   if (SEM_CORTE.includes(semBarraNoFim(caminho))) return { modo: 'todos', mapas: [] };
   const nomes = new Set(existem.map((m) => m.toLowerCase()));

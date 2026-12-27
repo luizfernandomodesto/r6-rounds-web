@@ -112,11 +112,21 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 - **Entrada** (antes de entrar não há nenhum dado do time): entrar, pedir acesso na mesma tela, esperando aprovação (a
   página percebe sozinha que foi aceita), conta bloqueada, senha nova por link e o primeiro administrador.
-- **Home:** o dia do time. No alto, os cartões (winrate, ataque, defesa, primeiros duelos); no meio, numa linha só, o gráfico no
-  tempo, os goals abertos e a agenda; embaixo, a tabela dos mapas. A **agenda** é uma coluna estreita e em pé ao lado dos outros
+- **Home** (desenho do analista, 27/12): sempre os últimos 30 dias e o pool competitivo, sem filtro nenhum; os que estiverem no
+  endereço não mudam nada nela e seguem para as outras telas. No alto, os quatro cartões empilhados (winrate, primeiros duelos, ataque,
+  defesa) ao lado do gráfico no tempo, da mesma altura. Embaixo, na mesma linha, "Strats To Work On", "Maps To Work On", os goals
+  abertos e a agenda. A tabela dos mapas saiu dela: a lista está em Maps. As regras dos dois quadros (`paginas/inicio/aTrabalhar.ts`):
+  - **Strats:** as que ficaram abaixo de 50% com 3 rounds ou mais, a mais jogada primeiro e, no empate, a de pior winrate; ataque e
+    defesa em listas separadas (até 6 linhas, repartidas entre as duas). A linha abre a strat em Strats.
+  - **Maps:** o mapa com um bomb ou um lado abaixo de 50% (também com 3 rounds ou mais), só com o lado do problema e os bombs dele.
+    Primeiro o que tem mais bombs assim; no empate, o de pior lado (até 4). A linha abre o mapa em Maps. Contam todos os bombs, também o
+    que a conta da planilha perde pelo nome. Quem não vê o "Side Winrate" da Home não vê este quadro.
+
+  A **agenda** é uma coluna estreita e em pé ao lado dos outros
   (pedido do analista: o que o time escreve lá é curto, como "DZ 5 maps"): só o dia escolhido, com o nome em cima e a hora
   embaixo, em blocos que enchem a altura (mostrar também os próximos dias foi tentado, e ele mandou tirar). A lista de um dia
-  cheio rola por dentro, sem esticar os vizinhos. De 900 a 1279 px o gráfico fica em cima dos outros dois; no celular vêm a agenda, os goals e o gráfico.
+  cheio rola por dentro, sem esticar os vizinhos. De 900 a 1399 px os quatro
+  quadros de baixo ficam dois a dois; no celular vêm os cartões, a agenda, os goals, as strats, os mapas e o gráfico.
 - **VODs** (`/vods`, pedido do analista: era um quadrado da Home e se chamou VOD Lookup): acha pelo adversário, pelo mapa ou pela data (todas as
   palavras têm que casar) e tem um botão grande que abre o vídeo no começo do mapa (sem fila de botões por mapa: a
   coluna Map já filtra, com vários ao mesmo tempo); no computador a linha mostra tudo e não abre. O nome do adversário
@@ -237,10 +247,10 @@ a letra cresce um pouco. Números enchem a tela; formulários (entrada, conta) n
 Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a pessoa de tela em tela (a VODs só os
 leva adiante: ela usa os das colunas dela).
 
-**O lugar dos filtros** (pedido do analista: quem usa não pode ter que procurar ao trocar de aba) é o mesmo em Home, Maps, Strats, Players,
+**O lugar dos filtros** (pedido do analista: quem usa não pode ter que procurar ao trocar de aba) é o mesmo em Maps, Strats, Players,
 Rounds, Duels e na tabela completa. No computador, uma fila só embaixo do título, a partir da esquerda, sempre nesta ordem: mapas, tier,
 adversário e período; depois o lado (All, Attack, Defense, os três à vista); depois os bombs; por fim os que são só daquela tela e, na ponta,
-"Clear Filters", que tira todos, o lado também. Um filtro novo entra no fim: nunca antes dos que já existem. No canto direito do título fica
+"Clear Filters", que tira todos, o lado também. A Home não tem filtros. Um filtro novo entra no fim: nunca antes dos que já existem. No canto direito do título fica
 só a troca de visão (Rounds e Duels), que não é filtro. No celular, o botão "Filters" fica na ponta do título e, embaixo, o lado. A fila
 acompanha a rolagem no mesmo ponto; sem largura, saem os filtros desligados, primeiro os da tela. O teste "os filtros ficam no mesmo lugar em
 todas as abas" cobra isso. As exceções são a VODs, com os filtros nas colunas da lista (pedido
@@ -282,7 +292,7 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   o bloco não mostra porcentagem nenhuma por jogador, só o que é certo (rounds em que o jogador foi o único
   sobrevivente) e o número do time; o 1vX da planilha está na tabela de cima. Com todos os rounds sabidos, a porcentagem sai a partir de 10
   vezes (antes disso, "x of y").
-- **Mapas:** o padrão de todas as telas é o pool competitivo (os mapas da Homepage; hoje, tudo menos o Consulate). "All
+- **Mapas:** o padrão de todas as telas é o pool competitivo (os mapas da Homepage; hoje, tudo menos o Consulate), e na Home é o único. "All
   maps" (`fora=1`) soma os de fora e acompanha a pessoa de tela em tela. Marcar um ou mais mapas (`mapa=Labs,Lair`) corta
   a tela só para eles e vale só naquela aba; em Maps, um marcado abre a tela dele. O corte é feito antes das
   contas (`nucleo/pool.ts`), então todos os números da tela seguem a mesma escolha: os de Players só ficam iguais aos da

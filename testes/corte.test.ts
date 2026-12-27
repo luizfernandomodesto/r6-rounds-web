@@ -160,6 +160,14 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     }
   });
 
+  it('as strats e os mapas a trabalhar da Home só levam os rounds, sem jogador nenhum; e os mapas, nem o nome das strats', () => {
+    // cada um só aparece com a aba de onde sai à vista; os mapas, também com o winrate de cada lado
+    const aMais = (q: Quadrado, ...comEle: Quadrado[]) => [...partesAVista(so(q, ...comEle))].filter((p) => !partesAVista(so(...comEle)).has(p));
+    expect(partesAVista(so('strats.lista')).has('rounds.strat')).toBe(true);
+    expect(aMais('inicio.strats', 'strats.lista')).toEqual([]);
+    expect(aMais('inicio.fracos', 'inicio.lados', 'mapas.bans')).toEqual(['rounds']);
+  });
+
   it('o nome do adversário da kill só vai para quem o vê', () => {
     const remessa = structuredClone(inteira);
     remessa.tabelas.eventos.linhas.forEach((l, i) => l.push(i ? 'Rival' : 'Opponent'));
@@ -175,7 +183,11 @@ describe('o que está à vista', () => {
     expect(estaAVista(new Set<Item>(['jogadores']), 'mapas.bombsJogadores')).toBe(true);
     // o quadro dos goals na Home some com a aba, e a Home que só tinha ele também
     expect(estaAVista(new Set<Item>(['goals']), 'inicio.goals')).toBe(false);
-    expect(estaAVista(new Set<Item>(['goals', 'inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens', 'inicio.agenda']), 'inicio')).toBe(false);
+    expect(estaAVista(new Set<Item>(['goals', ...TELAS.get('inicio')!.filter((q) => q !== 'inicio.goals')]), 'inicio')).toBe(false);
+    // as strats e os mapas a trabalhar somem com a aba de onde saem
+    expect(estaAVista(new Set<Item>(['strats']), 'inicio.strats')).toBe(false);
+    expect(estaAVista(new Set<Item>(['mapas']), 'inicio.fracos')).toBe(false);
+    expect(estaAVista(new Set<Item>(['strats', 'mapas']), 'inicio')).toBe(true);
     for (const [dentro, foras] of Object.entries(DENTRO_DE) as [Quadrado, readonly Quadrado[]][]) {
       expect(estaAVista(new Set(foras), dentro), dentro).toBe(false);
       for (const fora of foras) {

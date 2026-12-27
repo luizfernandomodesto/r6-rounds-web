@@ -6,8 +6,11 @@ import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, type RoundsPorDuelo, serieDaH
 import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { conversaoDeOpk, type Dados, type FiltroBase, type LinhaDaHomepage, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
-import { comecoDosUltimos } from '../../nucleo/filtros';
+import { comecoDosUltimos, type FiltrosComuns, SEM_FILTRO } from '../../nucleo/filtros';
 import { mapasDosNumeros } from '../../nucleo/pool';
+
+/** A Home mostra sempre os últimos 30 dias, sem filtro nenhum (pedido do analista). */
+export const FILTRO_DA_HOME: FiltrosComuns = { ...SEM_FILTRO, periodo: '30' };
 
 export const NA_TIRA = 5;
 

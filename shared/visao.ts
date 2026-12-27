@@ -36,8 +36,12 @@ export type Parte = (typeof PARTES)[number];
 export const QUADRADOS = {
   'inicio.mapas': [],
   'inicio.lados': [],
+  // os mapas com um lado ou um bomb abaixo de 50%: mostra o winrate de cada lado
+  'inicio.fracos': ['rounds'],
   'inicio.tempo': [],
   'inicio.opens': ['rounds', 'rounds.duelo'],
+  // as strats abaixo de 50%
+  'inicio.strats': ['rounds', 'rounds.strat'],
   // estes dois não vêm da planilha: os goals que a conta vê e a agenda do time (shared/goals.ts e shared/agenda.ts)
   'inicio.goals': [],
   'inicio.agenda': [],
@@ -125,6 +129,7 @@ export type Item = Tela | Quadrado;
 
 /** Quadrado que fica dentro de outro: some junto com ele. O que fica dentro de mais de um some quando nenhum deles está à vista. */
 export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
+  'inicio.fracos': ['inicio.lados'],
   'mapas.rankingOpk': ['mapas.ranking'],
   'geral.rankingOpk': ['geral.ranking'],
   'mapas.bombsJogadores': ['mapas.bombs'],
@@ -138,7 +143,7 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
 };
 
 /** Quadrado que mostra o que é de outra tela: some com ela. */
-const PEDE: Partial<Record<Quadrado, Tela>> = { 'inicio.goals': 'goals' };
+const PEDE: Partial<Record<Quadrado, Tela>> = { 'inicio.goals': 'goals', 'inicio.strats': 'strats', 'inicio.fracos': 'mapas' };
 
 const TODOS = Object.keys(QUADRADOS) as Quadrado[];
 export const telaDo = (q: Quadrado): Tela => q.slice(0, q.indexOf('.')) as Tela;

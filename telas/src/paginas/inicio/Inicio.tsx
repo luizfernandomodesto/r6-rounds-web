@@ -2,15 +2,13 @@ import { useMemo } from 'react';
 import type { Remessa } from '../../../../shared/contrato';
 import { mexeEmGoals } from '../../../../shared/goals';
 import type { Quadrado } from '../../../../shared/visao';
-import { adversariosDoPeriodo, type Dados } from '../../../../shared/painel/src/index.ts';
-import { Botao } from '../../componentes/Botao';
+import type { Dados } from '../../../../shared/painel/src/index.ts';
 import { Cabeca } from '../../componentes/Cabeca';
+import { classes } from '../../componentes/classes';
 import { Vazio } from '../../componentes/Estados';
-import { Topo } from '../../componentes/Topo';
 import { paraAsContas } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
 import { useEu, useVeAvisos } from '../../nucleo/sessao';
-import { useFiltrosComuns } from '../../nucleo/useFiltros';
 import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { useVisao } from '../../nucleo/visao';
 import { comum as C } from '../../textos/comum';
@@ -21,10 +19,11 @@ import { diaDeHoje, goalsDoInicio } from '../goals/contas';
 import { useGoals } from '../goals/useGoals';
 import { Agenda } from './Agenda';
 import { situacaoDaAgenda } from './agenda';
+import { MapasATrabalhar, StratsATrabalhar } from './ATrabalhar';
+import { mapasATrabalhar, stratsATrabalhar } from './aTrabalhar';
 import { Cartoes } from './Cartoes';
-import { contasDoInicio } from './contas';
+import { contasDoInicio, FILTRO_DA_HOME } from './contas';
 import { GoalsDoInicio } from './GoalsDoInicio';
-import { MapRanking } from './MapRanking';
 import { useLinhaDosNaoContados } from './naoContados';
 import { NoTempo } from './NoTempo';
 import { useAgenda } from './useAgenda';
@@ -37,12 +36,15 @@ export interface PaginaDeDados {
   agendaAte: string | null;
 }
 
-/** Os que saem dos scrims da planilha, com os filtros do alto. Os goals e a agenda não têm filtro. */
-const DA_PLANILHA: readonly Quadrado[] = ['inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens'];
+/** Os quatro números do alto. */
+const NUMEROS: readonly Quadrado[] = ['inicio.mapas', 'inicio.lados', 'inicio.opens'];
+/** Os que saem dos scrims da planilha. Os goals e a agenda não têm período. */
+const DA_PLANILHA: readonly Quadrado[] = [...NUMEROS, 'inicio.tempo', 'inicio.strats', 'inicio.fracos'];
 
 /**
- * A primeira tela: os números da Homepage da planilha (winrate de mapas e de cada lado, no tempo e por mapa, e os opens), os goals de
- * quem olha e o que o time tem marcado hoje.
+ * A primeira tela, no desenho do analista: os quatro números empilhados ao lado do gráfico e, embaixo, as strats e os mapas a trabalhar,
+ * os goals de quem olha e o que o time tem marcado hoje. Sempre os últimos 30 dias, sem filtros: os que estiverem no endereço são os das
+ * outras telas, e continuam lá.
  */
 export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   const t = useT();
@@ -50,16 +52,19 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   const { pessoa } = useEu();
   const veAvisos = useVeAvisos();
   const noCelular = useNoCelular();
-  const { filtros, limpar } = useFiltrosComuns();
-  const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
-  const contas = useMemo(() => contasDoInicio(dados, filtro), [dados, filtro]);
-  const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
+  const hoje = diaDeHoje();
+  // com a página aberta de um dia para o outro, os 30 dias andam junto
+  const { contas, strats, mapas } = useMemo(() => {
+    const agora = new Date(`${hoje}T12:00:00`);
+    const filtro = paraAsContas(FILTRO_DA_HOME, agora);
+    const contas = contasDoInicio(dados, filtro, agora);
+    return { contas, strats: stratsATrabalhar(dados, filtro), mapas: mapasATrabalhar(dados, filtro, contas.mapas) };
+  }, [dados, hoje]);
   const { periodo, totais } = contas;
   const naoContados = useLinhaDosNaoContados(contas);
   const daPlanilha = DA_PLANILHA.some(ve);
-  const comNumeros = daPlanilha && totais.total > 0;
+  const comScrims = daPlanilha && totais.total > 0;
 
-  const hoje = diaDeHoje();
   const comGoals = ve('inicio.goals');
   const { goals, erro: erroDosGoals, recarregar } = useGoals(comGoals);
   const deTodos = mexeEmGoals(pessoa.papel);
@@ -70,9 +75,13 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
   // enquanto a agenda não foi ligada (ou parou faz tempo), só o administrador, que é quem resolve, vê o quadro; ou quem não tem mais nada na Home
   const existe = situacao === 'certa' || ((situacao === 'esperando' || situacao === 'erro') && agendaAte !== null && hoje <= agendaAte);
   const comAgenda = ve('inicio.agenda') && (veAvisos || existe || !(daPlanilha || comGoals));
-  const comTempo = comNumeros && ve('inicio.tempo');
 
-  const quadroDoTempo = comTempo && <NoTempo key="tempo" contas={contas} />;
+  const quadroDoTempo = comScrims && ve('inicio.tempo') && <NoTempo key="tempo" contas={contas} />;
+  const alto = comScrims && NUMEROS.some(ve) && <Cartoes key="numeros" contas={contas} />;
+  const aTrabalhar = [
+    comScrims && ve('inicio.strats') && <StratsATrabalhar key="strats" strats={strats} />,
+    comScrims && ve('inicio.fracos') && <MapasATrabalhar key="mapas" mapas={mapas} />,
+  ].filter(Boolean);
   const quadroDosGoals = comGoals && (
     <GoalsDoInicio
       key="goals"
@@ -87,20 +96,33 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
     />
   );
   const quadroDaAgenda = comAgenda && <Agenda key="agenda" resposta={agenda.resposta} situacao={situacao} hoje={hoje} aoTentar={agenda.recarregar} />;
-  const sub = <PeriodoEAtualizado dias={periodo && daPlanilha ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />;
+  // no celular o dia e os goals vêm antes do que é para ler com calma, na tela e para o leitor de tela
+  const embaixo = (noCelular ? [quadroDaAgenda, quadroDosGoals, ...aTrabalhar, quadroDoTempo] : [...aTrabalhar, quadroDosGoals, quadroDaAgenda]).filter(Boolean);
 
   return (
     <>
-      {daPlanilha ? <Topo tela={t(C.inicio)} sub={sub} adversarios={adversarios} /> : <Cabeca titulo={t(C.inicio)} sub={sub} />}
+      <Cabeca
+        titulo={t(C.inicio)}
+        sub={
+          <>
+            {daPlanilha && <b className={classes('hm-periodo', periodo && 'com-datas')}>{t(F.ultimos30)}</b>} <PeriodoEAtualizado dias={periodo && daPlanilha ? [periodo.inicio, periodo.fim] : []} conferidaEm={conferidaEm} />
+          </>
+        }
+      />
       <EnvioParado conferidaEm={conferidaEm} />
       <div className="g-home">
-        {comNumeros && <Cartoes contas={contas} />}
-        {daPlanilha && !comNumeros && <Vazio titulo={t(I.semNada)} acao={<Botao onClick={() => limpar()}>{t(F.limpar)}</Botao>} />}
-        {/* no celular o dia e os goals vêm antes do gráfico, na tela e para o leitor de tela */}
-        {(comTempo || comGoals || comAgenda) && (
-          <div className="hm-meio">{noCelular ? [quadroDaAgenda, quadroDosGoals, quadroDoTempo] : [quadroDoTempo, quadroDosGoals, quadroDaAgenda]}</div>
+        {daPlanilha && !comScrims && <Vazio titulo={t(I.semNadaEm30Dias)} />}
+        {noCelular ? (
+          alto
+        ) : (
+          (alto || quadroDoTempo) && (
+            <div className={classes('hm-alto', alto && quadroDoTempo && 'dois')}>
+              {alto}
+              {quadroDoTempo}
+            </div>
+          )
         )}
-        {comNumeros && <MapRanking contas={contas} />}
+        {embaixo.length > 0 && <div className={`hm-baixo hm-b${embaixo.length}`}>{embaixo}</div>}
       </div>
       <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={daPlanilha ? naoContados : []} />
     </>

@@ -72,13 +72,17 @@ describe('os mapas que o endereço pede', () => {
   const mostra = (caminho: string, busca: string) => [...existem, ''].filter(passaNoCorte(corteDoEndereco(caminho, busca, existem)));
 
   it('o padrão é o pool; "All maps" mostra tudo; escolhidos um a um, só eles', () => {
-    for (const caminho of ['/', '/rounds', '/rounds/duels', '/players', '/maps/all', '/maps']) {
+    for (const caminho of ['/rounds', '/rounds/duels', '/players', '/maps/all', '/maps']) {
       expect(mostra(caminho, ''), caminho).toEqual(['Bank', 'Labs', 'Lair', '']);
       expect(mostra(caminho, '?fora=1'), caminho).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
     }
     expect(mostra('/rounds', '?mapa=Labs,lair')).toEqual(['Labs', 'Lair']);
     expect(mostra('/rounds', '?mapa=Consulate')).toEqual(['Consulate']);
     expect(mostra('/rounds', '?mapa=Bank&fora=1')).toEqual(['Bank']);
+  });
+
+  it('a Home não tem filtro: é sempre o pool, com o que for no endereço', () => {
+    for (const busca of ['', '?fora=1', '?mapa=Consulate', '?mapa=Labs']) expect(mostra('/', busca), busca).toEqual(['Bank', 'Labs', 'Lair', '']);
   });
 
   it('em Maps os mapas do endereço são os marcados: os outros continuam na lista, e um link para o de fora abre', () => {

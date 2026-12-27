@@ -51,6 +51,13 @@ export const inicio = {
   opdQuer: { en: 'First death of the round', pt: 'Primeira morte do round' },
 
   semNada: { en: 'No Scrims With These Filters', pt: 'Nenhum Scrim Com Estes Filtros' },
+  semNadaEm30Dias: { en: 'No Scrims In The Last 30 Days', pt: 'Nenhum Scrim Nos Últimos 30 Dias' },
+
+  stratsATrabalhar: { en: 'Strats To Work On', pt: 'Strats Para Treinar' },
+  mapasATrabalhar: { en: 'Maps To Work On', pt: 'Mapas Para Treinar' },
+  abaixoDe50: { en: 'Below 50%, Played {n}+ Rounds', pt: 'Abaixo De 50%, {n}+ Rounds' },
+  semMapasFracos: { en: 'No Maps Below 50%', pt: 'Nenhum Mapa Abaixo De 50%' },
+  todosOsMapas: { en: 'All Maps', pt: 'Todos Os Mapas' },
   foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },
   semTier: { en: 'no tier ({n})', pt: 'sem tier ({n})' },
   semPlacar: { en: 'no score ({n})', pt: 'sem placar ({n})' },

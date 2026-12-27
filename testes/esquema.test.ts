@@ -17,6 +17,7 @@ const PASSO_DOS_GOALS = 10;
 const PASSO_DA_AGENDA = 11;
 const PASSO_DO_RANKING = 12;
 const PASSO_DO_OPK_NO_RANKING = 13;
+const PASSO_DO_QUE_TRABALHAR = 14;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -185,7 +186,7 @@ describe('o passo da agenda', () => {
     b.exec(PASSOS[PASSO_DA_AGENDA]!);
     const de = (papel: string) => b.prepare('SELECT item FROM escondidos WHERE papel = ? ORDER BY item').all(papel).map((l) => l['item'] as Item);
     expect(de('player')).toEqual(['inicio.agenda', 'inicio.goals', 'inicio.lados', 'inicio.mapas', 'inicio.opens', 'inicio.tempo']);
-    expect(estaAVista(new Set(de('player')), 'inicio')).toBe(false);
+    for (const q of de('player')) expect(estaAVista(new Set(de('player')), q)).toBe(false);
     expect(de('staff')).toHaveLength(3);
   });
 
@@ -245,5 +246,32 @@ describe('o passo do OPK no ranking dos mapas', () => {
   it('quem via passa a ver', () => {
     expect(depois([])).toEqual([]);
     expect(depois([['player', 'geral.ranking'], ['staff', 'jogadores']])).toEqual(['player geral.ranking', 'staff jogadores']);
+  });
+});
+
+describe('o passo das strats e dos mapas a trabalhar', () => {
+  const depois = escondidosDepois(PASSO_DO_QUE_TRABALHAR);
+  const daHome = ['agenda', 'goals', 'lados', 'mapas', 'opens', 'tempo'].map((x) => `inicio.${x}`);
+
+  it('quem não via a lista de strats ou os bombs continua sem ver; quem via passa a ver', () => {
+    expect(depois([])).toEqual([]);
+    expect(depois([['player', 'strats.lista'], ['staff', 'strats.destaques']])).toEqual(['player inicio.strats', 'player strats.lista', 'staff strats.destaques']);
+    expect(depois([['player', 'mapas.bombs']])).toEqual(['player inicio.fracos', 'player mapas.bombs']);
+    // com a aba inteira ou o winrate dos lados escondido eles somem sozinhos, e voltam junto
+    expect(depois([['player', 'strats'], ['player', 'mapas'], ['staff', 'inicio.lados']])).toEqual(['player mapas', 'player strats', 'staff inicio.lados']);
+    expect(estaAVista(new Set<Item>(['strats']), 'inicio.strats')).toBe(false);
+    for (const x of ['mapas', 'inicio.lados'] as const) expect(estaAVista(new Set<Item>([x]), 'inicio.fracos'), x).toBe(false);
+  });
+
+  it('a Home desligada quadrado por quadrado continua desligada; faltando um, ela estava aberta', () => {
+    const linhas = depois(daHome.map((x): [string, string] => ['player', x]));
+    expect(linhas).toEqual([...daHome, 'inicio.fracos', 'inicio.strats'].map((x) => `player ${x}`).sort());
+    expect(estaAVista(new Set(linhas.map((l) => l.slice('player '.length) as Item)), 'inicio')).toBe(false);
+    // a aba Goals escondida leva o quadro dela junto, e o interruptor dele fica preso: o administrador não tinha como desligar os seis
+    const semGoals = daHome.map((x): [string, string] => ['player', x === 'inicio.goals' ? 'goals' : x]);
+    expect(depois(semGoals)).toContain('player inicio.strats');
+    expect(depois([...semGoals, ['player', 'inicio.goals']])).toContain('player inicio.fracos');
+    expect(depois([...semGoals.slice(1), ['player', 'inicio.goals']])).not.toContain('player inicio.strats');
+    for (const fica of daHome) expect(depois(daHome.filter((x) => x !== fica).map((x): [string, string] => ['player', x]))).not.toContain('player inicio.strats');
   });
 });

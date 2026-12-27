@@ -208,4 +208,15 @@ export const PASSOS: readonly string[] = [
   INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'mapas.rankingOpk' FROM escondidos WHERE item IN ('inicio', 'inicio.opens', 'mapas.numeros');
   INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'geral.rankingOpk' FROM escondidos WHERE item IN ('inicio', 'inicio.opens', 'geral.numeros');
   `,
+  `
+  -- as strats e os mapas a trabalhar, na Home: quem não vê a lista de strats ou os bombs nasce sem eles, e a Home
+  -- desligada quadrado por quadrado (todos os que ela tinha) continua desligada. O quadro dos goals some também com a aba Goals
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'inicio.strats' FROM escondidos WHERE item = 'strats.lista';
+  INSERT OR IGNORE INTO escondidos (papel, item) SELECT papel, 'inicio.fracos' FROM escondidos WHERE item = 'mapas.bombs';
+  INSERT OR IGNORE INTO escondidos (papel, item)
+  SELECT h.papel, n.column1 FROM (
+    SELECT papel FROM escondidos WHERE item IN ('inicio.mapas', 'inicio.lados', 'inicio.tempo', 'inicio.opens', 'inicio.agenda', 'inicio.goals', 'goals')
+    GROUP BY papel HAVING COUNT(DISTINCT CASE item WHEN 'goals' THEN 'inicio.goals' ELSE item END) = 6
+  ) h, (VALUES ('inicio.strats'), ('inicio.fracos')) n;
+  `,
 ];
