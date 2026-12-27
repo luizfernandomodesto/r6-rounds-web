@@ -987,7 +987,7 @@ a.vod-nome:focus-visible { outline: none; }
 /* as colunas têm largura certa: ficam no mesmo lugar em todos os quadros, e não andam quando a ordem muda os nomes que estão na tela */
 @container strats (min-width: 630px) {
   .tab-strats { --col-nome: min(100cqi - 384px, 300px); --col-vezes: 57px; --col-vitorias: 46px; --col-winrate: 68px; --col-duelos: 156px; table-layout: fixed; }
-  .tab-strats.com-kd { --col-nome: min(100cqi - 462px, 300px); --col-vezes: 59px; --col-vitorias: 48px; --col-duelos: 162px; }
+  .tab-strats.com-kd { --col-nome: min(100cqi - 472px, 300px); --col-vezes: 59px; --col-vitorias: 48px; --col-duelos: 172px; }
   .tab-strats > thead th:first-child { width: var(--col-nome); }
   .tab-strats > thead :is(.c-vezes, .c-l) { width: var(--col-vezes); }
   .tab-strats > thead .c-w { width: var(--col-vitorias); }
@@ -1021,7 +1021,7 @@ a.vod-nome:focus-visible { outline: none; }
   .tab-strats.tab-um-lado { --col-nome: 290px; --col-vezes: 60px; --col-vitorias: 49px; --col-duelos: 168px; --wr-barra: clamp(60px, calc(20cqi - 150px), 170px); --col-winrate: calc(var(--wr-barra) + 66px); --wr-em: row; --wr-vao: 8px; --wr-num: 42px; }
 }
 /* estreito (celular, e meia tela pequena): o nome na largura toda e, embaixo dele, os números, cada um embaixo do seu título */
-@container strats (max-width: 629px) {
+@container strats (width < 630px) {
   .tab-strats, .tab-strats > :is(thead, tbody), .tab-strats > tbody > .detalhe, .tab-strats > tbody > .detalhe > td { display: block; }
   .tab-strats > * > tr:not(.detalhe) { display: grid; grid-template-columns: 41fr 32fr 42fr 50fr 134fr; align-items: center; padding: 8px 20px 10px; border-bottom: 1px solid var(--linha-2); }
   .tab-strats > thead > tr { border-bottom-color: var(--linha); }
@@ -1120,19 +1120,20 @@ a.vod-nome:focus-visible { outline: none; }
 .numeros .explica { display: block; }
 .numeros .explica > button { display: inline-flex; flex-direction: column-reverse; align-items: center; gap: 2px; width: min-content; padding: 0; line-height: 1.2; text-align: center; white-space: normal; }
 .numeros .explica .ajuda { position: static; }
-@container (min-width: 591px) { .numeros .explica.round > button { min-width: 5.9em; } }
+@container (width >= 611px) { .numeros .explica.round > button { min-width: 5.9em; } }
 /* com folga, o nome numa linha só e o "i" ao lado */
 @container (min-width: 760px) {
   .numeros .explica > button { position: relative; display: inline-block; width: auto; margin: 0 20px; white-space: nowrap; }
   .numeros .explica .ajuda { position: absolute; right: -18px; bottom: 1px; }
 }
-@container (max-width: 590px) {
+@container (width < 611px) {
   .numeros-area .numeros :is(th, td) { padding-right: 3px; padding-left: 3px; font-size: var(--t-p); }
   .numeros-area .numeros th:first-child { padding-left: 0; }
   .numeros-area .numeros thead .n { white-space: normal; }
   /* uma linha a menos que o da coluna ao lado: com a mesma altura, o balão não tampa o "i" dela */
   .numeros .explica.opk { padding-top: 1.2em; }
 }
+@container (min-width: 460px) and (max-width: 500px) { .numeros-area .numeros :is(th, td) { padding-right: 1.5px; } .numeros-area .numeros :is(th, td):not(:first-child) { padding-left: 1.5px; } }
 @container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }
 @container (max-width: 270px) { .numeros-area .numeros :is(th, td) { font-size: 12px; } }
 @media (max-width: 339px) { .b-mais { padding: 10px 6px; } }

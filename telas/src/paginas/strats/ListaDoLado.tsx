@@ -37,6 +37,8 @@ interface Props {
   abrirRound: (para: string) => void;
 }
 
+const semKd = (s: Strat): boolean => s.geral.kills + s.geral.mortes === 0;
+
 export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, aoTocar, linhas, mais, abrirRound }: Props) {
   const t = useT();
   const { lingua } = useLingua();
@@ -56,7 +58,7 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
     ...(!umLado ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt c-bomb', texto: true }]),
     ...numeros.slice(0, -1),
     ...(comKd
-      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => s.geral.kd, celula: (s: Strat) => (s.geral.kills + s.geral.mortes === 0 ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'c-kd' }]
+      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => (semKd(s) ? null : s.geral.kd), celula: (s: Strat) => (semKd(s) ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'c-kd' }]
       : []),
     ...numeros.slice(-1),
   ];

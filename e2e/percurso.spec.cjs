@@ -1997,7 +1997,7 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t√
     await rota.fulfill({ response: resposta, json: dados });
   });
   const tamanho = page.viewportSize();
-  for (const width of celular() ? [320, 390, 440] : [900, 1366, 1440, 1600, 1920]) {
+  for (const width of celular() ? [320, 390, 440] : [900, 1339, 1366, 1440, 1600, 1920]) {
     await page.setViewportSize({ width, height: tamanho.height });
     await page.goto('/strats');
     await expect(page.locator('.lista-do-lado.def .strat-bt').first()).toBeVisible();
@@ -2036,7 +2036,7 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t√
     expect(await page.locator('.strat-dentro .numeros th[scope="row"]').first().evaluate((e) => getComputedStyle(e).boxShadow)).toBe('none');
   }
   // abrir uma strat da lista n√£o mexe nas colunas, e as linhas continuam indo at√© a borda do quadro
-  for (const [width, busca] of celular() ? [[390, ''], [768, '?lado=atk'], [820, '?lado=atk']] : [[1600, ''], [1024, '?lado=atk'], [1440, '?lado=atk'], [1024, '?mapa=Bank&lado=atk']]) {
+  for (const [width, busca] of celular() ? [[390, ''], [768, '?lado=atk'], [820, '?lado=atk']] : [[1200, ''], [1440, ''], [1600, ''], [1024, '?lado=atk'], [1440, '?lado=atk'], [1024, '?mapa=Bank&lado=atk']]) {
     await page.setViewportSize({ width, height: tamanho.height });
     await page.goto(`/strats${busca}`);
     const lista = page.locator('.lista-do-lado.atk');
@@ -2052,6 +2052,8 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t√
     await lista.locator('.strat-bt').nth(1).click();
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     expect(await colunas(), `${width} ${busca}`).toEqual(fechada);
+    // e a tabela de jogadores de dentro cabe inteira
+    expect(await page.locator('.strat-dentro .numeros-area').evaluateAll((l) => Math.max(...l.map((e) => e.scrollWidth - e.clientWidth))), `${width} ${busca}`).toBeLessThanOrEqual(0);
   }
   // o K/D s√≥ entra onde cabe: a ordem por ele, onde ele n√£o entra, volta para Played
   await page.goto('/strats?ord=kd.desc');
