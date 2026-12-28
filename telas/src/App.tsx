@@ -18,7 +18,6 @@ import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
 import { Jogadores } from './paginas/jogadores/Jogadores';
 import { Mapas } from './paginas/mapas/Mapas';
 import { Pessoas } from './paginas/pessoas/Pessoas';
-import { Duelos } from './paginas/rounds/Duelos';
 import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
@@ -83,7 +82,6 @@ const ROTAS: Record<string, Rota> = {
   [CAMINHOS.strats]: { destino: 'strats', titulo: strats.titulo, classe: 'pg-strats', comDados: (p) => <Strats {...p} /> },
   [CAMINHOS.jogadores]: { destino: 'jogadores', titulo: jogadores.titulo, classe: 'pg-jogador', comDados: (p) => <Jogadores {...p} /> },
   [CAMINHOS.rounds]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-lista', comDados: (p) => <Rounds {...p} /> },
-  [CAMINHOS.duelos]: { destino: 'rounds', titulo: rounds.duelos, classe: 'pg-rounds pg-lista', comDados: (p) => <Duelos {...p} /> },
   [CAMINHOS.round]: { destino: 'rounds', titulo: rounds.titulo, classe: 'pg-rounds pg-um-round', comDados: (p) => <UmRound {...p} /> },
   [CAMINHOS.tabelaDeRounds]: { destino: 'rounds', titulo: rounds.tabelaCompleta, classe: 'pg-rounds pg-tabela-rounds', comDados: (p) => <Tabelas {...p} /> },
   // os goals não vêm da planilha: a tela abre mesmo sem ela
@@ -103,8 +101,10 @@ function Site() {
   const { abre, menu } = useVisao();
   const primeira = menu[0]?.caminho;
   const deEntrada = limpo === CAMINHOS.entrar || limpo === CAMINHOS.criarConta;
-  const paraOutra = deEntrada || (limpo === CAMINHOS.inicio && !abre(limpo) && primeira !== undefined);
-  const destino = (primeira ?? CAMINHOS.inicio) + (deEntrada ? '' : soComuns(busca));
+  // a lista de duelos saiu do site: o link guardado dela abre a de rounds, com os mesmos filtros
+  const deDuelos = limpo === '/rounds/duels';
+  const paraOutra = deEntrada || deDuelos || (limpo === CAMINHOS.inicio && !abre(limpo) && primeira !== undefined);
+  const destino = deDuelos ? CAMINHOS.rounds + busca : (primeira ?? CAMINHOS.inicio) + (deEntrada ? '' : soComuns(busca));
   useEffect(() => {
     if (paraOutra) navegar(destino, { trocar: true });
   }, [paraOutra, destino]);

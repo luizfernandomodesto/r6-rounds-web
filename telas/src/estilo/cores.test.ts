@@ -214,8 +214,6 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.jh-info small': [NO_BLOCO, 'rgba(255, 255, 255, .94)'],
   '.delta': [NO_BLOCO, 'rgba(255, 255, 255, .16)'],
   '.bd-num > span': [NO_BLOCO, 'rgba(255, 255, 255, .9)'],
-  '.bd-sit .sit-barra .e': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
-  '.sit-leg .e::before': [NO_BLOCO, 'rgba(255, 255, 255, .55)'],
   '.kpi.atk .icq': [NO_BLOCO, 'rgba(255, 255, 255, .34)'],
   '.kpi.def .icq': [NO_BLOCO, 'rgba(255, 255, 255, .18)'],
   '.retrato': ['a moldura e a sombra da foto, no bloco índigo', 'rgba(255, 255, 255, .9)', 'rgba(0, 0, 0, .6)'],

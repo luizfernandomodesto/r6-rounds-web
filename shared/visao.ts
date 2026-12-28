@@ -108,9 +108,6 @@ export const QUADRADOS = {
   // a setinha ao lado do nome da strat (na lista, no round aberto e na tabela completa), que mostra só os rounds dela
   'rounds.setaDaStrat': [],
 
-  'duelos.numeros': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
-  'duelos.lista': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'rounds.video', 'eventos', 'eventos.oponente'],
-
   'round.destaque': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.video'],
   'round.linhaDoTempo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos', 'eventos.oponente'],
   'round.dados': ['rounds', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.operadores', 'rounds.bans'],

@@ -10,15 +10,12 @@ import { contasDasStrats } from '../strats/contas';
 import {
   acharRound,
   comResultado,
-  duelosDosFiltros,
   enderecoDaLista,
   enderecoDoRound,
   enderecoDosRoundsDaStrat,
-  faixaDosDuelos,
   faixaDosRounds,
   jaSaoOsRoundsDaStrat,
   NA_FAIXA,
-  operadoresJogados,
   parametrosDoRound,
   roundsDosFiltros,
   vizinhos,
@@ -91,14 +88,6 @@ describe('os bombs marcados', () => {
     expect(sem.every((i) => ['', '?'].includes(dados.rounds[i]!.bomb))).toBe(true);
     expect(de(`${bombs[0]!},?`)).toHaveLength(sem.length + de(bombs[0]!).length);
   });
-
-  it('valem também nos duelos', () => {
-    const pedido = { ...nada, res: '' as const, jogador: '', situacao: '' as const, primeiros: false, operador: '' };
-    const marcados = bombs.slice(0, 2);
-    const esperados = duelosDosFiltros(dados, semFiltro, pedido).filter((d) => marcados.includes(dados.rounds[d.round]!.bomb));
-    expect(esperados.length).toBeGreaterThan(0);
-    expect(duelosDosFiltros(dados, semFiltro, { ...pedido, bomb: marcados.join(',') }).map((d) => d.evento)).toEqual(esperados.map((d) => d.evento));
-  });
 });
 
 describe('os rounds de uma strat', () => {
@@ -119,15 +108,11 @@ describe('os rounds de uma strat', () => {
     }
   });
 
-  it('maiúscula não conta, e o filtro vale também nos duelos', () => {
+  it('maiúscula não conta', () => {
     const s = strats[0]!;
     const de = (strat: string) => roundsDosFiltros(dados, semFiltro, { ...nada, mapa: s.mapa, strat });
     expect(de(s.strat.toUpperCase())).toEqual(de(s.strat));
     expect(de('Strat Que Não Existe')).toEqual([]);
-    const pedido = { ...nada, res: '' as const, jogador: '', situacao: '' as const, primeiros: false, operador: '' };
-    const esperados = duelosDosFiltros(dados, semFiltro, pedido).filter((d) => dados.rounds[d.round]!.strat.toLowerCase() === s.strat.toLowerCase());
-    expect(duelosDosFiltros(dados, semFiltro, { ...pedido, strat: s.strat }).map((d) => d.evento)).toEqual(esperados.map((d) => d.evento));
-    expect(esperados.length).toBeGreaterThan(0);
   });
 
   it('leva o período, o tier e o adversário; larga o que era da outra lista', () => {
@@ -163,8 +148,8 @@ describe('o endereço de um round', () => {
     const busca = para.slice(para.indexOf('?'));
     expect(acharRound(dados, new URLSearchParams(busca))).toBe(i);
     expect(enderecoDaLista(busca)).toBe('/rounds?mapa=Bank&tiers=1');
-    const deDuelos = enderecoDoRound('', dados.rounds[i]!, 'duels');
-    expect(enderecoDaLista(deDuelos.slice(deDuelos.indexOf('?')))).toBe('/rounds/duels');
+    // o link guardado de quando existia a lista de duelos volta para a de rounds
+    expect(enderecoDaLista(`${busca}&volta=duels`)).toBe('/rounds?mapa=Bank&tiers=1');
     // de uma strat, volta para a mesma strat aberta, com a busca e a ordem da lista
     const deStrats = enderecoDoRound('?side=ATK&ver=Pipoca+Rush&ord=winrate.desc', dados.rounds[i]!, 'strats');
     expect(enderecoDaLista(deStrats.slice(deStrats.indexOf('?')))).toBe('/strats?side=ATK&ver=Pipoca+Rush&ord=winrate.desc');
@@ -189,33 +174,5 @@ describe('o endereço de um round', () => {
       expect([dados.rounds[j]!.mapa, dados.rounds[j]!.dia, dados.rounds[j]!.adversario]).toEqual([r.mapa, r.dia, r.adversario]);
     }
     if (anterior !== null) expect(vizinhos(dados, anterior).proximo).toBe(i);
-  });
-});
-
-describe('a lista de duelos', () => {
-  const lista = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: '', bomb: '', strat: '', jogador: '', situacao: '', primeiros: false, operador: '' });
-
-  it('a faixa conta as kills, as mortes e as primeiras de cada', () => {
-    const f = faixaDosDuelos(lista);
-    expect(f.kills).toBe(lista.filter((d) => d.tipo === 'kill').length);
-    expect(f.mortes).toBe(lista.length - f.kills);
-    expect(f.primeirasKills).toBe(lista.filter((d) => d.abertura === 'OPK').length);
-    expect(f.rounds).toBe(new Set(lista.map((d) => d.round)).size);
-    expect(f.kills).toBeGreaterThan(0);
-  });
-
-  it('o filtro de jogador e o de resultado valem juntos', () => {
-    const nome = dados.jogadores[0]!.nome;
-    const so = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: 'L', bomb: '', strat: '', jogador: nome, situacao: '', primeiros: false, operador: '' });
-    expect(so.length).toBe(lista.filter((d) => d.jogador === 0 && d.resultado === 'L').length);
-  });
-
-  it('o filtro de operador separa os do ataque dos da defesa, sem faltar nem repetir nenhum', () => {
-    const { atk, def } = operadoresJogados(dados);
-    const doLado = (l: string) => [...new Set(dados.rounds.filter((r) => r.lado === l).flatMap((r) => r.operadores.map((o) => o.toLowerCase())))].filter((o) => o && o !== '?').sort();
-    expect(atk).toEqual(doLado('atk'));
-    expect(def).toEqual(doLado('def'));
-    expect(atk.length).toBeGreaterThan(0);
-    expect(def.length).toBeGreaterThan(0);
   });
 });

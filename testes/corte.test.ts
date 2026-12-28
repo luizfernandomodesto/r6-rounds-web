@@ -182,14 +182,14 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     const onde = remessa.tabelas.eventos.linhas[0]!.indexOf('Opponent');
     for (const l of remessa.tabelas.eventos.linhas.slice(1)) l[onde] = 'Rival';
     const sai = (...q: Quadrado[]) => JSON.stringify(cortarRemessa(remessa, partesAVista(so(...q)))).includes('Rival');
-    expect(sai('jogadores.relogio', 'jogadores.aberturas', 'jogadores.situacao', 'jogadores.ultimoVivo', 'duelos.numeros')).toBe(false);
+    expect(sai('jogadores.relogio', 'jogadores.aberturas', 'jogadores.situacao', 'jogadores.ultimoVivo')).toBe(false);
     for (const q of comQuadrado('eventos.mesmoOponente')) expect(sai(q), q).toBe(false);
     // o "?" e o "TK" não são nomes, e a conta das mortes trocadas precisa deles
     const [um, outro, naoLido, tk] = remessa.tabelas.eventos.linhas.slice(1, 5);
     [um![onde], outro![onde], naoLido![onde], tk![onde]] = ['Rival', 'rival', '?', 'TK'];
     const { linhas } = cortarRemessa(remessa, partesAVista(so('jogadores.todos'))).tabelas.eventos;
     expect(linhas.slice(1, 5).map((l) => l[onde])).toEqual(['adversario_1', 'adversario_1', '?', 'TK']);
-    for (const q of ['jogadores.mapaDeDuelos', 'duelos.lista', 'round.linhaDoTempo', 'tabela.eventos'] as const) expect(sai(q), q).toBe(true);
+    for (const q of ['jogadores.mapaDeDuelos', 'round.linhaDoTempo', 'tabela.eventos'] as const) expect(sai(q), q).toBe(true);
   });
 });
 
@@ -233,9 +233,9 @@ describe('o que está à vista', () => {
     let e: Set<Item> = comMudanca(new Set(), 'mapas.bans', true);
     e = comMudanca(comMudanca(e, 'mapas', true), 'mapas', false);
     expect([...e]).toEqual(['mapas.bans']);
-    const todos = TELAS.get('duelos')!.reduce<Set<Item>>((s, q) => comMudanca(s, q, true), e);
-    expect(estaAVista(todos, 'duelos')).toBe(false);
-    expect([...comMudanca(todos, 'duelos', false)]).toEqual(['mapas.bans']);
+    const todos = TELAS.get('round')!.reduce<Set<Item>>((s, q) => comMudanca(s, q, true), e);
+    expect(estaAVista(todos, 'round')).toBe(false);
+    expect([...comMudanca(todos, 'round', false)]).toEqual(['mapas.bans']);
   });
 
   it('sem nada à vista, nada da planilha vai', () => {

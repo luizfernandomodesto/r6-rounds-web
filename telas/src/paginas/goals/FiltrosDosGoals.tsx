@@ -112,7 +112,7 @@ export function FiltrosDosGoals({ escolhas: { tem, limpar, filtroDeQuem, filtroD
             </button>
           )}
         </div>
-        {presa && <Onde tela={t(comum.goals)} escolhas={[]} foraDaFila={[]} lados={doLado} ativos={deQuem} />}
+        {presa && <Onde tela={t(comum.goals)} escolhas={[]} lados={doLado} ativos={deQuem} />}
         <div className="f-cel" hidden={!comQuem}>
           <button type="button" className="bt-filtro" aria-haspopup="dialog" onClick={() => folha.current?.showModal()}>
             <IconeFiltro />

@@ -97,9 +97,6 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'rounds.lista': { en: 'Round List', pt: 'Lista De Rounds' },
   'rounds.setaDaStrat': { en: 'Strat Arrow', pt: 'Setinha Da Strat' },
 
-  duelos: rounds.duelos,
-  'duelos.numeros': numeros,
-  'duelos.lista': { en: 'Duel List', pt: 'Lista De Duelos' },
 
   round: { en: 'Single Round', pt: 'Um Round' },
   'round.destaque': { en: 'Result And Video', pt: 'Resultado E Vídeo' },

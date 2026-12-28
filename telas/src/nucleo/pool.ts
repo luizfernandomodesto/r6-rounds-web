@@ -74,8 +74,8 @@ export function tabelasDosMapas(tabelas: Remessa['tabelas'], dados: Dados, menos
 /** O nome no endereço dos mapas escolhidos um a um ("?mapa=Labs,Lair"). Não passa de uma aba para a outra. */
 export const MAPAS_NO_ENDERECO = 'mapa';
 
-/** O que só vale com os mapas escolhidos: o bomb, o scrim, a strat e o operador. Mudaram os mapas, saem. */
-const DO_MAPA = ['bomb', 'sd', 'sc', 'sv', 'strat', 'op'] as const;
+/** O que só vale com os mapas escolhidos: o bomb, o scrim e a strat. Mudaram os mapas, saem. */
+const DO_MAPA = ['bomb', 'sd', 'sc', 'sv', 'strat'] as const;
 
 /** Os mapas escolhidos um a um, em minúsculas. */
 export const mapasPedidos = (busca: string): string[] => [

@@ -43,7 +43,7 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
       }}
     >
       <IconeVolta />
-      {t(de === 'duels' ? T.duelos : de === 'strats' ? S.titulo : T.titulo)}
+      {t(de ? S.titulo : T.titulo)}
     </a>
   );
   if (i === null) return <Vazio titulo={t(T.naoAchado)} acao={voltar} />;

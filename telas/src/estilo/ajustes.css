@@ -111,10 +111,6 @@ button.link { border: 0; background: none; padding: 0; }
 .folha .varios { scroll-margin: 60px 0 150px; }
 .varios .adv-listas { padding-top: 6px; border-top: 1px solid var(--linha-2); }
 .varios h3 { display: flex; align-items: center; gap: 9px; }
-.adv .adv-item.com-imagem { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.adv-item.com-imagem :is(.avatar, .op-logo, .op-ic) { flex: none; width: 28px; height: 28px; margin: 0; font-size: 10px; }
-.varios.grade ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 2px; }
-.varios.grade .adv-item.com-imagem { gap: 7px; padding: 0 6px; }
 .varios h3 .thumb { width: 34px; height: 24px; border-radius: 6px; }
 .escolha-bt:disabled { color: var(--tinta-3); background: var(--suave); cursor: default; }
 .mapas-lista { gap: 0; }
@@ -135,7 +131,7 @@ button.link { border: 0; background: none; padding: 0; }
 /* o lado, com os três nomes à vista, na altura dos outros filtros */
 .f-pc .lado-seg label { flex: 1 0 auto; }
 .f-pc .lado-seg span { min-height: 32px; }
-/* a fila mais longa (Duels) numa linha só também num notebook */
+/* a fila mais longa (Rounds) numa linha só também num notebook */
 @media (min-width: 900px) and (max-width: 1500px) {
   .f-pc .escolha > :is(select, .escolha-bt) { padding: 0 31px 0 12px; }
   .f-pc .escolha .chev { right: 9px; }
@@ -164,7 +160,6 @@ button.link { border: 0; background: none; padding: 0; }
 .f-sobe { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--suave); color: var(--tinta-2); }
 .f-sobe .ic { width: 17px; height: 17px; }
 .f-onde:hover .f-sobe { background: var(--acao-suave); color: var(--acao-forte-t); }
-.f-pc .bt-mais.f-todos { display: none; }
 /* o lado escolhido se vê nos botões dele; em palavras, só onde eles não aparecem */
 .f-dito { display: none; }
 /* sem largura para tudo: do nome da tela fica o que foi escolhido nela, e da fila saem os filtros desligados, primeiro os da tela e só
@@ -178,7 +173,7 @@ button.link { border: 0; background: none; padding: 0; }
 .aperta:not(.inteira) .f-extras > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true'])),
 .aperta:not(.inteira, .no-lado) .f-extras > .lado-seg:not(.ligado),
 .justa > .f-pc > .escolha:not(.ligada, :has(.ligado, [aria-expanded='true']), :has(+ .datas)) { display: none; }
-.aperta:not(.inteira) .bt-mais.f-todos { display: inline-flex; }
+.aperta:not(.inteira) .bt-mais { display: inline-flex; }
 /* do tamanho em que só caberiam duas letras, fica a seta */
 @media (min-width: 900px) and (max-width: 979px) { .aperta .f-textos { display: none; } }
 /* na janela mais estreita com a lista em colunas, a foto do mapa dá lugar à strat */
@@ -319,8 +314,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .jh-faixa .kd small { font-family: var(--txt); font-weight: 600; color: inherit; }
 /* nas listas de strats e de operadores, embaixo do número: ao lado, a coluna tomaria a largura das outras */
 :is(.c-kd, .ops) .kd small { display: block; font-size: 12px; line-height: 1.2; }
-.bd-num .bd-kd { display: block; font-size: var(--t-m); }
-.bd-num .com-foto { margin-top: 6px; }
 .lr .c-duelo .avatar { flex: none; width: 24px; height: 24px; }
 .numeros tfoot th, .numeros tfoot td { font-weight: 800; border-top: 2px solid var(--linha); }
 .link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte-t); overflow-wrap: anywhere; }
@@ -537,7 +530,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 /* as palavras do mapa de duelos ficam legíveis por cima das bolinhas */
 .dm-rot { background: var(--atras-da-palavra); padding: 1px 7px; border-radius: 6px; }
 
-/* ---------------------------------------------------------------- rounds e duelos (o que o desenho não cobre) */
+/* ---------------------------------------------------------------- rounds (o que o desenho não cobre) */
 /* a linha inteira abre o round; o botão do vídeo fica por cima */
 .lista ol li { position: relative; }
 .abre-round { color: inherit; }
@@ -557,8 +550,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .ir-aos-rounds .ic { width: 16px; height: 16px; }
 .nome-jog { min-width: 0; }
 .nome-jog small { display: block; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
-.ld .c-duelo { flex-wrap: wrap; gap: 4px; }
-.duelo-tag.trocada { background: var(--suave); color: var(--tinta-2); }
 .pe-apagar { display: flex; justify-content: flex-end; margin-top: 10px; }
 .pe-tabela { display: flex; justify-content: flex-end; margin-top: 12px; }
 .pe-tabela .link { min-height: 40px; }
@@ -641,9 +632,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .crua th:first-child, .crua td:first-child { padding-left: 14px; }
 }
 /* "mais filtros" no computador: a mesma folha, como janela no meio */
-.f-pc .bt-mais { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 700; font-size: var(--t-m); }
+.f-pc .bt-mais { display: none; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: var(--r-bt); border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 700; font-size: var(--t-m); }
 .f-pc .bt-mais .ic { width: 16px; height: 16px; }
-.f-pc .bt-mais b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); }
 @media (min-width: 900px) {
   .folha { inset: 0; margin: auto; width: min(460px, calc(100% - 32px)); height: fit-content; max-height: 86vh; padding: 20px 22px 22px; border-radius: var(--r-card); box-shadow: var(--sombra-janela); }
   .folha .campo .rot { margin-bottom: 6px; }
@@ -654,9 +644,12 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .folha-topo { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-g); }
   .folha-topo button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--suave); }
 }
-/* no celular, a troca "Rounds | Duels" ocupa a linha toda, como no desenho */
+
+/* os nomes das três abas da tabela completa cabem no celular mais estreito */
+@media (max-width: 359px) { .cabeca .troca span { padding: 0 6px; font-size: var(--t-p); } }
+/* no celular, os botões de um round ocupam a linha toda */
 @media (max-width: 899px) {
-  .pg-lista .cabeca-acoes, .pg-um-round .cabeca-acoes { width: 100%; }
+  .pg-um-round .cabeca-acoes { width: 100%; }
 }
 
 /* ---------------------------------------------------------------- pessoas (só administrador; fora do desenho) */
@@ -726,11 +719,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .co-botoes .botao { flex: 1; }
 }
 
-/* lista de duelos no computador largo: as etiquetas cabem na coluna delas, sem passar por cima do round */
-@media (min-width: 1200px) {
-  .ld { grid-template-columns: 70px minmax(120px, 1fr) minmax(110px, 1fr) 130px 84px 70px 66px 132px 76px 84px; }
-  .ld .c-duelo .duelo-tag { white-space: normal; line-height: 1.2; }
-}
 /* telas estreitas: o número grande e os três menores um embaixo do outro, sem um cobrir o outro */
 @media (max-width: 379px) {
   .banda { grid-template-columns: minmax(0, 1fr); }
@@ -1245,8 +1233,6 @@ a.vod-nome:focus-visible { outline: none; }
 /* monitor grande: as listas dão mais espaço às colunas de texto, sem quebrar linha */
 @media (min-width: 1600px) {
   .lr { grid-template-columns: 70px minmax(150px, 1.1fr) 60px 200px 110px minmax(120px, 1fr) minmax(140px, 1.2fr) minmax(210px, 1.1fr) 100px; gap: 16px; }
-  .ld { grid-template-columns: 78px minmax(150px, 1fr) minmax(150px, 1fr) 190px 110px 116px 90px minmax(220px, .9fr) 90px 100px; gap: 16px; }
-  .banda-d .bd-nums { grid-template-columns: repeat(2, 144px); }
   .bd-lados > div { min-width: 170px; padding: 12px 22px; }
   .bd-lados dd { font-size: 34px; }
   .bd-ult { width: min(100%, 720px); }

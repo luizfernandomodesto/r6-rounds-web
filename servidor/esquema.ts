@@ -227,4 +227,8 @@ export const PASSOS: readonly string[] = [
   -- cada goal diz se é privado: esconder os dos outros jogadores todos de uma vez deixou de existir
   DELETE FROM escondidos WHERE item = 'goals.outros';
   `,
+  `
+  -- a tela Duels saiu de Rounds
+  DELETE FROM escondidos WHERE item IN ('duelos', 'duelos.numeros', 'duelos.lista');
+  `,
 ];

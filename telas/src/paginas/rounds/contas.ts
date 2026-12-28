@@ -1,8 +1,8 @@
 /**
- * O que as telas de Rounds mostram: quais rounds entram, os números da faixa, os duelos e como um round é
+ * O que as telas de Rounds mostram: quais rounds entram, os números da faixa e como um round é
  * endereçado no link. Só escolhe e conta; as regras de cada linha são as do motor (shared/painel).
  */
-import { comMenosRounds, type Duelo, type FiltroDeDuelos, jogosDeMapa, listaDeDuelos, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
+import { comMenosRounds, jogosDeMapa, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { type Dados, diaISO, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
 import { marcadasEm } from '../../componentes/marcadas';
 import { CAMINHOS, semBarraNoFim } from '../../nucleo/destinos';
@@ -116,82 +116,6 @@ export function mapasEBombsDosDados(dados: Dados): Map<string, string[]> {
   return new Map([...mapas].sort(([a], [b]) => a.localeCompare(b)).map(([m, b]) => [m, [...b].sort((x, y) => x.localeCompare(y))]));
 }
 
-// ---------------------------------------------------------------- duelos
-
-export interface FiltroDeDuelosDaTela extends FiltroDeRoundsDaTela {
-  jogador: string;
-  tipo: 'kill' | 'morte' | '';
-  situacao: NonNullable<FiltroDeDuelos['situacao']>;
-  /** Só os primeiros duelos. */
-  primeiros: boolean;
-  operador: string;
-}
-
-export const tipoDaTela = (v: string): 'kill' | 'morte' | '' => (v === 'kill' || v === 'morte' ? v : '');
-export const situacaoDaTela = (v: string): FiltroDeDuelosDaTela['situacao'] => (v === 'vantagem' || v === 'igual' || v === 'desvantagem' ? v : '');
-
-/** Os duelos dos filtros, sem o de tipo (a faixa conta kills e mortes), mais novos primeiro. */
-export function duelosDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<FiltroDeDuelosDaTela, 'tipo'>): Duelo[] {
-  const lista = listaDeDuelos(dados, {
-    ...filtroBase(comuns),
-    mapa: p.mapa,
-    lado: p.lado,
-    resultado: p.res,
-    jogador: p.jogador,
-    situacao: p.situacao,
-    operador: p.operador,
-  });
-  const noBomb = dosBombs(p.bomb);
-  const filtrada = lista.filter((d) => {
-    const r = dados.rounds[d.round]!;
-    return (!p.primeiros || d.abertura !== null) && mesmaStrat(r, p.strat) && noBomb(r);
-  });
-  return filtrada.sort((a, b) => (b.dia ?? 0) - (a.dia ?? 0));
-}
-
-export interface FaixaDeDuelos {
-  kills: number;
-  mortes: number;
-  primeirasKills: number;
-  primeirasMortes: number;
-  situacao: { vantagem: number; igual: number; desvantagem: number };
-  rounds: number;
-}
-
-export function faixaDosDuelos(lista: readonly Duelo[]): FaixaDeDuelos {
-  const f: FaixaDeDuelos = { kills: 0, mortes: 0, primeirasKills: 0, primeirasMortes: 0, situacao: { vantagem: 0, igual: 0, desvantagem: 0 }, rounds: 0 };
-  const rounds = new Set<number>();
-  for (const d of lista) {
-    rounds.add(d.round);
-    if (d.tipo === 'kill') {
-      f.kills++;
-      if (d.abertura === 'OPK') f.primeirasKills++;
-    } else {
-      f.mortes++;
-      if (d.abertura === 'OPD') f.primeirasMortes++;
-    }
-    if (d.situacao) f.situacao[d.situacao]++;
-  }
-  f.rounds = rounds.size;
-  return f;
-}
-
-/** Algum operador escrito na planilha? Sem isso o filtro e a coluna não aparecem. */
-export const temOperadores = (dados: Dados): boolean => dados.rounds.some((r) => r.operadores.some((o) => o && o !== '?'));
-
-/** Os operadores que o time jogou, cada um no lado em que mais aparece, em ordem alfabética. */
-export function operadoresJogados(dados: Dados): Record<'atk' | 'def', string[]> {
-  const saldo = new Map<string, number>();
-  for (const r of dados.rounds) {
-    for (const o of r.operadores) {
-      const sigla = o.toLowerCase();
-      if (sigla && sigla !== '?') saldo.set(sigla, (saldo.get(sigla) ?? 0) + (r.lado === 'def' ? -1 : 1));
-    }
-  }
-  const siglas = [...saldo.keys()].sort();
-  return { atk: siglas.filter((s) => saldo.get(s)! >= 0), def: siglas.filter((s) => saldo.get(s)! < 0) };
-}
-
 // ---------------------------------------------------------------- os rounds de uma strat
 
 /** Uma strat citada numa tela: a mesma em outro mapa, lado ou bomb é outra. */
@@ -224,12 +148,10 @@ export function jaSaoOsRoundsDaStrat(caminho: string, busca: string, s: StratCit
 // ---------------------------------------------------------------- o endereço de um round
 
 /** De onde um round foi aberto, quando não foi da lista de rounds. */
-export type DeOnde = 'duels' | 'strats';
-const LISTAS: Readonly<Record<DeOnde, string>> = { duels: CAMINHOS.duelos, strats: CAMINHOS.strats };
+export type DeOnde = 'strats';
 
 export function deOndeVeio(busca: string): DeOnde | '' {
-  const volta = new URLSearchParams(busca).get('volta');
-  return volta === 'duels' || volta === 'strats' ? volta : '';
+  return new URLSearchParams(busca).get('volta') === 'strats' ? 'strats' : '';
 }
 
 /** O endereço de um round aberto: os filtros da lista vão junto, para o "voltar" mostrar a mesma lista. */
@@ -244,8 +166,7 @@ export function enderecoDoRound(busca: string, r: Round, volta: DeOnde | '' = ''
 /** A lista de onde o round foi aberto, com os mesmos filtros. */
 export function enderecoDaLista(busca: string): string {
   const p = new URLSearchParams(busca);
-  const de = deOndeVeio(busca);
-  const caminho = de ? LISTAS[de] : CAMINHOS.rounds;
+  const caminho = deOndeVeio(busca) ? CAMINHOS.strats : CAMINHOS.rounds;
   for (const nome of DO_ROUND) p.delete(nome);
   const texto = p.toString();
   return texto ? `${caminho}?${texto}` : caminho;

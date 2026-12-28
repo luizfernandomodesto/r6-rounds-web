@@ -91,7 +91,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `Moldura`, `Idioma`, `Tema`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds, Goals: uma palavra cada, os números antes das listas e, no fim, o que se escreve no site; pedido do analista. São sete: em cada largura de 900 a 1420 px o menu aperta o que falta, no fim de `ajustes.css`, e na barra do celular cada item é tão largo quanto o nome), EN &#124; BR, claro / escuro e conta; barra de baixo no celular; título da tela |
 | `Topo` | O alto de toda tela com filtros: é ele que diz onde eles ficam, e nenhuma página os põe em outro lugar (ver "O lugar dos filtros") |
 | `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `EscolhaDeVarios`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo); os bombs com caixinhas também (`EscolhaDeVarios`, pedido do analista): com um mapa, os dele; com vários, debaixo do nome e da foto de cada mapa (`bomb=(Bank) CEO,(Bank) Tellers` no endereço). Marcar um bomb não mexe nos mapas escolhidos, e a lista aberta não sai do lugar enquanto se marca |
-| `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, nas listas dos filtros (`umaSo` em `EscolhaDeVarios`), no que está ligado e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
+| `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
@@ -199,13 +199,12 @@ diante é computador (menu no topo, grade, tudo aberto).
   nenhum quadrado de "All": a tela pede para escolher).
 - **Uma strat citada** fora da aba Strats (na lista de Rounds, no round aberto e no Round Tracker da tabela completa) tem uma setinha ao lado do nome: abre um
   balão com o mesmo botão (`paginas/rounds/StratComSeta.tsx`). O período, o tier e o adversário vão junto; resultado e scrim saem. Quando a lista já é a daquela
-  strat, a setinha some. A lista de Rounds mostra a strat em toda largura, no celular também (pedido do analista). O filtro de strat existe para quem vê em algum lugar os rounds de cada uma; em Duels, só para quem vê os jogadores por strat.
+  strat, a setinha some. A lista de Rounds mostra a strat em toda largura, no celular também (pedido do analista). O filtro de strat existe para quem vê em algum lugar os rounds de cada uma.
 - **Rounds** (`/rounds?mapa=&lado=&res=&bomb=&strat=`): a faixa (winrate dos rounds, ataque, defesa, primeiros duelos e os
   últimos 20, 10 no celular) e a lista, do scrim mais novo ao mais antigo, 25 por vez. A linha inteira abre o round; o
   botão ao lado abre o vídeo. Voltar do round cai no mesmo ponto da lista. A primeira kill e a primeira morte se chamam OPK e OPD no site inteiro; por extenso, só a explicação embaixo de "Winrate With OPK" e "Winrate With OPD", em Maps.
-- **Duels** (`/rounds/duels`): K/D (kills / mortes), duelos por situação, OPK e OPD; a lista de cada kill e morte, com o
-  vídeo no momento. No computador ficam à vista, depois dos quatro de toda tela, o lado, o jogador, o tipo e o primeiro duelo, e os
-  outros em "More Filters".
+  A lista de duelos (`/rounds/duels`) saiu em 28/12, por desnecessária (pedido do analista): o endereço antigo abre a de Rounds. As kills e
+  mortes de cada round, com o vídeo no momento, continuam no round aberto, e o mapa de duelos, em Players.
 - **Um round** (`/rounds/round?...`): ganho ou perdido, lado, bomb, strat, primeiro duelo, o botão do round, as kills
   e mortes em ordem com o relógio e o link de cada uma, a linha da Round Data e anterior / próximo do mesmo jogo.
 - **Full table** (`/rounds/table?aba=`): Round Tracker como a planilha mostra, e a Round Data e a Kill Timings cruas,
@@ -252,10 +251,10 @@ Os filtros ficam no endereço da página (dá para mandar o link) e acompanham a
 leva adiante: ela usa os das colunas dela).
 
 **O lugar dos filtros** (pedido do analista: quem usa não pode ter que procurar ao trocar de aba) é o mesmo em Maps, Strats, Players,
-Rounds, Duels e na tabela completa. No computador, uma fila só embaixo do título, a partir da esquerda, sempre nesta ordem: mapas, tier,
+Rounds e na tabela completa. No computador, uma fila só embaixo do título, a partir da esquerda, sempre nesta ordem: mapas, tier,
 adversário e período; depois o lado (All, Attack, Defense, os três à vista); depois os bombs; por fim os que são só daquela tela e, na ponta,
 "Clear Filters", que tira todos, o lado também. A Home não tem filtros. Um filtro novo entra no fim: nunca antes dos que já existem. No canto direito do título fica
-só a troca de visão (Rounds e Duels), que não é filtro. No celular, o botão "Filters" fica na ponta do título e, embaixo, o lado. A fila
+só a troca de aba da tabela completa, que não é filtro. No celular, o botão "Filters" fica na ponta do título e, embaixo, o lado. A fila
 acompanha a rolagem no mesmo ponto; sem largura, saem os filtros desligados, primeiro os da tela. O teste "os filtros ficam no mesmo lugar em
 todas as abas" cobra isso. As exceções são a VODs, com os filtros nas colunas da lista (pedido
 do analista), e a Goals, que não vem da planilha: no mesmo lugar ficam só os dela, os jogadores (o time é o primeiro) e o lado (um goal dos dois
@@ -354,12 +353,12 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   "All rounds" (a lista já filtrada no mapa).
 - Rounds: além dos filtros do desenho (mapa, lado, resultado, bomb, adversário), ficam à vista os de tier e período,
   porque valem em todas as telas e acompanham a pessoa. A faixa conta W e L sem o filtro de resultado (senão daria
-  sempre 100% ou 0%); a faixa dos duelos conta sem o filtro de tipo (senão o K/D não faria sentido).
+  sempre 100% ou 0%).
 - Rounds sem tier aparecem nas listas quando não há escolha de tier nem de adversário (nos números da Homepage, como na
   planilha, eles ficam de fora).
 - As telas de um round e da tabela completa não estavam desenhadas: seguem as peças do desenho (bloco índigo, cartões,
   linhas, etiquetas).
-- "Traded" (na lista dos duelos) é a mesma conta do Trade D%: o site junta o nome do adversário e a hora de cada linha, porque a planilha não tem essa coluna.
+- "Traded" (no mapa de duelos) é a mesma conta do Trade D%: o site junta o nome do adversário e a hora de cada linha, porque a planilha não tem essa coluna.
 - Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). O cartão grande tem os primeiros
   duelos em OPK e OPD (pedido do analista); a faixa tem cinco números no computador e no celular, onde o K/D ocupa
   duas casas.

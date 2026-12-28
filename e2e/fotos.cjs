@@ -109,7 +109,7 @@ async function principal() {
     await duas(pagina, `jogador-defesa-${largura}`);
   }
 
-  /** A lista de rounds, os duelos, um round aberto e a tabela completa. */
+  /** A lista de rounds, um round aberto e a tabela completa. */
   async function rounds(pagina, largura, sufixo = '') {
     await pagina.goto('/rounds');
     await pagina.locator('.lista.rounds').waitFor();
@@ -123,9 +123,6 @@ async function principal() {
     await pagina.locator('.lista.rounds a.abre-round').nth(2).click();
     await pagina.locator('.um-destaque').waitFor();
     await duas(pagina, `um-round${sufixo}-${largura}`);
-    await pagina.goto('/rounds/duels');
-    await pagina.locator('.lista.duelos').waitFor();
-    await duas(pagina, `duelos${sufixo}-${largura}`);
     for (const aba of ['', 'rounds', 'eventos']) {
       await pagina.goto(`/rounds/table${aba ? `?aba=${aba}` : ''}`);
       await pagina.locator('.completa table').waitFor();

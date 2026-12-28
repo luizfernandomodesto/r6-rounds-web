@@ -727,17 +727,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .bd-ult h3 { margin-bottom: 8px; }
 .tira.vinte { gap: 4px; }
 .tira.vinte li { height: 30px; border-radius: 7px; }
-.banda-d { grid-template-columns: auto minmax(0, 1fr); }
-.bd-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; justify-self: end; width: min(100%, 720px); }
-.bd-nums > div { border-radius: var(--r-in); background: var(--no-principal); padding: 12px 16px; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
-.bd-nums dt { font-size: var(--t-p); font-weight: 600; }
-.bd-nums dd { font-family: var(--num); font-size: 32px; font-weight: 750; line-height: 1.15; }
 
 .lista { padding: 6px 20px 16px; }
 .lr { display: grid; grid-template-columns: 62px minmax(130px, 1.2fr) 50px 160px 90px minmax(90px, 1fr) minmax(90px, 1fr) minmax(190px, 1.3fr) 84px; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha-2); }
-.ld .c-res { display: flex; align-items: center; gap: 8px; }
-.ld .rn { min-width: 30px; font-weight: 700; }
-.ld { display: grid; grid-template-columns: 70px minmax(120px, 1fr) minmax(110px, 1fr) 130px 84px 70px 66px 104px 76px 84px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--linha-2); }
 .cab-lista { border-top: 0; font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); padding: 12px 0 8px; }
 .lista ol li:hover { background: linear-gradient(90deg, transparent, var(--suave), transparent); }
 .c-map { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -757,8 +749,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .c-sit { font-weight: 800; }
 /* números e marcas curtas no meio da coluna; nome, data e texto, à esquerda */
 @media (min-width: 900px) {
-  .lr > :is(.c-res, .c-round), .ld > :is(.c-tipo, .c-hora, .c-sit, .c-res) { text-align: center; }
-  .ld > .c-res { justify-content: center; }
+  .lr > :is(.c-res, .c-round) { text-align: center; }
 }
 .lt > :is(.c-hora, .c-sit) { text-align: center; }
 .c-sit.bom { color: var(--bom-t); }
@@ -941,19 +932,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .sit-tres b { display: block; font-family: var(--num); font-size: 28px; font-weight: 750; letter-spacing: -.02em; line-height: 1.2; }
 .sit-tres small { display: block; font-size: var(--t-p); line-height: 1.35; color: var(--tinta-3); }
 
-/* faixa dos duelos: situacao no meio */
-.banda-d { grid-template-columns: auto minmax(220px, 1fr) auto; }
-.banda-d .bd-nums { grid-template-columns: repeat(2, 118px); width: auto; }
-.bd-sit h3 { margin-bottom: 10px; }
-.bd-sit .sit-barra { height: 14px; }
-.bd-sit .sit-barra .v { background: var(--p-bom); }
-.bd-sit .sit-barra .e { background: rgba(255, 255, 255, .55); }
-.bd-sit .sit-barra .d { background: var(--p-ruim); }
-.sit-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: var(--t-p); font-weight: 600; }
-.sit-leg li::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--p-bom); }
-.sit-leg .e::before { background: rgba(255, 255, 255, .55); }
-.sit-leg .d::before { background: var(--p-ruim); }
-.sit-leg b { margin-left: 5px; }
 .bd-lados > div:nth-child(3) dt { color: var(--acao-forte-t); }
 
 /* ================================================================ telas medias */
@@ -984,12 +962,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   .banda { grid-template-columns: auto minmax(0, 1fr); gap: 20px 30px; }
   .bd-ult { grid-column: 1 / -1; justify-self: stretch; width: 100%; }
-  .banda-d .bd-nums { width: 100%; }
 
   .lr { grid-template-columns: 66px minmax(114px, 1fr) 42px 122px 66px minmax(76px, 1fr) minmax(104px, 1.3fr) minmax(128px, 1fr) 40px; gap: 10px; }
-  .ld { grid-template-columns: 58px minmax(96px, 1fr) minmax(100px, 1fr) 108px 66px 46px 62px 72px 44px; gap: 8px; }
-  .ld .c-duelo { display: none; }
-  .ld .ver span, .lr .ver span { display: none; }
+  .lr .ver span { display: none; }
 
 }
 
@@ -1132,7 +1107,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .por-mapa li > :is(a, .linha-item) { grid-template-columns: 46px minmax(0, 1fr) 54px; grid-template-areas: "t n k" "t b b"; row-gap: 4px; }
   .por-mapa .thumb { width: 46px; height: 34px; }
 
-  /* rounds e duelos */
+  /* rounds */
   .cabeca-acoes:has(> .troca) { width: 100%; }
   .cabeca .troca { width: 100%; min-width: 0; }
   .folha .campos-cel { display: flex; flex-direction: column; gap: 10px; }
@@ -1146,10 +1121,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .tira.vinte li { height: 30px; border-radius: 7px; }
   .tira.vinte li:nth-last-child(n + 11) { display: none; }
   .so-pc { display: none; }
-  .banda-d { grid-template-columns: minmax(0, 1fr); }
-  .bd-nums { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .bd-nums > div { padding: 8px 12px; }
-  .bd-nums dd { font-size: 24px; }
 
   .lista { padding: 2px 14px 14px; }
   .cab-lista { display: none !important; }
@@ -1171,19 +1142,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .ver span { display: none; }
   .ver { width: 40px; padding: 0; }
 
-  .ld { grid-template-columns: 58px minmax(0, 1fr) auto; grid-template-areas: "t j v" "t m v" "t d v"; column-gap: 12px; row-gap: 1px; padding: 11px 0; }
-  .ld .c-tipo { grid-area: t; align-self: start; padding-top: 2px; }
-  .ld .c-jog { grid-area: j; gap: 6px; }
-  .ld .c-jog .avatar { width: 24px; height: 24px; }
-  .ld .c-map { grid-area: m; gap: 0; }
-  .ld .c-map .thumb, .ld .c-lado, .ld .c-duelo, .ld .c-res, .ld .c-sit { display: none; }
-  .ld .c-map .nome { display: flex; gap: 8px; align-items: baseline; font-weight: 500; }
-  .ld .c-map strong { font-weight: 600; }
-  .ld .sub-cel { display: inline; font-weight: 700; color: var(--tinta-3); font-size: var(--t-p); }
-  .ld .c-data { grid-area: d; display: flex; flex-wrap: wrap; gap: 0 6px; font-size: var(--t-p); color: var(--tinta-3); }
-  .ld .c-data .d { font-weight: 500; order: 2; }
-  .ld .c-hora { grid-area: j; justify-self: end; font-size: var(--t-p); color: var(--tinta-3); }
-  .ld .c-ver { grid-area: v; }
 
   /* tabela */
   .mapas th:first-child, .mapas td:first-child { padding-left: 14px; box-shadow: var(--sombra-coluna); }
@@ -1234,8 +1192,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .ops-dois { gap: 22px; }
   .ops .c-fd { display: none; }
   .gp li { grid-template-columns: 46px minmax(0, 1fr) 90px minmax(0, 1fr) 46px; gap: 8px; }
-  .banda-d { grid-template-columns: auto minmax(0, 1fr); }
-  .banda-d .bd-nums { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 }
 @media (max-width: 899px) {
   .graf-pe > div { padding: 0 10px; }
@@ -1288,8 +1244,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
   .gp li { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "n n n n" "vw bw bl vl"; column-gap: 6px; row-gap: 4px; padding: 9px 0; }
 
-  .banda-d { grid-template-columns: minmax(0, 1fr); }
-  .banda-d .bd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .bd-lados > div:nth-child(3) { white-space: nowrap; }
 
 }
@@ -1340,14 +1294,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .dobra-ic { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 13px; background: var(--acao-suave); color: var(--acao-t); }
   .dobra > .dobra-cx:checked ~ .cab .dobra-ic { display: none; }
 
-  .banda-d { padding: 16px; gap: 14px; }
-  .banda-d .bd-num { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
-  .banda-d .bd-num h2 { flex-basis: 100%; }
-  .banda-d .bd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .banda-d .bd-nums > div { padding: 8px 8px; }
-  .banda-d .bd-nums dd { font-size: 19px; }
-  .banda-d .bd-nums dt { line-height: 1.25; }
-  .banda-d .sit-leg { gap: 2px 10px; }
 }
 @media (max-width: 899px) {
   .dq { align-items: flex-start; }
@@ -1372,5 +1318,4 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .sit-tres small { grid-column: 1; }
 }
 @media (max-width: 379px) {
-  .banda-d .bd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

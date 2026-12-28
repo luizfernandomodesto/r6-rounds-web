@@ -1,4 +1,4 @@
-/** Um filtro de uma tela com as opções em grupos e com foto: de várias (os bombs), com caixinhas, ou de uma só (o jogador e o operador em Duels). */
+/** Um filtro de uma tela em que dá para marcar mais de uma opção (os bombs), com caixinhas em grupos. */
 import type { ReactNode } from 'react';
 import { Caixinha } from './Caixinha';
 import type { Opcao } from './Campo';
@@ -23,10 +23,8 @@ export interface FiltroDeVarios {
   valor: string;
   /** O que está escolhido, em palavras. */
   texto: string;
-  /** A foto do que está escolhido, quando é um jogador ou um operador só. */
+  /** A foto do que está escolhido, quando é um só. */
   imagem?: ReactNode;
-  /** Só uma por vez: tocar escolhe e fecha. Em lista, ou em grade (nomes curtos com a logo). */
-  umaSo?: 'lista' | 'grade';
   /** O nome do padrão ("All Bombsites"). */
   todos: string;
   grupos: readonly GrupoDeOpcoes[];
@@ -42,7 +40,7 @@ export function ListaDeVarios({ filtro, aoFechar }: { filtro: FiltroDeVarios; ao
   const lista = filtro.grupos.flatMap((g) => g.opcoes.map((o) => o.valor));
   const nenhuma = filtro.valor === '';
   return (
-    <div className={classes('adv', 'varios', filtro.umaSo)} ref={aVista}>
+    <div className="adv varios" ref={aVista}>
       <button
         type="button"
         className={classes('adv-item', nenhuma && 'ligado')}
@@ -66,22 +64,7 @@ export function ListaDeVarios({ filtro, aoFechar }: { filtro: FiltroDeVarios; ao
             <ul>
               {g.opcoes.map((o) => (
                 <li key={o.valor}>
-                  {filtro.umaSo ? (
-                    <button
-                      type="button"
-                      className={classes('adv-item', 'com-imagem', filtro.valor === o.valor && 'ligado')}
-                      aria-pressed={filtro.valor === o.valor}
-                      onClick={() => {
-                        filtro.aoMudar(o.valor);
-                        aoFechar?.();
-                      }}
-                    >
-                      {o.imagem}
-                      <span>{o.nome}</span>
-                    </button>
-                  ) : (
-                    <Caixinha marcada={estaMarcada(filtro.valor, o.valor)} texto={o.nome} imagem={o.imagem} aoMudar={() => filtro.aoMudar(comOuSem(filtro.valor, o.valor, lista))} />
-                  )}
+                  <Caixinha marcada={estaMarcada(filtro.valor, o.valor)} texto={o.nome} imagem={o.imagem} aoMudar={() => filtro.aoMudar(comOuSem(filtro.valor, o.valor, lista))} />
                 </li>
               ))}
             </ul>

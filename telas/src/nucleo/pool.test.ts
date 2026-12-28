@@ -72,7 +72,7 @@ describe('os mapas que o endereço pede', () => {
   const mostra = (caminho: string, busca: string) => [...existem, ''].filter(passaNoCorte(corteDoEndereco(caminho, busca, existem)));
 
   it('o padrão é o pool; "All maps" mostra tudo; escolhidos um a um, só eles', () => {
-    for (const caminho of ['/rounds', '/rounds/duels', '/players', '/maps/all', '/maps']) {
+    for (const caminho of ['/rounds', '/rounds/table', '/players', '/maps/all', '/maps']) {
       expect(mostra(caminho, ''), caminho).toEqual(['Bank', 'Labs', 'Lair', '']);
       expect(mostra(caminho, '?fora=1'), caminho).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
     }
@@ -114,7 +114,7 @@ describe('os mapas que o endereço pede', () => {
     expect(comMapas('?mapa=Bank&bomb=x&sd=2031-01-05&sc=A&lado=atk&tiers=1', ['Labs', 'Lair'], false)).toBe('?mapa=Labs%2CLair&lado=atk&tiers=1');
     expect(comMapas('?mapa=Bank&lado=atk', [], true)).toBe('?lado=atk&fora=1');
     expect(comMapas('?lado=atk&fora=1', [], false)).toBe('?lado=atk');
-    expect(comMapas('?mapa=Bank&op=ash&strat=x&bomb=y', ['Labs'], false)).toBe('?mapa=Labs');
+    expect(comMapas('?mapa=Bank&sd=2026-01-01&strat=x&bomb=y', ['Labs'], false)).toBe('?mapa=Labs');
     expect(semFiltros('?mapa=Labs&bomb=x&tiers=1&fora=1&lado=atk')).toBe('?lado=atk');
     // com um mapa por vez, o aberto continua
     expect(semFiltros('?mapa=Labs&tiers=1&p=30', ['Labs'])).toBe('?mapa=Labs');

@@ -9,7 +9,6 @@ export const CAMINHOS = {
   strats: '/strats',
   jogadores: '/players',
   rounds: '/rounds',
-  duelos: '/rounds/duels',
   round: '/rounds/round',
   tabelaDeRounds: '/rounds/table',
   goals: '/goals',
@@ -33,7 +32,6 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   strats: CAMINHOS.strats,
   jogadores: CAMINHOS.jogadores,
   rounds: CAMINHOS.rounds,
-  duelos: CAMINHOS.duelos,
   round: CAMINHOS.round,
   tabela: CAMINHOS.tabelaDeRounds,
   goals: CAMINHOS.goals,
@@ -49,7 +47,7 @@ export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'strats', telas: ['strats'] },
   { id: 'jogadores', telas: ['jogadores'] },
   { id: 'vods', telas: ['vods'] },
-  { id: 'rounds', telas: ['rounds', 'duelos', 'tabela'] },
+  { id: 'rounds', telas: ['rounds', 'tabela'] },
   { id: 'goals', telas: ['goals'] },
 ];
 

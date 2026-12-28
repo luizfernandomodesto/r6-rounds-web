@@ -1,10 +1,8 @@
 import type { Texto } from './tipos';
 
-/** Rounds: a lista, os duelos, um round aberto e a tabela completa. */
+/** Rounds: a lista, um round aberto e a tabela completa. */
 export const rounds = {
   titulo: { en: 'Rounds', pt: 'Rounds' },
-  duelos: { en: 'Duels', pt: 'Duelos' },
-  visao: { en: 'View', pt: 'Visão' },
   tabelaCompleta: { en: 'Full Table', pt: 'Tabela Completa' },
 
   // filtros
@@ -24,38 +22,19 @@ export const rounds = {
   todasAsStrats: { en: 'All Strats', pt: 'Todas As Strats' },
   roundsDaStrat: { en: 'Rounds With This Strat', pt: 'Rounds Com Essa Strat' },
   jogador: { en: 'Player', pt: 'Jogador' },
-  todosOsJogadores: { en: 'All Players', pt: 'Todos Os Jogadores' },
-  tipo: { en: 'Type', pt: 'Tipo' },
-  killsEMortes: { en: 'Kills And Deaths', pt: 'Kills E Mortes' },
   soKills: { en: 'Kills', pt: 'Kills' },
-  soMortes: { en: 'Deaths', pt: 'Mortes' },
-  situacao: { en: 'Situation', pt: 'Situação' },
-  qualquerSituacao: { en: 'Any Situation', pt: 'Qualquer Situação' },
-  vantagem: { en: 'Advantage', pt: 'Vantagem' },
-  igual: { en: 'Even', pt: 'Igualdade' },
-  desvantagem: { en: 'Disadvantage', pt: 'Desvantagem' },
   primeiroDuelo: { en: 'First Duel', pt: '1º Duelo' },
-  qualquerDuelo: { en: 'All Duels', pt: 'Todos Os Duelos' },
-  soPrimeiros: { en: 'First Duels Only', pt: 'Só Primeiros Duelos' },
   operador: { en: 'Operator', pt: 'Operador' },
-  todosOsOperadores: { en: 'All Operators', pt: 'Todos Os Operadores' },
 
   // faixa
   winrateDeRounds: { en: 'Round Winrate', pt: 'Winrate De Rounds' },
   ultimosRounds: { en: 'Last {n} Rounds', pt: 'Últimos {n} Rounds' },
-  kd: { en: 'K/D', pt: 'K/D' },
-  time: { en: 'Team', pt: 'Time' },
-  duelosPorSituacao: { en: 'Duels By Situation', pt: 'Duelos Por Situação' },
-  kills: { en: 'Kills', pt: 'Kills' },
-  mortes: { en: 'Deaths', pt: 'Mortes' },
 
   // linhas
   data: { en: 'Date', pt: 'Data' },
   round: { en: 'Round', pt: 'Round' },
   roundCurto: { en: 'R{n}', pt: 'R{n}' },
   contra: { en: 'vs {nome}', pt: 'vs {nome}' },
-  evento: { en: 'Event', pt: 'Evento' },
-  relogio: { en: 'Time', pt: 'Relógio' },
   kill: { en: 'Kill', pt: 'Kill' },
   morte: { en: 'Death', pt: 'Morte' },
   plant: { en: 'Plant', pt: 'Plant' },
@@ -65,7 +44,6 @@ export const rounds = {
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
   primeiro: { en: 'First Duel', pt: '1º Duelo' },
-  trocada: { en: 'Traded', pt: 'Trocada' },
   matou: { en: 'killed {x}', pt: 'matou {x}' },
   morreuPara: { en: 'killed by {x}', pt: 'morto por {x}' },
   depoisDoPlant: { en: 'Plant +{s}s', pt: 'Plant +{s}s' },
@@ -77,7 +55,6 @@ export const rounds = {
   mostrando: { en: '{a} of {b}', pt: '{a} de {b}' },
   mostrarMais: { en: 'Show More', pt: 'Mostrar Mais' },
   semRounds: { en: 'No Rounds With These Filters', pt: 'Nenhum Round Com Esses Filtros' },
-  semDuelos: { en: 'No Duels With These Filters', pt: 'Nenhum Duelo Com Esses Filtros' },
   semKillsNosDados: { en: 'No Kill Data', pt: 'Sem Dados De Kills' },
 
   // um round

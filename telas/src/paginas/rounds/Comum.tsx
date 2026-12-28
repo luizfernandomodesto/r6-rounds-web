@@ -1,4 +1,4 @@
-/** O que as telas de Rounds têm em comum: os filtros da lista, o topo com "Rounds | Duels" e as peças da faixa. */
+/** O que as telas de Rounds têm em comum: os filtros da lista, o topo e as peças da faixa. */
 import { useMemo } from 'react';
 import { adversariosDoPeriodo, bombCurto, type Dados, stratsDisponiveis } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
@@ -58,30 +58,28 @@ export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; ext
 }
 
 /** Os filtros de lado, resultado, bomb e strat (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
-export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'duelos' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
+export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
   const { lado, extra: extraDoLado } = useFiltroDeLado();
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
   const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
   const [stratPedida, mudarStrat] = useFiltroDaPagina('strat');
   const [, mudarScrim] = useFiltroDaPagina('sd');
-  const { stratPorRound, ve } = useVisao();
+  const { stratPorRound } = useVisao();
   const { busca } = useEndereco();
   const scrim = useMemo(() => scrimDoEndereco(dados, busca), [dados, busca]);
   const res = resultadoDaTela(resPedido);
-  // nos duelos o filtro daria os números de cada jogador na strat: é só para quem já os vê em Strats
-  const comStrat = stratPorRound && (tela !== 'duelos' || ve('strats.jogadores'));
   const strats = useMemo(() => {
-    if (!comStrat) return [];
+    if (!stratPorRound) return [];
     const nomes = stratsDisponiveis(roundsDosBombs(dados, bomb), { mapa, lado });
     if (tela === 'tracker') return nomes;
     // o que a planilha escreve no lugar da strat de um round fora do vídeo só existe no Round Tracker
     const feitas = new Set(dados.rounds.flatMap((r) => (r.situacao === 'normal' ? [r.strat.toLowerCase()] : [])));
     return nomes.filter((s) => feitas.has(s.toLowerCase()));
-  }, [comStrat, tela, dados, mapa, lado, bomb]);
-  const strat = comStrat && stratPedida ? (strats.find((s) => s.toLowerCase() === stratPedida.toLowerCase()) ?? stratPedida) : '';
+  }, [stratPorRound, tela, dados, mapa, lado, bomb]);
+  const strat = stratPorRound && stratPedida ? (strats.find((s) => s.toLowerCase() === stratPedida.toLowerCase()) ?? stratPedida) : '';
   const extras: FiltroExtra[] = [extraDoLado, extraDoBomb];
-  if (comStrat) {
+  if (stratPorRound) {
     // a escolhida continua na lista mesmo que outro filtro a tenha deixado sem rounds: o seletor nunca diz "todas" com uma ligada
     const nomes = strat && !strats.includes(strat) ? [strat, ...strats] : strats;
     extras.push({ id: 'strat', rotulo: t(T.strat), valor: strat, opcoes: [{ valor: '', nome: t(T.todasAsStrats) }, ...nomes.map((s) => ({ valor: s, nome: s }))], aoMudar: mudarStrat });
@@ -119,43 +117,20 @@ export function useAdversarios(dados: Dados): readonly string[] {
   return useMemo(() => adversariosDoPeriodo(dados, paraAsContas(filtros)), [dados, filtros]);
 }
 
-/** O período dos rounds da lista, a hora do envio, a troca entre rounds e duelos e os filtros. */
+/** O período dos rounds da lista, a hora do envio e os filtros. */
 export function TopoDeRounds({
   dados,
-  ativo,
   indices,
   conferidaEm,
-  ...filtros
-}: { dados: Dados; ativo: 'rounds' | 'duels'; indices: readonly number[]; conferidaEm: number | null } & Pick<FiltrosDaTela, 'extras' | 'principais'>) {
+  extras,
+}: { dados: Dados; indices: readonly number[]; conferidaEm: number | null } & Required<Pick<FiltrosDaTela, 'extras'>>) {
   const t = useT();
-  const { busca } = useEndereco();
-  const { ve } = useVisao();
   const adversarios = useAdversarios(dados);
   const dias = indices.flatMap((i) => {
     const { dia } = dados.rounds[i]!;
     return dia === null ? [] : [dia];
   });
-  return (
-    <Topo
-      tela={t(ativo === 'rounds' ? T.titulo : T.duelos)}
-      sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />}
-      adversarios={adversarios}
-      {...filtros}
-      troca={
-        ve('rounds') &&
-        ve('duelos') && (
-          <div className="seg troca" role="group" aria-label={t(T.visao)}>
-            <Link para={CAMINHOS.rounds + busca} aria-current={ativo === 'rounds' ? 'page' : undefined}>
-              {t(T.titulo)}
-            </Link>
-            <Link para={CAMINHOS.duelos + busca} aria-current={ativo === 'duels' ? 'page' : undefined}>
-              {t(T.duelos)}
-            </Link>
-          </div>
-        )
-      }
-    />
-  );
+  return <Topo tela={t(T.titulo)} sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />} adversarios={adversarios} extras={extras} />;
 }
 
 /** Nada com estes filtros. O botão tira todos de uma vez (os da tela e os de sempre). */

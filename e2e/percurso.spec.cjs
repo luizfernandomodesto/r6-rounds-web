@@ -515,7 +515,7 @@ test('os filtros ficam no mesmo lugar em todas as abas', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
-  const abas = ['/maps/all', '/maps?mapa=Bank', '/strats', '/strats?mapa=Bank', '/players?jogador=Pipoca', '/players?jogador=*', '/rounds', '/rounds/duels', '/rounds/table'];
+  const abas = ['/maps/all', '/maps?mapa=Bank', '/strats', '/strats?mapa=Bank', '/players?jogador=Pipoca', '/players?jogador=*', '/rounds', '/rounds/table'];
   /** Cada filtro à vista e onde ele está, em px. */
   const filtros = () =>
     page.locator('.f-pc .escolha, .f-pc .lado-seg, .bt-filtro, .cabeca > .lado-seg').evaluateAll((es) =>
@@ -542,7 +542,7 @@ test('os filtros ficam no mesmo lugar em todas as abas', async ({ page }) => {
       if (!celular() && nomes.length > 4) expect(nomes[4], aba).toBe('Side');
       if (nomes.includes('Bombsite')) expect(nomes[5], aba).toBe('Bombsite');
       for (const { nome, x, y } of vistos) {
-        // no celular o lado fica embaixo da troca "Rounds | Duels", onde ela existe
+        // no celular o lado fica embaixo da troca de aba da tabela completa, onde ela existe
         const lugar = celular() && nome === 'Side' ? `${x}` : `${x}, ${y}`;
         if (['Filters', 'Maps', 'Opponent Tier', 'Opponent', 'Period', 'Side', 'Bombsite'].includes(nome)) expect(lugar, `${nome} em ${aba}, ${width} px`).toBe(lugares.get(nome) ?? lugar);
         lugares.set(nome, lugar);
@@ -721,7 +721,7 @@ test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está l
   const alturas = celular() ? [[390, 844], [360, 740]] : [[1440, 900], [1024, 768], [900, 700]];
   for (const [width, height] of alturas) {
     await page.setViewportSize({ width, height });
-    for (const caminho of ['/maps/all?p=30', '/maps?p=30&tiers=12', '/strats?lado=atk&p=30', '/rounds?lado=atk&p=30&tiers=12', '/rounds/duels?p=30&tiers=12', '/rounds/table?p=30&tiers=12', '/rounds?mapa=Bank&lado=atk&strat=Default&p=30&tiers=12']) {
+    for (const caminho of ['/maps/all?p=30', '/maps?p=30&tiers=12', '/strats?lado=atk&p=30', '/rounds?lado=atk&p=30&tiers=12', '/rounds/table?p=30&tiers=12', '/rounds?mapa=Bank&lado=atk&strat=Default&p=30&tiers=12']) {
       await page.goto(caminho);
       await page.locator('main .cartao').first().waitFor();
       await descer(5000);
@@ -751,23 +751,24 @@ test('os filtros acompanham a rolagem: ficam presos no alto, dizem o que está l
     await expect(page).not.toHaveURL(/[?&]lado=/);
     await faixa.locator('.lado-seg label', { hasText: 'Defense' }).click();
     await expect(page).toHaveURL(/[?&]lado=def/);
-    // endereço com um operador que não existe (a lista fica vazia, e a página, curta): nenhum ponto solto
-    await page.setViewportSize({ width: 1440, height: 400 });
-    await page.goto('/rounds/duels?op=zzz');
+    // endereço com um resultado que não existe: nenhum ponto solto
+    await page.goto('/rounds?res=zzz');
     await page.locator('main .cartao').first().waitFor();
     await descer(5000);
     await expect(faixa).toBeInViewport({ ratio: 1 });
-    expect((await escrito()).join('')).toBe('Duels');
+    expect((await escrito()).join('')).toBe('Rounds');
   } else {
-    await page.goto('/rounds/duels?lado=atk&res=W');
+    // o teclado anda na ordem da tela: os filtros, a troca de aba, o lado
+    await page.goto('/rounds/table?lado=atk');
     await page.locator('main .cartao').first().waitFor();
-    // o teclado anda na ordem da tela: os filtros, a troca de visão, o lado
     const ordem = await page.locator('.bt-filtro, .cabeca-acoes, .cabeca > .lado-seg').evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
     expect(ordem).toHaveLength(3);
     expect(ordem).toEqual(ordem.toSorted((a, b) => a - b));
+    await page.goto('/rounds?lado=atk&res=W');
+    await page.locator('main .cartao').first().waitFor();
     await descer(5000);
     await expect(faixa).toBeInViewport({ ratio: 1 });
-    expect(await escrito()).toEqual(['Duels', '·Attack']);
+    expect(await escrito()).toEqual(['Rounds', '·Attack']);
   }
 
   // com muitos filtros ligados, quem pede as datas ali mesmo as recebe, e elas ficam até a pessoa sair dali
@@ -1908,16 +1909,21 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   await expect(anel.locator('.arco.apagado')).toHaveCount(0);
   await expect.poll(aoLado).toEqual(semMouse);
 
-  // a situação dos duelos: o balão diz o mesmo da legenda
-  await page.goto('/rounds/duels');
-  await expect(page.locator('.sit-leg li')).toHaveCount(3);
-  const legenda = await page.locator('.sit-leg li').evaluateAll((lis) => lis.map((li) => `${li.firstChild.textContent}: ${li.querySelector('b').textContent}`));
+  // a situação do round, em Players: o balão diz a parte de cada cor nas kills e nas mortes que a legenda conta
+  await page.goto('/players?jogador=Pipoca');
+  const situacao = page.locator('.g-sit');
+  if (celular()) await situacao.locator('.cab').tap();
+  await expect(situacao.locator('.sit-tres li')).toHaveCount(3);
+  const daLegenda = await situacao.locator('.sit-tres li').evaluateAll((lis) => lis.map((li) => [li.querySelector('span').textContent, ...li.querySelector('small:last-child').textContent.match(/\d+/g).map(Number)]));
+  const partesCertas = [1, 2].map((qual) => {
+    const soma = daLegenda.reduce((t, linha) => t + linha[qual], 0);
+    return daLegenda.filter((linha) => linha[qual] > 0).map((linha) => `${linha[0]}: ${Math.round((100 * linha[qual]) / soma)}%`);
+  });
   // celular lento: o "dedo saiu" de um toque chegava depois do clique e fechava o balão que ele tinha acabado de abrir
   const lento = celular() && (await page.context().newCDPSession(page));
   if (lento) await lento.send('Emulation.setCPUThrottlingRate', { rate: 5 });
-  for (let vez = 0; vez < (lento ? 5 : 1); vez++) expect(await partesDe(page.locator('.bd-sit .sit-barra'))).toEqual(legenda);
+  for (let vez = 0; vez < (lento ? 5 : 1); vez++) for (const qual of [0, 1]) expect(await partesDe(situacao.locator('.sit-barra').nth(qual))).toEqual(partesCertas[qual]);
   if (lento) await lento.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-  await expect(page.locator('.bd-nums')).toContainText('OPK');
   await semSobraNaLargura(page);
 
   // o primeiro duelo de cada round tem os nomes da planilha: OPK e OPD
@@ -1925,14 +1931,27 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
   const nomes = new Set(await page.locator('.lista.rounds .duelo-tag').allTextContents());
   expect([...nomes].toSorted()).toEqual(['OPD', 'OPK']);
-  for (const tela of ['/rounds', '/rounds/duels', '/players?jogador=Pipoca']) {
+  for (const tela of ['/rounds', '/players?jogador=Pipoca']) {
     await page.goto(tela);
     await expect(page.locator('main .principal').first()).toBeVisible();
     expect(await page.locator('main').textContent()).not.toMatch(/First (Kill|Death)/);
   }
 });
 
-test('todo operador citado vem com a imagem dele: bans, tabela completa, filtro e resumo', async ({ page }) => {
+test('Rounds é uma lista só: o link guardado da lista de duelos, que saiu, abre a de rounds com os mesmos filtros', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  await page.goto('/rounds/duels?p=30&mapa=Bank&lado=atk');
+  await expect(page).toHaveURL(/\/rounds\?p=30&mapa=Bank&lado=atk$/);
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  await expect(page.locator('main .troca')).toHaveCount(0);
+  await expect(page.locator('main').getByText('Duels', { exact: true })).toHaveCount(0);
+  await semSobraNaLargura(page);
+  expect(erros).toEqual([]);
+});
+
+test('todo operador citado vem com a imagem dele: bans, tabela completa e resumo', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -1966,32 +1985,18 @@ test('todo operador citado vem com a imagem dele: bans, tabela completa, filtro 
   expect(celulas.lidas).toBeGreaterThan(300);
   expect(celulas.semImagem.filter((v) => !v.includes('leg'))).toEqual([]);
 
-  // o filtro de operador e o de jogador em Duels
-  await page.goto('/rounds/duels');
-  await page.locator(celular() ? '.bt-filtro' : '.bt-mais').click();
-  const folha = page.locator('dialog.folha[open]');
-  const botao = (nome) => folha.locator(`button[aria-label^="${nome}: "]`);
-  await botao('Operator').click();
-  const lista = folha.locator('.varios.grade');
-  await expect(lista.locator('h3')).toHaveText(['Attack', 'Defense']);
-  const nomes = lista.locator('li button');
-  await expect(lista.locator('li img')).toHaveCount((await nomes.count()) - (await nomes.filter({ hasText: 'LEG' }).count()));
-  await carregadas(lista.locator('li img'));
-  // a lista do último filtro abre à vista, e não atrás dos botões do pé
-  await expect(nomes.first()).toBeInViewport({ ratio: 1 });
-  await nomes.first().click();
-  await expect(lista).toHaveCount(0);
-  const sigla = (await botao('Operator').textContent()).trim();
-  await expect(page).toHaveURL(new RegExp(`[?&]op=${sigla.toLowerCase()}`));
-  await expect(botao('Operator').locator('img')).toHaveCount(1);
-  await botao('Player').click();
-  await expect(folha.locator('.varios.lista li .avatar')).toHaveCount(5);
-  await folha.locator('.varios.lista li button').nth(1).click();
-  await expect(botao('Player').locator('.avatar')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Show Results' }).click();
-  if (celular()) {
-    await expect(page.locator('.f-ativos img[src*="operadores"]')).toHaveCount(1);
-    // o resumo do quadro fechado também
+  // o jogador, no filtro dos goals: a foto em cada opção e no que está escolhido
+  await page.goto('/goals');
+  // no celular a lista já vem aberta na folha
+  const doFiltro = page.locator('.f-pc button[aria-label^="Players: "]');
+  await (celular() ? page.locator('.bt-filtro') : doFiltro).click();
+  await expect(page.locator('.varios:visible li .avatar')).toHaveCount(5);
+  await page.locator('.varios:visible').getByRole('checkbox', { name: 'Pipoca' }).check();
+  if (!celular()) await expect(doFiltro.locator('.avatar')).toHaveCount(1);
+  else {
+    await page.getByRole('button', { name: 'Show Results' }).click();
+    await expect(page.locator('.f-ativos .avatar')).toHaveCount(1);
+    // o resumo do quadro fechado, em Players
     await page.goto('/players?jogador=Pipoca');
     await carregadas(page.locator('.g-ops .resumo img'));
     await expect(page.locator('.g-ops .resumo img')).toHaveCount(2);
@@ -2874,7 +2879,7 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
   const chefe = await abrirDeAdministrador(browser);
   // o que o pé de qualquer tela mostra só ao administrador
   const todas = ['Source: team sheet', 'Sheet Warnings'];
-  const telas = ['/', '/maps/all', '/maps?mapa=Villa', '/strats', '/players?jogador=Pipoca', '/players?jogador=todos', '/rounds', '/rounds/duels', '/rounds/table'];
+  const telas = ['/', '/maps/all', '/maps?mapa=Villa', '/strats', '/players?jogador=Pipoca', '/players?jogador=todos', '/rounds', '/rounds/table'];
   // quantos rounds entraram numa conta não aparece para ninguém, nem para o administrador (pedido do analista)
   const contagem = /not counted|rounds without|rounds with (?:kills|clock|operators|opponent)|\d with (?:kills|clock|operators|opponent)|last alive unknown|\bfrom \d/i;
   const aviso = /team sheet|sheet warnings|not counted|without strat|without bomb|last alive unknown|in the sheet|no sheet update/i;
@@ -3105,7 +3110,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await chefe.contexto.close();
 });
 
-test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Rounds, Duels e Strats', async ({ page }) => {
+test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Rounds e Strats', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -3189,16 +3194,24 @@ test('bombs com caixinhas: marca quantos quiser, de um mapa ou de vários, em Ro
   expect(await quantos()).toBe(dosDois - doCeo);
   await semSobraNaLargura(page);
 
-  // em Duels o filtro fica em "More Filters"; a tabela completa e a volta levam os mesmos bombs
-  await page.goto('/rounds/duels?mapa=Bank&bomb=%28Bank%29+CEO');
-  await abrir(true);
-  await caixa('Tellers').check();
-  await expect(page.locator('dialog[open]').getByRole('button', { name: 'Show Results' })).toBeInViewport();
+  // na faixa presa da janela estreita, o "More Filters" abre a folha, como o botão do celular: a lista abre à vista, e não atrás do pé
+  await page.goto('/rounds?mapa=Bank&bomb=%28Bank%29+CEO');
+  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
+  if (!celular()) {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.mouse.wheel(0, 700);
+    await expect(page.locator('.f-pc .bt-mais')).toBeInViewport({ ratio: 1 });
+  }
+  await page.locator('.bt-filtro:visible, .bt-mais:visible').first().click();
+  const folha = page.locator('dialog.folha[open]');
+  await folha.locator('button[aria-label^="Bombsite:"]').click();
+  await expect(folha.locator('.varios .adv-item').first()).toBeInViewport({ ratio: 1 });
+  await folha.getByRole('checkbox', { name: 'Tellers', exact: true }).check();
+  await expect(folha.getByRole('button', { name: 'Show Results' })).toBeInViewport();
   await fechar(true);
   await expect.poll(daUrl).toBe('(Bank) CEO,(Bank) Tellers');
-  await page.locator('.troca a', { hasText: 'Rounds' }).click();
-  await expect(page.locator('.lista.rounds ol li').first()).toBeVisible();
   expect(await quantos()).toBe(doCeo + doTellers);
+  if (!celular()) await page.setViewportSize({ width: 1440, height: 900 });
 
   // em Strats, com um mapa ou com vários: só as strats dos marcados. Os rounds sem bomb de uma strat se tiram pela lista
   const bombsDasStrats = () => escritos(page.locator('.lista-do-lado .strat-bt small'));
@@ -3332,10 +3345,7 @@ test('da strat para os rounds dela: em Strats, na lista, no round aberto e na ta
   await naTabela.click();
   await ir.click();
   await soDela({ strat: daTabela, mapa: mapaDaTabela });
-  // os filtros valem também nos duelos e na tabela, e tirar todos volta à lista inteira
-  await page.locator('.troca a', { hasText: 'Duels' }).click();
-  await expect(page).toHaveURL(/\/rounds\/duels\?.*strat=/);
-  await page.goBack();
+  // os filtros valem também na tabela, e tirar todos volta à lista inteira
   const filtrados = await quantos();
   await page.locator('.pe-tabela a').click();
   await expect(page.locator('.crua tbody tr')).toHaveCount(Math.min(filtrados, 50));
@@ -3386,14 +3396,6 @@ test('da strat para os rounds dela: em Strats, na lista, no round aberto e na ta
     await mudar('esconder', 'rounds.setaDaStrat');
     await ver('/rounds/table', '.crua tbody tr');
     await expect(setas).toHaveCount(0);
-    // sem os jogadores de cada strat, os duelos também não se filtram por strat, nem pelo endereço
-    await ver('/rounds/duels?strat=Default', '.lista');
-    const comStrat = await page.locator('.pe-lista span').first().textContent();
-    await mudar('esconder', 'strats.jogadores');
-    await ver('/rounds/duels?strat=Default', '.lista');
-    await expect(page.locator('.pe-lista span').first()).not.toHaveText(comStrat);
-    if (!celular()) await expect(page.getByLabel('Strat', { exact: true })).toHaveCount(0);
-    await mudar('mostrar', 'strats.jogadores');
     await mudar('mostrar', 'rounds.setaDaStrat');
     await mudar('mostrar', 'strats.irParaRounds');
     // só com o botão dentro, a strat ainda abre; sem a lista de rounds, nem o botão
@@ -3489,12 +3491,12 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
   const { pedir } = await comoChefe();
   const mudar = (acao, ...itens) => Promise.all(itens.map((item) => pedir(`/api/admin/visao/${acao}`, { papel: 'player', item })));
   try {
-    await mudar('esconder', 'inicio', 'vods', 'mapas', 'strats', 'rounds.lista', 'duelos.lista', 'round', 'tabela');
+    await mudar('esconder', 'inicio', 'vods', 'mapas', 'strats', 'rounds.lista', 'round', 'tabela');
     const { escondidos } = await pedir('/api/admin/visao');
     // da tela Players sobra só a tabela do time
     const deUm = ['resumo', 'comparado', 'tempo', 'aberturas', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'duelosDoTime', 'opkDeCada', 'opdDeCada', 'ultimoVivo'].map((q) => `jogadores.${q}`);
     await mudar('esconder', ...deUm);
-    expect(escondidos.player).toHaveLength(8);
+    expect(escondidos.player).toHaveLength(7);
 
     await page.clock.install();
     await page.goto('/');
@@ -3573,15 +3575,14 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.getByRole('link', { name: 'Pipoca' })).toHaveCount(0);
 
-    // o operador mais usado aparece enquanto outro quadrado já mostra operadores (os números de Duels ou os de Maps); sem nenhum, some
-    await mudar('esconder', 'geral.operadores');
+    // o operador mais usado aparece enquanto outro quadrado já mostra operadores (os de Maps); sem nenhum, some
     await expect(tabela.locator('thead th.c-op')).toHaveCount(2);
-    await mudar('esconder', 'duelos.numeros');
+    await mudar('esconder', 'geral.operadores');
     await page.goto('/players');
     await expect(tabela.getByText('Pipoca').first()).toBeVisible();
     await expect(tabela.locator('.c-op')).toHaveCount(0);
     await expect(tabela.locator('thead th').last()).toHaveText('Objectives');
-    await mudar('mostrar', 'duelos.numeros', 'geral.operadores');
+    await mudar('mostrar', 'geral.operadores');
 
     // "All" existe enquanto a conta vê algum quadrado do time, e mostra só o que ela vê; sem nenhum, o botão some
     await mudar('esconder', 'jogadores.todos');
@@ -3611,12 +3612,10 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await page.goto('/rounds?res=W');
     await expect(faixa).toHaveText(numeros.replace(/\s+/g, ' ').trim(), { useInnerText: true });
     await expect(page.getByText('Any Result')).toHaveCount(0);
-    await page.goto('/rounds/duels?tipo=kill');
-    await expect(page.getByText('Kills And Deaths')).toHaveCount(0);
 
     // o quadrado volta: enquanto os números não chegam (ou se não chegarem), ele não aparece zerado
     // os operadores: sem eles em nenhum outro quadrado, os dados que a conta tem não bastam, e a tela pede de novo
-    await mudar('esconder', 'duelos', 'geral.operadores');
+    await mudar('esconder', 'geral.operadores');
     await page.goto('/players');
     await expect(tabela).toBeVisible();
     let soltar;

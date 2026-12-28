@@ -1,7 +1,6 @@
-/** As linhas das listas de rounds e de duelos, como no desenho: no computador uma tabela, no celular um cartão baixo. */
+/** As linhas da lista de rounds, como no desenho: no computador uma tabela, no celular um cartão baixo. */
 import type { MouseEvent } from 'react';
 import { linkSeguro } from '../../../../shared/colunas';
-import type { Duelo } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type Dados, formatarDia, formatarRelogio, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { classes } from '../../componentes/classes';
@@ -67,7 +66,7 @@ function Abrir({ para, rotulo, aoAbrir, children }: { para: string; rotulo: stri
   );
 }
 
-function Mapa({ r, para, aoAbrir }: { r: Round | Duelo; para: string; aoAbrir: (para: string) => void }) {
+function Mapa({ r, para, aoAbrir }: { r: Round; para: string; aoAbrir: (para: string) => void }) {
   const t = useT();
   const n = r.numero ?? '?';
   return (
@@ -147,67 +146,9 @@ export function LinhaDeRound({ dados, i, para, aoAbrir }: { dados: Dados; i: num
   );
 }
 
-export function CabecalhoDosDuelos() {
-  const t = useT();
-  return (
-    <div className="ld cab-lista" aria-hidden="true">
-      <span className="c-tipo">{t(T.evento)}</span>
-      <span className="c-jog">{t(T.jogador)}</span>
-      <span className="c-map">{t(T.mapa)}</span>
-      <span className="c-data">{t(T.data)}</span>
-      <span className="c-lado">{t(T.lado)}</span>
-      <span className="c-hora">{t(T.relogio)}</span>
-      <span className="c-sit">{t(T.situacao)}</span>
-      <span className="c-duelo" />
-      <span className="c-res">{t(T.round)}</span>
-      <span className="c-ver" />
-    </div>
-  );
-}
-
 /** O relógio do round, ou o tempo depois do plant. */
 export function useQuando() {
   const t = useT();
   return (relogio: number | null, posPlant: number | null): string =>
     posPlant !== null ? t(T.depoisDoPlant, { s: Math.round(posPlant) }) : relogio !== null ? formatarRelogio(relogio) : SEM;
-}
-
-export function LinhaDeDuelo({ dados, d, para, aoAbrir }: { dados: Dados; d: Duelo; para: string; aoAbrir: (para: string) => void }) {
-  const t = useT();
-  const quando = useQuando();
-  const kill = d.tipo === 'kill';
-  const jogador = d.jogador === null ? d.quem : (dados.jogadores[d.jogador]?.nome ?? d.quem);
-  const dif = d.nos === null || d.eles === null ? null : d.nos - d.eles;
-  return (
-    <li className="ld">
-      <span className="c-tipo">
-        <span className={classes('evento', kill ? 'bom' : 'ruim')}>{t(kill ? T.kill : T.morte)}</span>
-      </span>
-      <span className="c-jog">
-        {d.jogador !== null && <AvatarDoJogador nome={jogador} indice={d.jogador} tamanho="mini" />}
-        <span className="nome-jog">
-          {jogador || SEM}
-          {d.oponente && <small>{t(kill ? T.matou : T.morreuPara, { x: d.oponente })}</small>}
-        </span>
-      </span>
-      <Mapa r={d} para={para} aoAbrir={aoAbrir} />
-      <Quando dia={d.dia} adversario={d.adversario} />
-      <span className="c-lado">
-        <LadoTag lado={d.lado} />
-      </span>
-      <span className="c-hora">{quando(d.relogio, d.posPlant)}</span>
-      <span className={classes('c-sit', dif !== null && (dif > 0 ? 'bom' : dif < 0 ? 'ruim' : 'igual'))}>{dif === null ? SEM : `${d.nos}v${d.eles}`}</span>
-      <span className="c-duelo">
-        {d.abertura && <span className={classes('duelo-tag', d.abertura === 'OPK' ? 'bom' : 'ruim')}>{t(T.primeiro)}</span>}
-        {d.trocada && <span className="duelo-tag trocada">{t(T.trocada)}</span>}
-      </span>
-      <span className="c-res">
-        <span className="rn">{t(T.roundCurto, { n: d.numero ?? '?' })}</span>
-        <Res resultado={d.resultado} />
-      </span>
-      <span className="c-ver">
-        <Ver url={d.url} rotulo={t(T.assistirEm, { quem: jogador || SEM, quando: `${d.mapa} ${t(T.roundCurto, { n: d.numero ?? '?' })} ${quando(d.relogio, d.posPlant)}` })} />
-      </span>
-    </li>
-  );
 }

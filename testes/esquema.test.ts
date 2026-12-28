@@ -19,6 +19,7 @@ const PASSO_DO_RANKING = 12;
 const PASSO_DO_OPK_NO_RANKING = 13;
 const PASSO_DO_QUE_TRABALHAR = 14;
 const PASSO_DO_GOAL_PRIVADO = 15;
+const PASSO_SEM_DUELOS = 16;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -294,5 +295,13 @@ describe('o passo do goal privado', () => {
     b.exec("UPDATE goals SET privado = 1 WHERE id = 'dele'");
     expect(() => b.exec("UPDATE goals SET privado = 1 WHERE id = 'time'")).toThrow();
     expect(() => b.exec("UPDATE goals SET jogador = NULL WHERE id = 'dele'")).toThrow();
+  });
+});
+
+describe('o passo que tira a tela Duels', () => {
+  it('o que ela tinha sai da visão; os quadros de duelos das outras telas continuam como estavam', () => {
+    const depois = escondidosDepois(PASSO_SEM_DUELOS);
+    const ficam: [string, string][] = [['player', 'geral.duelos'], ['player', 'jogadores.duelosDoTime'], ['staff', 'jogadores.mapaDeDuelos'], ['staff', 'mapas.duelos']];
+    expect(depois([['player', 'duelos'], ['player', 'duelos.lista'], ['staff', 'duelos.numeros'], ...ficam])).toEqual(ficam.map((x) => x.join(' ')));
   });
 });
