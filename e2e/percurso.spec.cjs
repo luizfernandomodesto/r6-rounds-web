@@ -3162,7 +3162,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await expect(chave('Players', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await semSobraNaLargura(chefe.pagina);
     await chefe.pagina.reload();
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 15 + 3);
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 16 + 3);
 
     // a tela aberta da ana percebe sozinha, sem recarregar
     await page.clock.fastForward('03:00');
