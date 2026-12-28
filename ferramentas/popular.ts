@@ -54,7 +54,7 @@ async function enviar(chave: string, caminho: string, corpo: Buffer): Promise<vo
 }
 
 /** Como a tela faz: primeiro o arquivo, depois o goal com ele. */
-async function criarGoal({ jogador, privado, lado, texto, dias, progresso, arquivo }: GoalInventado): Promise<void> {
+async function criarGoal({ jogador, lado, texto, dias, progresso, arquivo }: GoalInventado): Promise<void> {
   let anexo = '-';
   if (arquivo) {
     const { id, pedaco } = await pedir<RespostaDoAnexo>('/api/goals/anexos', { nome: arquivo.nome, tamanho: String(arquivo.bytes.length) });
@@ -62,7 +62,7 @@ async function criarGoal({ jogador, privado, lado, texto, dias, progresso, arqui
     anexo = id;
   }
   const prazo = dias === null ? '-' : new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const { goal } = await pedir<RespostaDoGoal>('/api/goals', { jogador: jogador ?? '-', privado: privado ? 'sim' : 'nao', lado, texto, prazo, anexo });
+  const { goal } = await pedir<RespostaDoGoal>('/api/goals', { jogador: jogador ?? '-', privado: 'nao', lado, texto, prazo, anexo });
   if (progresso !== 'novo') await pedir(`/api/goals/${goal.id}/progresso`, { progresso });
 }
 
