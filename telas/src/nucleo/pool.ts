@@ -48,6 +48,12 @@ export function soDosMapas(dados: Dados, passa: (mapa: string) => boolean): Dado
   };
 }
 
+/** Só os mapas marcados, escritos com maiúsculas ou não; nenhum marcado = os mesmos dados. */
+export function soDosMarcados(dados: Dados, marcados: readonly string[]): Dados {
+  const nomes = new Set(marcados.map((m) => m.toLowerCase()));
+  return nomes.size ? soDosMapas(dados, (mapa) => nomes.has(mapa.toLowerCase())) : dados;
+}
+
 export const soDoPool = (dados: Dados): Dados => soDosMapas(dados, (mapa) => !ehDeFora(mapa));
 
 function semLinhas(tabela: TabelaCrua, fora: ReadonlySet<number>): TabelaCrua {
@@ -88,10 +94,11 @@ export const mapasPedidos = (busca: string): string[] => [
 ];
 
 /**
- * As telas de Maps recebem também os mapas que não estão marcados: é deles que saem a lista por winrate, a de adversários e o mais jogado,
- * quando o endereço não diz o mapa. O resto da tela, ela mesma corta. Nas outras telas, `mapa` corta os dados.
+ * As telas de Maps e a de Players recebem também os mapas que não estão marcados: é deles que saem a lista por winrate, a de adversários e o
+ * mais jogado, quando o endereço não diz o mapa, e o Rating de um jogador em cada mapa. O resto da tela, ela mesma corta. Nas outras telas,
+ * `mapa` corta os dados.
  */
-const COM_OS_OUTROS: readonly string[] = [CAMINHOS.mapas, CAMINHOS.todosOsMapas];
+const COM_OS_OUTROS: readonly string[] = [CAMINHOS.mapas, CAMINHOS.todosOsMapas, CAMINHOS.jogadores];
 
 /** Que mapas uma tela recebe: todos (não corta nada), o pool e mais os pedidos, ou só os pedidos. */
 export interface Corte {

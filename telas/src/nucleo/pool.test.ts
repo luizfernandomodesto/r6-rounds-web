@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../ferramentas/inventar';
 import { lerPlanilha } from '../../../shared/painel/src/index.ts';
-import { comMapas, corteDoEndereco, mapasDeFora, mapasDosDados, mapasDosNumeros, mapasPedidos, passaNoCorte, semFiltros, soDoPool, soDosMapas, tabelasDosMapas } from './pool';
+import { comMapas, corteDoEndereco, mapasDeFora, mapasDosDados, mapasDosNumeros, mapasPedidos, passaNoCorte, semFiltros, soDoPool, soDosMapas, soDosMarcados, tabelasDosMapas } from './pool';
 
 const { tabelas } = inventar({ mapas: 60, semente: 11, estranhezas: true });
 const dados = lerPlanilha(tabelas);
@@ -64,6 +64,9 @@ describe('os mapas de fora do pool competitivo', () => {
     expect(dois.rounds).toEqual(dados.rounds.filter((r) => r.mapa === 'Labs' || r.mapa === 'Lair'));
     expect(dois.eventos.length).toBe(dados.eventos.filter((e) => e.mapa === 'Labs' || e.mapa === 'Lair').length);
     expect(soDosMapas(dados, () => true)).toBe(dados);
+    // os marcados no filtro: a grafia não importa, e nenhum marcado não corta nada
+    expect(soDosMarcados(dados, ['LABS', 'lair'])).toEqual(dois);
+    expect(soDosMarcados(dados, [])).toBe(dados);
   });
 });
 
@@ -89,6 +92,11 @@ describe('os mapas que o endereço pede', () => {
     expect(mostra('/maps', '?mapa=Labs')).toEqual(['Bank', 'Labs', 'Lair', '']);
     expect(mostra('/maps/', '?mapa=consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
     expect(mostra('/maps/all', '?mapa=Labs,consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
+  });
+
+  it('em Players também: o Rating por mapa mostra os outros mapas, apagados', () => {
+    expect(mostra('/players', '?mapa=Labs')).toEqual(['Bank', 'Labs', 'Lair', '']);
+    expect(mostra('/players', '?mapa=consulate')).toEqual(['Bank', 'Consulate', 'Labs', 'Lair', '']);
   });
 
   it('mapa que não existe nos dados não conta', () => {

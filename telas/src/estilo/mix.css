@@ -307,9 +307,9 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
 .rk-lado .rk-pct { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
 :is(.rk-lado.fraco b, .rk-pct.fraco) { color: var(--tinta-3); }
 /* com mapas marcados, os outros continuam no lugar deles, mais apagados; embaixo do mouse ou com o foco do teclado, voltam (o toque deixa os dois presos na linha) */
-.g-rank li.apagado { opacity: .4; transition: opacity .15s; }
-.g-rank li.apagado:has(:focus-visible) { opacity: 1; }
-@media (hover: hover) { .g-rank li.apagado:hover { opacity: 1; } }
+:is(.g-rank, .por-mapa) li.apagado { opacity: .4; transition: opacity .15s; }
+:is(.g-rank, .por-mapa) li.apagado:has(:focus-visible) { opacity: 1; }
+@media (hover: hover) { :is(.g-rank, .por-mapa) li.apagado:hover { opacity: 1; } }
 
 /* que número é aquele se lê em cima dele: por extenso em cada título ou, na lista estreita, nos botões (ou uma vez) em cima dos nomes curtos */
 .rk-titulos .tc-curto { display: none; }
@@ -566,17 +566,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 [data-lado="atk"] .v-atk, [data-lado="def"] .v-def { display: block; }
 
 .jh-quem { display: flex; align-items: center; gap: 20px; }
-.jh-barras { margin-bottom: 22px; }
-.jh-barras h3 { margin-bottom: 10px; }
-.jh-barras ol { display: flex; align-items: flex-end; gap: 8px; height: 96px; border-bottom: 1px solid rgba(255, 255, 255, .25); }
-.jh-barras li { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.jh-barras i { display: block; width: 100%; max-width: 26px; border-radius: 7px 7px 0 0; }
-.jh-barras i.acima { background: var(--p-bom); }
-.jh-barras i.abaixo { background: var(--p-ruim-2); }
 .jh-quem h2 { font-family: var(--num); font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-.jh-quem p { font-weight: 500; color: rgba(255, 255, 255, .9); }
-.jh-quem p b { color: var(--sobre-cor); }
-.jh-meio { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 40px; margin-bottom: 16px; }
 .jh-rating { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .jh-rating p { display: flex; align-items: baseline; gap: 14px; }
 /* sem apertar as letras: o ponto do 1.24 entrava no 1 e no 2 */
@@ -585,25 +575,14 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .delta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: var(--t-p); background: rgba(255, 255, 255, .16); }
 .delta.bom { background: var(--p-bom); color: var(--p-bom-t); }
 .delta.ruim { background: var(--p-ruim); color: var(--p-ruim-t); }
-.jh-duelos { background: var(--no-principal); border-radius: var(--r-in); padding: 14px 16px; }
-.jh-duelos h3 { font-size: var(--t-m); font-weight: 700; }
-.jh-duelos dl { display: flex; justify-content: space-between; margin-top: 8px; }
-.jh-duelos dl > div { display: flex; align-items: baseline; gap: 8px; }
-.jh-duelos dl > div.ruim { flex-direction: row-reverse; }
-.jh-duelos dt { font-size: var(--t-m); font-weight: 600; color: rgba(255, 255, 255, .9); }
-.jh-duelos dd { font-family: var(--num); font-size: 38px; font-weight: 800; line-height: 1; }
-.jh-duelos .bom dd { color: var(--p-bom-2); }
-.jh-duelos .ruim dd { color: var(--p-ruim-3); }
-.jh-barra { height: 8px; margin: 10px 0 8px; }
-.jh-barra i { border-radius: 99px; }
-.jh-barra .bom { background: var(--p-bom); }
-.jh-barra .ruim { background: var(--p-ruim); }
-.jh-duelos p { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-p); font-weight: 600; line-height: 1.4; }
 .jh-faixa { display: grid; grid-template-columns: repeat(5, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
 .jh-faixa > div { padding: 0 8px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
 .jh-faixa > div:first-child { border-left: 0; }
 .jh-faixa dt { font-size: var(--t-p); font-weight: 500; color: rgba(255, 255, 255, .9); line-height: 1.25; }
 .jh-faixa dd { font-family: var(--num); font-size: 22px; font-weight: 750; line-height: 1.2; }
+.jh-duelos i { font-style: normal; font-weight: 500; color: rgba(255, 255, 255, .8); }
+.jh-duelos .bom { color: var(--p-bom-2); }
+.jh-duelos .ruim { color: var(--p-ruim-3); }
 
 .radar-cx { position: relative; max-width: 500px; margin: 0 auto; }
 .radar { width: 100%; height: auto; overflow: visible; }
@@ -685,18 +664,13 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .dm-sel dd { font-weight: 700; text-align: right; }
 .dm-leg { margin-top: 12px; }
 
-.por-mapa li > :is(a, .linha-item) { display: grid; grid-template-columns: 52px minmax(0, 1.1fr) minmax(0, 1fr) 54px; grid-template-areas: "t n b k"; align-items: center; gap: 12px; padding: 10px 0; }
+.por-mapa li > :is(a, .linha-item) { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.6fr) 54px; grid-template-areas: "t n b k"; align-items: center; gap: 12px; padding: 5px 0; }
 .por-mapa li + li > :is(a, .linha-item) { border-top: 1px solid var(--linha-2); }
 .por-mapa .thumb { grid-area: t; }
-.pm-nome { grid-area: n; }
-.pm-nome strong { display: block; line-height: 1.3; }
-.pm-nome span { display: block; font-size: var(--t-p); color: var(--tinta-3); line-height: 1.35; }
+.pm-nome { grid-area: n; line-height: 1.3; }
 .pm-valor { grid-area: k; font-family: var(--num); font-size: 21px; font-weight: 750; text-align: right; letter-spacing: -.02em; }
 .pm-barra { grid-area: b; position: relative; padding: 5px 0; }
 .pm-barra u, .c-barra u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tinta); border-radius: 2px; }
-.g-pormapa li.extra { display: none; }
-.g-pormapa.tudo li.extra { display: block; }
-.g-pormapa .botao { width: 100%; margin-top: 10px; }
 
 .colunas { display: flex; gap: 8px; }
 .colunas li { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; text-align: center; cursor: default; border-radius: 8px; }
@@ -857,7 +831,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 /* retrato e ficha do jogador */
 .g-jhero { gap: 20px; }
 .jh-quem { align-items: stretch; }
-.retrato { width: 136px; height: 160px; flex: none; border-radius: 18px; border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, .6); }
+.retrato { width: 214px; height: 252px; flex: none; border-radius: 18px; border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, .6); }
 .jh-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
 .jh-nome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .jh-goals { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 99px; background: var(--no-principal); color: var(--sobre-cor); font-size: var(--t-p); font-weight: 600; white-space: nowrap; }
@@ -865,23 +839,17 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .jh-goals b { font-family: var(--num); font-size: 19px; font-weight: 800; }
 .jh-goals.chegando { visibility: hidden; }
 @media (hover: hover) { a.jh-goals:hover { background: rgba(14, 6, 66, .5); } }
-.jh-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.jh-info { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 16px; }
 .jh-info li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .jh-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: rgba(255, 255, 255, .14); flex: none; }
 .jh-info small { display: block; font-size: var(--t-p); line-height: 1.25; color: rgba(255, 255, 255, .94); }
 .jh-info b { display: block; font-size: 17px; line-height: 1.3; }
-/* a foto do mapa à esquerda; à direita, um embaixo do outro, o que mais houver */
-.jh-info .foto { grid-row: span 2; }
-@media (min-width: 1600px) {
-  .jh-info { grid-template-columns: repeat(3, auto); justify-content: space-between; }
-  .jh-info .foto { grid-row: auto; }
-}
 .jh-info .foto .jh-ic { width: auto; height: auto; background: none; }
 .jh-ic .thumb { width: 96px; height: 68px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .9); }
 .jh-faixa dd.sub { font-family: var(--txt); font-size: var(--t-p); font-weight: 600; line-height: 1.4; color: rgba(255, 255, 255, .86); margin-top: 2px; }
-:is(.jh-faixa, .jh-duelos) .dif.bom { color: var(--p-bom-2); }
-:is(.jh-faixa, .jh-duelos) .dif.ruim { color: var(--p-ruim-3); }
-:is(.jh-faixa, .jh-duelos) .dif.igual { color: rgba(255, 255, 255, .86); }
+.jh-faixa .dif.bom { color: var(--p-bom-2); }
+.jh-faixa .dif.ruim { color: var(--p-ruim-3); }
+.jh-faixa .dif.igual { color: rgba(255, 255, 255, .86); }
 
 /* operadores */
 .g-ops { grid-area: o; }
@@ -1057,7 +1025,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .dq strong { font-size: 18px; }
   .botao.so-cel { display: inline-flex; }
   .abre { width: 100%; }
-  .jh-barras { display: none; }
   .b-lado > .dobra-corpo { display: none; }
   .b-lado > .dobra-cx:checked ~ .dobra-corpo { display: block; margin-top: 8px; }
   .b-lado > .dobra-cx:checked ~ .abre .chev { transform: rotate(180deg); }
@@ -1072,17 +1039,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .seletor.jogadores a { min-width: 0; padding-right: 12px; }
   .g-jogador { display: flex; flex-direction: column; gap: 12px; }
   .g-jhero { padding: 18px; gap: 18px; }
-  .g-tempo { order: 1; }
-  .g-prim { order: 2; }
-  .g-pormapa { order: 3; }
-  .g-duelo { order: 4; }
-  .g-radar { order: 5; }
-  .g-relogio { order: 6; }
   .jh-quem { gap: 16px; }
   .avatar.grande { width: 64px; height: 64px; font-size: 22px; }
   .jh-quem h2 { font-size: 30px; }
-  .jh-quem p { font-size: var(--t-p); }
-  .jh-meio { grid-template-columns: minmax(0, 1fr); margin-bottom: 12px; }
   .jh-rating .num { font-size: 88px; }
   .radar-cx { display: none; }
   .compara { display: block; }
@@ -1178,7 +1137,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .tira { gap: 3px; }
   .tira li { border-radius: 6px; }
   .destaques:has(.dq.ruim) { grid-template-columns: minmax(0, 1fr); }
-  .jh-rating .num { font-size: 72px; }
   .jh-faixa dd { font-size: 19px; }
   .strats th, .strats td { padding-right: 4px; }
 }
@@ -1188,6 +1146,11 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 }
 
 /* ================================================================ mistura: ajustes por largura */
+/* a faixa do cartão numa linha só na menor largura em que ele fica ao lado de outro */
+@media (max-width: 1279px) and (min-width: 1200px) {
+  .jh-faixa { padding-left: 2px; padding-right: 2px; }
+  .jh-faixa > div { padding: 0 6px; }
+}
 @media (max-width: 1199px) and (min-width: 900px) {
   .ops-dois { gap: 22px; }
   .ops .c-fd { display: none; }
@@ -1208,30 +1171,28 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .resumo .v { font-weight: 500; }
   .dobra > .dobra-cx:checked ~ .cab .resumo { display: none; }
 
-  .g-tempo { order: 1; }
-  .g-prim { order: 2; }
+  .g-pormapa { order: 1; }
+  .g-tempo { order: 2; }
   .g-radar { order: 3; }
   .g-ops { order: 4; }
-  .g-pormapa { order: 5; }
+  .g-prim { order: 5; }
   .g-duelo { order: 6; }
   .g-ganhos { order: 7; }
   .g-sit { order: 8; }
   .g-relogio { order: 9; }
-  .retrato { width: 96px; height: 116px; border-radius: 14px; border-width: 2px; }
-  .jh-quem { gap: 14px; }
+  .retrato { width: 150px; height: 176px; border-radius: 14px; border-width: 2px; }
   .jh-txt { gap: 8px; }
-  .jh-info { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .jh-info li:nth-child(n + 3) { display: none; }
+  /* a foto do mapa à esquerda; à direita, um embaixo do outro, o que mais houver */
+  .jh-info { grid-template-columns: max-content auto; gap: 8px; }
+  .jh-info .foto { grid-row: span 2; }
   .jh-info li { gap: 8px; }
   .jh-ic { width: 30px; height: 30px; border-radius: 9px; }
   .jh-info b { font-size: var(--t-p); }
-  .jh-info .foto { grid-row: auto; }
   .jh-ic .thumb { width: 56px; height: 42px; border-radius: 9px; border-width: 1.5px; }
-  .jh-info li:not(.foto) .jh-ic { margin: 0 13px; }
-  .jh-faixa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  /* o K/D em duas casas: os cinco enchem as duas fileiras */
-  .jh-faixa > div:first-child { grid-column: span 2; }
-  .jh-faixa > div:nth-child(n + 3) { margin-top: 12px; }
+  /* em cima, K/D e OPK / OPD; embaixo, os outros três */
+  .jh-faixa { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .jh-faixa > div { grid-column: span 2; margin-top: 12px; }
+  .jh-faixa > div:nth-child(-n + 2) { grid-column: span 3; margin-top: 0; }
   .jh-faixa > div:nth-child(3) { border-left: 0; }
   .jh-faixa dd.sub { font-size: var(--t-p); }
 
@@ -1247,9 +1208,29 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .bd-lados > div:nth-child(3) { white-space: nowrap; }
 
 }
+/* no celular o Rating fica ao lado da foto, e a diferença para o time, que é comprida, numa linha só dela */
+@media (max-width: 599px) {
+  .jh-quem { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 14px; }
+  .jh-txt, .jh-rating { display: contents; }
+  .retrato { grid-row: 1 / 3; width: 96px; height: 100%; min-height: 116px; object-fit: cover; }
+  .jh-nome { align-content: start; gap: 8px; }
+  .jh-rating p { grid-column: 2; align-self: end; gap: 8px; }
+  .jh-rating .num { font-size: 56px; }
+  .jh-rating .rot { font-size: 20px; }
+  .jh-rating .delta { grid-column: 1 / -1; justify-self: start; }
+}
+/* "Operadores Mais Usados" numa linha só */
+@media (max-width: 399px) {
+  .jh-ic { width: 28px; height: 28px; }
+  .jh-ic .thumb { width: 46px; height: 35px; }
+  .jh-info li { gap: 6px; }
+}
+@media (max-width: 379px) {
+  .jh-rating .num { font-size: 46px; }
+  .jh-rating .rot { font-size: 17px; }
+}
 @media (max-width: 379px) {
   .jh-info li .jh-ic { display: none; }
-  .retrato { width: 80px; height: 100px; }
   .ops .op-ic, .ops .op-logo { display: none; }
   .ops th, .ops td { padding-right: 4px; }
   .sit-tres li { padding: 8px; }
@@ -1257,7 +1238,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 }
 
 .graf-pe dd small { font-family: var(--txt); font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); }
-:is(.jh-faixa, .jh-duelos) .dif small { font-weight: 500; color: rgba(255, 255, 255, .8); }
+.jh-faixa .dif small { font-weight: 500; color: rgba(255, 255, 255, .8); }
 .dobra-ic { display: none; }
 
 @media (min-width: 900px) {
@@ -1304,7 +1285,10 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 @media (max-width: 379px) {
   .jh-faixa > div { padding: 0 4px; }
   .jh-faixa dd.sub { white-space: normal; }
+  .jh-faixa .jh-duelos .sub { font-size: 12px; }
 }
+/* sem espaço para "0,99 (1925 / 1940)" numa linha: as kills e as mortes vão embaixo, como na tabela */
+@media (max-width: 359px) { .jh-faixa .kd small { display: block; } }
 @media (max-width: 339px) {
   .jh-faixa .dif { white-space: normal; }
   .jh-faixa :is(dt, dd.sub) { font-size: 12px; }
@@ -1316,6 +1300,4 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .sit-tres span { grid-column: 1; grid-row: 1; }
   .sit-tres b { grid-column: 2; grid-row: 1 / span 3; }
   .sit-tres small { grid-column: 1; }
-}
-@media (max-width: 379px) {
 }

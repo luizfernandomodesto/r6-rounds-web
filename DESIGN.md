@@ -191,10 +191,12 @@ diante é computador (menu no topo, grade, tudo aberto).
   ler como coisa ruim: ganho e perda continuam só nos números, dentro dos quadros escuros. "All" e a comparação com o time seguem roxos. A tabela de "All"
   termina no **operador mais usado no ataque e na defesa** de cada um (pedido do analista), os mesmos do cartão; com um lado escolhido, só o dele, e só para a conta que já recebe operadores por outro quadrado. O que
   é do time todo fica só em "All", nunca na tela de um jogador (pedido do analista); o botão leva a logo do time. O cartão: melhor mapa (com a foto do
-  mapa e o Rating nele), hora média do primeiro duelo, operadores mais usados, **o Rating no número grande**, contra a média do time, OPK e OPD com a parte ganha,
-  e a faixa com K/D (kills / mortes), KOST, Trade D%, sobrevivência e objetivos (Plants ou Defuses com um lado escolhido); desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
-  cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
-  situação do round e relógio.
+  mapa e o Rating nele), hora média do primeiro duelo, operadores mais usados, **o Rating no número grande**, contra a média do time,
+  e a faixa com K/D (kills / mortes), KOST, **OPK / OPD com a OPK Conversion** (no lugar do Trade D%, que fica só na tabela de "All"; pedido do
+  analista), sobrevivência e objetivos (Plants ou Defuses com um lado escolhido). Ao lado do cartão, o **Rating By Map** (pedido do analista): todos os
+  mapas, do melhor para o pior, só com o Rating dele e a marca do time; com mapas marcados no filtro, os outros continuam ali, apagados, como em Maps.
+  Embaixo, o desempenho no tempo, aberto, e ao lado dele a comparação com o time; o resto fechado no celular, com o resultado escrito no
+  cartão: operadores, primeiros duelos, mapa de duelos, rounds ganhos e perdidos, situação do round e relógio.
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
   nenhum quadrado de "All": a tela pede para escolher).
 - **Uma strat citada** fora da aba Strats (na lista de Rounds, no round aberto e no Round Tracker da tabela completa) tem uma setinha ao lado do nome: abre um
@@ -359,9 +361,8 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
 - As telas de um round e da tabela completa não estavam desenhadas: seguem as peças do desenho (bloco índigo, cartões,
   linhas, etiquetas).
 - "Traded" (no mapa de duelos) é a mesma conta do Trade D%: o site junta o nome do adversário e a hora de cada linha, porque a planilha não tem essa coluna.
-- Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). O cartão grande tem os primeiros
-  duelos em OPK e OPD (pedido do analista); a faixa tem cinco números no computador e no celular, onde o K/D ocupa
-  duas casas.
+- Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). A faixa do
+  cartão grande tem cinco números; no celular, o K/D e o OPK / OPD dividem a fileira de cima.
 - O retrato do jogador é a foto do time (`telas/public/jogadores/`); jogador novo, sem foto, fica com um desenho na cor
   dele.
 - A entrada tem só a logo do Rainbow Six (o "6", marca da Ubisoft, em `componentes/LogoR6.tsx`) e "Rainbow Six Stats", nas duas

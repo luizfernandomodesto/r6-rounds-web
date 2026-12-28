@@ -32,10 +32,8 @@ export const jogadores = {
     en: 'Percentage of deaths where a teammate killed the same opponent within {s} seconds.',
     pt: 'Porcentagem das mortes em que um companheiro matou o mesmo adversário em até {s} segundos.',
   },
-  umaTrocada: { en: '1 traded', pt: '1 trocada' },
-  nTrocadas: { en: '{n} traded', pt: '{n} trocadas' },
+  opkEOpd: { en: 'OPK / OPD', pt: 'OPK / OPD' },
   sobrevivencia: { en: 'Survival', pt: 'Sobrevivência' },
-  primeirosDuelos: { en: 'First Duels', pt: '1º Duelo' },
   doTimeInteiro: { en: '{v} team', pt: '{v} do time' },
   doTotalDoTime: { en: '{p} of team', pt: '{p} do time' },
   contraOTime: { en: 'vs team', pt: 'vs time' },
@@ -72,11 +70,9 @@ export const jogadores = {
   ganhosEPerdidos: { en: '{w} won, {l} lost', pt: '{w} ganhos, {l} perdidos' },
 
   // por mapa
-  porMapa: { en: 'By Map', pt: 'Por Mapa' },
+  porMapa: { en: 'Rating By Map', pt: 'Rating Por Mapa' },
   killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
   melhorE: { en: 'Best: {mapa}, {v} Rating', pt: 'Melhor: {mapa}, Rating {v}' },
-  todosOsMapas: { en: 'All {n} Maps', pt: 'Os {n} Mapas' },
-  menosMapas: { en: 'Fewer Maps', pt: 'Menos Mapas' },
 
   // mapa de duelos
   duelosDe: { en: 'Duels: {jogo}', pt: 'Duelos: {jogo}' },

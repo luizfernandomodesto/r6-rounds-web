@@ -9,8 +9,9 @@ import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../..
 import { camposDeNumeros } from '../../componentes/camposDeNumeros';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { porCento } from '../../nucleo/formatos';
+import { soDosMapas } from '../../nucleo/pool';
 import { lerLado } from '../../nucleo/useFiltroDeLado';
-import { contasDoJogador, escolherJogador, type LadoDaTela } from './contas';
+import { contasDoJogador, escolherJogador, type LadoDaTela, mapasDoJogador } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = anexarOponentes(lerPlanilha(remessa.tabelas), remessa.tabelas);
@@ -150,14 +151,22 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       expect([nome, c.duelos.length]).toEqual([nome, dele.length]);
 
       // a lista por mapa: cada mapa com a contagem dele, do melhor Rating para o pior
-      for (const m of c.mapas) {
+      const mapas = mapasDoJogador(dados, filtro, lado, p, painel);
+      expect(mapasDoJogador(dados, filtro, lado, p)).toEqual(mapas);
+      for (const m of mapas) {
         const noMapa = doFiltro.filter((l) => l[C.mapa] === m.mapa);
         const kills = noMapa.reduce((s, l) => s + Number(l[coluna(`${nome}\nKills`)]), 0);
         const mortes = noMapa.filter((l) => l[coluna(`${nome}\nDied`)] === '1').length;
         expect([nome, m.mapa, m.kills, m.mortes]).toEqual([nome, m.mapa, kills, mortes]);
       }
-      expect(c.mapas.map((m) => m.rating)).toEqual(c.mapas.map((m) => m.rating).toSorted((a, b) => b - a));
-      expect(c.mapas.reduce((s, m) => s + m.kills, 0)).toBe(meu.kills);
+      expect(mapas.map((m) => m.rating)).toEqual(mapas.map((m) => m.rating).toSorted((a, b) => b - a));
+      expect(mapas.reduce((s, m) => s + m.kills, 0)).toBe(meu.kills);
+      // num mapa sozinho, o número dele na lista é o do cartão com o filtro nesse mapa, e a marca é a média do time ali
+      for (const m of mapas.slice(0, 2)) {
+        const soEle = contasDoJogador(soDosMapas(dados, (x) => x === m.mapa), filtro, lado, p);
+        expect([m.mapa, m.rating]).toEqual([m.mapa, soEle.linha.rating]);
+        expect(m.ratingDoTime).toBeCloseTo(soEle.medias.rating!, 10);
+      }
     });
   });
 });

@@ -16,6 +16,7 @@ import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { enderecoCom, paraAsContas } from '../../nucleo/filtros';
 import { guardar, lerGuardado } from '../../nucleo/guardado';
 import { useT } from '../../nucleo/lingua';
+import { soDosMarcados } from '../../nucleo/pool';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { useEu } from '../../nucleo/sessao';
 import { useFiltroDeLado } from '../../nucleo/useFiltroDeLado';
@@ -28,7 +29,7 @@ import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { Aberturas } from './Aberturas';
 import { Comparado } from './Comparado';
-import { contasDoJogador, escolherJogador, type LadoDaTela } from './contas';
+import { contasDoJogador, escolherJogador, type LadoDaTela, mapasDoJogador } from './contas';
 import { Ganhos } from './Ganhos';
 import { HeroiDoJogador } from './Heroi';
 import { MapaDeDuelos } from './MapaDeDuelos';
@@ -44,8 +45,8 @@ import { UltimoVivo } from './UltimoVivo';
 const LEMBRADO = 'jogador';
 
 const MOLDE: Molde = {
-  larga: 'hhhhhhhrrrrr/tttttttfffff/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss',
-  media: 'hhhhhhhhhhhh/rrrrrrffffff/tttttttttttt/dddddddddddd/oooooooooooo/mmmmmmcccccc/wwwwwwssssss',
+  larga: 'hhhhhhhmmmmm/tttttttrrrrr/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
+  media: 'hhhhhhhhhhhh/mmmmmmrrrrrr/tttttttttttt/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
 };
 
 /** "All": o que é do time todo, com os cinco lado a lado. Fica aqui, e não repetido na tela de cada jogador. */
@@ -65,12 +66,14 @@ function DoTime({ dados, filtro, lado, painel }: { dados: Dados; filtro: FiltroB
 }
 
 /** Um jogador por vez (como ele está, contra a média do time) ou, em "All", os cinco lado a lado. */
-export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
+export function Jogadores({ dados: deTodosOsMapas, conferidaEm }: PaginaDeDados) {
   const t = useT();
   const { busca } = useEndereco();
   const { pessoa } = useEu();
   const { filtros } = useFiltrosComuns();
   const { escolhidos } = usePool();
+  // a tela recebe também os mapas que não estão marcados: o Rating por mapa é de todos, e o resto só dos marcados
+  const dados = useMemo(() => soDosMarcados(deTodosOsMapas, escolhidos), [deTodosOsMapas, escolhidos]);
   const [pedido] = useFiltroDaPagina('jogador');
   const { lado, extra: extraDoLado } = useFiltroDeLado();
   const filtro = useMemo(() => paraAsContas(filtros), [filtros]);
@@ -82,6 +85,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   const p = quem === TODOS_OS_JOGADORES ? null : quem;
   const painel = useMemo(() => painelIndividualStats(dados, filtro), [dados, filtro]);
   const contas = useMemo(() => (p === null ? null : contasDoJogador(dados, filtro, lado, p, painel)), [dados, filtro, lado, p, painel]);
+  const mapas = useMemo(() => (p === null ? [] : mapasDoJogador(deTodosOsMapas, filtro, lado, p, dados === deTodosOsMapas ? painel : undefined)), [deTodosOsMapas, dados, filtro, lado, p, painel]);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
   // o período é o dos rounds do filtro, mesmo os ainda sem kills preenchidas
   const dias = useMemo(() => roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []), [dados, filtro]);
@@ -140,9 +144,9 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
           molde={MOLDE}
           quadros={[
             ['h', 'jogadores.resumo', <HeroiDoJogador contas={contas} cor={cores[contas.p]!} />],
-            ['r', 'jogadores.comparado', <Comparado contas={contas} />],
+            ['m', 'jogadores.porMapa', <PorMapa mapas={mapas} marcados={escolhidos} />],
             ['t', 'jogadores.tempo', <Tempo key={busca} contas={contas} escolhido={jogo} aoEscolher={ve('jogadores.mapaDeDuelos') ? (j) => setTocada({ busca, jogo: j }) : undefined} />],
-            ['f', 'jogadores.aberturas', <Aberturas key={busca} contas={contas} />],
+            ['r', 'jogadores.comparado', <Comparado contas={contas} />],
             ['d', 'jogadores.mapaDeDuelos', <MapaDeDuelos key={busca} contas={contas} jogo={jogo} aoLimparJogo={() => setTocada(null)} />],
             [
               'o',
@@ -151,7 +155,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
                 <Operadores painel={contas.operadores} lado={lado} />
               </Dobra>,
             ],
-            ['m', 'jogadores.porMapa', <PorMapa contas={contas} />],
+            ['f', 'jogadores.aberturas', <Aberturas key={busca} contas={contas} />],
             ['c', 'jogadores.relogio', <Relogio contas={contas} />],
             ['w', 'jogadores.ganhos', <Ganhos contas={contas} />],
             ['s', 'jogadores.situacao', <Situacao contas={contas} />],

@@ -119,15 +119,17 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     operadores: painelOperadores(dados, comLado, nome),
     /** As kills e mortes dele, da mais nova para a mais antiga. */
     duelos: listaDeDuelos(dados, { ...comLado, jogador: nome }),
-    /** Do melhor Rating para o pior, com o do time em cada mapa, para a marca da barra "por mapa". */
-    mapas: perfil.mapas
-      .filter((m) => m.roundsComKills > 0)
-      .map((m) => {
-        const bloco = painel.mapas.find((x) => x.mapa === m.mapa)!;
-        return { ...m, ratingDoTime: ratingDoTime(bloco[chave].jogadores) };
-      })
-      .sort((a, b) => b.rating - a.rating || b.roundsComKills - a.roundsComKills),
   };
 }
 
 export type ContasDoJogador = ReturnType<typeof contasDoJogador>;
+
+/** O Rating dele em cada mapa, do melhor para o pior, com o do time (a média dos jogadores) no mesmo mapa. Mapa sem kills preenchidas não entra. */
+export function mapasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTela, p: number, painel: PainelIndividualStats = painelIndividualStats(dados, filtro)) {
+  return perfilDoJogador(dados, dados.jogadores[p]!.nome, { ...filtro, lado })!
+    .mapas.filter((m) => m.roundsComKills > 0)
+    .map((m) => ({ ...m, ratingDoTime: ratingDoTime(painel.mapas.find((x) => x.mapa === m.mapa)![lado || 'geral'].jogadores) }))
+    .sort((a, b) => b.rating - a.rating || b.roundsComKills - a.roundsComKills);
+}
+
+export type MapaDoJogador = ReturnType<typeof mapasDoJogador>[number];
