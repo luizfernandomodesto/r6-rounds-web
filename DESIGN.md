@@ -233,8 +233,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   vizinho; o aviso de erro fica embaixo da faixa presa no alto. Dois mexendo juntos: o goal que outra conta apagou avisa, e a lista se atualiza.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
-  remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, versões
-  anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
+  remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, os
+  avisos da leitura só para o dono do site, versões anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
   mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
   confirmação.
 - **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
@@ -268,13 +268,13 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
 - Ranking com amostra mínima e a contagem à vista: mapa e primeiros duelos com menos de 12 rounds vão para o fim,
   marcados.
 - **Nenhuma tela diz quantos rounds entraram numa conta, nem quantos ficaram de fora** (pedido do analista, 28/12: "não quero isso em
-  nenhum lugar"), nem para o administrador. O que falta na planilha continua no pé, em "Sheet Warnings", só para ele.
+  nenhum lugar"), nem para o administrador. O que falta na planilha fica em People, em "Sheet Warnings", só para o dono do site.
 - **O objetivo de uma strat, de um bomb ou de um round é Plant no ataque e Defuse na defesa** (pedido do analista, 28/12;
   `nomeDoObjetivo`); com os dois lados juntos, "Objectives".
 - **Ataque sempre antes de defesa** (pedido do analista): à esquerda ou em cima, em cartão, coluna, filtro e legenda.
-- **Aviso sobre a planilha é só para o administrador** (pedido do analista; `useVeAvisos`): de onde vêm os números,
-  envio parado há mais de 1 hora e os avisos do motor (linha sem tier,
-  coluna repetida). Todos veem "Updated", com a hora do último envio.
+- **Nenhuma tela de números fala da planilha** (pedido do analista, 28/12): os avisos do motor (linha sem tier, coluna repetida) ficam só em
+  People, dentro de "Sheet Data", fechados e só na conta do dono do site (`AvisosDaPlanilha`); os outros administradores não veem. O envio
+  parado há mais de 1 hora avisa no alto das telas, só ao administrador (`useVeAvisos`). Todos veem "Updated", com a hora do último envio.
 - **Gráfico no tempo** (pedido do analista): um ponto por dia quando o período escolhido tem até 6 semanas (7 dias, 30 dias ou
   datas); acima disso, e sem período, um ponto por semana, como na planilha. Só com a data final, o começo é o primeiro
   scrim dos mapas escolhidos.

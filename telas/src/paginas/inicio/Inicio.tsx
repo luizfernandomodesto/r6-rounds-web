@@ -122,7 +122,7 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
         )}
         {embaixo.length > 0 && <div className={`hm-baixo hm-b${embaixo.length}`}>{embaixo}</div>}
       </div>
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

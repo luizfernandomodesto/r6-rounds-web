@@ -12,6 +12,7 @@ import { useLingua, useT } from '../../nucleo/lingua';
 import { usePedido } from '../../nucleo/usePedido';
 import { comum } from '../../textos/comum';
 import { pessoas as T } from '../../textos/pessoas';
+import { AvisosDaPlanilha } from './AvisosDaPlanilha';
 import { Copiavel } from './Copiavel';
 
 const ABAS: Record<NomeDaTabela, typeof comum.abaMapas> = { mapas: comum.abaMapas, rounds: comum.abaRounds, eventos: comum.abaEventos };
@@ -126,6 +127,8 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
           </div>
         </div>
       )}
+
+      <AvisosDaPlanilha />
 
       {anteriores.length > 0 && (
         <details className="pe-anteriores">

@@ -37,11 +37,7 @@ export const comum = {
   atualizado: { en: 'Updated {dia}', pt: 'Atualizado em {dia}' },
   atualizadoAs: { en: 'Updated {dia} {hora}', pt: 'Atualizado em {dia} às {hora}' },
   planilhaParou: { en: 'No sheet update since {dia} {hora}', pt: 'Planilha sem envio desde {dia} às {hora}' },
-  fonte: { en: 'Source: team sheet', pt: 'Fonte: planilha do time' },
 
-  avisos: { en: 'Sheet Warnings ({n})', pt: 'Avisos Da Planilha ({n})' },
-  avisosSoAdmin: { en: 'Visible to administrators only', pt: 'Visível só para administradores' },
-  linhasDoAviso: { en: 'Rows: {linhas}', pt: 'Linhas: {linhas}' },
   abaRounds: { en: 'Round Data', pt: 'Round Data' },
   abaMapas: { en: 'Homepage', pt: 'Homepage' },
   abaEventos: { en: 'Kill Timings', pt: 'Kill Timings' },

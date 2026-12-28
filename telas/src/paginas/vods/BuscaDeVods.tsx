@@ -22,7 +22,7 @@ export function BuscaDeVods({ dados, conferidaEm }: PaginaDeDados) {
       <Cabeca titulo={t(V.titulo)} sub={<PeriodoEAtualizado dias={dias} conferidaEm={conferidaEm} />} />
       <EnvioParado conferidaEm={conferidaEm} />
       <ListaDeVods dados={dados} lista={lista} />
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

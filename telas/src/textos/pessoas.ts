@@ -63,6 +63,8 @@ export const pessoas = {
   errosDeFormula: { en: '{aba}: cells with formula errors: {n}', pt: '{aba}: células com erro de fórmula: {n}' },
   linksEstranhos: { en: '{aba}: links without https: {n}', pt: '{aba}: links sem https: {n}' },
   abaVazia: { en: '{aba}: empty tab', pt: '{aba}: aba vazia' },
+  estranhos: { en: 'Sheet Warnings ({n})', pt: 'Avisos Da Planilha ({n})' },
+  linhasDoEstranho: { en: 'Rows: {linhas}', pt: 'Linhas: {linhas}' },
   segurada: { en: 'Smaller Data On Hold', pt: 'Dados Menores Em Espera' },
   seguradaTexto: { en: 'Much less data than before. Previous version still shown.', pt: 'Bem menos dados que antes. A versão anterior continua no ar.' },
   usar: { en: 'Use New Data', pt: 'Usar Os Dados Novos' },

@@ -63,7 +63,7 @@ export function Rounds({ dados, conferidaEm }: PaginaDeDados) {
           <LinkDaTabela />
         </>
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

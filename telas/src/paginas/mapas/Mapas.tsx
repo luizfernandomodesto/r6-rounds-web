@@ -143,7 +143,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

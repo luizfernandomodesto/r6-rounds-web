@@ -84,7 +84,7 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
           {ve('round.dados') && <DadosDoRound dados={dados} r={r} />}
         </div>
       )}
-      <Rodape semSelo conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape semSelo conferidaEm={conferidaEm} />
     </>
   );
 }

@@ -226,13 +226,14 @@ async function principal() {
         await contexto.close();
       }
     }
-    // administrador: avisos da leitura no pé
+    // dono do site: avisos da leitura em People
     {
       const { contexto, pagina } = await abrir(1440);
       await entrar(pagina, 'chefe');
-      await pagina.locator('.avisos summary').click();
-      await pagina.locator('.avisos').scrollIntoViewIfNeeded();
-      await foto(pagina, 'home-admin-avisos-1440_tela');
+      await pagina.goto('/people');
+      await pagina.locator('.pe-estranhos summary').click();
+      await pagina.locator('.pe-estranhos').scrollIntoViewIfNeeded();
+      await foto(pagina, 'pessoas-avisos-1440_tela');
       await contexto.close();
     }
     // senha nova por link de verdade (o administrador pede o link pelo servidor)

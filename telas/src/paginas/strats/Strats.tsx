@@ -148,7 +148,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
           )}
         </>
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

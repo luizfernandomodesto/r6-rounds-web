@@ -107,7 +107,7 @@ export function useEu(): RespostaEu {
 }
 
 /**
- * O que é sobre a planilha e não sobre o jogo (o que ficou fora das contas, o que está sem nome, envio parado) só aparece para
- * o administrador, que é quem pode arrumar.
+ * O que precisa de conserto fora do site (a planilha ou a agenda que parou de mandar) só aparece para o administrador, que é quem
+ * pode arrumar. Os avisos do que está escrito na planilha ficam em People, só para o dono do site.
  */
 export const useVeAvisos = (): boolean => useEu().pessoa.papel === 'admin';

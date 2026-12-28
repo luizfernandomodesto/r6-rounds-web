@@ -162,7 +162,7 @@ export function Jogadores({ dados: deTodosOsMapas, conferidaEm }: PaginaDeDados)
           ]}
         />
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
+      <Rodape conferidaEm={conferidaEm} />
     </>
   );
 }

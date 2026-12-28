@@ -2927,14 +2927,13 @@ test('o aviso de planilha parada: mês/dia em inglês, dia/mês em português, i
   expect(erros).toEqual([]);
 });
 
-test('avisos sobre a planilha só aparecem para o administrador; a data da última atualização, para todos', async ({ page, browser }) => {
+// pedido do analista (28/12): "não quero que aparece pra ninguem, só pra mim em algum lugar escondido na aba people"
+test('os avisos da planilha só aparecem em People, fechados e só para o dono do site; a data da última atualização, para todos', async ({ page, browser }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
   const chefe = await abrirDeAdministrador(browser);
-  // o que o pé de qualquer tela mostra só ao administrador
-  const todas = ['Source: team sheet', 'Sheet Warnings'];
   const telas = ['/', '/maps/all', '/maps?mapa=Villa', '/strats', '/players?jogador=Pipoca', '/players?jogador=todos', '/rounds', '/rounds/table'];
   // quantos rounds entraram numa conta não aparece para ninguém, nem para o administrador (pedido do analista)
   const contagem = /not counted|rounds without|rounds with (?:kills|clock|operators|opponent)|\d with (?:kills|clock|operators|opponent)|last alive unknown|\bfrom \d/i;
@@ -2943,17 +2942,33 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
     for (const p of [page, chefe.pagina]) {
       await p.goto(tela);
       await expect(p.locator('.rodape-pagina')).toBeAttached();
+      // os cartões e listas que o celular traz fechados também contam: vale o texto da página inteira
       await expect(p.locator('main'), tela).not.toContainText(contagem);
+      await expect(p.locator('main'), tela).not.toContainText(aviso);
     }
-    // os cartões e listas que o celular traz fechados também contam: vale o texto da página inteira
-    for (const texto of todas) await expect(chefe.pagina.locator('main'), `${tela}: ${texto}`).toContainText(texto);
-    await expect(page.locator('main'), tela).not.toContainText(aviso);
     await expect(page.getByText(/^Updated /).filter({ visible: true }), tela).toHaveCount(1);
   }
+  const vice = await abrirDeAdministrador(browser, 'vice');
+  for (const p of [chefe.pagina, vice.pagina]) {
+    await p.goto('/people');
+    await expect(p.locator('.pe-dados .pe-chave')).toBeVisible();
+  }
+  const estranhos = chefe.pagina.locator('.pe-dados .pe-estranhos');
+  await expect(estranhos.locator('li').first()).toBeHidden();
+  const [, quantos] = /^Sheet Warnings \((\d+)\)$/.exec(await estranhos.locator('summary').textContent());
+  await estranhos.locator('summary').click();
+  await expect(estranhos.locator('li').first()).toBeVisible();
+  await expect(estranhos.locator('li')).toHaveCount(Number(quantos));
+  await semSobraNaLargura(chefe.pagina);
+  // outro administrador vê o resto do quadro, e não os avisos
+  await vice.pagina.waitForLoadState('networkidle');
+  await expect(vice.pagina.locator('main')).not.toContainText('Sheet Warnings');
   await semSobraNaLargura(page);
   expect(erros).toEqual([]);
-  expect(chefe.erros).toEqual([]);
-  await chefe.contexto.close();
+  for (const { erros: deles, contexto } of [chefe, vice]) {
+    expect(deles).toEqual([]);
+    await contexto.close();
+  }
 });
 
 test('percurso completo: pedir acesso, aceitar, ligar ao jogador, ver o jogador, abrir um round, remover', async ({ page, browser }) => {
