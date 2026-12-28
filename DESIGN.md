@@ -292,7 +292,7 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   O do time é a média dos jogadores. Um round sem kills não entra, mesmo com o OPK preenchido.
 - **KOST** é a porcentagem de rounds em que o jogador matou, fez o objetivo, saiu vivo ou teve a morte trocada; cada round vale 1 ou 0. A aba
   Individual Stats da planilha tem uma estimativa com o mesmo nome: os dois números não são iguais.
-- **Trade** é a morte trocada: um companheiro matou, até 5 segundos depois (`JANELA_DE_TROCA`), o adversário que matou o jogador. Sai da
+- **Trade** é a morte trocada: um companheiro matou, até 7 segundos depois (`JANELA_DE_TROCA`), o adversário que matou o jogador. Sai da
   aba com a hora das kills e só existe onde ela tem o nome dos adversários; a tela diz em quantos rounds. Onde não há nomes, o KOST
   conta só kill, objetivo e sobrevivência. As trocas saem sempre dos rounds inteiros, e o filtro só escolhe quais rounds contam (`comMenosRounds`).
 - **As duas contas do OPK** (pedido do analista) nunca trocam de nome, e os dois nomes são iguais nas duas línguas. **OPK Conversion**: dos

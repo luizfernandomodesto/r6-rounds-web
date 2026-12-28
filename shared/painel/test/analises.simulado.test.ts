@@ -39,7 +39,7 @@ function trocada(v: RoundDeVerdade, morte: LanceDeVerdade): boolean {
       morte.posPlant !== null
         ? k.posPlant === null ? -1 : k.posPlant - morte.posPlant
         : k.posPlant === null ? morte.relogio! - k.relogio! : morte.relogio! - plant! + k.posPlant;
-    return s >= 0 && s <= 5;
+    return s >= 0 && s <= 7;
   });
 }
 

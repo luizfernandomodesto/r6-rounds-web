@@ -2361,7 +2361,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   const EXPLICA = {
     Rating: 'Overall performance per round, with kills, survival, KOST, first duels, 1vX and plants; 1.00 is the average in competitive play.',
     KOST: 'Percentage of rounds with a kill, an objective, survival or a traded death.',
-    Trade: 'Deaths where a teammate killed the same opponent within 5 seconds.',
+    Trade: 'Deaths where a teammate killed the same opponent within 7 seconds.',
     'OPK Conversion': 'Percentage of first duels (OPK + OPD) won.',
     'OPK Round Conversion': 'Percentage of rounds the team won when the player got the OPK.',
   };

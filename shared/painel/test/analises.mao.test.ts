@@ -216,8 +216,8 @@ describe('troca', () => {
   });
 
   it('vale até o limite, e no mesmo segundo também; a kill de antes da morte, não', () => {
-    expect(JANELA_DE_TROCA).toBe(5);
-    expect(['2:00', '1:55', '1:54', '2:01'].map((quando) => lume(morteEKill('Rival Um', quando)).trocas)).toEqual([1, 1, 0, 0]);
+    expect(JANELA_DE_TROCA).toBe(7);
+    expect(['2:00', '1:53', '1:52', '2:01'].map((quando) => lume(morteEKill('Rival Um', quando)).trocas)).toEqual([1, 1, 0, 0]);
   });
 
   it('fogo amigo e morte sem ninguém não têm troca', () => {
@@ -261,9 +261,9 @@ describe('troca', () => {
   it('a troca passa do plant para o depois do plant', () => {
     const comKill = (depois: string, objetivo = [0, 0, 0, 0, 1]) =>
       montar([{ wl: 'L', objetivo, eventos: [...(objetivo[4] ? [['Pinguim', 'Plant', '0:30']] : []), ['Lume', 'Died', '0:33', '', '', 'Rival Um'], ['Brisa', 'Kill', '', depois, '', 'Rival Um']] }], true);
-    // morreu com 3 s antes do plant: a kill 2 s depois dele são 5 s, e 3 s depois são 6
-    expect(lume(comKill('0:02')).trocas).toBe(1);
-    expect(lume(comKill('0:03')).trocas).toBe(0);
+    // morreu com 3 s antes do plant: a kill 4 s depois dele são 7 s, e 5 s depois são 8
+    expect(lume(comKill('0:04')).trocas).toBe(1);
+    expect(lume(comKill('0:05')).trocas).toBe(0);
     // sem a hora do plant, não dá para saber
     const semPlant = comKill('0:02', [0, 0, 0, 0, 0]);
     expect([lume(semPlant).trocas, comTrocas(semPlant)]).toEqual([0, 0]);

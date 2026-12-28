@@ -9,8 +9,8 @@ import type { Dados, Round } from '../tipos.ts';
 import { linhaDoTempo, type LanceDoRound, type LinhaDoTempo } from './linhaDoTempo.ts';
 import { eventosPorRound, temKills } from './selecao.ts';
 
-/** Segundos para a troca valer. A referência é de 3 a 5; para mudar, é só aqui. */
-export const JANELA_DE_TROCA = 5;
+/** Segundos para a troca valer (7, por escolha do analista). Para mudar, é só aqui. */
+export const JANELA_DE_TROCA = 7;
 
 /** O que a aba traz no lugar do nome quando foi um companheiro que matou: não há adversário para trocar. */
 const FOGO_AMIGO = 'tk';
