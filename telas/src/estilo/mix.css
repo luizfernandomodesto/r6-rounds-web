@@ -599,7 +599,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .jh-barra .bom { background: var(--p-bom); }
 .jh-barra .ruim { background: var(--p-ruim); }
 .jh-duelos p { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-p); font-weight: 600; line-height: 1.4; }
-.jh-faixa { display: grid; grid-template-columns: repeat(7, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
+.jh-faixa { display: grid; grid-template-columns: repeat(5, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
 .jh-faixa > div { padding: 0 8px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
 .jh-faixa > div:first-child { border-left: 0; }
 .jh-faixa dt { font-size: var(--t-p); font-weight: 500; color: rgba(255, 255, 255, .9); line-height: 1.25; }
@@ -943,7 +943,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 
 /* faixa dos duelos: situacao no meio */
 .banda-d { grid-template-columns: auto minmax(220px, 1fr) auto; }
-.banda-d .bd-nums { grid-template-columns: repeat(4, 118px); width: auto; }
+.banda-d .bd-nums { grid-template-columns: repeat(2, 118px); width: auto; }
 .bd-sit h3 { margin-bottom: 10px; }
 .bd-sit .sit-barra { height: 14px; }
 .bd-sit .sit-barra .v { background: var(--p-bom); }
@@ -1116,7 +1116,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .c-nome { font-weight: 600; }
   .c-barra { grid-column: 1 / -1; grid-row: 2; position: relative; padding: 4px 0; }
   .compara b { grid-column: 2; grid-row: 1; font-family: var(--num); font-size: 19px; }
-  .radar-leg .jog, .radar-leg .nota { display: none; }
+  .radar-leg .jog { display: none; }
   .radar-leg .media::before { width: 2px; height: 12px; background: var(--tinta); border: 0; }
   .minis { grid-template-columns: 1fr 1fr; }
   .dm { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -1174,7 +1174,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .ld { grid-template-columns: 58px minmax(0, 1fr) auto; grid-template-areas: "t j v" "t m v" "t d v"; column-gap: 12px; row-gap: 1px; padding: 11px 0; }
   .ld .c-tipo { grid-area: t; align-self: start; padding-top: 2px; }
   .ld .c-jog { grid-area: j; gap: 6px; }
-  .ld .c-jog .avatar { display: none; }
+  .ld .c-jog .avatar { width: 24px; height: 24px; }
   .ld .c-map { grid-area: m; gap: 0; }
   .ld .c-map .thumb, .ld .c-lado, .ld .c-duelo, .ld .c-res, .ld .c-sit { display: none; }
   .ld .c-map .nome { display: flex; gap: 8px; align-items: baseline; font-weight: 500; }
@@ -1235,7 +1235,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .ops .c-fd { display: none; }
   .gp li { grid-template-columns: 46px minmax(0, 1fr) 90px minmax(0, 1fr) 46px; gap: 8px; }
   .banda-d { grid-template-columns: auto minmax(0, 1fr); }
-  .banda-d .bd-nums { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .banda-d .bd-nums { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
 }
 @media (max-width: 899px) {
   .graf-pe > div { padding: 0 10px; }
@@ -1273,9 +1273,10 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .jh-ic .thumb { width: 56px; height: 42px; border-radius: 9px; border-width: 1.5px; }
   .jh-info li:not(.foto) .jh-ic { margin: 0 13px; }
   .jh-faixa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .jh-faixa > div:nth-child(n + 4) { margin-top: 12px; }
-  .jh-faixa > div:nth-child(3n + 1) { border-left: 0; }
-  .jh-faixa > div:nth-child(n + 7) { display: none; }
+  /* o K/D em duas casas: os cinco enchem as duas fileiras */
+  .jh-faixa > div:first-child { grid-column: span 2; }
+  .jh-faixa > div:nth-child(n + 3) { margin-top: 12px; }
+  .jh-faixa > div:nth-child(3) { border-left: 0; }
   .jh-faixa dd.sub { font-size: var(--t-p); }
 
   .ops-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -1342,7 +1343,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .banda-d { padding: 16px; gap: 14px; }
   .banda-d .bd-num { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
   .banda-d .bd-num h2 { flex-basis: 100%; }
-  .banda-d .bd-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .banda-d .bd-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .banda-d .bd-nums > div { padding: 8px 8px; }
   .banda-d .bd-nums dd { font-size: 19px; }
   .banda-d .bd-nums dt { line-height: 1.25; }

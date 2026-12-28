@@ -55,7 +55,6 @@ export function Relogio({ contas }: { contas: ContasDoJogador }) {
             <span className="m">{t(T.mortes)}</span>
             <span className="nota">{t(T.legendaDoPlant)}</span>
           </p>
-          <p className="nota">{t(T.deRoundsComRelogio, { n: painel.roundsComHora })}</p>
         </>
       )}
     </Dobra>

@@ -22,7 +22,6 @@ export const jogadores = {
   naMedia: { en: 'Equal to team average', pt: 'Igual à média do time' },
   kills: { en: 'Kills', pt: 'Kills' },
   mortes: { en: 'Deaths', pt: 'Mortes' },
-  porRound: { en: '{v} per round', pt: '{v} por round' },
   kost: { en: 'KOST', pt: 'KOST' },
   kostExplica: {
     en: 'Percentage of rounds with a kill, an objective, survival or a traded death.',
@@ -49,7 +48,6 @@ export const jogadores = {
   acimaEm: { en: 'Above average in {n} of {total}', pt: 'Acima da média em {n} de {total}' },
   jogador: { en: 'Player', pt: 'Jogador' },
   mediaDoTime: { en: 'Team Average', pt: 'Média Do Time' },
-  cemEOMelhor: { en: '100 = best on the team', pt: '100 = o melhor do time' },
 
   // desempenho no tempo
   noTempo: { en: 'Performance Over Time', pt: 'Desempenho No Tempo' },
@@ -71,7 +69,6 @@ export const jogadores = {
   parteDoTime: { en: 'Share of team: {p}', pt: 'Parte do time: {p}' },
   winrateComOpd: { en: 'Winrate With OPD', pt: 'Winrate Com OPD' },
   winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate De Rounds Do Time' },
-  nRounds: { en: '{n} rounds', pt: '{n} rounds' },
   ganhosEPerdidos: { en: '{w} won, {l} lost', pt: '{w} ganhos, {l} perdidos' },
 
   // por mapa
@@ -118,7 +115,6 @@ export const jogadores = {
   roundN: { en: '{mapa}, R{n}', pt: '{mapa}, R{n}' },
   contra: { en: 'vs {adv}, {dia}', pt: 'vs {adv}, {dia}' },
   verRound: { en: 'Watch Round', pt: 'Ver Round' },
-  comRelogio: { en: '{n} of {total} duels have a round clock', pt: '{n} de {total} duelos com relógio' },
   semRelogio: { en: 'No clock data', pt: 'Sem dados de relógio' },
   semDuelos: { en: 'No duels of this type', pt: 'Nenhum duelo desse tipo' },
 
@@ -131,7 +127,6 @@ export const jogadores = {
   killMediaEm: { en: 'Average kill at {hora}', pt: 'Kill em média aos {hora}' },
   depoisDoPlant: { en: 'After Plant', pt: 'Depois Do Plant' },
   legendaDoPlant: { en: 'P: after plant', pt: 'P: depois do plant' },
-  deRoundsComRelogio: { en: 'From {n} rounds with clock', pt: 'De {n} rounds com relógio' },
   faixa: { en: '{hora}: {k} kills, {m} deaths', pt: '{hora}: {k} kills, {m} mortes' },
 
   // ganhos x perdidos
@@ -148,7 +143,6 @@ export const jogadores = {
   vivosAntes: { en: 'Players alive right before each kill and death', pt: 'Jogadores vivos logo antes de cada kill e morte' },
   dasKills: { en: 'of kills', pt: 'das kills' },
   comVantagem: { en: '{p} of kills with advantage', pt: '{p} das kills com vantagem' },
-  roundsDeFora: { en: 'Rounds not counted: {n}', pt: 'Rounds fora das contas: {n}' },
 
   // último vivo
   ultimoVivo: { en: 'Last Alive', pt: 'Último Vivo' },
@@ -160,7 +154,6 @@ export const jogadores = {
   sobreviveuSozinho: { en: 'Only Survivor', pt: 'Único Sobrevivente' },
   sobreviveuEPerdeu: { en: 'Lost As Only Survivor', pt: 'Perdeu Como Único Vivo' },
   doTime: { en: 'Team: {w} of {n} rounds won with 1 or 0 players left ({p})', pt: 'Time: {w} de {n} rounds ganhos com 1 ou 0 jogadores vivos ({p})' },
-  semSaber: { en: 'Last alive unknown: {n} rounds', pt: 'Último vivo desconhecido: {n} rounds' },
   umaVez: { en: '1 time', pt: '1 vez' },
   nVezes: { en: '{n} times', pt: '{n} vezes' },
 
@@ -179,8 +172,7 @@ export const jogadores = {
   opd: { en: 'OPD', pt: 'OPD' },
   umContraXCurto: { en: '1vX', pt: '1vX' },
   objetivos: { en: 'Objectives', pt: 'Objetivos' },
-  objetivosCurto: { en: 'Obj', pt: 'Obj' },
+  plants: { en: 'Plants', pt: 'Plants' },
+  defuses: { en: 'Defuses', pt: 'Defuses' },
   time: { en: 'Team', pt: 'Time' },
-  roundsNaTabela: { en: '{n} rounds, {k} with kills', pt: '{n} rounds, {k} com kills' },
-  roundsComNomes: { en: '{n} rounds, {k} with kills, {t} with opponent names (Trade D%)', pt: '{n} rounds, {k} com kills, {t} com o nome dos adversários (Trade D%)' },
 } satisfies Record<string, Texto>;

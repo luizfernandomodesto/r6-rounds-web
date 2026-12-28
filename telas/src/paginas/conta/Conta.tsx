@@ -1,7 +1,8 @@
 /** A própria conta: quem é, trocar a senha, sair (deste aparelho ou de todos), a língua e o tema. */
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { ERROS } from '../../../../shared/mensagens';
 import { problemaDaSenha } from '../../../../shared/senha';
+import { AvatarDaConta } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Erro } from '../../componentes/Estados';
@@ -20,11 +21,21 @@ import { CampoDeSenha } from '../entrada/CampoDeSenha';
 export function Conta() {
   const t = useT();
   const { pessoa } = useEu();
-  const itens: [string, string][] = [
+  const itens: [string, ReactNode][] = [
     [t(T.nome), pessoa.nome],
     [t(T.usuario), pessoa.login],
     [t(T.papel), t(papeis[pessoa.papel])],
-    [t(T.jogador), pessoa.jogador ?? t(T.semJogador)],
+    [
+      t(T.jogador),
+      pessoa.jogador === null ? (
+        t(T.semJogador)
+      ) : (
+        <span className="com-foto">
+          <AvatarDaConta nome={pessoa.jogador} jogador={pessoa.jogador} />
+          {pessoa.jogador}
+        </span>
+      ),
+    ],
   ];
   return (
     <>

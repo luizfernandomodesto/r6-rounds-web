@@ -58,8 +58,4 @@ export const inicio = {
   abaixoDe50: { en: 'Below 50%, Played {n}+ Rounds', pt: 'Abaixo De 50%, {n}+ Rounds' },
   semMapasFracos: { en: 'No Maps Below 50%', pt: 'Nenhum Mapa Abaixo De 50%' },
   todosOsMapas: { en: 'All Maps', pt: 'Todos Os Mapas' },
-  foraDasContas: { en: 'Not counted: {lista}', pt: 'Fora das contas: {lista}' },
-  semTier: { en: 'no tier ({n})', pt: 'sem tier ({n})' },
-  semPlacar: { en: 'no score ({n})', pt: 'sem placar ({n})' },
-  semMapa: { en: 'no map name ({n})', pt: 'sem nome do mapa ({n})' },
 } satisfies Record<string, Texto>;

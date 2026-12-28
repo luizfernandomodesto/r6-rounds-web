@@ -3,7 +3,6 @@ import { Trilho } from '../../componentes/Barras';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { useVeAvisos } from '../../nucleo/sessao';
 import { jogadores as T } from '../../textos/jogadores';
 import { type LadoDaTela, parteDe } from './contas';
 import { NomeDoJogador } from './NomeDoJogador';
@@ -21,7 +20,6 @@ type Linha = UltimoVivoDoJogador & { indice: number };
 export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: LadoDaTela }) {
   const t = useT();
   const { lingua } = useLingua();
-  const veAvisos = useVeAvisos();
   const completo = painel.semSaber === 0;
   const linhas: Linha[] = painel.jogadores.map((j, indice) => ({ ...j, indice }));
   const soma = (f: (l: Linha) => number) => linhas.reduce((s, l) => s + f(l), 0);
@@ -95,7 +93,6 @@ export function UltimoVivo({ painel, lado }: { painel: PainelUltimoVivo; lado: L
         // as colunas mudam com `completo`: a ordem volta ao começo, para não ficar presa numa coluna que sumiu
         <Tabela key={String(completo)} colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.ultimoVivo)} inicial={{ id: 'vezes', sentido: 'descending' }} />
       )}
-      {veAvisos && painel.semSaber > 0 && <p className="nota uv-semsaber">{t(T.semSaber, { n: painel.semSaber })}</p>}
     </section>
   );
 }

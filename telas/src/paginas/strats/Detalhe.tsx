@@ -39,7 +39,7 @@ export function DetalheDaStrat({ dados, filtro, strat, abrir }: Props) {
       {ve('strats.jogadores') && (
         <section>
           <h3>{t(T.jogadores)}</h3>
-          <TabelaDeNumeros jogadores={strat.jogadores} rounds={strat.vezes} roundsComKills={strat.roundsComKills} roundsComTrocas={strat.roundsComTrocas} />
+          <TabelaDeNumeros jogadores={strat.jogadores} roundsComKills={strat.roundsComKills} lado={strat.lado} />
         </section>
       )}
       {ve('strats.rounds') && (

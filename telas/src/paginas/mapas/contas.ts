@@ -101,14 +101,9 @@ export const decididos = (linha: LinhaDeBomb): number => linha.w + linha.l;
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
-const foraDasContas = (b: BombDoLado): number => b.linha.naoContados ?? 0;
-
-/**
- * Os bombs da lista de um lado. O que a planilha deixa zerado só faz sentido com o aviso ao lado, que é do administrador; de vários mapas,
- * o que não tem nenhum round neste lado só faria volume.
- */
-export function bombsDaLista(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean, veAvisos: boolean): BombDoLado[] {
-  return bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0 || (foraDasContas(b) > 0 ? veAvisos : um));
+/** Os bombs da lista de um lado. O que a planilha deixa zerado não aparece; de vários mapas, o que não tem nenhum round neste lado só faria volume. */
+export function bombsDaLista(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean): BombDoLado[] {
+  return bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0 || (um && !b.linha.naoContados));
 }
 
 /** As setas de cada lista de bombs (pedido do analista). Com um mapa só, a do mapa não teria o que ordenar. */
@@ -161,10 +156,6 @@ export function contasDosMapas(dados: Dados, filtro: FiltroBase, um: boolean, ho
     const doLado = (lado: Lado, linha: LinhaDeBomb): BombDoLado => ({ lado, mapa, linha, rounds: rounds.get(`${lado}|${linha.bomb}`.toLowerCase()) ?? [] });
     return painel.def.map((d, i) => ({ bomb: d.bomb, nome: d.nome, mapa, atk: doLado('atk', painel.atk[i]!), def: doLado('def', d) }));
   });
-  const semBomb = nomes.reduce((s, mapa) => {
-    const x = daBombStats.get(mapa.toLowerCase())?.semBomb;
-    return s + (x ? x.atk + x.def : 0);
-  }, 0);
 
   const peso = pesoDaLinha(filtro, true);
   const jogos = maisNovosPrimeiro(dados.mapas.filter((m) => m.mapa !== '' && peso(m) > 0));
@@ -183,7 +174,6 @@ export function contasDosMapas(dados: Dados, filtro: FiltroBase, um: boolean, ho
     bombs,
     // o melhor e o pior de cada lado: misturados, a defesa quase sempre é o melhor e o ataque o pior
     destaques: { atk: destaquesDo(bombs, 'atk', um), def: destaquesDo(bombs, 'def', um) },
-    semBomb,
     bans: bansDoMapa(jogos),
     perdidos: derrotasRecentes(dados, null, filtro, 7).map((i) => dados.rounds[i]!),
     operadores: painelOperadores(dados, filtro),

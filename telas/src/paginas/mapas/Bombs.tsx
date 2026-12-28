@@ -13,7 +13,6 @@ import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { TitulosComSeta, type TituloComSeta } from '../../componentes/TitulosComSeta';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { useVeAvisos } from '../../nucleo/sessao';
 import { useFiltroDaPagina } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
 import { comum as C } from '../../textos/comum';
@@ -89,7 +88,6 @@ const ORDEM = { atk: 'ord', def: 'ordd' } as const;
  */
 function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDoLado[]; um: boolean }) {
   const t = useT();
-  const veAvisos = useVeAvisos();
   const veJogadores = useVisao().ve(um ? 'mapas.bombsJogadores' : 'geral.bombsJogadores');
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
   const setas = SETAS_DOS_BOMBS[um ? 'um' : 'varios'];
@@ -132,11 +130,10 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
               </span>
               <span className="b-rounds">{linha.rounds}</span>
               <Winrate bomb={b} />
-              {linha.naoContados !== undefined && linha.naoContados > 0 && veAvisos && <span className="nota b-nota">{t(T.foraDaPlanilha, { n: linha.naoContados })}</span>}
               {estaAberto && (
                 <div className="b-mais">
                   <Quadrados rounds={b.rounds} />
-                  <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} roundsComTrocas={linha.roundsComTrocas} />
+                  <TabelaDeNumeros jogadores={linha.jogadores} roundsComKills={linha.roundsComKills} lado={lado} />
                 </div>
               )}
             </li>
@@ -158,11 +155,10 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
 function UmLado({ lado, contas, um }: { lado: Lado; contas: ContasDosMapas; um: boolean }) {
   const t = useT();
   const id = `bombs${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const veAvisos = useVeAvisos();
   const { atk, def } = contas.destaques;
   const { melhor, pior } = contas.destaques[lado];
   const nome = t(lado === 'atk' ? I.ataque : I.defesa);
-  const lista = <Lista lado={lado} bombs={bombsDaLista(contas.bombs, lado, um, veAvisos)} um={um} />;
+  const lista = <Lista lado={lado} bombs={bombsDaLista(contas.bombs, lado, um)} um={um} />;
   return (
     <section className={`b-lado ${lado}`} aria-label={nome}>
       <h3 className={`lado-tag ${lado}`}>{nome}</h3>
@@ -189,8 +185,7 @@ function UmLado({ lado, contas, um }: { lado: Lado; contas: ContasDosMapas; um: 
 /** O ataque à esquerda e a defesa à direita, cada um com a sua lista: o que se ordena, abre ou mostra num lado não mexe no outro (pedido do analista). */
 export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
   const t = useT();
-  const veAvisos = useVeAvisos();
-  const { bombs, destaques, semBomb } = contas;
+  const { bombs, destaques } = contas;
   return (
     <section className="cartao g-bombs">
       <div className="cab">
@@ -205,7 +200,6 @@ export function Bombs({ contas, um }: { contas: ContasDosMapas; um: boolean }) {
             <UmLado lado="atk" contas={contas} um={um} />
             <UmLado lado="def" contas={contas} um={um} />
           </div>
-          {veAvisos && semBomb > 0 && <p className="nota">{t(T.semBomb, { n: semBomb })}</p>}
         </>
       )}
     </section>

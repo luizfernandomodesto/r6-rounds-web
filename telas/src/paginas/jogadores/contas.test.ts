@@ -69,7 +69,7 @@ describe('quem a tela de jogadores mostra', () => {
     expect(escolherJogador(dados, '', null, null, false)).toBeNull();
   });
 
-  it('kills e mortes por round: o round que ainda não tem kills na planilha não conta como round com 0', () => {
+  it('Kills Per Round e a sobrevivência: o round que ainda não tem kills na planilha não conta como round com 0', () => {
     // metade dos rounds em branco, como os que ainda não foram preenchidos
     const rounds = dados.rounds.map((r, i) => (i % 2 ? { ...r, kills: r.kills.map(() => null), mortes: r.mortes.map(() => 0 as const) } : r));
     const comBrancos = { ...dados, rounds };
@@ -77,9 +77,9 @@ describe('quem a tela de jogadores mostra', () => {
     nomes.forEach((nome, p) => {
       const c = contasDoJogador(comBrancos, {}, '', p, painel);
       expect(c.roundsComKills).toBeLessThan(c.rounds * 0.6);
-      expect([nome, c.porRound.kills]).toEqual([nome, c.linha.kills / c.roundsComKills]);
-      // cada round com kills acaba com ele vivo ou morto: os dois números do cartão têm que fechar
-      expect(c.porRound.mortes + c.linha.srv).toBeCloseTo(1, 10);
+      expect([nome, c.linha.kpr]).toEqual([nome, c.linha.kills / c.roundsComKills]);
+      // cada round com kills acaba com ele vivo ou morto
+      expect(c.linha.mortes / c.roundsComKills + c.linha.srv).toBeCloseTo(1, 10);
     });
     const c = contasDoJogador(comBrancos, {}, '', 0, painel);
     expect(c.objetivosDoTime).toBe(painel.total.geral.jogadores.reduce((s, l) => s + l.objetivos, 0));
@@ -122,7 +122,7 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       const parteGanha = (ganhos: number, todos: number) => (todos ? porCento(ganhos / todos, 0, 'en') : '-');
       const [opk, opd] = [duelos('OPK'), duelos('OPD')].map((x) => x.length) as [number, number];
       const grupo = painel.total[lado || 'geral'];
-      const campos = camposDeNumeros(grupo.jogadores, grupo.roundsComKills, 'en');
+      const campos = camposDeNumeros(grupo.jogadores, grupo.roundsComKills, lado, 'en');
       const onde = campos.findIndex((x) => x.titulo.en === 'OPK Conversion');
       expect(campos.slice(onde - 2, onde + 2).map((x) => x.titulo.en)).toEqual(['OPK', 'OPD', 'OPK Conversion', 'OPK Round Conversion']);
       expect([nome, campos[onde]!.celula(c.linha)]).toEqual([nome, parteGanha(opk, opk + opd)]);

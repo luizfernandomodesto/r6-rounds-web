@@ -7,7 +7,7 @@ import { Link, useEndereco } from '../nucleo/rota';
 import { useEu, useSessao } from '../nucleo/sessao';
 import { useVisao } from '../nucleo/visao';
 import { comum } from '../textos/comum';
-import { Avatar } from './Avatar';
+import { AvatarDaConta } from './Avatar';
 import { classes } from './classes';
 import { IconeGoals, IconeInicio, IconeJogadores, IconeMapas, IconeRounds, IconeSair, IconeStrats, IconeVods } from './Icones';
 import { Marca } from './Marca';
@@ -56,7 +56,7 @@ function Conta() {
   return (
     <div className="conta-caixa" ref={caixa}>
       <button type="button" ref={botao} className="conta" aria-expanded={aberto} aria-label={t(comum.contaDe, { nome: pessoa.nome })} onClick={() => setAberto((a) => !a)}>
-        <Avatar nome={pessoa.nome} />
+        <AvatarDaConta nome={pessoa.nome} jogador={pessoa.jogador} />
         <span className="conta-nome">{primeiroNome}</span>
         {ehAdmin && esperando > 0 && <span className="conta-ponto" aria-hidden="true" />}
       </button>

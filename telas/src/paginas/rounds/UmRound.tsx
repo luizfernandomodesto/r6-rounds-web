@@ -91,6 +91,13 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
 
 const nomeDo = (dados: Dados, jogador: number | null): string => (jogador === null ? '' : (dados.jogadores[jogador]?.nome ?? ''));
 
+const JogadorComFoto = ({ dados, p }: { dados: Dados; p: number }) => (
+  <span className="com-foto">
+    <AvatarDoJogador nome={nomeDo(dados, p)} indice={p} tamanho="mini" />
+    {nomeDo(dados, p)}
+  </span>
+);
+
 /** O resultado, o que foi o round e o botão do vídeo. */
 function Destaque({ dados, r }: { dados: Dados; r: Round }) {
   const t = useT();
@@ -100,7 +107,7 @@ function Destaque({ dados, r }: { dados: Dados; r: Round }) {
     [t(T.bomb), bombCurto(r.bomb) || SEM],
     [t(T.strat), r.strat ? <StratComSeta key="s" s={r} /> : SEM],
   ];
-  if (r.duelo) itens.push([t(r.duelo === 'OPK' ? T.opk : T.opd), nomeDo(dados, r.duelista) || SEM]);
+  if (r.duelo) itens.push([t(r.duelo === 'OPK' ? T.opk : T.opd), r.duelista === null ? SEM : <JogadorComFoto key="d" dados={dados} p={r.duelista} />]);
   return (
     <section className="principal um-destaque" aria-label={t(T.resultado)}>
       <Miniatura mapa={r.mapa} tamanho="grande" />
@@ -132,7 +139,6 @@ function KillsEMortes({ dados, i }: { dados: Dados; i: number }) {
   const r = dados.rounds[i]!;
   const linha = useMemo(() => linhaDoTempo(dados, i), [dados, i]);
   const abertura = lanceDaAbertura(dados, linha);
-  const comHora = linha.lances.filter((l) => l.relogio !== null || l.posPlant !== null).length;
 
   const quemE = (l: LanceDoRound): string => {
     if (l.jogador !== null) return nomeDo(dados, l.jogador);
@@ -186,7 +192,6 @@ function KillsEMortes({ dados, i }: { dados: Dados; i: number }) {
               );
             })}
           </ol>
-          <p className="nota">{t(T.comRelogio, { n: comHora, total: linha.lances.length })}</p>
         </>
       )}
     </section>
@@ -226,7 +231,7 @@ function DadosDoRound({ dados, r }: { dados: Dados; r: Round }) {
                 {t(T.morreu)}
               </th>
               <th scope="col" className="n">
-                {t(T.objetivo)}
+                {t(r.lado === 'atk' ? T.plant : r.lado === 'def' ? T.defuse : T.objetivo)}
               </th>
               <th scope="col" className="n">
                 {t(T.umContraX)}
@@ -237,7 +242,9 @@ function DadosDoRound({ dados, r }: { dados: Dados; r: Round }) {
           <tbody>
             {dados.jogadores.map((j, p) => (
               <tr key={j.nome}>
-                <th scope="row">{j.nome}</th>
+                <th scope="row">
+                  <JogadorComFoto dados={dados} p={p} />
+                </th>
                 <td className="n">{r.kills[p] ?? SEM}</td>
                 <td className="n">{r.mortes[p] ? t(T.sim) : SEM}</td>
                 <td className="n">{r.objetivos[p] || SEM}</td>

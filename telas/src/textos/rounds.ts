@@ -48,7 +48,6 @@ export const rounds = {
   duelosPorSituacao: { en: 'Duels By Situation', pt: 'Duelos Por Situação' },
   kills: { en: 'Kills', pt: 'Kills' },
   mortes: { en: 'Deaths', pt: 'Mortes' },
-  deRoundsComKills: { en: 'From {n} rounds with kills', pt: 'De {n} rounds com kills' },
 
   // linhas
   data: { en: 'Date', pt: 'Data' },
@@ -60,6 +59,7 @@ export const rounds = {
   kill: { en: 'Kill', pt: 'Kill' },
   morte: { en: 'Death', pt: 'Morte' },
   plant: { en: 'Plant', pt: 'Plant' },
+  defuse: { en: 'Defuse', pt: 'Defuse' },
   plantDoAdversario: { en: 'Opponent', pt: 'Adversário' },
   // a primeira kill e a primeira morte do round, com os nomes da planilha
   opk: { en: 'OPK', pt: 'OPK' },
@@ -103,7 +103,6 @@ export const rounds = {
   killsEMortesTitulo: { en: 'Kills And Deaths', pt: 'Kills E Mortes' },
   ordemDesconhecida: { en: 'Sheet order', pt: 'Ordem da planilha' },
   vivosDesconhecidos: { en: 'Alive count unknown', pt: 'Contagem de vivos desconhecida' },
-  comRelogio: { en: '{n} of {total} with clock', pt: '{n} de {total} com relógio' },
   anterior: { en: 'Previous', pt: 'Anterior' },
   proximo: { en: 'Next', pt: 'Próximo' },
 

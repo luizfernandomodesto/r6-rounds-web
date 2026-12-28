@@ -15,8 +15,6 @@ export interface Strat extends LinhaDeStrat {
 
 export interface ContasDasStrats {
   strats: Strat[];
-  /** Rounds do filtro sem o nome da strat. */
-  semNome: number;
 }
 
 const chaveDe = (mapa: string, lado: Lado, bomb: string, strat: string): string => `${mapa}|${lado}|${bomb}|${strat}`.toLowerCase();
@@ -26,16 +24,14 @@ export function contasDasStrats(todos: Dados, filtro: FiltroBase, lado: Lado | '
   const dados = roundsDosBombs(todos, bombs);
   const lados = lado ? [lado] : (['atk', 'def'] as const);
   const strats: Strat[] = [];
-  let semNome = 0;
   for (const mapa of mapasDosDados(dados)) {
     const painel = painelStratsStats(dados, { ...filtro, mapa });
     for (const l of lados) {
-      semNome += painel.semStrat[l];
       for (const linha of painel[l]) strats.push({ ...linha, mapa, lado: l, chave: chaveDe(mapa, l, linha.bomb, linha.strat) });
     }
   }
   strats.sort((a, b) => b.vezes - a.vezes || b.winPctDecididos - a.winPctDecididos || a.strat.localeCompare(b.strat) || a.chave.localeCompare(b.chave));
-  return { strats, semNome };
+  return { strats };
 }
 
 /** Só as de um lado, na mesma ordem: ataque e defesa nunca aparecem no mesmo quadro. */

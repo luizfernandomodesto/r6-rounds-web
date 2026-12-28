@@ -6,6 +6,7 @@ import { operadores as T } from '../textos/operadores';
 import { Trilho } from './Barras';
 import { Botao } from './Botao';
 import { classes } from './classes';
+import { Kd } from './Kd';
 import { Operador } from './Operador';
 
 /** Para o winrate de um operador ganhar cor, tem que ter pelo menos estes rounds. */
@@ -78,14 +79,16 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                             </span>
                           </td>
                           <td className="n">{x.rating === null ? '-' : numero(x.rating, 2, lingua)}</td>
-                          <td className="n c-fd">{numero(x.kd, 2, lingua)}</td>
+                          <td className="n c-fd">
+                            <Kd kills={x.kills} mortes={x.mortes} />
+                          </td>
                           <td className="n c-fd">{x.opk}</td>
                           <td className="n c-fd">{x.opd}</td>
                         </tr>
                         {comDetalhe && (
                           <tr className="op-mais">
                             <td colSpan={4}>
-                              {t(T.kd)} {numero(x.kd, 2, lingua)}, {t(T.opk)} {x.opk}, {t(T.opd)} {x.opd}
+                              {t(T.kd)} <Kd kills={x.kills} mortes={x.mortes} />, {t(T.opk)} {x.opk}, {t(T.opd)} {x.opd}
                             </td>
                           </tr>
                         )}
@@ -94,7 +97,6 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                     })}
                   </tbody>
                 </table>
-                {painel[l].comOperador < painel[l].rounds && <p className="nota">{t(T.deRounds, { n: painel[l].comOperador, total: painel[l].rounds })}</p>}
               </>
             )}
           </div>

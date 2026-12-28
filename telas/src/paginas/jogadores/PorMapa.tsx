@@ -3,6 +3,7 @@ import { Trilho } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
 import { Dobra } from '../../componentes/Dobra';
 import { IconeLocal } from '../../componentes/Icones';
+import { Kd } from '../../componentes/Kd';
 import { Miniatura } from '../../componentes/Miniatura';
 import { classes } from '../../componentes/classes';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -44,7 +45,9 @@ export function PorMapa({ contas }: { contas: ContasDoJogador }) {
                     <Miniatura mapa={m.mapa} />
                     <span className="pm-nome">
                       <strong>{m.mapa}</strong>
-                      <span>{t(T.killsEMortes, { k: m.kills, m: m.mortes })}</span>
+                      <span>
+                        {t(T.kd)} <Kd kills={m.kills} mortes={m.mortes} />
+                      </span>
                     </span>
                     <b className={classes('pm-valor', acima ? 'bom' : 'ruim')}>{numero(m.rating, 2, lingua)}</b>
                     <span className="pm-barra">

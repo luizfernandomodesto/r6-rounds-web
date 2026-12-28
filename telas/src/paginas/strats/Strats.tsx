@@ -148,7 +148,7 @@ export function Strats({ dados, conferidaEm }: PaginaDeDados) {
           )}
         </>
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={contas.semNome > 0 ? [t(T.semNome, { n: contas.semNome })] : []} />
+      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

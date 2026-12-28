@@ -238,7 +238,7 @@ img.avatar { object-fit: cover; background: var(--atras-da-foto); }
 img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atras-da-foto); }
 
 /* logo do operador com a sigla */
-.operador { display: inline-flex; align-items: center; gap: 7px; }
+.operador { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
 .op-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
 .operador .op-ic { margin-right: 0; }
 /* "-" (sem ban) e "?" (ban que ninguém viu): os símbolos em vermelho */
@@ -271,7 +271,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .quadrados i.ativo { outline: 2px solid var(--tinta); }
 .quadrados i.w { background: var(--bom); }
 .quadrados i.l { background: var(--ruim); }
-.b-nota, .b-mais { grid-column: 1 / -1; }
+.b-mais { grid-column: 1 / -1; }
 .b-mais { background: var(--suave); border-radius: var(--r-in); padding: 10px 12px; }
 .b-nome .link-linha { min-height: 28px; line-height: 1.3; }
 .b-titulos .ct-bomb { grid-column: 1 / 3; }
@@ -296,6 +296,19 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 }
 .b-mais .quadrados { margin: 4px 0 16px; }
 .numeros th, .numeros td { white-space: nowrap; }
+/* o jogador é sempre a foto e o nome (pedido do analista) */
+.com-foto { display: inline-flex; align-items: center; gap: 8px; min-width: 0; vertical-align: middle; }
+.com-foto .avatar { flex: none; }
+.numeros .com-foto .avatar { width: 26px; height: 26px; }
+/* o K/D com as kills e as mortes: "2.50 (10 / 4)" */
+.kd { white-space: nowrap; }
+.kd small { font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
+.jh-faixa .kd small { font-family: var(--txt); font-weight: 600; color: inherit; }
+/* nas listas de strats e de operadores, embaixo do número: ao lado, a coluna tomaria a largura das outras */
+:is(.c-kd, .ops) .kd small { display: block; font-size: 12px; line-height: 1.2; }
+.bd-num .bd-kd { display: block; font-size: var(--t-m); }
+.bd-num .com-foto { margin-top: 6px; }
+.lr .c-duelo .avatar { flex: none; width: 24px; height: 24px; }
 .numeros tfoot th, .numeros tfoot td { font-weight: 800; border-top: 2px solid var(--linha); }
 .link-linha { display: block; border: 0; background: none; padding: 0; min-height: 36px; text-align: left; font-weight: 700; color: var(--acao-forte-t); overflow-wrap: anywhere; }
 .link-linha small { display: block; font-weight: 500; font-size: var(--t-p); color: var(--tinta-3); }
@@ -458,7 +471,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .g-ultimo .c-uv { width: 38%; }
 .uv-media { display: inline-flex; align-items: baseline; gap: 6px; }
 .uv-media small { font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
-.uv-semsaber { margin-top: 10px; }
 .dm-area { touch-action: manipulation; }
 .dp { display: block; pointer-events: none; }
 .dm-sel dl { margin: 0; }
@@ -534,7 +546,6 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .nome-jog small { display: block; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
 .ld .c-duelo { flex-wrap: wrap; gap: 4px; }
 .duelo-tag.trocada { background: var(--suave); color: var(--tinta-2); }
-.pe-notas { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .pe-apagar { display: flex; justify-content: flex-end; margin-top: 10px; }
 .pe-tabela { display: flex; justify-content: flex-end; margin-top: 12px; }
 .pe-tabela .link { min-height: 40px; }
@@ -601,7 +612,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .lt .c-hora { grid-area: h; font-size: var(--t-p); }
   .lt .c-tipo { grid-area: t; }
   .lt .c-jog { grid-area: j; gap: 6px; }
-  .lt .c-jog .avatar { display: none; }
+  .lt .c-jog .avatar { width: 24px; height: 24px; }
   .lt .c-sit { grid-area: s; font-size: var(--t-p); }
   .lt .c-duelo { grid-area: d; }
   .lt .c-ver { grid-area: v; }
@@ -1005,12 +1016,12 @@ a.vod-nome:focus-visible { outline: none; }
 /* as colunas têm largura certa: ficam no mesmo lugar em todos os quadros, e não andam quando a ordem muda os nomes que estão na tela */
 @container strats (min-width: 630px) {
   .tab-strats { --col-nome: min(100cqi - 384px, 300px); --col-vezes: 57px; --col-vitorias: 46px; --col-winrate: 68px; --col-duelos: 156px; table-layout: fixed; }
-  .tab-strats.com-kd { --col-nome: min(100cqi - 472px, 300px); --col-vezes: 59px; --col-vitorias: 48px; --col-duelos: 172px; }
+  .tab-strats.com-kd { --col-nome: min(100cqi - 484px, 300px); --col-vezes: 59px; --col-vitorias: 48px; --col-duelos: 172px; }
   .tab-strats > thead th:first-child { width: var(--col-nome); }
   .tab-strats > thead :is(.c-vezes, .c-l) { width: var(--col-vezes); }
   .tab-strats > thead .c-w { width: var(--col-vitorias); }
   .tab-strats > thead .p { width: var(--col-winrate); }
-  .tab-strats > thead .c-kd { width: 64px; }
+  .tab-strats > thead .c-kd { width: 76px; }
   .tab-strats > thead .c-duelos { width: var(--col-duelos); }
 }
 @container strats (min-width: 630px) and (max-width: 669px) {
@@ -1145,6 +1156,8 @@ a.vod-nome:focus-visible { outline: none; }
   .numeros-area .numeros th:first-child { padding-left: 0; }
   .numeros-area .numeros thead .n { white-space: normal; }
 }
+@container (width < 640px) { .numeros-area .kd small { display: block; font-size: 12px; line-height: 1.2; } }
+@container (width < 400px) { .numeros-area .com-foto { gap: 5px; } .numeros-area .com-foto .avatar { width: 20px; height: 20px; font-size: 8px; } }
 @container (min-width: 460px) and (max-width: 500px) { .numeros-area .numeros :is(th, td) { padding-right: 1.5px; } .numeros-area .numeros :is(th, td):not(:first-child) { padding-left: 1.5px; } }
 @container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }
 @container (max-width: 270px) { .numeros-area .numeros :is(th, td) { font-size: 12px; } }
@@ -1213,7 +1226,7 @@ a.vod-nome:focus-visible { outline: none; }
 @media (min-width: 1600px) {
   .lr { grid-template-columns: 70px minmax(150px, 1.1fr) 60px 200px 110px minmax(120px, 1fr) minmax(140px, 1.2fr) minmax(210px, 1.1fr) 100px; gap: 16px; }
   .ld { grid-template-columns: 78px minmax(150px, 1fr) minmax(150px, 1fr) 190px 110px 116px 90px minmax(220px, .9fr) 90px 100px; gap: 16px; }
-  .banda-d .bd-nums { grid-template-columns: repeat(4, 144px); }
+  .banda-d .bd-nums { grid-template-columns: repeat(2, 144px); }
   .bd-lados > div { min-width: 170px; padding: 12px 22px; }
   .bd-lados dd { font-size: 34px; }
   .bd-ult { width: min(100%, 720px); }

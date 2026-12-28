@@ -4,7 +4,7 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { lerPlanilha, painelHomepage, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
 import { segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { ordenarLinhas, proximoSentido } from '../../componentes/ordem';
-import { paraAsContas, SEM_FILTRO, semEscolhaDeTime } from '../../nucleo/filtros';
+import { paraAsContas, SEM_FILTRO } from '../../nucleo/filtros';
 import { mapasDeFora, soDoPool } from '../../nucleo/pool';
 import { contasDoInicio, eixoDoGrafico, graficoPorDia, jogosDoInicio, NA_TIRA, todosNaLista } from './contas';
 
@@ -178,21 +178,6 @@ describe('com os mapas de fora do pool ligados', () => {
     expect(com.duelos.w).toBe(sem.duelos.w + dele.duelos.geral.opk);
     expect(soma(com.winrateNoTempo.map((s) => s.n))).toBe(com.totais.total);
     expect(soma(com.noTempo.map((s) => s.def.n))).toBe(com.def.n);
-  });
-});
-
-describe('o que o pé diz que ficou de fora', () => {
-  it.each([
-    ['sem filtro', SEM_FILTRO],
-    ['só o tier 2', { ...SEM_FILTRO, tiers: [false, true, false] as const }],
-    ['um período', { ...SEM_FILTRO, inicio: '2031-01-08', fim: '2031-01-16' }],
-  ] as const)('%s: a tabela da Homepage = os números + os de fora', (_nome, f) => {
-    const filtro = paraAsContas(f);
-    const c = contasDoInicio(dados, filtro);
-    const fora = c.naoContados.semTier + c.naoContados.semPlacar + c.naoContados.semMapa;
-    // sem escolha de tier, a tabela tem também o scrim ainda sem tier
-    const tabela = tabelaDeMapas(dados, semEscolhaDeTime(f) ? { inicio: filtro.inicio, fim: filtro.fim } : filtro);
-    expect(tabela.length).toBe(c.totais.total + fora);
   });
 });
 

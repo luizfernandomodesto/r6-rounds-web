@@ -133,6 +133,7 @@ export function LinhaDeRound({ dados, i, para, aoAbrir }: { dados: Dados; i: num
         {r.duelo ? (
           <>
             <span className={classes('duelo-tag', r.duelo === 'OPK' ? 'bom' : 'ruim')}>{t(r.duelo === 'OPK' ? T.opk : T.opd)}</span>
+            {r.duelista !== null && duelista && <AvatarDoJogador nome={duelista} indice={r.duelista} tamanho="mini" />}
             <span className="quem">{duelista}</span>
           </>
         ) : (

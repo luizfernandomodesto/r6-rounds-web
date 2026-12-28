@@ -43,8 +43,6 @@ export const mapas = {
   stratDoRound: { en: 'Strat: {strat}', pt: 'Strat: {strat}' },
   poucosNoBomb: { en: 'No bombsite with {n} rounds won or lost on the same side', pt: 'Nenhum bomb com {n} rounds ganhos ou perdidos no mesmo lado' },
   semBombs: { en: 'No bombsite data', pt: 'Sem dados de bomb' },
-  foraDaPlanilha: { en: '{n} rounds not counted in the sheet', pt: '{n} rounds fora das contas da planilha' },
-  semBomb: { en: '{n} rounds without bombsite', pt: '{n} rounds sem bomb' },
   porRound: { en: '{n} rounds: {w} won, {l} lost', pt: '{n} rounds: {w} ganhos, {l} perdidos' },
 
   kd: { en: 'K/D', pt: 'K/D' },

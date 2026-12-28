@@ -3,7 +3,7 @@
  * uma conta: cada número vem do motor; aqui só se escolhe, ordena e soma o que ele deu.
  */
 import { MINIMO_DE_ROUNDS_DO_MAPA, roundsPorDuelo, type RoundsPorDuelo, serieDaHomepage } from '../../../../shared/painel/src/analises/index.ts';
-import { noPeriodo, pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
+import { pesoDaLinha } from '../../../../shared/painel/src/filtros.ts';
 import { lerDia, segundaDaSemana } from '../../../../shared/painel/src/valores.ts';
 import { conversaoDeOpk, type Dados, type FiltroBase, type LinhaDaHomepage, type MapaJogado, painelHomepage, type PainelHomepage } from '../../../../shared/painel/src/index.ts';
 import { comecoDosUltimos, type FiltrosComuns, SEM_FILTRO } from '../../nucleo/filtros';
@@ -78,34 +78,8 @@ export interface ContasDoInicio {
   mapas: MapaNaLista[];
   /** Do mais antigo para o mais novo, no máximo 5. */
   tira: MapaJogado[];
-  /** Scrims do período que estão na busca de VODs mas não nos números daqui. */
-  naoContados: NaoContados;
   /** O primeiro e o último dia dos scrims que estão nos números (null = nenhum com data). */
   periodo: { inicio: number; fim: number } | null;
-}
-
-export interface NaoContados {
-  semTier: number;
-  semPlacar: number;
-  semMapa: number;
-}
-
-/**
- * Sem escolha de tier nem de adversário, a busca de VODs mostra até a linha ainda sem tier; os números (como na planilha)
- * não contam essa, nem o mapa sem placar, nem a linha sem o nome do mapa. Aqui sai quantas são, para a tela dizer.
- */
-export function naoContados(dados: Dados, filtro: FiltroBase): NaoContados {
-  const livre = !filtro.porAdversario && (!filtro.tiers || Boolean(filtro.tiers[1] && filtro.tiers[2] && filtro.tiers[3]));
-  const peso = pesoDaLinha(filtro, true);
-  const dentro = noPeriodo(filtro);
-  const fora: NaoContados = { semTier: 0, semPlacar: 0, semMapa: 0 };
-  for (const m of dados.mapas) {
-    if (livre && m.tier === null && dentro(m.dia)) fora.semTier++;
-    else if (peso(m) === 0) continue;
-    else if (m.mapa === '') fora.semMapa++;
-    else if (m.resultado === null) fora.semPlacar++;
-  }
-  return fora;
 }
 
 /** Do mais novo para o mais antigo; no mesmo dia, na ordem da planilha (que já põe o mais novo em cima). */
@@ -213,7 +187,6 @@ export function contasDoInicio(dados: Dados, filtro: FiltroBase, hoje: Date = ne
     winrateNoTempo: winrateNoTempo(jogos, porDia),
     mapas,
     tira: jogos.slice(0, NA_TIRA).reverse(),
-    naoContados: naoContados(dados, filtro),
     periodo: periodoDos(jogos),
   };
 }

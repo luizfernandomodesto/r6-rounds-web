@@ -2,10 +2,10 @@
 import { bombCurto, type Dados, type FiltroBase, type Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
+import { Kd } from '../../componentes/Kd';
 import { escreverOrdem, lerOrdem } from '../../componentes/ordem';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
-import { numero } from '../../nucleo/formatos';
-import { useLingua, useT } from '../../nucleo/lingua';
+import { useT } from '../../nucleo/lingua';
 import { useFiltroDaPagina } from '../../nucleo/useFiltros';
 import { useCabeKd, useNoCelular } from '../../nucleo/useTelaEstreita';
 import { useVisao } from '../../nucleo/visao';
@@ -41,7 +41,6 @@ const semKd = (s: Strat): boolean => s.geral.kills + s.geral.mortes === 0;
 
 export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, aoTocar, linhas, mais, abrirRound }: Props) {
   const t = useT();
-  const { lingua } = useLingua();
   const { recebe } = useVisao();
   const [ordemPedida, mudarOrdem] = useFiltroDaPagina(ORDEM[lado]);
   const titulo = t(lado === 'atk' ? T.asDoAtk : T.asDaDef);
@@ -58,7 +57,7 @@ export function ListaDoLado({ dados, filtro, lado, strats, mapa, meia, aberta, a
     ...(!umLado ? [] : [{ id: 'bomb', titulo: t(T.bomb), valor: (s: Strat) => bombCurto(s.bomb), celula: (s: Strat) => bombCurto(s.bomb) || t(T.semBomb), classe: 'c-txt c-bomb', texto: true }]),
     ...numeros.slice(0, -1),
     ...(comKd
-      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => (semKd(s) ? null : s.geral.kd), celula: (s: Strat) => (semKd(s) ? '-' : numero(s.geral.kd, 2, lingua)), classe: 'c-kd' }]
+      ? [{ id: 'kd', titulo: t(T.kd), valor: (s: Strat) => (semKd(s) ? null : s.geral.kd), celula: (s: Strat) => <Kd kills={s.geral.kills} mortes={s.geral.mortes} />, classe: 'c-kd' }]
       : []),
     ...numeros.slice(-1),
   ];

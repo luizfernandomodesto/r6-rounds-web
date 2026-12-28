@@ -2212,12 +2212,20 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   // uma das melhores ou das piores abre ali mesmo, com os jogadores e os rounds dela, sem abrir na lista; só uma por vez
   await expect(page).toHaveURL(/[?&]ord=winrate\.desc/);
   const abertas = page.locator('.strat-bt[aria-expanded="true"]');
-  // todos os campos da tabela de "All"; no celular em três partes, para nenhum ficar escondido para o lado
+  // os campos da tabela de "All", menos o Trade D%, que só existe em Players; no celular em três partes, para nenhum ficar escondido para o lado
   const partes = celular() ? 3 : 1;
   const temTudo = async (onde) => {
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
-    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['Rating', 'K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'Trade D%', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
+    // o objetivo é plant no ataque e defuse na defesa
+    const objetivo = (await page.locator(`${onde} .strat-dentro`).evaluate((e) => e.closest('.atk, .def').classList.contains('def'))) ? 'Defuses' : 'Plants';
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['Rating', 'K/D', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', objetivo]);
+    // o K/D traz as kills e as mortes na mesma coluna, e cada linha tem o retrato do jogador
+    for (const texto of await page.locator(`${onde} .strat-dentro .numeros`).first().locator('tbody td:nth-child(3)').allTextContents()) {
+      const [, kd, k, m] = /^([\d.]+) \((\d+) \/ (\d+)\)$/.exec(texto) ?? [];
+      expect(kd, texto).toBe((k / (Number(m) || 1)).toFixed(2));
+    }
+    await expect(page.locator(`${onde} .strat-dentro .numeros tbody .avatar`)).toHaveCount(5 * partes);
     // do maior Rating para o menor
     const ratings = (await page.locator(`${onde} .strat-dentro .numeros`).first().locator('tbody td:nth-child(2)').allTextContents()).map(Number);
     expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
@@ -2463,6 +2471,8 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   await (celular() ? umJogador.tap() : umJogador.click());
   await expect(page.locator('.jh-rating')).toBeVisible();
   for (const [n, nome] of ['KOST', 'Trade D%'].entries()) await abrir(page.locator('.jh-faixa .explica button').nth(n), nome);
+  // a comparação com o time não explica a escala (pedido do analista)
+  await expect(page.locator('main')).not.toContainText('best on the team');
   // o Rating não tem explicação (pedido do analista)
   await expect(page.locator('.jh-rating .explica')).toHaveCount(0);
   await abrir(page.locator('.jh-duelos .explica button'), 'OPK Conversion');
@@ -2497,8 +2507,10 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
     await page.setViewportSize({ width, height: tela.height });
     // até 899 px os quadros vêm fechados
     if (width < 900) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
-    for (const [classe, nome] of [['kost', 'KOST'], ['troca', 'Trade D%']]) {
-      const alvo = doBomb.locator(`.numeros .explica.${classe} button`);
+    // o Trade D% só existe em Players (pedido do analista)
+    await expect(doBomb.locator('.numeros .explica.troca')).toHaveCount(0);
+    for (const nome of ['KOST']) {
+      const alvo = doBomb.locator('.numeros .explica.kost button');
       await alvo.scrollIntoViewIfNeeded();
       if (celular()) await alvo.tap();
       else await alvo.hover();
@@ -2792,28 +2804,20 @@ test('avisos sobre a planilha só aparecem para o administrador; a data da últi
   await entrar(page, 'ana');
   await expect(page.locator('.g-home')).toBeVisible();
   const chefe = await abrirDeAdministrador(browser);
-  // o que só o administrador vê em cada tela; "todas" é o que o pé de qualquer uma mostra a ele
+  // o que o pé de qualquer tela mostra só ao administrador
   const todas = ['Source: team sheet', 'Sheet Warnings'];
-  const telas = [
-    // nos últimos 30 dias do exemplo não há nada fora das contas; quando há, a linha é a mesma de /maps/all
-    ['/', []],
-    ['/maps/all', ['Not counted:']],
-    ['/maps?mapa=Villa', ['rounds without bombsite']],
-    ['/strats', ['rounds without strat name']],
-    ['/players?jogador=Pipoca', ['Rounds not counted']],
-    ['/players?jogador=todos', ['Last alive unknown']],
-    ['/rounds', []],
-    ['/rounds/duels', []],
-    ['/rounds/table', []],
-  ];
+  const telas = ['/', '/maps/all', '/maps?mapa=Villa', '/strats', '/players?jogador=Pipoca', '/players?jogador=todos', '/rounds', '/rounds/duels', '/rounds/table'];
+  // quantos rounds entraram numa conta não aparece para ninguém, nem para o administrador (pedido do analista)
+  const contagem = /not counted|rounds without|rounds with (?:kills|clock|operators|opponent)|\d with (?:kills|clock|operators|opponent)|last alive unknown|\bfrom \d/i;
   const aviso = /team sheet|sheet warnings|not counted|without strat|without bomb|last alive unknown|in the sheet|no sheet update/i;
-  for (const [tela, dele] of telas) {
+  for (const tela of telas) {
     for (const p of [page, chefe.pagina]) {
       await p.goto(tela);
       await expect(p.locator('.rodape-pagina')).toBeAttached();
+      await expect(p.locator('main'), tela).not.toContainText(contagem);
     }
     // os cartões e listas que o celular traz fechados também contam: vale o texto da página inteira
-    for (const texto of [...todas, ...dele]) await expect(chefe.pagina.locator('main'), `${tela}: ${texto}`).toContainText(texto);
+    for (const texto of todas) await expect(chefe.pagina.locator('main'), `${tela}: ${texto}`).toContainText(texto);
     await expect(page.locator('main'), tela).not.toContainText(aviso);
     await expect(page.getByText(/^Updated /).filter({ visible: true }), tela).toHaveCount(1);
   }

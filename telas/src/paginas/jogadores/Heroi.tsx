@@ -1,8 +1,10 @@
 import { conversaoDeOpk, formatarRelogio } from '../../../../shared/painel/src/index.ts';
 import { BarraDividida } from '../../componentes/Barras';
+import { nomeDoObjetivo } from '../../componentes/camposDeNumeros';
 import { TituloExplicado } from '../../componentes/TituloExplicado';
 import { IconePessoa, IconeRelogio } from '../../componentes/Icones';
 import { classes } from '../../componentes/classes';
+import { Kd } from '../../componentes/Kd';
 import { Miniatura } from '../../componentes/Miniatura';
 import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
@@ -78,7 +80,7 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
 export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: string }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { p, nome, linha, perfil, medias, relogioDoDuelo, roundsComKills, porRound, objetivosDoTime } = contas;
+  const { p, nome, linha, perfil, medias, relogioDoDuelo, roundsComKills, objetivosDoTime, lado } = contas;
   const dif = linha.rating - (medias.rating ?? linha.rating);
   const { operadorAtk, operadorDef, melhorMapa } = perfil;
   const info = [
@@ -93,7 +95,6 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
       icone: <IconeRelogio />,
       titulo: t(T.relogioDoDuelo),
       valor: formatarRelogio(relogioDoDuelo.media),
-      sub: t(T.nRounds, { n: relogioDoDuelo.rounds }),
     },
     (operadorAtk || operadorDef) && {
       icone: <IconePessoa />,
@@ -159,18 +160,10 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
           <dl className="jh-faixa">
             <div>
               <dt>{t(T.kd)}</dt>
-              <dd>{numero(linha.kd, 2, lingua)}</dd>
+              <dd>
+                <Kd kills={linha.kills} mortes={linha.mortes} />
+              </dd>
               <dd className="sub">{medias.kd !== null && t(T.doTimeInteiro, { v: numero(medias.kd, 2, lingua) })}</dd>
-            </div>
-            <div>
-              <dt>{t(T.kills)}</dt>
-              <dd>{linha.kills}</dd>
-              <dd className="sub">{t(T.porRound, { v: numero(porRound.kills, 2, lingua) })}</dd>
-            </div>
-            <div>
-              <dt>{t(T.mortes)}</dt>
-              <dd>{linha.mortes}</dd>
-              <dd className="sub">{t(T.porRound, { v: numero(porRound.mortes, 2, lingua) })}</dd>
             </div>
             <div>
               <dt>
@@ -192,7 +185,7 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
               <dd className="sub">{medias.srv !== null && <Pontos valor={linha.srv} media={medias.srv} />}</dd>
             </div>
             <div>
-              <dt>{t(T.objetivos)}</dt>
+              <dt>{t(nomeDoObjetivo(lado))}</dt>
               <dd>{linha.objetivos}</dd>
               <dd className="sub">{objetivosDoTime > 0 && t(T.doTotalDoTime, { p: porCento(parteDe(linha.objetivos, objetivosDoTime), 0, lingua) })}</dd>
             </div>

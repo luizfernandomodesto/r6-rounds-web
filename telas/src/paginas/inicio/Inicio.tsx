@@ -24,7 +24,6 @@ import { mapasATrabalhar, stratsATrabalhar } from './aTrabalhar';
 import { Cartoes } from './Cartoes';
 import { contasDoInicio, FILTRO_DA_HOME } from './contas';
 import { GoalsDoInicio } from './GoalsDoInicio';
-import { useLinhaDosNaoContados } from './naoContados';
 import { NoTempo } from './NoTempo';
 import { useAgenda } from './useAgenda';
 
@@ -61,7 +60,6 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
     return { contas, strats: stratsATrabalhar(dados, filtro), mapas: mapasATrabalhar(dados, filtro, contas.mapas) };
   }, [dados, hoje]);
   const { periodo, totais } = contas;
-  const naoContados = useLinhaDosNaoContados(contas);
   const daPlanilha = DA_PLANILHA.some(ve);
   const comScrims = daPlanilha && totais.total > 0;
 
@@ -124,7 +122,7 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
         )}
         {embaixo.length > 0 && <div className={`hm-baixo hm-b${embaixo.length}`}>{embaixo}</div>}
       </div>
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={daPlanilha ? naoContados : []} />
+      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

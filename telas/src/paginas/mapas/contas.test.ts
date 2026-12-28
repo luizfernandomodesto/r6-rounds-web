@@ -176,13 +176,6 @@ it('o round ainda sem W ou L não entra na % do bomb, nem no mínimo de rounds d
   expect(destaques[mexido.lado].melhor!.linha.winPctDecididos).toBeCloseTo(Math.max(...doLado), 12);
 });
 
-it('os rounds sem bomb são os dos dois lados', () => {
-  const [mapa] = MAPAS as [string];
-  const tirados = (['atk', 'def'] as const).map((lado) => dados.rounds.find((r) => r.mapa === mapa && r.lado === lado)!);
-  const sem = { ...dados, rounds: dados.rounds.map((r) => (tirados.includes(r) ? { ...r, bomb: '' } : r)) };
-  expect(contasDosMapas(soDosMapas(sem, (m) => m === mapa), {}, true).semBomb).toBe(contasDe({}, mapa).semBomb + 2);
-});
-
 /** As contagens de várias listas (bans, operadores) somadas por nome. */
 const somadas = (listas: readonly (readonly { operador: string; vezes?: number; rounds?: number }[])[]) => {
   const total = new Map<string, number>();
@@ -215,8 +208,7 @@ describe.each(FILTROS)('os mapas juntos são a soma das telas de cada um: %s', (
 
     // os bombs: os mesmos, cada um com o seu mapa; o melhor e o pior saem dos que têm rounds de sobra (ou, faltando, do mínimo de sempre)
     expect(juntos.bombs).toEqual(cada.flatMap((c) => c.bombs));
-    expect(juntos.semBomb).toBe(soma((c) => c.semBomb));
-    expect(juntos.bombs.reduce((s, b) => s + roundsDoBomb(b), 0) + juntos.semBomb).toBeGreaterThan(0);
+    expect(juntos.bombs.reduce((s, b) => s + roundsDoBomb(b), 0)).toBeGreaterThan(0);
     for (const lado of ['atk', 'def'] as const) {
       const com = (n: number) => juntos.bombs.map((b) => b[lado].linha).filter((x) => x.w + x.l >= n).map((x) => x.winPctDecididos);
       const partes = com(12).length > 1 ? com(12) : com(MINIMO_DE_ROUNDS_DO_BOMB);
@@ -252,17 +244,14 @@ describe('a lista de bombs de cada lado', () => {
   const sentidos = ['descending', 'ascending'] as const;
   const lados = ['atk', 'def'] as const;
 
-  it.each(lados)('de vários mapas (%s), só os que têm round neste lado; de um mapa, todos dele; o que a planilha não conta, só com os avisos', (lado) => {
+  it.each(lados)('de vários mapas (%s), só os que têm round neste lado; de um mapa, todos dele; o que a planilha deixa zerado, nunca', (lado) => {
     const deUm = bombs.filter((b) => b.mapa === bombs[0]!.mapa);
     const comRound = bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0);
     expect(comRound.length).toBeLessThan(bombs.length);
-    expect(bombsDaLista(bombs, lado, false, false)).toEqual(comRound);
-    expect(bombsDaLista(deUm, lado, true, false)).toEqual(deUm.map((b) => b[lado]));
+    expect(bombsDaLista(bombs, lado, false)).toEqual(comRound);
+    expect(bombsDaLista(deUm, lado, true)).toEqual(deUm.map((b) => b[lado]));
     const zerado = { ...deUm[0]!, [lado]: { ...deUm[0]![lado], linha: { ...deUm[0]![lado].linha, rounds: 0, naoContados: 2 } } };
-    for (const um of [true, false]) {
-      expect(bombsDaLista([zerado], lado, um, false)).toEqual([]);
-      expect(bombsDaLista([zerado], lado, um, true)).toEqual([zerado[lado]]);
-    }
+    for (const um of [true, false]) expect(bombsDaLista([zerado], lado, um)).toEqual([]);
   });
 
   it.each(lados)('pelo winrate (%s): nos dois sentidos, quem não tem round com W ou L fica no fim, e no empate o mais jogado vem antes', (lado) => {

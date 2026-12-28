@@ -120,7 +120,6 @@ export function Comparado({ contas }: { contas: ContasDoJogador }) {
           <p className="legenda radar-leg">
             <span className="jog">{t(T.jogador)}</span>
             <span className="media">{t(T.mediaDoTime)}</span>
-            <span className="nota">{t(T.cemEOMelhor)}</span>
           </p>
         </>
       )}

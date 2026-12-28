@@ -61,14 +61,13 @@ export function EnvioParado({ conferidaEm }: { conferidaEm: number | null }) {
 
 interface PropsDoRodape {
   conferidaEm: number | null;
-  linhas?: readonly string[];
   avisos?: readonly AvisoDaLeitura[];
   /** A tela não tem o `Selo` no alto: a data aparece aqui também no computador. */
   semSelo?: boolean;
 }
 
-/** O pé de toda tela de números: quando chegaram (no celular) e, para o administrador, de onde vêm e o que ficou de fora. */
-export function Rodape({ conferidaEm, linhas = [], avisos = [], semSelo = false }: PropsDoRodape) {
+/** O pé de toda tela de números: quando chegaram (no celular) e, para o administrador, de onde vêm e os avisos da planilha. */
+export function Rodape({ conferidaEm, avisos = [], semSelo = false }: PropsDoRodape) {
   const t = useT();
   const agora = useAgora();
   const { lingua } = useLingua();
@@ -79,12 +78,6 @@ export function Rodape({ conferidaEm, linhas = [], avisos = [], semSelo = false 
         {veAvisos && <span>{t(comum.fonte)}</span>}
         {conferidaEm !== null && <span className={semSelo ? undefined : 'rodape-atual'}>{textoDoAtualizado(t, conferidaEm, agora, lingua)}</span>}
       </p>
-      {veAvisos &&
-        linhas.map((l) => (
-          <p key={l} className="rodape">
-            {l}
-          </p>
-        ))}
       {veAvisos && avisos.length > 0 && (
         <details className="avisos">
           <summary>{t(comum.avisos, { n: avisos.length })}</summary>

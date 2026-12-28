@@ -22,7 +22,6 @@ import { mapas as T } from '../../textos/mapas';
 import { EnvioParado, PeriodoEAtualizado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { type MapaNaLista, todosNaLista } from '../inicio/contas';
-import { useLinhaDosNaoContados } from '../inicio/naoContados';
 import { Bans } from './Bans';
 import { Bombs } from './Bombs';
 import { type ContasDosMapas, contasDosMapas, mapaEscolhido } from './contas';
@@ -121,7 +120,6 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
   }, [dados, um, mapa]);
   const contas = useMemo(() => contasDosMapas(daTela, filtro, um), [daTela, filtro, um]);
   const todos = useMemo(() => todosNaLista(dados, filtro), [dados, filtro]);
-  const naoContados = useLinhaDosNaoContados(contas);
   const adversarios = useMemo(() => adversariosDoPeriodo(dados, filtro), [dados, filtro]);
 
   const lugar = um ? CAMINHOS.mapas : CAMINHOS.todosOsMapas;
@@ -145,7 +143,7 @@ export function Mapas({ dados, conferidaEm }: PaginaDeDados) {
       ) : (
         <Quadros dados={dados} contas={contas} todos={todos} nome={um ? mapa : texto} um={um} mapa={mapa} />
       )}
-      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} linhas={um ? [] : naoContados} />
+      <Rodape conferidaEm={conferidaEm} avisos={dados.avisos} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 /** As contas: quem espera, quem está dentro e quem ficou de fora. */
 import { useState } from 'react';
 import type { Papel, RespostaLinkDeSenha, RespostaUsuarios, UsuarioNaLista } from '../../../../shared/contrato';
-import { Avatar } from '../../componentes/Avatar';
+import { AvatarDaConta } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { Escolha } from '../../componentes/Campo';
 import { Carregando, Erro } from '../../componentes/Estados';
@@ -208,7 +208,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
 function Quem({ u, indice, children }: { u: UsuarioNaLista; indice: number; children: React.ReactNode }) {
   return (
     <span className="pe-quem">
-      <Avatar nome={u.nome} indice={indice} />
+      <AvatarDaConta nome={u.nome} jogador={u.jogador} indice={indice} />
       <span>
         <strong>{u.nome}</strong>
         <small>{children}</small>

@@ -43,5 +43,4 @@ export const strats = {
   semMelhores: { en: 'No Strats Above 50%', pt: 'Nenhuma Strat Acima De 50%' },
   semPiores: { en: 'No Strats Below 50%', pt: 'Nenhuma Strat Abaixo De 50%' },
   semExtremos: { en: 'Best and worst strats appear with {n}+ rounds of the same strat', pt: 'As melhores e as piores strats aparecem com {n}+ rounds da mesma strat' },
-  semNome: { en: '{n} rounds without strat name', pt: '{n} rounds sem nome de strat' },
 } satisfies Record<string, Texto>;

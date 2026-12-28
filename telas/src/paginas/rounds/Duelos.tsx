@@ -1,6 +1,7 @@
 /** Cada kill e cada morte nossa, com o vídeo no momento. */
 import { useMemo } from 'react';
 import { kd } from '../../../../shared/painel/src/valores.ts';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { BarraDividida } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
 import type { FiltroExtra } from '../../componentes/Filtros';
@@ -76,7 +77,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(dados.eventos.length ? T.semDuelos : T.semKillsNosDados)} />
       ) : (
         <>
-          {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.find((j) => j.nome.toLowerCase() === jogador.toLowerCase())?.nome ?? t(T.time)} />}
+          {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.findIndex((j) => j.nome.toLowerCase() === jogador.toLowerCase())} nomes={dados.jogadores.map((j) => j.nome)} />}
           {veLista && (
             <section className="cartao lista duelos">
               <CabecalhoDosDuelos />
@@ -86,10 +87,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
                 ))}
               </ol>
               <div className="pe-lista">
-                <span className="pe-notas">
-                  <span>{t(T.mostrando, { a: Math.min(linhas, lista.length), b: lista.length })}</span>
-                  <span>{t(T.deRoundsComKills, { n: indices.length })}</span>
-                </span>
+                <span>{t(T.mostrando, { a: Math.min(linhas, lista.length), b: lista.length })}</span>
                 {lista.length > linhas && <Botao onClick={mais}>{t(T.mostrarMais)}</Botao>}
               </div>
             </section>
@@ -102,7 +100,8 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   );
 }
 
-function Faixa({ faixa, quem }: { faixa: FaixaDeDuelos; quem: string }) {
+/** `quem`: o lugar do jogador do filtro em `nomes`; -1 = o time. */
+function Faixa({ faixa, quem, nomes }: { faixa: FaixaDeDuelos; quem: number; nomes: readonly string[] }) {
   const t = useT();
   const { lingua } = useLingua();
   const total = faixa.situacao.vantagem + faixa.situacao.igual + faixa.situacao.desvantagem;
@@ -112,8 +111,6 @@ function Faixa({ faixa, quem }: { faixa: FaixaDeDuelos; quem: string }) {
     ['d', T.desvantagem, faixa.situacao.desvantagem],
   ] as const;
   const numeros = [
-    [T.kills, faixa.kills],
-    [T.mortes, faixa.mortes],
     [T.opk, faixa.primeirasKills],
     [T.opd, faixa.primeirasMortes],
   ] as const;
@@ -122,7 +119,11 @@ function Faixa({ faixa, quem }: { faixa: FaixaDeDuelos; quem: string }) {
       <div className="bd-num">
         <h2>{t(T.kd)}</h2>
         <b className="num">{faixa.kills + faixa.mortes ? numero(kd(faixa.kills, faixa.mortes), 2, lingua) : SEM}</b>
-        <span>{quem}</span>
+        {faixa.kills + faixa.mortes > 0 && <span className="bd-kd">{`(${faixa.kills} / ${faixa.mortes})`}</span>}
+        <span className="com-foto">
+          {quem >= 0 && <AvatarDoJogador nome={nomes[quem]!} indice={quem} tamanho="mini" />}
+          {nomes[quem] ?? t(T.time)}
+        </span>
       </div>
       <div className="bd-sit">
         <h3>{t(T.duelosPorSituacao)}</h3>

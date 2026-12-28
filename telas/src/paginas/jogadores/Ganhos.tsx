@@ -43,11 +43,9 @@ export function Ganhos({ contas }: { contas: ContasDoJogador }) {
           <div className="gp-topo">
             <span className="w">
               <strong>{t(T.ganhos)}</strong>
-              {t(T.nRounds, { n: w.rounds })}
             </span>
             <span className="l">
               <strong>{t(T.perdidos)}</strong>
-              {t(T.nRounds, { n: l.rounds })}
             </span>
           </div>
           <ul className="gp">

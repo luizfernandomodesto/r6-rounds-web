@@ -21,7 +21,7 @@ const FILTROS: [string, FiltroBase, (tier: string) => boolean][] = [
 ];
 
 describe.each(FILTROS)('as strats: %s', (_nome, filtro, entra) => {
-  const { strats, semNome } = contasDasStrats(dados, filtro);
+  const { strats } = contasDasStrats(dados, filtro);
 
   it('cada mapa, lado, bomb e strat tem as vezes, os W e os L contados à mão', () => {
     const mao = new Map<string, { vezes: number; w: number; l: number }>();
@@ -57,16 +57,14 @@ describe.each(FILTROS)('as strats: %s', (_nome, filtro, entra) => {
     const defesa = contasDasStrats(dados, filtro, 'def');
     expect(ataque.strats).toEqual(strats.filter((s) => s.lado === 'atk'));
     expect(defesa.strats).toEqual(strats.filter((s) => s.lado === 'def'));
-    expect(ataque.semNome + defesa.semNome).toBe(semNome);
     // as trocas de cada round continuam as dele com um bomb só marcado
     expect(strats.flatMap((s) => s.jogadores).reduce((s, j) => s + j.trocas, 0)).toBeGreaterThan(20);
     const { bomb } = strats[0]!;
     expect(contasDasStrats(dados, filtro, '', bomb).strats).toEqual(strats.filter((s) => s.bomb === bomb));
-    // mais de um bomb marcado, de mapas diferentes: as strats de todos eles, com os mesmos números, e os rounds sem strat somados
+    // mais de um bomb marcado, de mapas diferentes: as strats de todos eles, com os mesmos números
     const outro = strats.find((s) => s.bomb && s.mapa !== strats[0]!.mapa)!.bomb;
     const dosDois = contasDasStrats(dados, filtro, '', `${bomb},${outro}`);
     expect(dosDois.strats).toEqual(strats.filter((s) => s.bomb === bomb || s.bomb === outro));
-    expect(dosDois.semNome).toBe(contasDasStrats(dados, filtro, '', bomb).semNome + contasDasStrats(dados, filtro, '', outro).semNome);
   });
 
   it('são as mesmas do cartão de Maps', () => {

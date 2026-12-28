@@ -155,7 +155,6 @@ export function MapaDeDuelos({ contas, jogo, aoLimparJogo }: { contas: ContasDoJ
             <span className="k">{t(T.kill)}</span>
             <span className="m">{t(T.morte)}</span>
             <span className="pri">{t(T.aberturas)}</span>
-            <span className="nota">{t(T.comRelogio, { n: todos.length, total: duelos.length })}</span>
           </p>
         </>
       )}
