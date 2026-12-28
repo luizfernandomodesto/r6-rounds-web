@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { classes } from './classes';
 import { curva, type Ponto, xDe } from './curva';
 
-export type CorDoNumero = 'mapas' | 'atk' | 'def' | 'duelo';
+export type CorDoNumero = 'mapas' | 'atk' | 'def' | 'duelo' | 'perda';
 
 /** A linhazinha de tendência, com preenchimento leve e o ponto do último valor. */
 export function Faisca({ valores, cor, rotulo }: { valores: readonly number[]; cor?: CorDoNumero; rotulo: string }) {

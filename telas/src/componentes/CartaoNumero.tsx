@@ -14,10 +14,12 @@ interface Props {
   rotuloDaTendencia: string;
   /** De quantos rounds, duelos ou scrims saiu. */
   rodape: ReactNode;
+  /** Fora do filtro: continua no lugar, apagado. */
+  apagado?: boolean;
 }
 
-export const CartaoNumero = ({ cor, icone, titulo, valor, tendencia, rotuloDaTendencia, rodape }: Props) => (
-  <article className={classes('cartao', 'kpi', cor)}>
+export const CartaoNumero = ({ cor, icone, titulo, valor, tendencia, rotuloDaTendencia, rodape, apagado = false }: Props) => (
+  <article className={classes('cartao', 'kpi', cor, apagado && 'apagado')}>
     <header>
       <h2>{titulo}</h2>
       <span className="icq" aria-hidden="true">

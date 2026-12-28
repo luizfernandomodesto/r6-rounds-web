@@ -40,7 +40,7 @@ export function Aberturas({ contas }: { contas: ContasDoJogador }) {
         </div>
       </div>
       <ul className="taxas">
-        {taxa(<TituloExplicado qual="round" />, meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
+        {taxa(<TituloExplicado qual="roundGanho" />, meu.comOpk.w, meu.comOpk.w + meu.comOpk.l, 'bom')}
         {taxa(t(T.winrateComOpd), meu.comOpd.w, meu.comOpd.w + meu.comOpd.l, 'ruim')}
       </ul>
     </Dobra>

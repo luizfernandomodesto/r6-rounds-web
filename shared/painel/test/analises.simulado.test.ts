@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   coberturaDosDados,
+  blocoParaATendencia,
   desempenhoPorJogo,
+  jogadorNoTempo,
   eventosPorRound,
   linhaDoTempo,
   listaDeDuelos,
@@ -270,6 +272,35 @@ describe('mapas jogados, operadores e ranking', () => {
     const cadaUm = sim.dados.jogadores.map((j) => desempenhoPorJogo(sim.dados, {}, j.nome).jogos);
     time.jogos.forEach((j, i) => expect(j.rating).toBeCloseTo(cadaUm.reduce((s, x) => s + x[i]!.rating, 0) / 5, 10));
     expect(soma(time.jogos, 'kills')).toBe(sim.verdade.flatMap(duelos).filter((l) => l.tipo === 'kill').length);
+  });
+
+  it('o jogador em cada bloco de dias: o Rating é o dos rounds do bloco, e os rounds com o OPK dele somam os do período', () => {
+    const { dados } = sim;
+    const p = dados.jogadores.findIndex((j) => j.nome === 'Brisa');
+    // o dia da planilha conta de 30/12/1899
+    const escrito = (dia: number) => new Date((dia - 25569) * 86_400_000).toISOString().slice(0, 10);
+    for (const lado of ['', 'atk', 'def'] as const) {
+      const comOpk = painelAberturas(dados, { lado }).jogadores[p]!.comOpk;
+      for (const dias of [1, 7, 28] as const) {
+        const blocos = jogadorNoTempo(dados, { lado }, 'Brisa', dias);
+        expect(blocos.map((b) => b.dia)).toEqual([...new Set(blocos.map((b) => b.dia))].sort((a, b) => a - b));
+        expect({ w: blocos.reduce((s, b) => s + b.comOpk.w, 0), l: blocos.reduce((s, b) => s + b.comOpk.l, 0) }).toEqual(comOpk);
+        for (const b of blocos) {
+          // o mesmo que a aba dá com o filtro de datas no bloco
+          const noBloco = painelIndividualStats(dados, { inicio: escrito(b.dia), fim: escrito(b.dia + dias - 1) }).total[lado || 'geral'];
+          expect(b.rating).toBeCloseTo(noBloco.jogadores[p]!.rating, 10);
+        }
+      }
+    }
+    expect(jogadorNoTempo(dados, {}, 'Ninguém', 7)).toEqual([]);
+    // sem nenhuma kill escrita, o bloco não tem Rating: não é um Rating 0
+    const emBranco = { ...dados, rounds: dados.rounds.map((r) => ({ ...r, kills: r.kills.map(() => null), mortes: r.mortes.map(() => 0 as const) })) };
+    expect(jogadorNoTempo(emBranco, {}, 'Brisa', 28).every((b) => b.rating === null)).toBe(true);
+  });
+
+  it('o passo da tendência: o menor em que o período cabe em 14 pontos', () => {
+    const de = (...dias: number[]) => blocoParaATendencia(dias);
+    expect([de(), de(46357), de(46370, 46357), de(46357, 46371), de(46357, 46454), de(46357, 46455), de(46357, 47357)]).toEqual([1, 1, 1, 7, 7, 28, 28]);
   });
 
   it('operadores: um por jogador e round, e a soma das kills fecha', () => {

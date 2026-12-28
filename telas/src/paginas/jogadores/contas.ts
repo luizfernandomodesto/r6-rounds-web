@@ -3,9 +3,11 @@
  * a planilha as tem); aqui só se escolhe o jogador e se juntam os resultados.
  */
 import {
+  blocoParaATendencia,
   compararJogadores,
   conversaoDeOpkDoTime,
   desempenhoPorJogo,
+  jogadorNoTempo,
   kdDoTime,
   listaDeDuelos,
   MEDIDAS,
@@ -15,13 +17,13 @@ import {
   painelSituacao,
   perfilDoJogador,
   posicaoDoJogador,
+  roundsDaAnalise,
   type Medida,
 } from '../../../../shared/painel/src/analises/index.ts';
 import { painelIndividualStats, painelRelogio, ratingDoTime, type Dados, type FiltroBase, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 
 export type LadoDaTela = '' | 'atk' | 'def';
-
 
 /**
  * Quem a tela mostra: o do endereço, senão o jogador ligado à conta (só o administrador liga), senão o último
@@ -96,6 +98,15 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
   const ganhos = painelGanhosPerdidos(dados, comLado);
   const situacao = painelSituacao(dados, comLado);
 
+  // as tendências das tags: as três no mesmo passo, o do período inteiro
+  const passo = blocoParaATendencia(roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []));
+  const noTempo = (doLado: LadoDaTela) => jogadorNoTempo(dados, { ...filtro, lado: doLado }, nome, passo);
+  /** O Rating dele num lado, seja qual for o lado do filtro; null = nenhum round com kills. */
+  const doLado = (qual: 'atk' | 'def') => {
+    const { roundsComKills, jogadores } = painel.total[qual];
+    return { rating: roundsComKills ? jogadores[p]!.rating : null, time: ratingDoTime(jogadores), tendencia: noTempo(qual).flatMap((x) => x.rating ?? []) };
+  };
+
   return {
     p,
     nome,
@@ -108,10 +119,13 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     objetivosDoTime: grupo.jogadores.reduce((s, l) => s + l.objetivos, 0),
     perfil,
     /** O time, para as setas do cartão grande: o mesmo que a comparação marca (no K/D, as kills de todos pelas mortes de todos). */
-    medias: { rating: doTime('rating'), kd: kdDoTime(grupo), kost: doTime('kost'), srv: doTime('srv'), duelos: doTime('duelos') },
+    medias: { rating: doTime('rating'), kd: kdDoTime(grupo), kpr: doTime('kpr'), kost: doTime('kost'), srv: doTime('srv'), duelos: doTime('duelos') },
     tempo,
     eixos,
     aberturas: minhas,
+    lados: { atk: doLado('atk'), def: doLado('def') },
+    /** `passo`: de quantos em quantos dias; `roundsGanhos`: a parte dos rounds com o OPK dele que o time ganhou, em cada bloco com algum. */
+    noTempo: { passo, roundsGanhos: noTempo(lado).flatMap(({ comOpk: { w, l } }) => (w + l ? w / (w + l) : [])) },
     relogioDoDuelo,
     relogio: { painel: relogio, meu: relogio.jogadores[p]! },
     ganhos: ganhos.jogadores[p]!,

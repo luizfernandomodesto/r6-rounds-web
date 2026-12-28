@@ -110,8 +110,13 @@ export function diaISO(dia: Dia | null): string {
 
 /** A segunda-feira da semana do dia. */
 export function segundaDaSemana(dia: Dia): Dia {
+  return comecoDoBloco(dia, 7);
+}
+
+/** O primeiro dia do bloco de `dias` em que este dia cai; em blocos de 7, 14, 28... é sempre uma segunda-feira. */
+export function comecoDoBloco(dia: Dia, dias: number): Dia {
   // O dia serial 2 (01/01/1900) foi uma segunda-feira.
-  return dia - ((((dia - 2) % 7) + 7) % 7);
+  return dia - ((((dia - 2) % dias) + dias) % dias);
 }
 
 /**

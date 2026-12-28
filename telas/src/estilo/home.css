@@ -29,10 +29,11 @@
 .dois .hm-cartoes .faisca { height: 44px; margin-left: 6px; }
 .hm-cartoes .kpi.mapas { background: var(--principal); box-shadow: var(--sombra-principal); }
 .hm-cartoes .kpi.duelo { background: var(--bloco-duelo); box-shadow: var(--sombra-duelo); }
+.hm-cartoes .kpi.perda { background: var(--bloco-perda); box-shadow: var(--sombra-perda); }
 .hm-cartoes .kpi.atk { color: var(--bloco-atk-t); }
 .hm-cartoes .kpi h2 { font-size: 16px; font-weight: 750; color: inherit; }
 .hm-cartoes .kpi p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; color: inherit; font-weight: 600; }
-.hm-cartoes .kpi:is(.mapas, .duelo) .icq { background: rgba(255, 255, 255, .18); color: inherit; }
+.hm-cartoes .kpi:is(.mapas, .duelo, .perda) .icq { background: rgba(255, 255, 255, .18); color: inherit; }
 .hm-cartoes .icq { margin: -2px 0 0; }
 .hm-cartoes .num { font-size: 56px; }
 .hm-cartoes .faisca { height: 56px; color: inherit; }

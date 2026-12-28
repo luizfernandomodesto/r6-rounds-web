@@ -25,11 +25,15 @@ export { painelAberturas, type AberturasDoJogador, type AberturasDoTime, type Pa
 export { painelGanhosPerdidos, type GanhosPerdidos, type NumerosDeRounds, type PainelGanhosPerdidos } from './ganhosPerdidos.ts';
 export { painelUltimoVivo, type PainelUltimoVivo, type UltimoVivoDoJogador } from './ultimoVivo.ts';
 export {
+  blocoParaATendencia,
   desempenhoPorJogo,
+  jogadorNoTempo,
   MAPAS_DA_TENDENCIA,
   MINIMO_DE_ROUNDS_DO_JOGO,
   type Desempenho,
   type DesempenhoNoJogo,
+  type BlocoDeDias,
+  type JogadorNoBloco,
   type Trecho,
 } from './jogos.ts';
 export { operadorMaisUsado, painelOperadores, type LinhaDeOperador, type OperadoresDoLado, type PainelOperadores } from './operadores.ts';

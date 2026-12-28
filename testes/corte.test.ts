@@ -173,7 +173,7 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     const certo = numeros(inteira.tabelas);
     expect(certo.geral.jogadores.reduce((s, j) => s + j.trocas, 0)).toBeGreaterThan(20);
     const doRating = ['mapas.bombsJogadores', 'geral.bombsJogadores', 'mapas.operadores', 'geral.operadores', 'strats.jogadores'] as const;
-    const doJogador = ['resumo', 'comparado', 'tempo', 'operadores', 'porMapa', 'ganhos', 'todos'].map((x) => `jogadores.${x}` as Quadrado);
+    const doJogador = ['resumo', 'tags', 'comparado', 'tempo', 'operadores', 'porMapa', 'ganhos', 'todos'].map((x) => `jogadores.${x}` as Quadrado);
     for (const q of [...doRating, ...doJogador]) expect(numeros(cortarRemessa(inteira, new Set(QUADRADOS[q])).tabelas), q).toEqual(certo);
   });
 

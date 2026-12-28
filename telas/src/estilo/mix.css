@@ -575,7 +575,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .delta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: var(--t-p); background: rgba(255, 255, 255, .16); }
 .delta.bom { background: var(--p-bom); color: var(--p-bom-t); }
 .delta.ruim { background: var(--p-ruim); color: var(--p-ruim-t); }
-.jh-faixa { display: grid; grid-template-columns: repeat(5, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
+.jh-faixa { display: grid; grid-template-columns: repeat(6, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
 .jh-faixa > div { padding: 0 8px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
 .jh-faixa > div:first-child { border-left: 0; }
 .jh-faixa dt { font-size: var(--t-p); font-weight: 500; color: rgba(255, 255, 255, .9); line-height: 1.25; }
@@ -829,7 +829,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .resumo { display: none; }
 
 /* retrato e ficha do jogador */
-.g-jhero { gap: 20px; }
+.g-jhero { container: cartao-do-jogador / inline-size; gap: 20px; }
 .jh-quem { align-items: stretch; }
 .retrato { width: 214px; height: 252px; flex: none; border-radius: 18px; border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 18px 30px -16px rgba(0, 0, 0, .6); }
 .jh-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
@@ -850,6 +850,49 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .jh-faixa .dif.bom { color: var(--p-bom-2); }
 .jh-faixa .dif.ruim { color: var(--p-ruim-3); }
 .jh-faixa .dif.igual { color: rgba(255, 255, 255, .86); }
+
+/* os seis números numa linha só onde cabem; senão três por linha, e dois no celular */
+@container cartao-do-jogador (max-width: 819.98px) {
+  .jh-faixa { grid-template-columns: repeat(3, auto); row-gap: 14px; }
+  .jh-faixa > div:nth-child(3n + 1) { border-left-width: 0; }
+}
+/* o cartão na menor largura em que fica ao lado das tags: a foto e o Rating menores, e a foto do mapa à esquerda do resto, como no celular */
+@container cartao-do-jogador (max-width: 599.98px) {
+  .retrato { width: 176px; height: 208px; }
+  .jh-rating .num { font-size: 92px; }
+  .jh-info { grid-template-columns: max-content auto; justify-content: start; gap: 10px 28px; }
+  .jh-info .foto { grid-row: span 2; }
+}
+@container cartao-do-jogador (max-width: 479.98px) {
+  .jh-faixa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jh-faixa > div:nth-child(3n + 1) { border-left-width: 1px; }
+  .jh-faixa > div:nth-child(odd) { border-left-width: 0; }
+}
+
+/* as tags entre o cartão e o Rating By Map: empilhadas, e as quatro juntas têm a altura deles; na tela média, lado a lado embaixo do cartão */
+.jg-tags { grid-area: k; min-width: 0; }
+.jg-tags .kpi { container: tag / inline-size; transition: opacity .15s; }
+.jg-tags .kpi.apagado { opacity: .4; }
+@media (hover: hover) { .jg-tags .kpi.apagado:hover { opacity: 1; } }
+@media (min-width: 900px) {
+  .hm-cartoes.jg-tags .kpi { min-height: 108px; padding: 13px 18px 12px; gap: 2px; justify-content: space-between; }
+  .hm-cartoes.jg-tags .num { font-size: 46px; }
+  .hm-cartoes.jg-tags .faisca { height: 44px; margin-left: 4px; }
+}
+@media (min-width: 1200px) {
+  .g-jogador:has(> .g-jhero, > .g-pormapa) > .jg-tags { grid-auto-flow: row; grid-auto-rows: minmax(108px, 1fr); grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+
+/* estreitas: sem o ícone, o título fica com a linha toda */
+@container tag (max-width: 219.98px) {
+  .hm-cartoes.jg-tags .icq { display: none; }
+  .hm-cartoes.jg-tags .num { font-size: 40px; }
+  .hm-cartoes.jg-tags .kpi-corpo { gap: 8px; }
+}
+@container tag (max-width: 154.98px) {
+  .hm-cartoes.jg-tags h2 { font-size: var(--t-p); }
+  .hm-cartoes.jg-tags .num { font-size: 36px; }
+}
 
 /* operadores */
 .g-ops { grid-area: o; }
@@ -1146,11 +1189,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 }
 
 /* ================================================================ mistura: ajustes por largura */
-/* a faixa do cartão numa linha só na menor largura em que ele fica ao lado de outro */
-@media (max-width: 1279px) and (min-width: 1200px) {
-  .jh-faixa { padding-left: 2px; padding-right: 2px; }
-  .jh-faixa > div { padding: 0 6px; }
-}
 @media (max-width: 1199px) and (min-width: 900px) {
   .ops-dois { gap: 22px; }
   .ops .c-fd { display: none; }
@@ -1189,12 +1227,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .jh-ic { width: 30px; height: 30px; border-radius: 9px; }
   .jh-info b { font-size: var(--t-p); }
   .jh-ic .thumb { width: 56px; height: 42px; border-radius: 9px; border-width: 1.5px; }
-  /* em cima, K/D e OPK / OPD; embaixo, os outros três */
-  .jh-faixa { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .jh-faixa > div { grid-column: span 2; margin-top: 12px; }
-  .jh-faixa > div:nth-child(-n + 2) { grid-column: span 3; margin-top: 0; }
-  .jh-faixa > div:nth-child(3) { border-left: 0; }
-  .jh-faixa dd.sub { font-size: var(--t-p); }
 
   .ops-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .ops .c-fd { display: none; }

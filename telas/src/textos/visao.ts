@@ -77,6 +77,7 @@ export const nomesDaVisao: Record<Item, Texto> = {
 
   jogadores: jogadores.titulo,
   'jogadores.resumo': { en: 'Player Summary', pt: 'Resumo Do Jogador' },
+  'jogadores.tags': jogadores.tags,
   'jogadores.comparado': jogadores.comparacao,
   'jogadores.tempo': jogadores.noTempo,
   'jogadores.aberturas': jogadores.aberturas,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arredondar, caixinha, conversaoDeOpk, diaISO, formatarDia, formatarKD, formatarPct, formatarRelogio, lerDia, lerPlacar, lerRelogio, limpo, numero,
-  segundaDaSemana, tier, tituloNormal,
+  comecoDoBloco, segundaDaSemana, tier, tituloNormal,
 } from '../src/valores.ts';
 
 describe('dias', () => {
@@ -21,6 +21,11 @@ describe('dias', () => {
     expect(formatarDia(segundaDaSemana(46357))).toBe('11/30/26');
     expect(segundaDaSemana(46356)).toBe(46356);
     expect(segundaDaSemana(46355)).toBe(46349);
+    // em blocos: de 1 dia é o próprio dia; de 28, sempre uma segunda-feira, a mesma nos 28 dias
+    expect(comecoDoBloco(46357, 1)).toBe(46357);
+    const comeco = comecoDoBloco(46357, 28);
+    expect(segundaDaSemana(comeco)).toBe(comeco);
+    expect([comecoDoBloco(comeco + 27, 28), comecoDoBloco(comeco + 28, 28)]).toEqual([comeco, comeco + 28]);
   });
 });
 

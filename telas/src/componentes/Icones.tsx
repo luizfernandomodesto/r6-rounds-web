@@ -76,6 +76,13 @@ export const IconeCerto = () => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </Ic>
 );
+/** Um X dentro de um círculo: o que foi perdido. */
+export const IconePerdido = () => (
+  <Ic>
+    <circle cx="12" cy="12" r="8" />
+    <path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6" />
+  </Ic>
+);
 /** O funil da planilha: na coluna que está filtrada. */
 export const IconeFunil = () => (
   <Ic>

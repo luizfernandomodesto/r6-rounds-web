@@ -1,9 +1,11 @@
-/** Desempenho no tempo: o Rating em cada mapa jogado, do time (a média dos jogadores) ou de um jogador. */
+/** Desempenho no tempo: o Rating em cada mapa jogado, do time (a média dos jogadores) ou de um jogador, e o de um jogador em cada dia, semana ou 4 semanas. */
 import { Contagem } from '../paineis/jogadores.ts';
 import { ratingDoTime } from '../rating.ts';
 import type { Dados, Dia } from '../tipos.ts';
+import { comecoDoBloco } from '../valores.ts';
+import { somarResultado } from './aberturas.ts';
 import { jogosDeMapa, posicaoDoJogador, roundsDaAnalise, temKills } from './selecao.ts';
-import type { FiltroDeAnalise } from './tipos.ts';
+import type { FiltroDeAnalise, GanhosEPerdas } from './tipos.ts';
 
 /** Para ser o melhor ou o pior mapa jogado, tem que ter pelo menos estes rounds. */
 export const MINIMO_DE_ROUNDS_DO_JOGO = 6;
@@ -83,4 +85,43 @@ export function desempenhoPorJogo(dados: Dados, filtro: FiltroDeAnalise = {}, jo
     melhor: extremo((a, b) => a.rating > b.rating),
     pior: extremo((a, b) => a.rating < b.rating),
   };
+}
+
+/** De quantos em quantos dias os rounds se juntam para mostrar uma tendência. */
+export const BLOCOS_DE_DIAS = [1, 7, 28] as const;
+export type BlocoDeDias = (typeof BLOCOS_DE_DIAS)[number];
+/** Mais pontos que isto e, com os poucos rounds de um jogador em cada um, a linha vira um serrote. */
+const PONTOS_NA_TENDENCIA = 14;
+
+/** O menor bloco em que o período destes dias cabe em 14 pontos; se não couber em nenhum, o maior. */
+export function blocoParaATendencia(dias: readonly Dia[]): BlocoDeDias {
+  if (dias.length === 0) return 1;
+  const intervalo = dias.reduce((m, d) => Math.max(m, d), -Infinity) - dias.reduce((m, d) => Math.min(m, d), Infinity) + 1;
+  return BLOCOS_DE_DIAS.find((b) => intervalo <= b * PONTOS_NA_TENDENCIA) ?? 28;
+}
+
+export interface JogadorNoBloco {
+  /** O primeiro dia do bloco: o próprio dia, ou uma segunda-feira. */
+  dia: Dia;
+  /** O Rating dele nesses rounds; null = nenhum round com kills. */
+  rating: number | null;
+  /** Rounds ganhos e perdidos com o OPK dele. */
+  comOpk: GanhosEPerdas;
+}
+
+/** Um jogador em cada bloco de dias com round, do mais antigo para o mais novo. Round sem data fica de fora. */
+export function jogadorNoTempo(dados: Dados, filtro: FiltroDeAnalise, jogador: string, dias: BlocoDeDias): JogadorNoBloco[] {
+  const p = posicaoDoJogador(dados, jogador);
+  if (p === null || p < 0) return [];
+  const blocos = new Map<Dia, { conta: Contagem; comOpk: GanhosEPerdas }>();
+  for (const i of roundsDaAnalise(dados, filtro)) {
+    const r = dados.rounds[i]!;
+    if (r.dia === null) continue;
+    const dia = comecoDoBloco(r.dia, dias);
+    let b = blocos.get(dia);
+    if (!b) blocos.set(dia, (b = { conta: new Contagem(dados), comOpk: { w: 0, l: 0 } }));
+    b.conta.somar(r);
+    if (r.duelista === p && r.duelo === 'OPK') somarResultado(b.comOpk, r);
+  }
+  return [...blocos].sort(([a], [b]) => a - b).map(([dia, { conta, comOpk }]) => ({ dia, rating: conta.comKills ? conta.jogadores()[p]!.rating : null, comOpk }));
 }

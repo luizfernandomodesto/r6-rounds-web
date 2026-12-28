@@ -9,7 +9,6 @@ import { Operador } from '../../componentes/Operador';
 import { Retrato } from '../../componentes/Retrato';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { jogadores as T } from '../../textos/jogadores';
 import { type ContasDoJogador, parteDe } from './contas';
 import { GoalsDele } from './GoalsDele';
@@ -33,11 +32,10 @@ function Pontos({ valor, media }: { valor: number; media: number }) {
   );
 }
 
-/** Quem é e o número principal: o Rating contra a média do time. Embaixo, K/D, KOST, OPK / OPD, sobrevivência e objetivos. `cor`: a classe da cor dele (coresDosJogadores). */
+/** Quem é e o número principal: o Rating contra a média do time. Embaixo, K/D, KPR, KOST, OPK / OPD, sobrevivência e objetivos. `cor`: a classe da cor dele (coresDosJogadores). */
 export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: string }) {
   const t = useT();
   const { lingua } = useLingua();
-  const noCelular = useNoCelular();
   const { p, nome, linha, perfil, medias, relogioDoDuelo, roundsComKills, objetivosDoTime, lado } = contas;
   const dif = linha.rating - (medias.rating ?? linha.rating);
   const { operadorAtk, operadorDef, melhorMapa } = perfil;
@@ -67,18 +65,6 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
   ].filter((x) => !!x);
   const { opk, opd } = linha;
   const conversao = conversaoDeOpk(linha);
-  // no celular ele fica na fileira de cima, ao lado do K/D
-  const duelos = (
-    <div className="jh-duelos">
-      <dt>{t(T.opkEOpd)}</dt>
-      <dd>
-        <span className="bom">{opk}</span> <i>/</i> <span className="ruim">{opd}</span>
-      </dd>
-      <dd className="sub">
-        <TituloExplicado qual="opk" /> <b>{conversao === null ? '-' : porCento(conversao, 0, lingua)}</b>
-      </dd>
-    </div>
-  );
   return (
     <section className={classes('principal g-jhero', cor)}>
       <div className="jh-quem">
@@ -137,7 +123,11 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
             </dd>
             <dd className="sub">{medias.kd !== null && t(T.doTimeInteiro, { v: numero(medias.kd, 2, lingua) })}</dd>
           </div>
-          {noCelular && duelos}
+          <div>
+            <dt>{t(T.kpr)}</dt>
+            <dd>{numero(linha.kpr, 2, lingua)}</dd>
+            <dd className="sub">{medias.kpr !== null && t(T.doTimeInteiro, { v: numero(medias.kpr, 2, lingua) })}</dd>
+          </div>
           <div>
             <dt>
               <TituloExplicado qual="kost" />
@@ -145,7 +135,15 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
             <dd>{porCento(linha.kost, 0, lingua)}</dd>
             <dd className="sub">{medias.kost !== null && <Pontos valor={linha.kost} media={medias.kost} />}</dd>
           </div>
-          {!noCelular && duelos}
+          <div className="jh-duelos">
+            <dt>{t(T.opkEOpd)}</dt>
+            <dd>
+              <span className="bom">{opk}</span> <i>/</i> <span className="ruim">{opd}</span>
+            </dd>
+            <dd className="sub">
+              <TituloExplicado qual="opk" /> <b>{conversao === null ? '-' : porCento(conversao, 0, lingua)}</b>
+            </dd>
+          </div>
           <div>
             <dt>{t(T.sobrevivencia)}</dt>
             <dd>{porCento(linha.srv, 0, lingua)}</dd>

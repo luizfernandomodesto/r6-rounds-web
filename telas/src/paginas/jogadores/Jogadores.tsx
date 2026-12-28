@@ -37,6 +37,7 @@ import { Pizzas } from './Pizzas';
 import { PorMapa } from './PorMapa';
 import { Relogio } from './Relogio';
 import { Situacao } from './Situacao';
+import { Tags } from './Tags';
 import { Tempo } from './Tempo';
 import type { JogoEscolhido } from './jogo';
 import { Todos } from './Todos';
@@ -45,8 +46,8 @@ import { UltimoVivo } from './UltimoVivo';
 const LEMBRADO = 'jogador';
 
 const MOLDE: Molde = {
-  larga: 'hhhhhhhmmmmm/tttttttrrrrr/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
-  media: 'hhhhhhhhhhhh/mmmmmmrrrrrr/tttttttttttt/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
+  larga: 'hhhhhhkkmmmm/tttttttrrrrr/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
+  media: 'hhhhhhhhhhhh/kkkkkkkkkkkk/mmmmmmrrrrrr/tttttttttttt/dddddddddddd/oooooooooooo/ffffffcccccc/wwwwwwssssss',
 };
 
 /** "All": o que é do time todo, com os cinco lado a lado. Fica aqui, e não repetido na tela de cada jogador. */
@@ -144,6 +145,7 @@ export function Jogadores({ dados: deTodosOsMapas, conferidaEm }: PaginaDeDados)
           molde={MOLDE}
           quadros={[
             ['h', 'jogadores.resumo', <HeroiDoJogador contas={contas} cor={cores[contas.p]!} />],
+            ['k', 'jogadores.tags', <Tags contas={contas} />],
             ['m', 'jogadores.porMapa', <PorMapa mapas={mapas} marcados={escolhidos} />],
             ['t', 'jogadores.tempo', <Tempo key={busca} contas={contas} escolhido={jogo} aoEscolher={ve('jogadores.mapaDeDuelos') ? (j) => setTocada({ busca, jogo: j }) : undefined} />],
             ['r', 'jogadores.comparado', <Comparado contas={contas} />],
