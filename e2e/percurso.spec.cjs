@@ -2121,6 +2121,26 @@ test('a aba Strats com nomes compridos: colunas no mesmo lugar, seta longe do t�
   expect(erros).toEqual([]);
 });
 
+/** As melhores à esquerda das piores do mesmo lado, na mesma altura e do mesmo tamanho; o ataque em cima da defesa. No celular, um embaixo do outro. */
+async function estaoLadoALado(page) {
+  await expect(page.locator('.extremo')).toHaveCount(4);
+  const [bomAtk, ruimAtk, bomDef, ruimDef] = await page.locator('.extremo').evaluateAll((es) => es.map((e) => {
+    const { left, right, top, bottom, width } = e.getBoundingClientRect();
+    return { left, right, top, bottom, width, quem: ['bom', 'ruim', 'atk', 'def'].filter((c) => e.classList.contains(c)).join(' ') };
+  }));
+  expect([bomAtk, ruimAtk, bomDef, ruimDef].map((c) => c.quem)).toEqual(['bom atk', 'ruim atk', 'bom def', 'ruim def']);
+  for (const [bom, ruim] of [[bomAtk, ruimAtk], [bomDef, ruimDef]]) {
+    expect(ruim.width).toBeCloseTo(bom.width, 0);
+    if (celular()) expect(ruim.top).toBeGreaterThan(bom.bottom);
+    else {
+      expect(ruim.top).toBeCloseTo(bom.top, 0);
+      expect(ruim.left).toBeGreaterThan(bom.right);
+    }
+  }
+  expect(bomDef.left).toBeCloseTo(bomAtk.left, 0);
+  expect(Math.min(bomDef.top, ruimDef.top)).toBeGreaterThan(Math.max(bomAtk.bottom, ruimAtk.bottom));
+}
+
 test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e os rounds dela, e voltar de um round para o mesmo lugar', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
@@ -2129,8 +2149,9 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
 
   await page.goto('/strats');
   const linhas = page.locator('.lista-de-strats .strat-bt');
-  // ataque e defesa nunca no mesmo quadro: com todos os mapas, as melhores e as piores de cada lado (o ataque à esquerda)
+  // ataque e defesa nunca no mesmo quadro: com todos os mapas, as melhores e as piores de cada lado
   await expect(page.locator('.extremo h2')).toHaveText(['Best Attack Strats', 'Worst Attack Strats', 'Best Defense Strats', 'Worst Defense Strats']);
+  await estaoLadoALado(page);
   await expect(page.locator('.lista-do-lado h3')).toHaveText(['Attack Strats', 'Defense Strats']);
   await expect(page.locator('.extremo.bom.atk thead th')).toHaveText(['Strat', 'Played', 'Wins', 'Losses', 'Winrate', 'OPK / OPD']);
   const dosExtremos = async (qual) => (await page.locator(`.extremo.${qual} td.p b`).allTextContents()).map((x) => parseFloat(x));
@@ -2156,13 +2177,12 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
       expect([doOpk, doOpd], duelos).toEqual(n ? [`${Math.round((100 * +opk) / n)}`, `${100 - Math.round((100 * +opk) / n)}`] : [undefined, undefined]);
     }
   }
+  // nas listas, o ataque à esquerda e a defesa à direita, na mesma altura
   const canto = async (alvo) => page.locator(alvo).evaluate((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().top].map(Math.round));
   if (!celular()) {
-    for (const quadro of ['.extremo.bom', '.extremo.ruim', '.lista-do-lado']) {
-      const [atk, def] = [await canto(`${quadro}.atk`), await canto(`${quadro}.def`)];
-      expect(atk[0], quadro).toBeLessThan(def[0]);
-      expect(atk[1], quadro).toBe(def[1]);
-    }
+    const [atk, def] = [await canto('.lista-do-lado.atk'), await canto('.lista-do-lado.def')];
+    expect(atk[0]).toBeLessThan(def[0]);
+    expect(atk[1]).toBe(def[1]);
   }
   // as mais feitas primeiro; tocar em Winrate ordena por ele
   const vezes = async (lado) => (await page.locator(`.lista-do-lado.${lado} td.c-vezes`).allTextContents()).map(Number);
@@ -2218,6 +2238,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
     // a linha tocada não sai do lugar, e os rounds são os dela
     expect(Math.abs((await linha.boundingBox()).y - antes)).toBeLessThan(3);
     await expect(page.locator('.strat-rounds li')).toHaveCount(Math.min(vezesDela, 6));
+    await estaoLadoALado(page);
   }
   const nomeEmCima = (await page.locator('.extremo.bom.def .strat-bt[aria-expanded="true"] b').textContent()).trim();
   await page.locator('.extremo .strat-rounds a:not(.ver)').first().click();

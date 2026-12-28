@@ -1,9 +1,9 @@
 /**
  * As melhores strats e as piores do filtro (de um mapa só ou de vários), com a winrate, os primeiros duelos e quantas vezes foram feitas.
- * Ataque e defesa nunca dividem um quadro: com os dois lados, ataque à esquerda e defesa à direita; com um lado só, melhores e piores lado a lado.
+ * Ataque e defesa nunca dividem um quadro nem uma linha: as melhores ao lado das piores do mesmo lado, o ataque em cima e a defesa embaixo.
  * Tocar numa strat abre ela ali mesmo, com os jogadores e os rounds, como na lista.
  */
-import { type ReactNode, useId, useState } from 'react';
+import { Fragment, type ReactNode, useId, useState } from 'react';
 import type { Dados, FiltroBase, Lado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
@@ -96,14 +96,14 @@ export function Extremos({ strats, lados, minimo, ...resto }: Props) {
   const dosLados = lados.map((lado) => ({ lado, e: extremosDasStrats(doLado(strats, lado), minimo) }));
   if (dosLados.every(({ e }) => !e.melhores.length && !e.piores.length)) return <p className="cartao sem-extremos">{t(T.semExtremos, { n: dosLados[0]!.e.minimo })}</p>;
   return (
-    <div className={classes('g-extremos', lados.length > 1 && 'dois')}>
+    <div className="g-extremos">
       {dosLados.map(({ lado, e }) => {
         const comum = { ...resto, lado, noTopo, minimo: e.minimo };
         return (
-          <div key={lado} className="um-lado">
+          <Fragment key={lado}>
             <ColunaDeStrats {...comum} tom="bom" titulo={t(lado === 'atk' ? T.melhoresAtk : T.melhoresDef)} icone={<IconeTrofeu />} strats={e.melhores} />
             <ColunaDeStrats {...comum} tom="ruim" titulo={t(lado === 'atk' ? T.pioresAtk : T.pioresDef)} icone={<IconeAviso />} strats={e.piores} />
-          </div>
+          </Fragment>
         );
       })}
     </div>
