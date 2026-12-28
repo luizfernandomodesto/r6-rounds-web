@@ -1,4 +1,4 @@
-/** A logo de cada operador, em telas/public/operadores, pela sigla da planilha. Cada lado tem as suas (SEN é a Sens no ataque e o Sentry na defesa). */
+/** A logo de cada operador, em telas/public/operadores, pela sigla da planilha. Cada lado tem as suas (SEN é a Sens no ataque; o Sentry é SENT na planilha, e SEN na defesa também é ele). */
 const ARQUIVOS: Readonly<Record<'atk' | 'def', Readonly<Record<string, string>>>> = {
   atk: {
     ace: 'ace', ama: 'amaru', ash: 'ash', bb: 'blackbeard', bli: 'blitz', bra: 'brava', buc: 'buck', cap: 'capitao', dei: 'deimos', dok: 'dokkaebi',
@@ -9,11 +9,11 @@ const ARQUIVOS: Readonly<Record<'atk' | 'def', Readonly<Record<string, string>>>
   def: {
     ali: 'alibi', aru: 'aruni', aza: 'azami', ban: 'bandit', cas: 'castle', cav: 'caveira', cla: 'clash', den: 'denari', doc: 'doc', ech: 'echo',
     ela: 'ela', fen: 'fenrir', fro: 'frost', goy: 'goyo', jag: 'jager', kai: 'kaid', kap: 'kapkan', les: 'lesion', mae: 'maestro', mel: 'melusi',
-    mir: 'mira', moz: 'mozzie', mut: 'mute', noo: 'noo', ory: 'oryx', pul: 'pulse', roo: 'rook', sen: 'sentry', sko: 'skopos', smo: 'smoke',
+    mir: 'mira', moz: 'mozzie', mut: 'mute', noo: 'noo', ory: 'oryx', pul: 'pulse', roo: 'rook', sen: 'sentry', sent: 'sentry', sko: 'skopos', smo: 'smoke',
     sol: 'solis', tac: 'tachanka', tho: 'thorn', thu: 'thunderbird', tub: 'tubarao', val: 'valkyrie', vig: 'vigil', wam: 'wamai', war: 'warden',
   },
 };
-const FORA_DO_SVG = new Set(['snake', 'noo']);
+const FORA_DO_SVG = new Set(['snake', 'noo', 'sentry']);
 
 /** `lado` é o do operador (quem é banido no nosso ataque é defensor). null = sigla sem logo: a tela mostra as letras. */
 export function logoDoOperador(sigla: string, lado: 'atk' | 'def'): string | null {

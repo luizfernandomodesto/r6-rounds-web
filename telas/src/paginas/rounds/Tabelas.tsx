@@ -3,12 +3,14 @@
  * Timings cruas, com os mesmos filtros da lista. Linhas mais novas primeiro.
  */
 import { type ReactNode, type RefObject, useMemo } from 'react';
-import { linkSeguro } from '../../../../shared/colunas';
+import { chaveDoTitulo, linkSeguro } from '../../../../shared/colunas';
 import type { TabelaCrua } from '../../../../shared/contrato';
 import { eventosPorRound } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker } from '../../../../shared/painel/src/index.ts';
+import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { IconeVolta } from '../../componentes/Icones';
+import { Operador } from '../../componentes/Operador';
 import { Seg } from '../../componentes/Seg';
 import { Topo } from '../../componentes/Topo';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -139,7 +141,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
             }))}
           />
         ) : (
-          <Grade caixa={caixa} titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: l.celulas.map(celulaCrua) }))} />
+          <Grade caixa={caixa} titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: celulasCruas(cruas!.titulos, l.celulas, dados.jogadores.map((j) => j.nome)) }))} />
         )}
         {total > 0 && (
           <div className="pe-lista">
@@ -153,23 +155,46 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   );
 }
 
-/** Os links viram "Assistir"; o resto aparece como está na planilha. */
-function celulaCrua(valor: string): ReactNode {
-  if (!/^https?:\/\//.test(valor)) return valor;
-  const url = linkSeguro(valor);
-  return url ? <Ver url={url} rotulo={url} /> : valor;
+/** Os links viram "Assistir"; personagem e jogador ganham a logo e a foto (pedido do analista); o resto aparece como está na planilha. */
+function celulasCruas(titulos: readonly string[], valores: readonly string[], jogadores: readonly string[]): ReactNode[] {
+  const chaves = titulos.map(chaveDoTitulo);
+  const daDefesa = /^def/i.test(valores[chaves.findIndex((c) => c === 'side' || c === 'lado')]?.trim() ?? '');
+  const [lado, contra] = daDefesa ? (['def', 'atk'] as const) : (['atk', 'def'] as const);
+  return valores.map((valor, i) => {
+    const chave = chaves[i]!;
+    // "Ban 1 Enemy" é do lado em que estamos; "Ban 1 <time>", do outro; "<jogador> OP" é o que ele jogou
+    const doJogador = /.op$/.test(chave);
+    const dono = doJogador || /^ban\d(?:enemy|inimigo)$/.test(chave) ? lado : /^ban\d./.test(chave) ? contra : null;
+    // o "?" de um ban tem o seu símbolo; o do jogador é o da planilha
+    if (dono) return valor.trim() && !(doJogador && valor.trim() === '?') ? <Operador operador={valor.trim()} lado={dono} /> : valor;
+    if (chave === 'player') {
+      const quem = jogadores.findIndex((nome) => nome.toLowerCase() === valor.trim().toLowerCase());
+      if (quem < 0) return valor;
+      return (
+        <span className="com-foto">
+          <AvatarDoJogador nome={jogadores[quem]!} indice={quem} tamanho="mini" />
+          {valor}
+        </span>
+      );
+    }
+    if (!/^https?:\/\//.test(valor)) return valor;
+    const url = linkSeguro(valor);
+    return url ? <Ver url={url} rotulo={url} /> : valor;
+  });
 }
 
-/** A aba crua: títulos e linhas com o número delas na planilha, sem as colunas e as linhas vazias. Mais novas primeiro. */
+/** A aba crua: títulos e linhas com o número delas na planilha, sem as colunas vazias e sem as linhas ainda por jogar (só o número do round e as caixinhas desmarcadas). Mais novas primeiro. */
 function lerCrua(tabela: TabelaCrua, escolhidas?: ReadonlySet<number>) {
   const [titulos = [], ...resto] = tabela.linhas;
   const usadas = titulos.map((titulo, c) => titulo.trim() !== '' || resto.some((l) => (l[c] ?? '').trim() !== ''));
   const colunas = usadas.flatMap((u, c) => (u ? [c] : []));
+  const doNumero = titulos.findIndex((titulo) => /^round(number)?$/.test(chaveDoTitulo(titulo)));
+  const escrita = (v: string, c: number) => c !== doNumero && !/^(false)?$/i.test(v.trim());
   const linhas: { linha: number; celulas: string[] }[] = [];
   for (let k = resto.length - 1; k >= 0; k--) {
     const linha = tabela.primeiraLinha + 1 + k;
     const l = resto[k]!;
-    if ((escolhidas && !escolhidas.has(linha)) || !l.some((v) => v.trim() !== '')) continue;
+    if ((escolhidas && !escolhidas.has(linha)) || !l.some(escrita)) continue;
     linhas.push({ linha, celulas: colunas.map((c) => l[c] ?? '') });
   }
   return { titulos: colunas.map((c) => titulos[c]!.replace(/\s+/g, ' ').trim()), linhas };

@@ -1,27 +1,38 @@
 /** "Filter and sort": as mesmas escolhas das colunas, numa folha, para as telas em que os títulos não cabem. */
-import { useId, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { Botao } from '../../componentes/Botao';
 import { Escolha } from '../../componentes/Campo';
 import { classes } from '../../componentes/classes';
+import { Ditos } from '../../componentes/Ditos';
 import { IconeChevron, IconeFechar, IconeFiltro } from '../../componentes/Icones';
+import { LogoDoOperador } from '../../componentes/Operador';
 import { largarCampo } from '../../componentes/useBalao';
 import { useT } from '../../nucleo/lingua';
 import { filtros as F } from '../../textos/filtros';
 import { vods as V } from '../../textos/vods';
-import { type ControleDeVods, EscolhaDaColuna, sentidosDe, useNomeDaChave, useSemMarca, useTituloDaColuna } from './ColunaDeVod';
-import { COLUNAS, type ColunaDeVod, SEM_ESCOLHA } from './vods';
+import { type ControleDeVods, EscolhaDaColuna, ladoDosBans, sentidosDe, useNomeDaChave, useSemMarca, useTituloDaColuna } from './ColunaDeVod';
+import { COLUNAS, type ColunaDeVod, ehDeBans, SEM_ESCOLHA } from './vods';
 
 /** Até quantos nomes uma etiqueta diz antes do "+2". */
 const NA_ETIQUETA = 2;
 
-/** "Bank, Border +1": o que está marcado numa coluna. */
-export function useResumoDaColuna({ escolha, nomes }: ControleDeVods): (coluna: ColunaDeVod) => string {
+/** "Bank, Border +1": o que está marcado numa coluna; nos bans, com a logo de cada operador. */
+export function useResumoDaColuna({ escolha, nomes }: ControleDeVods): (coluna: ColunaDeVod) => { texto: string; mostrar: ReactNode } {
   const t = useT();
   const nomeDaChave = useNomeDaChave(nomes);
   return (coluna) => {
     const marcadas = escolha.filtros[coluna] ?? [];
-    const ditos = marcadas.slice(0, NA_ETIQUETA).map((c) => nomeDaChave(coluna, c, true));
-    return [ditos.join(', '), marcadas.length > NA_ETIQUETA && t(V.maisN, { n: marcadas.length - NA_ETIQUETA })].filter(Boolean).join(' ');
+    const ditos = marcadas.slice(0, NA_ETIQUETA).map((c) => ({ texto: nomeDaChave(coluna, c, true), ...(ehDeBans(coluna) && { imagem: <LogoDoOperador operador={c} lado={ladoDosBans(coluna)} /> }) }));
+    const resto = marcadas.length > NA_ETIQUETA ? ` ${t(V.maisN, { n: marcadas.length - NA_ETIQUETA })}` : '';
+    return {
+      texto: ditos.map((d) => d.texto).join(', ') + resto,
+      mostrar: (
+        <>
+          <Ditos lista={ditos} />
+          {resto}
+        </>
+      ),
+    };
   };
 }
 
@@ -82,7 +93,7 @@ export function FolhaDeVods({ controle, quantos }: { controle: ControleDeVods; q
               <li key={c}>
                 <button type="button" className={classes('folha-coluna', Boolean(escolha.filtros[c]?.length) && 'ligada')} aria-expanded={aberta === c} onClick={() => abrir(c)}>
                   <span>{tituloDe(c, true)}</span>
-                  <b>{resumoDe(c) || semMarca(c)}</b>
+                  <b>{resumoDe(c).texto ? resumoDe(c).mostrar : semMarca(c)}</b>
                   <IconeChevron />
                 </button>
                 {aberta === c && <EscolhaDaColuna coluna={c} controle={controle} />}

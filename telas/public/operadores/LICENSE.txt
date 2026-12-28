@@ -1,4 +1,4 @@
-Icons from the r6operators package (https://github.com/marcopixel/r6operators), except snake.webp and noo.webp.
+Icons from the r6operators package (https://github.com/marcopixel/r6operators), except snake.webp, noo.webp and sentry.webp.
 
 MIT License
 

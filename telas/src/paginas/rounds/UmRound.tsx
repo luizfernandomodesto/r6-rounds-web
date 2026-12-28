@@ -202,15 +202,25 @@ function KillsEMortes({ dados, i }: { dados: Dados; i: number }) {
 function DadosDoRound({ dados, r }: { dados: Dados; r: Round }) {
   const t = useT();
   const operadorAqui = r.operadores.some((o) => o && o !== '?');
-  const texto = (v: string) => v || SEM;
-  const itens: [string, string][] = [
+  // quem é banido no nosso ataque é defensor; o adversário bane do lado em que estamos
+  const lado = r.lado || 'atk';
+  const contra = lado === 'atk' ? 'def' : 'atk';
+  const bans = (lista: readonly string[], deles: 'atk' | 'def') =>
+    lista.some(Boolean) ? (
+      <span className="um-bans">
+        {lista.map((ban, i) => ban && <Operador key={i} operador={ban} lado={deles} />)}
+      </span>
+    ) : (
+      SEM
+    );
+  const itens: [string, ReactNode][] = [
     [t(T.tier), r.tier === null ? SEM : String(r.tier)],
-    [t(T.bansDoTime), texto(r.bans.nossos.filter(Boolean).join(', ').toUpperCase())],
-    [t(T.bansDoAdversario), texto(r.bans.deles.filter(Boolean).join(', ').toUpperCase())],
+    [t(T.bansDoTime), bans(r.bans.nossos, contra)],
+    [t(T.bansDoAdversario), bans(r.bans.deles, lado)],
   ];
   return (
     <Dobra classe="um-dados" titulo={t(T.dadosDoRound)} resumo={t(T.resumoDosDados)}>
-      <dl className="ficha">
+      <dl className="ficha ficha-round">
         {itens.map(([nome, valor]) => (
           <div key={nome}>
             <dt>{nome}</dt>
@@ -249,7 +259,7 @@ function DadosDoRound({ dados, r }: { dados: Dados; r: Round }) {
                 <td className="n">{r.mortes[p] ? t(T.sim) : SEM}</td>
                 <td className="n">{r.objetivos[p] || SEM}</td>
                 <td className="n">{r.umContraX[p] || SEM}</td>
-                {operadorAqui && <td>{r.operadores[p] && r.operadores[p] !== '?' ? r.lado ? <Operador operador={r.operadores[p]} lado={r.lado} /> : r.operadores[p].toUpperCase() : SEM}</td>}
+                {operadorAqui && <td>{r.operadores[p] && r.operadores[p] !== '?' ? <Operador operador={r.operadores[p]} lado={lado} /> : SEM}</td>}
               </tr>
             ))}
           </tbody>

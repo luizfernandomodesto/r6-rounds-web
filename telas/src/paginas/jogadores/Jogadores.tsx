@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { painelAberturas, painelOperadores, painelUltimoVivo, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { adversariosDoPeriodo, type Dados, type FiltroBase, painelIndividualStats, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
+import { Ditos } from '../../componentes/Ditos';
 import { Dobra } from '../../componentes/Dobra';
 import { Vazio } from '../../componentes/Estados';
 import { Grade, type Molde } from '../../componentes/Grade';
 import { IconePessoa } from '../../componentes/Icones';
 import { coresDosJogadores } from '../../componentes/jogadores';
 import { LogoDa100T } from '../../componentes/Marca';
+import { LogoDoOperador } from '../../componentes/Operador';
 import { Operadores } from '../../componentes/Operadores';
 import { Topo } from '../../componentes/Topo';
 import { CAMINHOS, TODOS_OS_JOGADORES } from '../../nucleo/destinos';
@@ -103,8 +105,8 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
   }, [quem]);
 
   // na faixa que acompanha a rolagem: quem está na tela, que se escolhe no alto
-  const escolhas = p !== null ? [dados.jogadores[p]!.nome] : deUm && temTodos ? [t(T.todos)] : [];
-  const operadores = contas ? [contas.perfil.operadorAtk, contas.perfil.operadorDef].flatMap((o) => (o ? [o.operador.toUpperCase()] : [])) : [];
+  const escolhas = p !== null ? [{ texto: dados.jogadores[p]!.nome, imagem: <AvatarDoJogador nome={dados.jogadores[p]!.nome} indice={p} tamanho="mini" /> }] : deUm && temTodos ? [{ texto: t(T.todos) }] : [];
+  const operadores = contas ? ([['atk', contas.perfil.operadorAtk], ['def', contas.perfil.operadorDef]] as const).flatMap(([l, o]) => (o ? [{ texto: o.operador.toUpperCase(), imagem: <LogoDoOperador operador={o.operador} lado={l} /> }] : [])) : [];
 
   return (
     <>
@@ -145,7 +147,7 @@ export function Jogadores({ dados, conferidaEm }: PaginaDeDados) {
             [
               'o',
               'jogadores.operadores',
-              <Dobra classe="g-ops" titulo={t(O.titulo)} icone={<IconePessoa />} resumo={operadores.join(', ') || t(O.semDados)}>
+              <Dobra classe="g-ops" titulo={t(O.titulo)} icone={<IconePessoa />} resumo={operadores.length ? <Ditos lista={operadores} /> : t(O.semDados)}>
                 <Operadores painel={contas.operadores} lado={lado} />
               </Dobra>,
             ],

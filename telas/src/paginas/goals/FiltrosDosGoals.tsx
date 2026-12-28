@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import type { Lado } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
+import { Ditos } from '../../componentes/Ditos';
 import { EscolhaDeVarios, type FiltroDeVarios, ListaDeVarios } from '../../componentes/EscolhaDeVarios';
 import { type FiltroDeUma, Onde } from '../../componentes/Filtros';
 import { classes } from '../../componentes/classes';
@@ -66,6 +67,7 @@ export function useEscolhasDosGoals(jogadores: readonly JogadorDaLista[], comTim
       rotulo: t(T.jogadores),
       valor: para,
       texto: marcados.length === 0 ? t(T.todos) : marcados.length <= NO_BOTAO ? marcados.map((o) => o.nome).join(', ') : t(T.nEscolhidos, { n: marcados.length }),
+      ...(marcados.length === 1 && { imagem: marcados[0]!.imagem }),
       todos: t(T.todos),
       grupos: [{ nome: '', opcoes }],
       aoMudar: mudarPara,
@@ -95,8 +97,8 @@ export function FiltrosDosGoals({ escolhas: { tem, limpar, filtroDeQuem, filtroD
   const folha = useRef<HTMLDialogElement>(null);
   const { caixa, faixa, presa } = useFaixaPresa<HTMLDivElement>();
   const quantos = Number(filtroDeQuem.valor !== '') + Number(filtroDeLado.valor !== '');
-  const deQuem = filtroDeQuem.valor === '' ? [] : [filtroDeQuem.texto];
-  const doLado = filtroDeLado.opcoes.filter((o) => o.valor !== '' && o.valor === filtroDeLado.valor).map((o) => o.nome);
+  const deQuem = filtroDeQuem.valor === '' ? [] : [filtroDeQuem];
+  const doLado = filtroDeLado.opcoes.filter((o) => o.valor !== '' && o.valor === filtroDeLado.valor).map((o) => ({ texto: o.nome }));
   const fechar = () => folha.current?.close();
   return (
     <div className={classes('filtros', presa && 'presa')} ref={caixa} style={presa ?? undefined}>
@@ -117,7 +119,11 @@ export function FiltrosDosGoals({ escolhas: { tem, limpar, filtroDeQuem, filtroD
             <span>{t(F.filtros)}</span>
             {quantos > 0 && <b>{quantos}</b>}
           </button>
-          {deQuem.length > 0 && <p className="f-ativos">{filtroDeQuem.texto}</p>}
+          {deQuem.length > 0 && (
+            <p className="f-ativos">
+              <Ditos lista={deQuem} />
+            </p>
+          )}
         </div>
       </div>
       <dialog

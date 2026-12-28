@@ -4,17 +4,20 @@ import { kd } from '../../../../shared/painel/src/valores.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { BarraDividida } from '../../componentes/Barras';
 import { Botao } from '../../componentes/Botao';
+import type { GrupoDeOpcoes } from '../../componentes/EscolhaDeVarios';
 import type { FiltroExtra } from '../../componentes/Filtros';
+import { LogoDoOperador } from '../../componentes/Operador';
 import { numero, porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { useVisao } from '../../nucleo/visao';
+import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { LinkDaTabela, SemNada, TopoDeRounds, useFiltrosDeRounds } from './Comum';
-import { duelosDosFiltros, enderecoDoRound, faixaDosDuelos, type FaixaDeDuelos, situacaoDaTela, temOperadores, tipoDaTela } from './contas';
+import { duelosDosFiltros, enderecoDoRound, faixaDosDuelos, type FaixaDeDuelos, operadoresJogados, situacaoDaTela, temOperadores, tipoDaTela } from './contas';
 import { CabecalhoDosDuelos, LinhaDeDuelo, SEM } from './Linhas';
 import { useLinhasDaLista } from './memoria';
 
@@ -38,10 +41,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
   const tipo = veLista ? tipoDaTela(tipoPedido) : '';
   const situacao = situacaoDaTela(situacaoPedida);
   const comOperador = useMemo(() => temOperadores(dados), [dados]);
-  const operadores = useMemo(
-    () => (comOperador ? [...new Set(dados.rounds.flatMap((r) => r.operadores.map((o) => o.toLowerCase())).filter((o) => o && o !== '?'))].sort() : []),
-    [dados, comOperador],
-  );
+  const operadores = useMemo(() => operadoresJogados(dados), [dados]);
 
   const semTipo = useMemo(() => {
     const todos = duelosDosFiltros(dados, filtros, { mapa, lado, res, bomb, strat, jogador, situacao, primeiros: primeiros === '1', operador: comOperador ? operador : '' });
@@ -59,14 +59,22 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
     opcoes: [{ valor: '', nome: todos }, ...opcoes.map(([v, nome]) => ({ valor: v, nome }))],
     aoMudar,
   });
+  // o jogador e o operador, com a foto de cada um
+  const comFoto = (id: string, rotulo: string, valor: string, todos: string, umaSo: 'lista' | 'grade', grupos: readonly GrupoDeOpcoes[], aoMudar: (v: string) => void): FiltroExtra => {
+    const escolhida = grupos.flatMap((g) => g.opcoes).find((o) => o.valor === valor);
+    return { id, rotulo, valor, texto: escolhida?.nome ?? todos, imagem: escolhida?.imagem, todos, umaSo, grupos, aoMudar };
+  };
+  const nomes = dados.jogadores.map((j) => j.nome);
+  const quem = nomes.findIndex((nome) => nome.toLowerCase() === jogador.toLowerCase());
+  const doLado = (l: 'atk' | 'def'): GrupoDeOpcoes => ({ nome: t(l === 'atk' ? I.ataque : I.defesa), opcoes: operadores[l].map((o) => ({ valor: o, nome: o.toUpperCase(), imagem: <LogoDoOperador operador={o} lado={l} /> })) });
   const extrasDosDuelos: FiltroExtra[] = [
     ...extras.filter((e) => e.id === 'lado'),
-    escolha('j', t(T.jogador), jogador, t(T.todosOsJogadores), dados.jogadores.map((j) => [j.nome, j.nome]), mudarJogador),
+    comFoto('j', t(T.jogador), nomes[quem] ?? jogador, t(T.todosOsJogadores), 'lista', [{ nome: '', opcoes: nomes.map((nome, i) => ({ valor: nome, nome, imagem: <AvatarDoJogador nome={nome} indice={i} tamanho="mini" /> })) }], mudarJogador),
     ...(veLista ? [escolha('tipo', t(T.tipo), tipo, t(T.killsEMortes), [['kill', t(T.soKills)], ['morte', t(T.soMortes)]], mudarTipo)] : []),
     escolha('pri', t(T.primeiroDuelo), primeiros === '1' ? '1' : '', t(T.qualquerDuelo), [['1', t(T.soPrimeiros)]], mudarPrimeiros),
     ...extras.filter((e) => e.id !== 'lado'),
     escolha('sit', t(T.situacao), situacao, t(T.qualquerSituacao), [['vantagem', t(T.vantagem)], ['igual', t(T.igual)], ['desvantagem', t(T.desvantagem)]], mudarSituacao),
-    ...(comOperador ? [escolha('op', t(T.operador), operador.toLowerCase(), t(T.todosOsOperadores), operadores.map((o) => [o, o.toUpperCase()]), mudarOperador)] : []),
+    ...(comOperador ? [comFoto('op', t(T.operador), operador.toLowerCase(), t(T.todosOsOperadores), 'grade', [doLado('atk'), doLado('def')].filter((g) => g.opcoes.length > 0), mudarOperador)] : []),
   ];
 
   return (
@@ -77,7 +85,7 @@ export function Duelos({ dados, conferidaEm }: PaginaDeDados) {
         <SemNada titulo={t(dados.eventos.length ? T.semDuelos : T.semKillsNosDados)} />
       ) : (
         <>
-          {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={dados.jogadores.findIndex((j) => j.nome.toLowerCase() === jogador.toLowerCase())} nomes={dados.jogadores.map((j) => j.nome)} />}
+          {ve('duelos.numeros') && <Faixa faixa={faixaDosDuelos(semTipo)} quem={quem} nomes={nomes} />}
           {veLista && (
             <section className="cartao lista duelos">
               <CabecalhoDosDuelos />

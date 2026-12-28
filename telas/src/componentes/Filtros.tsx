@@ -9,6 +9,7 @@ import { Botao } from './Botao';
 import { Escolha, type Opcao } from './Campo';
 import { classes } from './classes';
 import { Datas } from './Datas';
+import { type Dito, Ditos, UmDito } from './Ditos';
 import { EscolhaDeMapas, ListaDeMapas, useMapasEmPalavras } from './EscolhaDeMapas';
 import { EscolhaDeTier, ListaDeTiers, useTiersEmPalavras } from './EscolhaDeTier';
 import { EscolhaDeVarios, type FiltroDeVarios, ListaDeVarios } from './EscolhaDeVarios';
@@ -40,7 +41,12 @@ export type FiltroExtra = FiltroDeUma | FiltroDeVarios;
 export const naFila = (e: FiltroExtra): boolean => 'emFila' in e && e.emFila === true;
 
 /** O que está escolhido num filtro da tela, em palavras. */
-const nomeDoExtra = (e: FiltroExtra): string => ('grupos' in e ? e.texto : (e.opcoes.find((o) => o.valor === e.valor)?.nome ?? ''));
+const nomeDoExtra = (e: FiltroExtra): Dito => {
+  if ('grupos' in e && !e.umaSo) return e;
+  // um valor do endereço que não é nenhuma opção não tem o que dizer
+  const escolhida = ('grupos' in e ? e.grupos.flatMap((g) => g.opcoes) : e.opcoes).find((o) => o.valor === e.valor);
+  return { texto: escolhida?.nome ?? '', imagem: escolhida?.imagem };
+};
 
 const ListaDeUma = ({ filtro: e }: { filtro: FiltroDeUma }) => <Escolha rotulo={e.rotulo} valor={e.valor} opcoes={e.opcoes} aoMudar={e.aoMudar} ligada={e.valor !== ''} />;
 
@@ -122,18 +128,18 @@ function EscolhaDeAdversario({ c }: { c: Controles }) {
 }
 
 /** O que está ligado agora, em palavras, menos o que está à vista em fila (o lado): onde os filtros ficam atrás de um botão. */
-function ligados(c: Controles): string[] {
+function ligados(c: Controles): Dito[] {
   const lista: string[] = c.mapas.padrao ? [] : [c.mapas.texto];
   if (c.atual) lista.push(c.atual);
   else if (!c.tier.padrao) lista.push(c.tier.texto);
   if (c.f.periodo) lista.push(c.opcoesDePeriodo.find((o) => o.valor === c.f.periodo)?.nome ?? '');
   else if (c.f.inicio || c.f.fim) lista.push([dataCurta(c.f.inicio), dataCurta(c.f.fim)].filter(Boolean).join(' / '));
-  for (const e of c.extras) if (e.valor !== '' && !naFila(e)) lista.push(nomeDoExtra(e));
-  return lista.filter(Boolean);
+  const daTela = c.extras.filter((e) => e.valor !== '' && !naFila(e)).map(nomeDoExtra);
+  return [...lista.map((texto) => ({ texto })), ...daTela].filter((d) => d.texto);
 }
 
 /** No celular os filtros são um botão, com o que está ligado embaixo. */
-function BotaoDaFolha({ c, ativos, abrir }: { c: Controles; ativos: readonly string[]; abrir: () => void }) {
+function BotaoDaFolha({ c, ativos, abrir }: { c: Controles; ativos: readonly Dito[]; abrir: () => void }) {
   const t = useT();
   return (
     <div className="f-cel">
@@ -142,7 +148,11 @@ function BotaoDaFolha({ c, ativos, abrir }: { c: Controles; ativos: readonly str
         <span>{t(F.filtros)}</span>
         {c.quantos > 0 && <b>{c.quantos}</b>}
       </button>
-      {ativos.length > 0 && <p className="f-ativos">{ativos.join(', ')}</p>}
+      {ativos.length > 0 && (
+        <p className="f-ativos">
+          <Ditos lista={ativos} />
+        </p>
+      )}
     </div>
   );
 }
@@ -230,7 +240,9 @@ function FolhaDeFiltros({ c, folha }: { c: Controles; folha: RefObject<HTMLDialo
               <>
                 <span className="escolha">
                   <button type="button" className={classes('escolha-bt', e.valor !== '' && 'ligado')} aria-expanded={listaDoExtra === e.id} aria-label={`${e.rotulo}: ${e.texto}`} onClick={() => setListaDoExtra((a) => (a === e.id ? '' : e.id))}>
-                    <span>{e.texto}</span>
+                    <span>
+                      <UmDito dito={e} />
+                    </span>
                     <IconeChevron />
                   </button>
                 </span>
@@ -274,11 +286,11 @@ function subir(): void {
  * `lados` é o que está escolhido em fila (o lado): só é dito onde os botões dele não aparecem. No celular, onde a fila é um botão,
  * embaixo vem tudo o que está ligado.
  */
-export function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: string; escolhas: readonly string[]; foraDaFila: readonly string[]; lados: readonly string[]; ativos: readonly string[] }) {
+export function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: string; escolhas: readonly Dito[]; foraDaFila: readonly Dito[]; lados: readonly Dito[]; ativos: readonly Dito[] }) {
   const t = useT();
-  const dito = (e: string, classe?: string) => (
-    <span key={e} className={classe}>
-      {e}
+  const dito = (e: Dito, classe?: string) => (
+    <span key={e.texto} className={classe}>
+      <UmDito dito={e} />
     </span>
   );
   return (
@@ -293,7 +305,11 @@ export function Onde({ tela, escolhas, foraDaFila, lados, ativos }: { tela: stri
           {foraDaFila.map((e) => dito(e, 'f-so-pc'))}
           {lados.map((e) => dito(e, 'f-dito'))}
         </span>
-        {ativos.length > 0 && <span className="f-ligados">{ativos.join(', ')}</span>}
+        {ativos.length > 0 && (
+          <span className="f-ligados">
+            <Ditos lista={ativos} />
+          </span>
+        )}
       </span>
       <span className="so-leitor">{t(F.voltarAoTopo)}</span>
     </button>
@@ -305,7 +321,7 @@ export interface FiltrosDaTela {
   /** O nome da tela. */
   tela: string;
   /** O que foi escolhido em outro controle da página (o jogador): a faixa presa diz. */
-  escolhas?: readonly string[];
+  escolhas?: readonly Dito[];
   /** Os filtros só desta tela, na ordem da fila. */
   extras?: readonly FiltroExtra[];
   /** Numa tela com muitos, os dela que ficam à vista no computador; o resto vai para o "mais filtros". */
@@ -358,7 +374,7 @@ export function Filtros({ adversarios, tela, escolhas = [], extras = [], princip
             </button>
           )}
         </div>
-        {presa && <Onde tela={tela} escolhas={escolhas} foraDaFila={foraDaFila.filter(Boolean)} lados={lados} ativos={ativos} />}
+        {presa && <Onde tela={tela} escolhas={escolhas} foraDaFila={foraDaFila.filter((d) => d.texto)} lados={lados} ativos={ativos} />}
         <BotaoDaFolha c={c} ativos={ativos} abrir={abrirFolha} />
       </div>
       <FolhaDeFiltros c={c} folha={folha} />

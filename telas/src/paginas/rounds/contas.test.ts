@@ -18,6 +18,7 @@ import {
   faixaDosRounds,
   jaSaoOsRoundsDaStrat,
   NA_FAIXA,
+  operadoresJogados,
   parametrosDoRound,
   roundsDosFiltros,
   vizinhos,
@@ -207,5 +208,14 @@ describe('a lista de duelos', () => {
     const nome = dados.jogadores[0]!.nome;
     const so = duelosDosFiltros(dados, semFiltro, { mapa: '', lado: '', res: 'L', bomb: '', strat: '', jogador: nome, situacao: '', primeiros: false, operador: '' });
     expect(so.length).toBe(lista.filter((d) => d.jogador === 0 && d.resultado === 'L').length);
+  });
+
+  it('o filtro de operador separa os do ataque dos da defesa, sem faltar nem repetir nenhum', () => {
+    const { atk, def } = operadoresJogados(dados);
+    const doLado = (l: string) => [...new Set(dados.rounds.filter((r) => r.lado === l).flatMap((r) => r.operadores.map((o) => o.toLowerCase())))].filter((o) => o && o !== '?').sort();
+    expect(atk).toEqual(doLado('atk'));
+    expect(def).toEqual(doLado('def'));
+    expect(atk.length).toBeGreaterThan(0);
+    expect(def.length).toBeGreaterThan(0);
   });
 });

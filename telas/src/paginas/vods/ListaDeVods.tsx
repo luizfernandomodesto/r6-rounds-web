@@ -210,9 +210,9 @@ function Filtrados({ controle, aoTirar }: { controle: ControleDeVods; aoTirar: (
         const nome = tituloDe(c, true);
         return (
           <li key={c}>
-            <button type="button" aria-label={t(V.tirarFiltro, { nome: `${nome}, ${resumoDe(c)}` })} onClick={() => mudar({ ...escolha.filtros, [c]: [] })}>
+            <button type="button" aria-label={t(V.tirarFiltro, { nome: `${nome}, ${resumoDe(c).texto}` })} onClick={() => mudar({ ...escolha.filtros, [c]: [] })}>
               <span>
-                {nome}: <b>{resumoDe(c)}</b>
+                {nome}: <b>{resumoDe(c).mostrar}</b>
               </span>
               <IconeFechar />
             </button>

@@ -43,7 +43,7 @@ export interface OpcoesDeInventar {
   /** De quantos em quantos dias há treino (3 mapas por dia de treino). */
   folga?: number;
   /** Liga umas coisas estranhas, para as telas mostrarem os avisos: 2 mapas sem tier, 1 placar que não bate, 3 mapas com ban "-"
-   *  (não teve) ou "?" (ninguém viu) e, em 1 de cada 5 mapas, um round sem strat e um sem bomb. */
+   *  (não teve) ou "?" (ninguém viu), em 1 de cada 5 mapas um round sem strat e um sem bomb e, no fim, linhas prontas de rounds ainda por jogar. */
   estranhezas?: boolean;
   /** O primeiro dia de treino (padrão: uma data inventada no futuro, para os testes não dependerem de hoje). */
   inicio?: Date;
@@ -275,6 +275,11 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
     ]);
   }
   const vazias = (n: number): string[] => Array<string>(n).fill('');
+  // a planilha já traz prontas as linhas dos próximos rounds: o número e as caixinhas desmarcadas
+  if (estranhezas) {
+    const titulos = rounds[0]!.map((x) => x.replace(/\s+/g, ' '));
+    for (const numero of ['1', '2', '']) rounds.push(titulos.map((x) => (x === 'Round Number' ? numero : / (Died|Objective)$/.test(x) ? 'FALSE' : '')));
+  }
   const titulosDosMapas = [
     '', 'DAY', 'TEAM', 'Tier', ' MAP', 'our points', 'Enemy Points', 'ATK', 'TIME BANS', ...vazias(5), 'ENEMY BANS', ...vazias(5),
     'our points', 'Enemy Points', 'DEF', 'TIME BANS', ...vazias(5), 'ENEMY BANS', ...vazias(5),

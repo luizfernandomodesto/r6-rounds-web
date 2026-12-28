@@ -179,6 +179,19 @@ export function faixaDosDuelos(lista: readonly Duelo[]): FaixaDeDuelos {
 /** Algum operador escrito na planilha? Sem isso o filtro e a coluna não aparecem. */
 export const temOperadores = (dados: Dados): boolean => dados.rounds.some((r) => r.operadores.some((o) => o && o !== '?'));
 
+/** Os operadores que o time jogou, cada um no lado em que mais aparece, em ordem alfabética. */
+export function operadoresJogados(dados: Dados): Record<'atk' | 'def', string[]> {
+  const saldo = new Map<string, number>();
+  for (const r of dados.rounds) {
+    for (const o of r.operadores) {
+      const sigla = o.toLowerCase();
+      if (sigla && sigla !== '?') saldo.set(sigla, (saldo.get(sigla) ?? 0) + (r.lado === 'def' ? -1 : 1));
+    }
+  }
+  const siglas = [...saldo.keys()].sort();
+  return { atk: siglas.filter((s) => saldo.get(s)! >= 0), def: siglas.filter((s) => saldo.get(s)! < 0) };
+}
+
 // ---------------------------------------------------------------- os rounds de uma strat
 
 /** Uma strat citada numa tela: a mesma em outro mapa, lado ou bomb é outra. */

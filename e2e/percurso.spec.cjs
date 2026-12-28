@@ -1932,6 +1932,74 @@ test('passar o mouse numa cor diz a porcentagem dela: as barras e o anel; no cel
   }
 });
 
+test('todo operador citado vem com a imagem dele: bans, tabela completa, filtro e resumo', async ({ page }) => {
+  const erros = vigiar(page);
+  await page.goto('/');
+  await entrar(page, 'ana');
+  /** As imagens apareceram de verdade: nenhum endereço que não existe. */
+  const carregadas = (imagens) => expect.poll(() => imagens.evaluateAll((is) => is.length > 0 && is.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+
+  // os bans de um round e quem cada um jogou
+  await page.goto('/rounds');
+  await page.locator('a.abre-round').first().click();
+  const dadosDoRound = page.locator('.um-dados');
+  if (celular()) await dadosDoRound.locator('.cab').tap();
+  const bans = dadosDoRound.locator('.um-bans .operador');
+  await expect(bans).toHaveCount(6);
+  await carregadas(bans.locator('img'));
+  await expect(bans.locator('img')).toHaveCount(6);
+  await carregadas(dadosDoRound.locator('td .operador img'));
+  await semSobraNaLargura(page);
+
+  // a tabela completa: começa no último round jogado, e não nas linhas prontas dos próximos; só a sigla que não existe ("leg") fica nas letras
+  await page.goto('/rounds/table?aba=rounds');
+  const tabela = page.locator('.crua');
+  await expect(tabela.locator('tbody tr')).toHaveCount(50);
+  await expect(tabela.locator('tbody tr').first().locator('td').first()).not.toBeEmpty();
+  const celulas = await tabela.evaluate((e) => {
+    const titulos = [...e.querySelectorAll('th')].map((th) => th.textContent);
+    const deOperador = titulos.flatMap((nome, i) => (/^Ban \d|OP$/.test(nome) ? [i] : []));
+    const lidas = [...e.querySelectorAll('tbody tr')].flatMap((tr) => deOperador.map((i) => tr.cells[i])).filter((td) => td.textContent);
+    return { colunas: deOperador.length, lidas: lidas.length, semImagem: [...new Set(lidas.filter((td) => !td.querySelector('.op-logo')).map((td) => td.textContent.toLowerCase()))] };
+  });
+  expect(celulas.colunas).toBe(11);
+  expect(celulas.lidas).toBeGreaterThan(300);
+  expect(celulas.semImagem.filter((v) => !v.includes('leg'))).toEqual([]);
+
+  // o filtro de operador e o de jogador em Duels
+  await page.goto('/rounds/duels');
+  await page.locator(celular() ? '.bt-filtro' : '.bt-mais').click();
+  const folha = page.locator('dialog.folha[open]');
+  const botao = (nome) => folha.locator(`button[aria-label^="${nome}: "]`);
+  await botao('Operator').click();
+  const lista = folha.locator('.varios.grade');
+  await expect(lista.locator('h3')).toHaveText(['Attack', 'Defense']);
+  const nomes = lista.locator('li button');
+  await expect(lista.locator('li img')).toHaveCount((await nomes.count()) - (await nomes.filter({ hasText: 'LEG' }).count()));
+  await carregadas(lista.locator('li img'));
+  // a lista do último filtro abre à vista, e não atrás dos botões do pé
+  await expect(nomes.first()).toBeInViewport({ ratio: 1 });
+  await nomes.first().click();
+  await expect(lista).toHaveCount(0);
+  const sigla = (await botao('Operator').textContent()).trim();
+  await expect(page).toHaveURL(new RegExp(`[?&]op=${sigla.toLowerCase()}`));
+  await expect(botao('Operator').locator('img')).toHaveCount(1);
+  await botao('Player').click();
+  await expect(folha.locator('.varios.lista li .avatar')).toHaveCount(5);
+  await folha.locator('.varios.lista li button').nth(1).click();
+  await expect(botao('Player').locator('.avatar')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Show Results' }).click();
+  if (celular()) {
+    await expect(page.locator('.f-ativos img[src*="operadores"]')).toHaveCount(1);
+    // o resumo do quadro fechado também
+    await page.goto('/players?jogador=Pipoca');
+    await carregadas(page.locator('.g-ops .resumo img'));
+    await expect(page.locator('.g-ops .resumo img')).toHaveCount(2);
+  }
+  await semSobraNaLargura(page);
+  expect(erros).toEqual([]);
+});
+
 test('números no meio da coluna, bem embaixo do título, em todas as tabelas', async ({ page }) => {
   await page.goto('/');
   await entrar(page, 'ana');

@@ -16,7 +16,9 @@ describe('as logos dos operadores', () => {
   it('aceita maiúscula e espaço, e SEN depende do lado', () => {
     expect(logoDoOperador(' AZA ', 'def')).toBe('/operadores/azami.svg');
     expect(logoDoOperador('sen', 'atk')).toBe('/operadores/sens.svg');
-    expect(logoDoOperador('SEN', 'def')).toBe('/operadores/sentry.svg');
+    expect(logoDoOperador('SEN', 'def')).toBe('/operadores/sentry.webp');
+    // como a planilha escreve
+    for (const lado of ['atk', 'def'] as const) expect(logoDoOperador('SENT', lado)).toBe('/operadores/sentry.webp');
   });
 
   it('sigla do outro lado ainda acha a logo; sigla desconhecida não', () => {

@@ -107,8 +107,14 @@ button.link { border: 0; background: none; padding: 0; }
 .varios-escolha .balao { width: 230px; padding: 8px; }
 .varios-escolha .adv-listas { max-height: 420px; overscroll-behavior: contain; }
 .varios { gap: 6px; }
+/* na folha, os botões do pé ficam por cima do fim dela */
+.folha .varios { scroll-margin: 60px 0 150px; }
 .varios .adv-listas { padding-top: 6px; border-top: 1px solid var(--linha-2); }
 .varios h3 { display: flex; align-items: center; gap: 9px; }
+.adv .adv-item.com-imagem { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.adv-item.com-imagem :is(.avatar, .op-logo, .op-ic) { flex: none; width: 28px; height: 28px; margin: 0; font-size: 10px; }
+.varios.grade ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 2px; }
+.varios.grade .adv-item.com-imagem { gap: 7px; padding: 0 6px; }
 .varios h3 .thumb { width: 34px; height: 24px; border-radius: 6px; }
 .escolha-bt:disabled { color: var(--tinta-3); background: var(--suave); cursor: default; }
 .mapas-lista { gap: 0; }
@@ -239,7 +245,14 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 
 /* logo do operador com a sigla */
 .operador { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
+/* a sigla ou o nome no meio de um texto (o resumo, o filtro ligado), com a imagem pequena antes */
+.dito { white-space: nowrap; }
+.dito :is(.op-logo, .op-ic, .avatar, .marca) { display: inline-grid; width: 20px; height: 20px; margin: 0 5px 0 0; vertical-align: -5px; font-size: 8px; }
 .op-logo { width: 30px; height: 30px; flex: none; object-fit: contain; }
+.ficha-round > :first-child { grid-column: 1 / -1; }
+.um-bans { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.crua .operador :is(.op-logo, .op-ic) { width: 24px; height: 24px; }
+.crua .avatar { width: 24px; height: 24px; }
 .operador .op-ic { margin-right: 0; }
 /* "-" (sem ban) e "?" (ban que ninguém viu): os símbolos em vermelho */
 .op-sinal { display: inline-grid; place-items: center; vertical-align: middle; color: var(--ruim); }
@@ -578,6 +591,13 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .ficha dt { font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); }
 .ficha dd { font-weight: 600; overflow-wrap: anywhere; }
 .um-dados .nota { margin-top: 10px; }
+/* no celular, a sigla embaixo da logo: as seis colunas cabem sem rolar de lado */
+@media (max-width: 480px) {
+  .um-dados .strats :is(th, td) { padding-right: 3px; }
+  .um-dados .strats .operador { flex-direction: column; gap: 1px; font-size: var(--t-p); line-height: 1.2; }
+  .um-dados .strats .operador :is(.op-logo, .op-ic) { width: 24px; height: 24px; }
+  .um-dados .strats .avatar { width: 20px; height: 20px; margin-right: 6px; }
+}
 
 /* tabela completa */
 .completa { padding: 6px 0 14px; overflow: hidden; }
