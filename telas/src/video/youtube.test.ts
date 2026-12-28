@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enderecoDoPlayer, lerRecado, videoDoYoutube } from './youtube';
+import { DO_PLAYER, enderecoDoPlayer, lerRecado, paginaDoVideo, videoDaPagina, videoDoYoutube } from './youtube';
 
 const ID = 'inventado01';
 
@@ -37,15 +37,30 @@ describe('o player do YouTube', () => {
       expect([link, videoDoYoutube(link)]).toEqual([link, null]);
   });
 
-  it('pede ao player o segundo certo, já tocando', () => {
-    const url = new URL(enderecoDoPlayer({ id: ID, segundo: 6220 }, 'https://site.exemplo', 'pt'));
-    expect(url.origin + url.pathname).toBe(`https://www.youtube-nocookie.com/embed/${ID}`);
-    expect(Object.fromEntries(url.searchParams)).toMatchObject({ start: '6220', autoplay: '1', enablejsapi: '1', origin: 'https://site.exemplo', hl: 'pt' });
+  it('a guia do vídeo recebe o que o link pediu', () => {
+    const pagina = paginaDoVideo(`https://www.youtube.com/watch?v=${ID}&t=6220s`, 'Bank R7 vs Fulanos & Cia, 01/05/31')!;
+    const { pathname, search } = new URL(pagina, 'https://site.exemplo');
+    expect(pathname).toBe('/video');
+    expect(videoDaPagina(search)).toEqual({ id: ID, segundo: 6220, titulo: 'Bank R7 vs Fulanos & Cia, 01/05/31' });
+    expect(videoDaPagina(`?v=${ID}`)).toEqual({ id: ID, segundo: 0, titulo: '' });
+    expect(paginaDoVideo('https://video.exemplo/1?t=5', 'Bank')).toBeNull();
+    for (const errado of ['', '?v=', '?v=curto', `?v=${ID}/x`, `?v=../${ID}`, '?t=10']) expect([errado, videoDaPagina(errado)]).toEqual([errado, null]);
+  });
+
+  it('pede ao player o segundo certo, já tocando, e o começo do vídeo também é um pedido', () => {
+    for (const casa of DO_PLAYER) {
+      const url = new URL(enderecoDoPlayer({ id: ID, segundo: 6220 }, casa, 'https://site.exemplo', 'pt'));
+      expect(url.origin + url.pathname).toBe(`${casa}/embed/${ID}`);
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({ start: '6220', autoplay: '1', enablejsapi: '1', origin: 'https://site.exemplo', hl: 'pt' });
+      expect(new URL(enderecoDoPlayer({ id: ID, segundo: 0 }, casa, 'https://site.exemplo', 'en')).searchParams.get('start')).toBe('1');
+    }
   });
 
   it('entende os recados do player, e o que não é recado não quebra nada', () => {
-    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":1,"currentTime":6218.4}}')).toEqual({ tocando: true, segundo: 6218.4 });
-    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":-1}}')).toEqual({ tocando: false, segundo: null });
-    for (const outro of ['', 'oi', 'null', '{}', '{"event":"onReady","info":null}', undefined, { info: 1 }]) expect(lerRecado(outro)).toEqual({ tocando: null, segundo: null });
+    const nada = { tocando: null, segundo: null, recusou: false };
+    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":1,"currentTime":6218.4}}')).toEqual({ tocando: true, segundo: 6218.4, recusou: false });
+    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":-1}}')).toEqual({ ...nada, tocando: false });
+    expect(lerRecado('{"event":"onError","info":150}')).toEqual({ ...nada, recusou: true });
+    for (const outro of ['', 'oi', 'null', '{}', '7', '{"event":"onReady","info":null}', undefined, { info: 1 }]) expect([outro, lerRecado(outro)]).toEqual([outro, nada]);
   });
 });

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Botao } from './componentes/Botao';
 import { Carregando, Erro, Vazio } from './componentes/Estados';
 import { Moldura } from './componentes/Moldura';
@@ -35,15 +35,22 @@ import { strats } from './textos/strats';
 import type { Texto } from './textos/tipos';
 import { visao } from './textos/visao';
 import { vods } from './textos/vods';
-import { ComVideo } from './video/Player';
+import { TelaDoVideo } from './video/TelaDoVideo';
+import { videoDaPagina } from './video/youtube';
 
 export function App() {
+  // a guia de um vídeo é só o player: não espera a conta nem os dados
+  const [video] = useState(() => (semBarraNoFim(window.location.pathname) === CAMINHOS.video ? videoDaPagina(window.location.search) : null));
   return (
     <ComLingua>
       <SeQuebrar>
-        <ComSessao>
-          <Porta />
-        </ComSessao>
+        {video ? (
+          <TelaDoVideo video={video} />
+        ) : (
+          <ComSessao>
+            <Porta />
+          </ComSessao>
+        )}
       </SeQuebrar>
     </ComLingua>
   );
@@ -61,9 +68,7 @@ function Porta() {
   // o administrador vendo como Player ou Staff: a troca recomeça a página, e nada do que ele via antes fica nela
   return (
     <ComDados key={sessao.eu.vendo ? sessao.eu.pessoa.papel : 'propria'}>
-      <ComVideo>
-        <Site />
-      </ComVideo>
+      <Site />
     </ComDados>
   );
 }

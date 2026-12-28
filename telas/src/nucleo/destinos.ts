@@ -15,6 +15,7 @@ export const CAMINHOS = {
   pessoas: '/people',
   visao: '/visibility',
   conta: '/account',
+  video: '/video',
   entrar: '/entrar',
   criarConta: '/criar-conta',
   novaSenha: '/nova-senha',

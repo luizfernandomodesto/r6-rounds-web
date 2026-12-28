@@ -134,6 +134,18 @@
 .gl-time .gl-quem h2 { font-size: 28px; letter-spacing: -.03em; line-height: 1.05; }
 .gl-time .gl-quem p { font-size: var(--t-m); }
 
+/* a imagem ou o vídeo, grande */
+.gl-visor { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--sobre-cor); overflow: hidden; }
+.gl-visor[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+.gl-visor::backdrop { background: var(--p-atras-do-visor); }
+.gl-visor-alto { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px 20px; font-weight: 600; }
+.gl-visor-alto span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-visor-alto button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--p-no-visor); color: var(--sobre-cor); }
+.gl-visor > :is(img, video) { place-self: center; max-width: calc(100% - 32px); max-height: calc(100% - 20px - env(safe-area-inset-bottom)); min-width: 0; min-height: 0; margin-bottom: 20px; border-radius: 12px; object-fit: contain; }
+.gl-visor > video { width: 100%; height: 100%; background: none; }
+.gl-visor-falhou { place-self: center; display: grid; justify-items: center; gap: 14px; padding: 0 24px 60px; text-align: center; font-weight: 600; }
+.gl-visor-falhou a { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: var(--r-bt); background: var(--bt-no-principal); color: var(--bt-no-principal-t); font-weight: 700; }
+
 /* a janela de criar e editar: o título e os botões parados, o meio rola */
 .gl-janela { width: min(600px, calc(100% - 32px)); max-height: min(860px, calc(100dvh - 32px)); padding: 0; overflow: hidden; }
 .gl-janela[open] { display: flex; }
@@ -201,8 +213,7 @@
 @media (min-width: 600px) and (max-width: 899px) { .gl-time .gl-em-4 { --por-linha: 2; } }
 @media (max-width: 899px) {
   /* com a janela ou a imagem aberta, o dedo não rola a página que está atrás */
-  html:has(:is(.gl-janela, .visor)[open]) { overflow: hidden; }
-  .visor > iframe { width: min(100%, (100dvh - 84px) * 16 / 9); border-radius: 0; }
+  html:has(:is(.gl-janela, .gl-visor)[open]) { overflow: hidden; }
   .gl-criar { height: 40px; }
   /* sem a pílula "Updated", que no celular não aparece, a linha tem só a altura das letras */
   .gl-resumo::after { height: 1lh; vertical-align: top; }
