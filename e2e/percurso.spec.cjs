@@ -2555,7 +2555,6 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   // o Rating não tem explicação (pedido do analista)
   await expect(page.locator('.jh-rating .explica')).toHaveCount(0);
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
-  for (const [n, nome] of Object.keys(DAS_TAGS).entries()) await abrir(page.locator('.g-prim .explica button').nth(n), nome);
   await abrir(page.locator(celular() ? '.compara .explica button' : '.radar-explica button'), 'OPK Conversion');
   await page.goto('/rounds');
   await abrir(page.locator('.bd-lados .explica button'), 'OPK Conversion');
@@ -2759,7 +2758,7 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   expect(erros).toEqual([]);
 });
 
-// pedido do analista: ao lado do cartão, as tags empilhadas e o Rating em cada mapa; a comparação com o time onde ficava o First Duels; e, no cartão, OPK / OPD no lugar do Trade D%
+// pedido do analista: ao lado do cartão, as tags empilhadas e o Rating em cada mapa; a comparação com o time embaixo do cartão; sem o quadro First Duels; e, no cartão, OPK / OPD no lugar do Trade D%
 test('a tela de um jogador: o cartão com KPR e OPK / OPD, as tags empilhadas e o Rating por mapa lado a lado, e os mapas não marcados ficam apagados', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
@@ -2788,9 +2787,13 @@ test('a tela de um jogador: o cartão com KPR e OPK / OPD, as tags empilhadas e 
     }
   }
 
-  // OPK / OPD do cartão: os mesmos do quadro First Duels, com a OPK Conversion embaixo
-  const [opk, opd] = (await page.locator('.g-prim .pd-dois b').allTextContents()).map(Number);
-  await expect(cartao.locator('.jh-duelos dd').first()).toHaveText(`${opk} / ${opd}`);
+  // o First Duels saiu: os números dele ficam no cartão e nas tags
+  await expect(page.getByRole('heading', { name: 'First Duels' })).toHaveCount(0);
+  await expect(page.locator('.g-jogador > *')).toHaveCount(10);
+
+  // OPK / OPD do cartão, com a OPK Conversion embaixo
+  const [opk, opd] = (await cartao.locator('.jh-duelos dd').first().textContent()).split(' / ').map(Number);
+  expect(Math.min(opk, opd)).toBeGreaterThan(0);
   await expect(cartao.locator('.jh-duelos .sub b')).toHaveText(`${Math.round((opk / (opk + opd)) * 100)}%`);
 
   // KPR: o mesmo da comparação com o time
@@ -2802,10 +2805,11 @@ test('a tela de um jogador: o cartão com KPR e OPK / OPD, as tags empilhadas e 
   await expect(tag.locator('h2')).toHaveText(['Winrate With OPK', 'Winrate With OPD', 'Attack Rating', 'Defense Rating']);
   const naTela = await tag.evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect()).map(({ x, y }) => [Math.round(x), Math.round(y)]));
   expect([new Set(naTela.map(([x]) => x)).size, new Set(naTela.map(([, y]) => y)).size]).toEqual(celular() ? [2, 2] : [1, 4]);
-  const doQuadro = (await page.locator('.g-prim .taxas small').allTextContents()).map((x) => /^(\d+) of (\d+) rounds won$/.exec(x).slice(1).map(Number));
-  expect(doQuadro).toHaveLength(2);
-  await expect(tag.locator('> p')).toHaveText([...doQuadro.map(([w, n]) => `${w} of ${n} rounds`), /vs team$/, /vs team$/]);
-  for (const [i, [w, n]] of doQuadro.entries()) await expect(tag.locator('.num').nth(i)).toHaveText(`${Math.round((w / n) * 100)}%`);
+  await expect(tag.locator('> p')).toHaveText([new RegExp(`^\\d+ of ${opk} rounds$`), new RegExp(`^\\d+ of ${opd} rounds$`), /vs team$/, /vs team$/]);
+  for (const [i, n] of [opk, opd].entries()) {
+    const ganhos = parseInt(await tag.locator('> p').nth(i).textContent(), 10);
+    await expect(tag.locator('.num').nth(i)).toHaveText(`${Math.round((ganhos / n) * 100)}%`);
+  }
   await expect(tag.locator('.faisca')).toHaveCount(4);
   // com um lado escolhido, o Rating dele é o do cartão, e a tag do outro lado continua igual, apagada
   const ratings = await tag.locator('.num').allTextContents();
@@ -2816,26 +2820,64 @@ test('a tela de um jogador: o cartão com KPR e OPK / OPD, as tags empilhadas e 
     await expect(page.locator('.jg-tags .kpi.apagado h2')).toHaveText(lado === 'atk' ? 'Defense Rating' : 'Attack Rating');
   }
   await page.goto('/players?jogador=Pipoca');
+  await expect(cartao.locator('h2')).toHaveText('Pipoca');
   await expect(page.locator('.jg-tags .kpi.apagado')).toHaveCount(0);
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
 
-  // a lista: todos os mapas, do melhor Rating para o pior, e só o Rating
+  // a lista: todos os mapas com o Rating no ataque, na defesa e no total, do maior total para o menor
   const quadro = page.locator('.g-pormapa');
   await expect(quadro.locator('h2')).toContainText('Rating By Map');
   await expect(quadro).not.toContainText('K/D');
-  await expect(quadro.locator('button')).toHaveCount(0);
-  const naLista = () => quadro.locator('li').evaluateAll((ls) => ls.map((l) => ({ mapa: l.querySelector('strong').textContent, v: l.querySelector('.pm-valor').textContent, apagado: l.classList.contains('apagado') })));
+  await expect(quadro.locator('.pm-titulos button')).toHaveText(['Map', 'Attack Rating', 'Defense Rating', 'Overall Rating']);
+  const naLista = () => quadro.locator('li').evaluateAll((ls) => ls.map((l) => ({ mapa: l.querySelector('strong').textContent, ...Object.fromEntries(['atk', 'def', 'geral'].map((x) => [x, l.querySelector(`.pm-num.${x} b`).textContent])), apagado: l.classList.contains('apagado') })));
   const todos = await naLista();
   expect(todos.length).toBeGreaterThan(4);
-  expect(todos.map((m) => Number(m.v))).toEqual(todos.map((m) => Number(m.v)).toSorted((a, b) => b - a));
+  const valores = (lista, x) => lista.map((m) => m[x]).filter((v) => v !== '-').map(Number);
+  const doMaior = (lista, x) => expect(valores(lista, x)).toEqual(valores(lista, x).toSorted((a, b) => b - a));
+  doMaior(todos, 'geral');
   expect(todos.some((m) => m.apagado)).toBe(false);
 
-  // com um mapa no filtro, a lista é a mesma, os outros apagados, e o número dele é o do cartão
-  const { mapa, v } = todos[2];
+  // cada título ordena, o segundo toque inverte, e quem não tem o Rating daquele lado fica no fim
+  const seta = (nome) => quadro.locator('.pm-titulos button', { hasText: nome });
+  const tocar = (nome) => (celular() ? seta(nome).tap() : seta(nome).click());
+  await expect(seta('Overall Rating')).toHaveClass('descending');
+  for (const [nome, x] of [['Attack Rating', 'atk'], ['Defense Rating', 'def']]) {
+    await tocar(nome);
+    await expect(seta(nome)).toHaveClass('descending');
+    await expect(seta(nome)).toHaveAccessibleName(`${nome}, Highest Rating first`);
+    const agora = await naLista();
+    doMaior(agora, x);
+    const semRating = agora.map((m) => m[x] === '-');
+    expect(semRating).toEqual(semRating.toSorted());
+    expect(agora.map((m) => m.mapa).toSorted()).toEqual(todos.map((m) => m.mapa).toSorted());
+  }
+  await tocar('Defense Rating');
+  await expect(seta('Defense Rating')).toHaveClass('ascending');
+  expect(valores(await naLista(), 'def')).toEqual(valores(todos, 'def').toSorted((a, b) => a - b));
+  // a ordem acompanha de um jogador para o outro e quando a página recarrega
+  await tocar('Attack Rating');
+  await page.locator('nav.seletor.jogadores a').nth(2).click();
+  await expect(cartao.locator('h2')).not.toHaveText('Pipoca');
+  await expect(seta('Attack Rating')).toHaveClass('descending');
+  await page.reload();
+  await expect(seta('Attack Rating')).toHaveClass('descending');
+  doMaior(await naLista(), 'atk');
+
+  // com um mapa no filtro, a lista é a mesma, os outros apagados, e os três números dele são os do cartão no total e em cada lado
+  const { mapa, geral } = todos[2];
   await page.goto(`/players?jogador=Pipoca&mapa=${mapa}`);
-  await expect(cartao.locator('.jh-rating .num')).toHaveText(v);
+  await expect(cartao.locator('.jh-rating .num')).toHaveText(geral);
   expect(await naLista()).toEqual(todos.map((m) => ({ ...m, apagado: m.mapa !== mapa })));
   await expect(quadro.locator('[aria-current]')).toHaveText([new RegExp(`^${mapa}`)]);
+  await semSobraNaLargura(page);
+  for (const x of ['atk', 'def']) {
+    await page.goto(`/players?jogador=Pipoca&mapa=${mapa}&lado=${x}`);
+    await expect(cartao.locator('.jh-rating .num')).toHaveText(todos[2][x]);
+    // com um lado, a lista começa por ele, e os outros Ratings continuam ali
+    const comLado = await naLista();
+    doMaior(comLado, x);
+    expect(comLado.find((m) => m.mapa === mapa)).toEqual({ ...todos[2], apagado: false });
+  }
   await semSobraNaLargura(page);
   expect(erros).toEqual([]);
 });
@@ -3162,7 +3204,7 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await expect(chave('Players', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await semSobraNaLargura(chefe.pagina);
     await chefe.pagina.reload();
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 16 + 3);
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 15 + 3);
 
     // a tela aberta da ana percebe sozinha, sem recarregar
     await page.clock.fastForward('03:00');
@@ -3595,7 +3637,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await mudar('esconder', 'inicio', 'vods', 'mapas', 'strats', 'rounds.lista', 'round', 'tabela');
     const { escondidos } = await pedir('/api/admin/visao');
     // da tela Players sobra só a tabela do time
-    const deUm = ['resumo', 'tags', 'comparado', 'tempo', 'aberturas', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'duelosDoTime', 'opkDeCada', 'opdDeCada', 'ultimoVivo'].map((q) => `jogadores.${q}`);
+    const deUm = ['resumo', 'tags', 'comparado', 'tempo', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'duelosDoTime', 'opkDeCada', 'opdDeCada', 'ultimoVivo'].map((q) => `jogadores.${q}`);
     await mudar('esconder', ...deUm);
     expect(escondidos.player).toHaveLength(7);
 

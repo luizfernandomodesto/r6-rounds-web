@@ -89,7 +89,6 @@ export const QUADRADOS = {
   'jogadores.tags': [...DO_RATING],
   'jogadores.comparado': [...DO_RATING],
   'jogadores.tempo': [...DO_RATING],
-  'jogadores.aberturas': ['rounds', 'rounds.duelo', 'rounds.duelista'],
   'jogadores.mapaDeDuelos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos', 'eventos.oponente'],
   'jogadores.operadores': [...DO_RATING, 'rounds.operadores'],
   'jogadores.porMapa': [...DO_RATING],

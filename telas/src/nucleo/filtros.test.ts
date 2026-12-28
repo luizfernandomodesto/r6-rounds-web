@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alternarTier, comecoDosUltimos, escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, soComuns, temFiltro, tiersMarcados } from './filtros';
+import { alternarTier, comecoDosUltimos, escreverFiltros, lerFiltros, paraAsContas, SEM_FILTRO, semEscolhaDeTime, semNome, soComuns, temFiltro, tiersMarcados } from './filtros';
 
 describe('os filtros comuns no endereço', () => {
   it('sem nada no endereço = sem filtro, e sem filtro não escreve nada', () => {
@@ -14,6 +14,12 @@ describe('os filtros comuns no endereço', () => {
     expect(busca).toBe('?adv=1&nome=Time+Azul+%26+Cia&nome=Lobos%2C+FC&tiers=13&de=2031-01-05&ate=2031-02-01&fora=1');
     expect(lerFiltros(busca)).toEqual(f);
     expect(temFiltro(f)).toBe(true);
+  });
+
+  it('a busca sem um dos nomes guarda o resto como estava', () => {
+    expect(semNome('?jogador=Pipoca&ordm=atk.desc&nome=Lobos%2C+FC', 'ordm')).toBe('jogador=Pipoca&nome=Lobos%2C+FC');
+    expect(semNome('?ordm=atk.desc', 'ordm')).toBe('');
+    expect(semNome('?jogador=Pipoca', 'ordm')).toBe(semNome('?jogador=Pipoca&ordm=def.asc', 'ordm'));
   });
 
   it('os três tiers desligados são diferentes de "sem filtro"', () => {

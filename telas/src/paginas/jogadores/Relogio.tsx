@@ -36,7 +36,7 @@ export function Relogio({ contas }: { contas: ContasDoJogador }) {
               <small>{t(T.noRelogio)}</small>
             </li>
           </ul>
-          <ol className="colunas" style={{ '--baixo': `${Math.ceil((92 * maiorMorte) / maior) + 2}px` } as React.CSSProperties}>
+          <ol className="colunas" style={{ '--baixo': Math.ceil((92 * maiorMorte) / maior) + 2 } as React.CSSProperties}>
             {faixas.map((f) => (
               <li key={f.curto} title={t(T.faixa, { hora: f.rotulo, k: f.kills, m: f.mortes })}>
                 <span className="so-leitor">{t(T.faixa, { hora: f.rotulo, k: f.kills, m: f.mortes })}</span>

@@ -182,7 +182,7 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     const onde = remessa.tabelas.eventos.linhas[0]!.indexOf('Opponent');
     for (const l of remessa.tabelas.eventos.linhas.slice(1)) l[onde] = 'Rival';
     const sai = (...q: Quadrado[]) => JSON.stringify(cortarRemessa(remessa, partesAVista(so(...q)))).includes('Rival');
-    expect(sai('jogadores.relogio', 'jogadores.aberturas', 'jogadores.situacao', 'jogadores.ultimoVivo')).toBe(false);
+    expect(sai('jogadores.relogio', 'jogadores.situacao', 'jogadores.ultimoVivo')).toBe(false);
     for (const q of comQuadrado('eventos.mesmoOponente')) expect(sai(q), q).toBe(false);
     // o "?" e o "TK" não são nomes, e a conta das mortes trocadas precisa deles
     const [um, outro, naoLido, tk] = remessa.tabelas.eventos.linhas.slice(1, 5);

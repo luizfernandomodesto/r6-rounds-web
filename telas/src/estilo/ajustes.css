@@ -517,26 +517,40 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-ultimo .mapas :is(th, td):not(:first-child) { padding-left: 2px; padding-right: 2px; }
   .g-ultimo .mapas :is(th, td):last-child { padding-right: 10px; }
 }
-/* Rating By Map: as linhas dividem a altura do cartão vizinho; com poucos mapas nos dados, a foto cresce com elas */
+/* Rating By Map: as linhas dividem a altura do cartão vizinho */
 @media (min-width: 900px) {
   .g-pormapa { display: flex; flex-direction: column; }
   .g-pormapa .dobra-corpo { flex: 1; display: flex; flex-direction: column; }
+  .pm-lista { flex: 1; display: flex; flex-direction: column; }
   .por-mapa { flex: 1; display: flex; flex-direction: column; }
   .por-mapa li { flex: 1; max-height: 116px; display: grid; }
-  .por-mapa:not(:has(li:nth-child(5))) :is(a, .linha-item) { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1.2fr) 54px; }
-  .por-mapa:not(:has(li:nth-child(5))) .thumb { width: 112px; height: 80px; }
   /* Team Comparison: o desenho no meio da altura que o cartão vizinho der */
   .g-radar { display: flex; flex-direction: column; }
   .g-radar .dobra-corpo { flex: 1; display: flex; flex-direction: column; }
   .g-radar .radar-cx { width: 100%; margin: auto; }
+  /* Round Time, Won And Lost Rounds e Round Situation: as colunas, as linhas e as três caixas ocupam a altura do mais alto dos três */
+  :is(.g-relogio, .g-ganhos, .g-sit) { display: flex; flex-direction: column; }
+  :is(.g-relogio, .g-ganhos, .g-sit) .dobra-corpo { flex: 1; display: flex; flex-direction: column; container-type: inline-size; }
+  .g-relogio .colunas { flex: 1; }
+  .g-relogio .colunas .cima { flex: 92 1 92px; }
+  .g-relogio .colunas .baixo { flex: var(--baixo, 92) 1 calc(var(--baixo, 92) * 1px); }
+  .g-ganhos .gp, .g-sit .sit-tres { flex: 1; }
+  .g-ganhos .gp { display: flex; flex-direction: column; }
+  .g-ganhos .gp li { flex: 1; align-content: center; }
+  .g-sit .sit-tres li { display: flex; flex-direction: column; justify-content: center; }
+  .g-sit .sit-tres b { font-size: 34px; }
+  /* no quadro estreito, o nome da medida em cima das duas barras; com os três quadros lado a lado, as três caixas uma embaixo da outra */
+  @container (max-width: 459.98px) {
+    .g-ganhos .gp li { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "n n n n" "vw bw bl vl"; column-gap: 8px; row-gap: 4px; }
+  }
+  @container (max-width: 639.98px) {
+    .g-sit .sit-tres { grid-template-columns: minmax(0, 1fr); }
+    .g-sit .sit-tres li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 12px; }
+    .g-sit .sit-tres span { grid-column: 1; grid-row: 1; }
+    .g-sit .sit-tres small { grid-column: 1; }
+    .g-sit .sit-tres b { grid-column: 2; grid-row: 1 / span 3; font-size: 28px; }
+  }
 }
-/* First Duels: o corpo acompanha a altura do cartão vizinho */
-@media (min-width: 900px) {
-  .g-prim { display: flex; flex-direction: column; }
-  .g-prim .dobra-corpo { flex: 1; display: flex; flex-direction: column; }
-  .g-prim .taxas { flex: 1; display: grid; align-content: space-evenly; }
-}
-
 /* as palavras do mapa de duelos ficam legíveis por cima das bolinhas */
 .dm-rot { background: var(--atras-da-palavra); padding: 1px 7px; border-radius: 6px; }
 

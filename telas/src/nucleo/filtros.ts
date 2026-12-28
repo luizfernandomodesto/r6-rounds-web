@@ -96,6 +96,13 @@ export function enderecoCom(caminho: string, busca: string, extras: Readonly<Rec
   return texto ? `${caminho}?${texto}` : caminho;
 }
 
+/** A mesma busca sem um dos nomes. */
+export function semNome(busca: string, nome: string): string {
+  const p = new URLSearchParams(busca);
+  p.delete(nome);
+  return p.toString();
+}
+
 export const temFiltro = (f: FiltrosComuns): boolean => escreverFiltros(f) !== '';
 
 const dois = (n: number): string => String(n).padStart(2, '0');

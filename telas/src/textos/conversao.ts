@@ -19,7 +19,6 @@ export const conversao = {
 
   deRound: { en: 'OPK Round Conversion', pt: 'OPK Round Conversion' },
   deRoundCurta: { en: 'OPK Round Conv.', pt: 'OPK Round Conv.' },
-  deRounds: { en: '{w} of {n} rounds won', pt: '{w} de {n} rounds ganhos' },
   deRoundExplica: {
     en: 'Percentage of rounds the team won when the player got the OPK.',
     pt: 'Porcentagem dos rounds que o time ganhou quando o jogador pegou o OPK.',

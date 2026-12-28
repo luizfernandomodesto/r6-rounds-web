@@ -72,12 +72,15 @@ export const jogadores = {
 
   // primeiros duelos
   aberturas: { en: 'First Duels', pt: '1º Duelo' },
-  parteDoTime: { en: 'Share of team: {p}', pt: 'Parte do time: {p}' },
   winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate De Rounds Do Time' },
-  ganhosEPerdidos: { en: '{w} won, {l} lost', pt: '{w} ganhos, {l} perdidos' },
 
   // por mapa
   porMapa: { en: 'Rating By Map', pt: 'Rating Por Mapa' },
+  ratingAtaque: { en: 'Attack Rating', pt: 'Rating Ataque' },
+  ratingDefesa: { en: 'Defense Rating', pt: 'Rating Defesa' },
+  ratingGeral: { en: 'Overall Rating', pt: 'Rating Geral' },
+  maiorPrimeiro: { en: 'Highest Rating first', pt: 'Maior Rating primeiro' },
+  menorPrimeiro: { en: 'Lowest Rating first', pt: 'Menor Rating primeiro' },
   killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
   melhorE: { en: 'Best: {mapa}, {v} Rating', pt: 'Melhor: {mapa}, Rating {v}' },
 

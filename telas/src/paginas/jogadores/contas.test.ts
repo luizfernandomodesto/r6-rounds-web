@@ -11,7 +11,7 @@ import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 import { porCento } from '../../nucleo/formatos';
 import { soDosMapas } from '../../nucleo/pool';
 import { lerLado } from '../../nucleo/useFiltroDeLado';
-import { contasDoJogador, escolherJogador, type LadoDaTela, mapasDoJogador } from './contas';
+import { contasDoJogador, escolherJogador, type LadoDaTela, maiorRating, type MapaDoJogador, mapasDoJogador, ordenarPorRating } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
 const dados = anexarOponentes(lerPlanilha(remessa.tabelas), remessa.tabelas);
@@ -165,23 +165,40 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       const dele = lances.filter((e) => e[7] === nome && e[8] !== 'Plant' && chaves.has([e[0], e[1], e[2], e[3]].join('|')));
       expect([nome, c.duelos.length]).toEqual([nome, dele.length]);
 
-      // a lista por mapa: cada mapa com a contagem dele, do melhor Rating para o pior
-      const mapas = mapasDoJogador(dados, filtro, lado, p, painel);
-      expect(mapasDoJogador(dados, filtro, lado, p)).toEqual(mapas);
+      // a lista por mapa: os três Ratings de cada mapa, os mesmos com ou sem lado no filtro
+      const mapas = mapasDoJogador(dados, filtro, p, painel);
+      expect(mapasDoJogador(dados, filtro, p)).toEqual(mapas);
+      const comKills = new Set(linhas.filter((l) => entra(l[C.tier]!, l[C.data]!) && l[coluna(`${nome}\nKills`)] !== '').map((l) => l[C.mapa]));
+      expect(new Set(mapas.map((m) => m.mapa))).toEqual(comKills);
+      expect(mapas).toHaveLength(comKills.size);
+      // num mapa sozinho, cada Rating da lista é o do cartão com o filtro nesse mapa e nesse lado, e a marca é a média do time ali
+      const chaveDoLado = lado || 'geral';
       for (const m of mapas) {
-        const noMapa = doFiltro.filter((l) => l[C.mapa] === m.mapa);
-        const kills = noMapa.reduce((s, l) => s + Number(l[coluna(`${nome}\nKills`)]), 0);
-        const mortes = noMapa.filter((l) => l[coluna(`${nome}\nDied`)] === '1').length;
-        expect([nome, m.mapa, m.kills, m.mortes]).toEqual([nome, m.mapa, kills, mortes]);
-      }
-      expect(mapas.map((m) => m.rating)).toEqual(mapas.map((m) => m.rating).toSorted((a, b) => b - a));
-      expect(mapas.reduce((s, m) => s + m.kills, 0)).toBe(meu.kills);
-      // num mapa sozinho, o número dele na lista é o do cartão com o filtro nesse mapa, e a marca é a média do time ali
-      for (const m of mapas.slice(0, 2)) {
         const soEle = contasDoJogador(soDosMapas(dados, (x) => x === m.mapa), filtro, lado, p);
-        expect([m.mapa, m.rating]).toEqual([m.mapa, soEle.linha.rating]);
-        expect(m.ratingDoTime).toBeCloseTo(soEle.medias.rating!, 10);
+        expect([m.mapa, m[chaveDoLado].rating]).toEqual([m.mapa, soEle.medias.rating === null ? null : soEle.linha.rating]);
+        expect(m[chaveDoLado].time).toBeCloseTo(soEle.medias.rating ?? 0, 10);
       }
     });
+  });
+});
+
+describe('a ordem do Rating por mapa', () => {
+  const mapa = (nome: string, atk: number | null, def: number | null, geral: number): MapaDoJogador => ({ mapa: nome, atk: { rating: atk, time: 1 }, def: { rating: def, time: 1 }, geral: { rating: geral, time: 1 } });
+  const mapas = [mapa('Anil', 1.2, 0.9, 1.05), mapa('Bege', null, 1.4, 1.4), mapa('Coral', 0.8, 1.4, 1.1), mapa('Dourado', 1.2, 1.1, 1.15)];
+  const nomesNaOrdem = (id: string, sentido: 'ascending' | 'descending') => ordenarPorRating(mapas, { id, sentido }).map((m) => m.mapa).join(' ');
+
+  it('começa do maior no total, ou no lado do filtro', () => {
+    expect(maiorRating('')).toEqual({ id: 'geral', sentido: 'descending' });
+    expect(maiorRating('def')).toEqual({ id: 'def', sentido: 'descending' });
+  });
+
+  it('ordena pelo ataque, pela defesa, pelo total ou pelo nome; no empate, pelo total; sem Rating no lado, no fim nos dois sentidos', () => {
+    expect(nomesNaOrdem('geral', 'descending')).toBe('Bege Dourado Coral Anil');
+    expect(nomesNaOrdem('geral', 'ascending')).toBe('Anil Coral Dourado Bege');
+    expect(nomesNaOrdem('atk', 'descending')).toBe('Dourado Anil Coral Bege');
+    expect(nomesNaOrdem('atk', 'ascending')).toBe('Coral Dourado Anil Bege');
+    expect(nomesNaOrdem('def', 'descending')).toBe('Bege Coral Dourado Anil');
+    expect(nomesNaOrdem('mapa', 'ascending')).toBe('Anil Bege Coral Dourado');
+    expect(nomesNaOrdem('mapa', 'descending')).toBe('Dourado Coral Bege Anil');
   });
 });

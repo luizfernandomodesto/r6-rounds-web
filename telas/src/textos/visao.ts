@@ -80,7 +80,6 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'jogadores.tags': jogadores.tags,
   'jogadores.comparado': jogadores.comparacao,
   'jogadores.tempo': jogadores.noTempo,
-  'jogadores.aberturas': jogadores.aberturas,
   'jogadores.mapaDeDuelos': jogadores.mapaDeDuelos,
   'jogadores.operadores': operadores.titulo,
   'jogadores.porMapa': jogadores.porMapa,
@@ -121,5 +120,6 @@ export const quadradosQueSairam: Readonly<Record<string, Texto>> = {
   'mapas.stratsJogadores': porStrat,
   'mapas.jogadores': comum.jogadores,
   'geral.jogadores': comum.jogadores,
+  'jogadores.aberturas': jogadores.aberturas,
   'goals.outros': { en: 'Goals Of Other Players', pt: 'Goals Dos Outros Jogadores' },
 };

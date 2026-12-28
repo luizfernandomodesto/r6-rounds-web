@@ -383,9 +383,9 @@ a.rk-linha:hover .rk-nome strong { color: var(--acao-t); }
   .rk-scrims { padding: 0 5px; }
 }
 /* o título em duas linhas, ou numa só onde cabe, com um traço embaixo delas: o sublinhado da primeira passaria por cima da segunda */
-.rk-titulos .tc-inteiro { position: relative; width: min-content; line-height: 1.2; text-align: center; }
-.rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro { text-decoration: none; }
-.rk-titulos > .col-titulo > button:is(.ascending, .descending) .tc-inteiro::after { content: ''; position: absolute; inset: auto 0 -4px; height: 2px; background: currentColor; }
+:is(.rk-titulos, .pm-titulos) .tc-inteiro { position: relative; width: min-content; line-height: 1.2; text-align: center; }
+:is(.rk-titulos, .pm-titulos) > .col-titulo > button:is(.ascending, .descending) .tc-inteiro { text-decoration: none; }
+:is(.rk-titulos, .pm-titulos) > .col-titulo > button:is(.ascending, .descending) .tc-inteiro::after { content: ''; position: absolute; inset: auto 0 -4px; height: 2px; background: currentColor; }
 @container (min-width: 1080px) { .rk-lista:not(.com-opk.com-duelo) .tc-inteiro { width: max-content; } }
 @container (min-width: 1480px) { .rk-titulos .tc-inteiro { width: max-content; } }
 .rk-pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
@@ -557,7 +557,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .g-jhero { grid-area: h; display: flex; flex-direction: column; justify-content: space-between; gap: 22px; padding: 26px; }
 .g-radar { grid-area: r; }
 .g-tempo { grid-area: t; }
-.g-prim { grid-area: f; }
 .g-duelo { grid-area: d; }
 .g-pormapa { grid-area: m; }
 .g-relogio { grid-area: c; }
@@ -612,19 +611,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .ref-leg::before { content: ''; display: inline-block; width: 16px; border-top: 2px dashed var(--referencia); vertical-align: middle; margin-right: 6px; }
 .g-tempo .nota, .por-mapa + .nota { margin-top: 8px; }
 
-.pd-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
-.pd-dois > div { border-radius: var(--r-in); padding: 12px 14px; }
-.pd-dois .bom { background: var(--bom-s); }
-.pd-dois .ruim { background: var(--ruim-s); }
-.pd-dois span { display: block; font-size: var(--t-p); font-weight: 700; color: var(--tinta-2); }
-.pd-dois b { display: block; font-family: var(--num); font-size: 44px; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
-.pd-dois small { display: block; font-size: var(--t-p); color: var(--tinta-2); }
-.taxas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 11px 0; border-top: 1px solid var(--linha-2); align-items: end; }
-.taxas .trilho { grid-column: 1 / -1; }
-.bt-rot { font-weight: 600; line-height: 1.3; }
-.bt-rot small { display: block; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
-.taxas b { font-family: var(--num); font-size: 22px; font-weight: 750; }
-
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .chips button { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--borda-bt); background: var(--bt); font-weight: 600; font-size: var(--t-p); color: var(--tinta-2); }
 .chips button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--sobre-tinta); }
@@ -664,12 +650,30 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .dm-sel dd { font-weight: 700; text-align: right; }
 .dm-leg { margin-top: 12px; }
 
-.por-mapa li > :is(a, .linha-item) { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 1.6fr) 54px; grid-template-areas: "t n b k"; align-items: center; gap: 12px; padding: 5px 0; }
-.por-mapa li + li > :is(a, .linha-item) { border-top: 1px solid var(--linha-2); }
-.por-mapa .thumb { grid-area: t; }
-.pm-nome { grid-area: n; line-height: 1.3; }
-.pm-valor { grid-area: k; font-family: var(--num); font-size: 21px; font-weight: 750; text-align: right; letter-spacing: -.02em; }
-.pm-barra { grid-area: b; position: relative; padding: 5px 0; }
+/* Rating By Map: o ataque, a defesa e o total de cada mapa, com o número em cima e, embaixo, a barra com a marca do time. Os títulos usam a mesma grade das linhas */
+.pm-lista { container-type: inline-size; }
+.pm-titulos, .por-mapa li > :is(a, .linha-item) { display: grid; grid-template-columns: 46px minmax(0, 1fr) repeat(3, minmax(58px, .95fr)); gap: 8px; align-items: center; }
+.pm-titulos .ct-mapa { grid-column: 1 / 3; }
+.pm-titulos .ct-mapa > button { padding-right: 0; }
+.por-mapa li > :is(a, .linha-item) { padding: 5px 0; border-top: 1px solid var(--linha-2); }
+.por-mapa .thumb { width: 46px; height: 34px; }
+.pm-nome { line-height: 1.3; }
+.pm-num { display: grid; justify-items: center; }
+.pm-num b { font-weight: 700; line-height: 22px; font-variant-numeric: tabular-nums; }
+.pm-num.geral b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.pm-barra { position: relative; width: min(100% - 6px, 130px); padding: 4px 0; }
+.pm-barra .trilho { height: 6px; }
+/* com um lado no filtro, os outros Ratings continuam no lugar deles, apagados */
+.so-atk .pm-num:not(.atk), .so-def .pm-num:not(.def) { opacity: .4; }
+@container (min-width: 480px) {
+  .pm-titulos, .por-mapa li > :is(a, .linha-item) { grid-template-columns: 52px minmax(0, 1fr) repeat(3, minmax(0, 1.1fr)); gap: 12px; }
+  .por-mapa .thumb { width: 52px; height: 38px; }
+}
+@container (max-width: 289.98px) {
+  .pm-titulos, .por-mapa li > :is(a, .linha-item) { grid-template-columns: minmax(0, 1fr) repeat(3, 58px); gap: 6px; }
+  .pm-titulos .ct-mapa { grid-column: auto; }
+  .por-mapa .thumb { display: none; }
+}
 .pm-barra u, .c-barra u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tinta); border-radius: 2px; }
 
 .colunas { display: flex; gap: 8px; }
@@ -677,7 +681,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .colunas li:hover { background: var(--suave); }
 .colunas .cima, .colunas .baixo { display: flex; justify-content: center; height: 92px; }
 .colunas .cima { align-items: flex-end; border-bottom: 1px solid var(--linha); }
-.colunas .baixo { align-items: flex-start; height: var(--baixo, 92px); }
+.colunas .baixo { align-items: flex-start; height: calc(var(--baixo, 92) * 1px); }
 .colunas i { display: block; width: 70%; max-width: 40px; border-radius: 7px 7px 0 0; background: var(--bom); }
 .colunas .baixo i { border-radius: 0 0 7px 7px; background: var(--ruim); }
 .colunas em { font-style: normal; font-size: var(--t-p); color: var(--tinta-3); margin-top: 6px; }
@@ -1106,8 +1110,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .seg span, .seg > a { min-height: 40px; }
   .chips button { height: 40px; }
   .dm-rot { font-size: var(--t-p); }
-  .por-mapa li > :is(a, .linha-item) { grid-template-columns: 46px minmax(0, 1fr) 54px; grid-template-areas: "t n k" "t b b"; row-gap: 4px; }
-  .por-mapa .thumb { width: 46px; height: 34px; }
 
   /* rounds */
   .cabeca-acoes:has(> .troca) { width: 100%; }
@@ -1213,7 +1215,6 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .g-tempo { order: 2; }
   .g-radar { order: 3; }
   .g-ops { order: 4; }
-  .g-prim { order: 5; }
   .g-duelo { order: 6; }
   .g-ganhos { order: 7; }
   .g-sit { order: 8; }

@@ -198,9 +198,12 @@ diante é computador (menu no topo, grade, tudo aberto).
   winrate do time nos rounds com o OPK e com o OPD dele, com os nomes de Maps) e, para dar a altura do quadro ao lado, **Attack Rating** e **Defense Rating**
   contra o time. A linha de cada uma junta os dias em blocos de 1, 7 ou 28, o menor em que o período cabe em 14 pontos. Com um lado no filtro, o Rating do
   outro continua no lugar, apagado. No tablet ficam numa fila só; no celular, duas em cada linha. Depois delas, mais fino, o **Rating By Map** (pedido do
-  analista): todos os mapas, do melhor para o pior, só com o Rating dele e a marca do time; com mapas marcados no filtro, os outros continuam ali, apagados, como em Maps.
+  analista): todos os mapas, com o Rating dele **no ataque, na defesa e no total**, cada um com uma barra e a marca do time naquele mapa e lado, e cada título
+  ordena a lista (pedido do analista; `ordm=`, que acompanha de um jogador para o outro). Começa pelo maior total, ou pelo lado do filtro; sem rounds num lado, um traço, no fim nos dois
+  sentidos. Com mapas marcados no filtro, os outros continuam ali, apagados, como em Maps; com um lado, os Ratings que não são dele.
   Embaixo, o desempenho no tempo, aberto, e ao lado dele a comparação com o time; o resto fechado no celular, com o resultado escrito no
-  cartão: operadores, primeiros duelos, mapa de duelos, rounds ganhos e perdidos, situação do round e relógio.
+  cartão: mapa de duelos, operadores e, na última fila, relógio, rounds ganhos e perdidos e situação do round, os três da mesma altura. Não há quadro de primeiros duelos: os números
+  dele estão no cartão e nas tags (pedido do analista).
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
   nenhum quadrado de "All": a tela pede para escolher).
 - **Uma strat citada** fora da aba Strats (na lista de Rounds, no round aberto e no Round Tracker da tabela completa) tem uma setinha ao lado do nome: abre um

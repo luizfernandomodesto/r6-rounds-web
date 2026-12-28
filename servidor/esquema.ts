@@ -231,4 +231,8 @@ export const PASSOS: readonly string[] = [
   -- a tela Duels saiu de Rounds
   DELETE FROM escondidos WHERE item IN ('duelos', 'duelos.numeros', 'duelos.lista');
   `,
+  `
+  -- o quadro First Duels saiu da tela de um jogador
+  DELETE FROM escondidos WHERE item = 'jogadores.aberturas';
+  `,
 ];
