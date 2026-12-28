@@ -17,8 +17,10 @@ export interface LinhaDeBomb {
   winPct: number;
   /** Vitórias / rounds que já têm W ou L. */
   winPctDecididos: number;
-  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV e KOST são divididos. */
+  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV, KOST e Rating são divididos. */
   roundsComKills: number;
+  /** Desses, os que têm o nome e a hora para saber todas as mortes trocadas (trocas.ts). */
+  roundsComTrocas: number;
   jogadores: JogadorENumeros[];
   geral: NumerosDoJogador;
   /** Rounds que existem mas que a planilha não conta nesta linha (rótulo escrito diferente lá). */
@@ -48,7 +50,6 @@ export interface PainelBombStats {
 export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: Opcoes = {}): PainelBombStats {
   const igual = opcoes.igualPlanilha ?? true;
   const catalogo = mapasConhecidos(dados, opcoes.catalogo ?? CATALOGO);
-  const n = dados.jogadores.length;
   const contas = new Map<string, Contagem>();
   const semBomb = new Map<string, Record<Lado, number>>();
   const conhecidas = new Set(catalogo.flatMap((m) => m.bombs.map((b) => b.toLowerCase())));
@@ -65,7 +66,7 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
     }
     const chave = `${r.lado}|${bomb}`;
     let c = contas.get(chave);
-    if (!c) contas.set(chave, (c = new Contagem(n)));
+    if (!c) contas.set(chave, (c = new Contagem(dados)));
     c.somar(r);
   }
 
@@ -80,7 +81,7 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
     porMapa.set(k, s);
   }
 
-  const vazia = new Contagem(n);
+  const vazia = new Contagem(dados);
   const linha = (lado: Lado, bomb: string, perdida: boolean): LinhaDeBomb => {
     const real = contas.get(`${lado}|${bomb.toLowerCase()}`) ?? vazia;
     const c = perdida ? vazia : real;
@@ -93,7 +94,8 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
       winPct: parte(c.w, c.rounds),
       winPctDecididos: parte(c.w, c.w + c.l),
       roundsComKills: c.comKills,
-      jogadores: c.jogadores(dados),
+      roundsComTrocas: c.comTrocas,
+      jogadores: c.jogadores(),
       geral: c.geral(),
       ...(perdida ? { naoContados: real.rounds } : {}),
     };

@@ -1,6 +1,7 @@
 /** O que muda nos números de cada um entre os rounds ganhos e os perdidos. */
 import type { Dados } from '../tipos.ts';
-import { kd, parte } from '../valores.ts';
+import { Contagem } from '../paineis/jogadores.ts';
+import { parte } from '../valores.ts';
 import { roundsDaAnalise, temKills } from './selecao.ts';
 import type { FiltroDeAnalise } from './tipos.ts';
 
@@ -8,6 +9,7 @@ export interface NumerosDeRounds {
   rounds: number;
   kills: number;
   mortes: number;
+  rating: number;
   kd: number;
   killsPorRound: number;
   mortesPorRound: number;
@@ -21,47 +23,35 @@ export interface GanhosPerdidos {
 }
 
 export interface PainelGanhosPerdidos {
-  time: GanhosPerdidos;
   jogadores: (GanhosPerdidos & { jogador: string })[];
 }
 
-interface Soma {
-  rounds: number;
-  kills: number;
-  mortes: number;
-}
-
-const zero = (): { w: Soma; l: Soma } => ({ w: { rounds: 0, kills: 0, mortes: 0 }, l: { rounds: 0, kills: 0, mortes: 0 } });
-
-function pronto(s: Soma): NumerosDeRounds {
-  return { ...s, kd: kd(s.kills, s.mortes), killsPorRound: parte(s.kills, s.rounds), mortesPorRound: parte(s.mortes, s.rounds) };
-}
-
-const bloco = (s: { w: Soma; l: Soma }): GanhosPerdidos => ({
-  ganhos: pronto(s.w),
-  perdidos: pronto(s.l),
-  parteDasKillsPerdidas: parte(s.l.kills, s.w.kills + s.l.kills),
-});
-
 /** Só rounds com W ou L e com kills preenchidas ("?" conta 0, como na planilha). */
 export function painelGanhosPerdidos(dados: Dados, filtro: FiltroDeAnalise = {}): PainelGanhosPerdidos {
-  const time = zero();
-  const jogadores = dados.jogadores.map(zero);
+  const contas = { ganhos: new Contagem(dados), perdidos: new Contagem(dados) };
   for (const i of roundsDaAnalise(dados, filtro)) {
     const r = dados.rounds[i]!;
     if (r.resultado === null || !temKills(r)) continue;
-    const lado = r.resultado === 'W' ? 'w' : 'l';
-    time[lado].rounds++;
-    jogadores.forEach((j, n) => {
-      const k = r.kills[n];
-      const kills = typeof k === 'number' ? k : 0;
-      const mortes = r.mortes[n] ?? 0;
-      j[lado].rounds++;
-      j[lado].kills += kills;
-      j[lado].mortes += mortes;
-      time[lado].kills += kills;
-      time[lado].mortes += mortes;
-    });
+    contas[r.resultado === 'W' ? 'ganhos' : 'perdidos'].somar(r);
   }
-  return { time: bloco(time), jogadores: jogadores.map((s, n) => ({ jogador: dados.jogadores[n]?.nome ?? '', ...bloco(s) })) };
+  const numeros = (conta: Contagem): NumerosDeRounds[] =>
+    conta.jogadores().map(({ kills, mortes, rating, kd, kpr }) => ({
+      rounds: conta.rounds,
+      kills,
+      mortes,
+      rating,
+      kd,
+      killsPorRound: kpr,
+      mortesPorRound: parte(mortes, conta.rounds),
+    }));
+  const ganhos = numeros(contas.ganhos);
+  const perdidos = numeros(contas.perdidos);
+  return {
+    jogadores: dados.jogadores.map(({ nome }, n) => ({
+      jogador: nome,
+      ganhos: ganhos[n]!,
+      perdidos: perdidos[n]!,
+      parteDasKillsPerdidas: parte(perdidos[n]!.kills, ganhos[n]!.kills + perdidos[n]!.kills),
+    })),
+  };
 }

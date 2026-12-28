@@ -17,7 +17,7 @@ import {
   posicaoDoJogador,
   type Medida,
 } from '../../../../shared/painel/src/analises/index.ts';
-import { painelIndividualStats, painelRelogio, type Dados, type FiltroBase, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
+import { painelIndividualStats, painelRelogio, ratingDoTime, type Dados, type FiltroBase, type PainelIndividualStats } from '../../../../shared/painel/src/index.ts';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
 
 export type LadoDaTela = '' | 'atk' | 'def';
@@ -108,9 +108,8 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     /** Plants e desativações do time todo. */
     objetivosDoTime: grupo.jogadores.reduce((s, l) => s + l.objetivos, 0),
     perfil,
-    kdDoTime: kdDoTime(grupo),
-    /** O time, para as setas do cartão grande: o mesmo que a comparação marca. */
-    medias: { kost: doTime('kost'), srv: doTime('srv'), duelos: doTime('duelos') },
+    /** O time, para as setas do cartão grande: o mesmo que a comparação marca (no K/D, as kills de todos pelas mortes de todos). */
+    medias: { rating: doTime('rating'), kd: kdDoTime(grupo), kost: doTime('kost'), srv: doTime('srv'), duelos: doTime('duelos') },
     tempo,
     eixos,
     aberturas: minhas,
@@ -121,14 +120,14 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     operadores: painelOperadores(dados, comLado, nome),
     /** As kills e mortes dele, da mais nova para a mais antiga. */
     duelos: listaDeDuelos(dados, { ...comLado, jogador: nome }),
-    /** K/D do time em cada mapa, para a marca da barra "por mapa". */
+    /** Do melhor Rating para o pior, com o do time em cada mapa, para a marca da barra "por mapa". */
     mapas: perfil.mapas
-      .filter((m) => m.kills + m.mortes > 0)
+      .filter((m) => m.roundsComKills > 0)
       .map((m) => {
         const bloco = painel.mapas.find((x) => x.mapa === m.mapa)!;
-        return { ...m, kdDoTime: kdDoTime(bloco[chave]) };
+        return { ...m, ratingDoTime: ratingDoTime(bloco[chave].jogadores) };
       })
-      .sort((a, b) => b.kd - a.kd || b.roundsComKills - a.roundsComKills),
+      .sort((a, b) => b.rating - a.rating || b.roundsComKills - a.roundsComKills),
   };
 }
 

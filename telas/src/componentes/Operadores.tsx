@@ -43,6 +43,9 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                         {t(T.winrate)}
                       </th>
                       <th scope="col" className="n">
+                        {t(T.rating)}
+                      </th>
+                      <th scope="col" className="n c-fd">
                         {t(T.kd)}
                       </th>
                       <th scope="col" className="n c-fd">
@@ -62,7 +65,7 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                         <Fragment key={x.operador}>
                         <tr>
                           <th scope="row">
-                            {/* no celular as colunas OPK e OPD somem: o toque no operador as mostra */}
+                            {/* no celular as colunas K/D, OPK e OPD somem: o toque no operador as mostra */}
                             <button type="button" className="op-bt" aria-expanded={comDetalhe} onClick={() => setAberto(comDetalhe ? '' : chave)}>
                               <Operador operador={x.operador} lado={l} />
                             </button>
@@ -74,14 +77,15 @@ export function Operadores({ painel, lado }: { painel: PainelOperadores; lado?: 
                               <b className={cor}>{x.w + x.l ? porCento(x.winrate, 0, lingua) : ''}</b>
                             </span>
                           </td>
-                          <td className="n">{numero(x.kd, 2, lingua)}</td>
+                          <td className="n">{x.rating === null ? '-' : numero(x.rating, 2, lingua)}</td>
+                          <td className="n c-fd">{numero(x.kd, 2, lingua)}</td>
                           <td className="n c-fd">{x.opk}</td>
                           <td className="n c-fd">{x.opd}</td>
                         </tr>
                         {comDetalhe && (
                           <tr className="op-mais">
                             <td colSpan={4}>
-                              {t(T.opk)} {x.opk}, {t(T.opd)} {x.opd}
+                              {t(T.kd)} {numero(x.kd, 2, lingua)}, {t(T.opk)} {x.opk}, {t(T.opd)} {x.opd}
                             </td>
                           </tr>
                         )}

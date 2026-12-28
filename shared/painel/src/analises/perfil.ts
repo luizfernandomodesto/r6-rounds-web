@@ -1,5 +1,6 @@
 /** A tela de um jogador: os números principais (os mesmos da aba Individual Stats) e o por mapa. */
 import { painelIndividualStats, type BlocoIndividual, type GrupoIndividual, type LinhaIndividual } from '../paineis/individualStats.ts';
+import { ratingDoTime } from '../rating.ts';
 import type { Dados, Dia, Opcoes } from '../tipos.ts';
 import { kd, parte } from '../valores.ts';
 import { operadorMaisUsado, painelOperadores } from './operadores.ts';
@@ -17,10 +18,11 @@ export interface NumeroComMedia {
 
 export interface MapaDoJogador {
   mapa: string;
-  /** Rounds com kills preenchidas: é deles que K/D, KOST e kills saem. */
+  /** Rounds com kills preenchidas: é deles que Rating, K/D, KOST e kills saem. */
   roundsComKills: number;
   kills: number;
   mortes: number;
+  rating: number;
   kd: number;
   kost: number;
   opk: number;
@@ -36,17 +38,17 @@ export interface PerfilDoJogador {
   roundsComKills: number;
   kills: number;
   mortes: number;
+  rating: NumeroComMedia;
   kd: NumeroComMedia;
   kpr: NumeroComMedia;
   /** Sobrevivência, de 0 a 1. */
   srv: NumeroComMedia;
-  /** O KOST da aba Individual Stats (fórmula da planilha). */
   kost: NumeroComMedia;
   opk: number;
   opd: number;
   umContraX: number;
   objetivos: number;
-  /** Maior K/D entre os mapas com o mínimo de rounds. */
+  /** Maior Rating entre os mapas com o mínimo de rounds. */
   melhorMapa: MapaDoJogador | null;
   /** O operador mais usado de cada lado; null = a planilha não tem. */
   operadorAtk: { operador: string; rounds: number } | null;
@@ -95,6 +97,7 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
       roundsComKills: grupo.roundsComKills,
       kills: l.kills,
       mortes: l.mortes,
+      rating: l.rating,
       kd: l.kd,
       kost: l.kost,
       opk: l.opk,
@@ -106,8 +109,8 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
   mapas.sort((a, b) => b.roundsComKills - a.roundsComKills || a.mapa.localeCompare(b.mapa));
 
   const blocoTotal = mapaFiltrado === null ? painel.total : painel.mapas.find((m) => m.mapa?.toLowerCase() === mapaFiltrado);
-  const grupo = blocoTotal ? linhaDe(blocoTotal, filtro) : { rounds: 0, roundsComKills: 0, jogadores: [] };
-  const zero: LinhaIndividual = { jogador: '', kills: 0, mortes: 0, kd: 0, kpr: 0, srv: 0, kost: 0, opk: 0, opd: 0, opkConversao: 0, umContraX: 0, objetivos: 0 };
+  const grupo = blocoTotal ? linhaDe(blocoTotal, filtro) : { rounds: 0, roundsComKills: 0, roundsComTrocas: 0, jogadores: [] };
+  const zero: LinhaIndividual = { jogador: '', rating: 0, kills: 0, mortes: 0, kd: 0, kpr: 0, srv: 0, kost: 0, trocas: 0, mortesSabidas: 0, opk: 0, opd: 0, opkConversao: 0, umContraX: 0, objetivos: 0 };
   const l = grupo.jogadores[p] ?? zero;
   const soma = (f: (x: LinhaIndividual) => number): number => grupo.jogadores.reduce((s, x) => s + f(x), 0);
   const media = (f: (x: LinhaIndividual) => number): number => parte(soma(f), grupo.jogadores.length);
@@ -120,6 +123,7 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
     roundsComKills: grupo.roundsComKills,
     kills: l.kills,
     mortes: l.mortes,
+    rating: { valor: l.rating, time: ratingDoTime(grupo.jogadores) },
     kd: { valor: l.kd, time: kd(soma((x) => x.kills), soma((x) => x.mortes)) },
     kpr: { valor: l.kpr, time: media((x) => x.kpr) },
     srv: { valor: l.srv, time: media((x) => x.srv) },
@@ -128,7 +132,7 @@ export function perfilDoJogador(dados: Dados, nome: string, filtro: FiltroDeAnal
     opd: l.opd,
     umContraX: l.umContraX,
     objetivos: l.objetivos,
-    melhorMapa: mapas.filter((m) => m.roundsComKills >= MINIMO_DE_ROUNDS_DO_JOGADOR).sort((a, b) => b.kd - a.kd || b.roundsComKills - a.roundsComKills)[0] ?? null,
+    melhorMapa: mapas.filter((m) => m.roundsComKills >= MINIMO_DE_ROUNDS_DO_JOGADOR).sort((a, b) => b.rating - a.rating || b.roundsComKills - a.roundsComKills)[0] ?? null,
     operadorAtk: operadorMaisUsado(ops, 'atk'),
     operadorDef: operadorMaisUsado(ops, 'def'),
     ultimoDia,

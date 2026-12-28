@@ -2,6 +2,7 @@ import { type GanhosEPerdas, operadorMaisUsado, type PainelOperadores } from '..
 import type { LinhaIndividual, PainelIndividualStats } from '../../../../shared/painel/src/paineis/individualStats.ts';
 import { useCamposDeNumeros } from '../../componentes/camposDeNumeros';
 import { useMapasEmPalavras } from '../../componentes/EscolhaDeMapas';
+import { NotaDosRounds } from '../../componentes/NotaDosRounds';
 import { Operador } from '../../componentes/Operador';
 import { type Coluna, Tabela } from '../../componentes/Tabela';
 import { porCento } from '../../nucleo/formatos';
@@ -71,9 +72,9 @@ export function Todos({ painel, rounds, lado, operadores }: Props) {
       </div>
       <div className="todos-filtro">
         <strong>{texto}</strong>
-        <p className="nota">{t(T.roundsNaTabela, { n: grupo.rounds, k: grupo.roundsComKills })}</p>
+        <NotaDosRounds rounds={grupo.rounds} comKills={grupo.roundsComKills} comTrocas={grupo.roundsComTrocas} sempre />
       </div>
-      <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.todosOsJogadores)} inicial={{ id: 'kd', sentido: 'descending' }} />
+      <Tabela colunas={colunas} linhas={linhas} chave={(l) => l.jogador} rotulo={t(T.todosOsJogadores)} inicial={{ id: 'rating', sentido: 'descending' }} />
     </section>
   );
 }

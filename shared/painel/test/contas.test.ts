@@ -113,10 +113,10 @@ describe('Bomb Stats', () => {
     const b = mapa('Bank');
     const ceo = b?.def.find((l) => l.nome === 'CEO');
     expect(ceo).toEqual({
-      bomb: '(Bank) CEO', nome: 'CEO', rounds: 3, roundsComKills: 2, w: 1, l: 1, winPct: 1 / 3, winPctDecididos: 1 / 2,
+      bomb: '(Bank) CEO', nome: 'CEO', rounds: 3, roundsComKills: 2, w: 1, l: 1, winPct: 1 / 3, winPctDecididos: 1 / 2, roundsComTrocas: 0,
       jogadores: [
-        { jogador: 'Brisa', opk: 1, opd: 0, opkConversao: 1, kills: 2, mortes: 1, kd: 2, kpr: 1, srv: 0.5, kost: 0.8, umContraX: 0, objetivos: 0 },
-        { jogador: 'LME', opk: 0, opd: 1, opkConversao: 0, kills: 1, mortes: 2, kd: 0.5, kpr: 0.5, srv: 0, kost: 0.2, umContraX: 0, objetivos: 1 },
+        { jogador: 'Brisa', rating: expect.closeTo(-0.4118 + 0.9366 + 1.1667 / 2 + 0.5909 / 2 + 0.3211 / 2, 10), trocas: 0, mortesSabidas: 0, opk: 1, opd: 0, opkConversao: 1, kills: 2, mortes: 1, kd: 2, kpr: 1, srv: 0.5, kost: 0.5, umContraX: 0, objetivos: 0 },
+        { jogador: 'LME', rating: expect.closeTo(-0.4118 + 0.9366 / 2 + 0.5909 / 2 - 0.3029 / 2, 10), trocas: 0, mortesSabidas: 0, opk: 0, opd: 1, opkConversao: 0, kills: 1, mortes: 2, kd: 0.5, kpr: 0.5, srv: 0, kost: 0.5, umContraX: 0, objetivos: 1 },
       ],
       geral: { opk: 1, opd: 1, kills: 3, mortes: 3, kd: 1, umContraX: 0, objetivos: 1 },
     });
@@ -187,11 +187,10 @@ describe('Individual Stats', () => {
     expect(p.total.geral).toMatchObject({ rounds: 6, roundsComKills: 4 });
     const brisa = p.total.geral.jogadores[0];
     expect(brisa).toMatchObject({ jogador: 'Brisa', kills: 4, mortes: 2, kd: 2, kpr: 1, srv: 0.5, opk: 2, opd: 1, opkConversao: 0.5, umContraX: 1, objetivos: 1 });
-    // KPR de 1 para cima usa 0,3: 0,5 + 1 x 0,3.
-    expect(brisa?.kost).toBeCloseTo(0.8, 12);
-    // Abaixo de 1 usa 0,4: 0,25 + 0,25 x 0,4.
+    // matou, fez o objetivo ou saiu vivo em 3 dos 4 rounds com kills; no outro só morreu
+    expect(brisa?.kost).toBe(0.75);
     expect(p.total.geral.jogadores[1]).toMatchObject({ kills: 1, mortes: 3, srv: 0.25, kpr: 0.25 });
-    expect(p.total.geral.jogadores[1]?.kost).toBeCloseTo(0.35, 12);
+    expect(p.total.geral.jogadores[1]?.kost).toBe(0.25);
     expect(p.total.atk).toMatchObject({ rounds: 3, roundsComKills: 3 });
     expect(p.total.def).toMatchObject({ rounds: 2, roundsComKills: 1 });
     expect(p.total.atk.jogadores[0]?.kost).toBe(1);
@@ -200,7 +199,7 @@ describe('Individual Stats', () => {
     expect(p.mapas).toHaveLength(10);
     expect(p.mapas.find((m) => m.mapa === 'Villa')?.atk).toMatchObject({ rounds: 1, roundsComKills: 1 });
     expect(p.mapas.find((m) => m.mapa === 'Kafe')?.geral.jogadores[0]).toEqual({
-      jogador: 'Brisa', kills: 0, mortes: 0, kd: 0, kpr: 0, srv: 0, kost: 0, opk: 0, opd: 0, opkConversao: 0, umContraX: 0, objetivos: 0,
+      jogador: 'Brisa', rating: 0, trocas: 0, mortesSabidas: 0, kills: 0, mortes: 0, kd: 0, kpr: 0, srv: 0, kost: 0, opk: 0, opd: 0, opkConversao: 0, umContraX: 0, objetivos: 0,
     });
   });
 });

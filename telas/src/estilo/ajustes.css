@@ -355,7 +355,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .g-time .cab .nota { font-size: var(--t-m); }
 .todos-win { color: var(--tinta-2); font-weight: 600; }
 .todos-win b { font-family: var(--num); font-size: 22px; font-weight: 750; color: var(--tinta); margin-left: 6px; }
-/* as duas contas do OPK numa tabela que ordena: o nome em duas linhas, com o "i" logo depois; a célula inteira abre o balão */
+/* as contas explicadas numa tabela que ordena. As duas do OPK: o nome em duas linhas, com o "i" logo depois; a célula inteira abre o balão */
 .g-todos .mapas thead th { vertical-align: bottom; }
 /* o operador mais usado: o nome em duas linhas e a logo com a sigla, começando na mesma linha de cima a baixo */
 .g-todos .c-op button { justify-content: center; width: 6.4em; line-height: 1.2; text-align: center; white-space: normal; }
@@ -365,19 +365,37 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .explica.ordena .chev { top: 4px; }
 .explica.ordena > .explica-ajuda { position: absolute; left: calc(50% + 2.9em); bottom: 0; width: 26px; height: 40px; padding: 0; cursor: help; }
 .explica.ordena .ajuda { left: 2px; bottom: 15px; }
+/* as de nome curto (Rating, KOST e Trade): o "i" em cima do nome, para a coluna não ficar mais larga que as outras */
+.explica.ordena:not(.opk, .round) { padding: 26px 8px 10px; }
+.explica.ordena:not(.opk, .round) > button:first-child { width: auto; line-height: inherit; }
+.explica.ordena:not(.opk, .round) .chev { top: auto; }
+.explica.ordena:not(.opk, .round) > .explica-ajuda { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 30px; margin: 0; }
+.explica.ordena:not(.opk, .round) .ajuda { left: calc(50% - 7px); bottom: 2px; }
 /* com o dedo, a área do "i" entra um pouco no fim do nome: errar por pouco ainda explica, em vez de ordenar */
 @media (pointer: coarse) {
   .explica.ordena > .explica-ajuda { width: 36px; margin-left: -10px; }
   .explica.ordena .ajuda { left: 12px; }
 }
 /* tela média: colunas mais juntas e a sigla embaixo da logo; assim a tabela cabe sem rolar para o lado a partir de uns 1024 px */
-@media (min-width: 600px) and (max-width: 1149px) {
+@media (min-width: 600px) and (max-width: 1379px) {
   .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 5px; padding-right: 5px; }
   .g-todos .explica.ordena { margin-left: -5px; margin-right: -5px; }
   .g-todos .mapas .c-op { padding-top: 6px; padding-bottom: 6px; }
   .g-todos .c-op button { width: 4.6em; }
   .g-todos .c-op .operador { flex-direction: column; gap: 1px; min-width: 0; font-size: var(--t-p); line-height: 1.1; }
   .g-todos .c-op :is(.op-logo, .op-ic) { width: 26px; height: 26px; }
+}
+/* no tablet deitado, também o "i" das contas do OPK vai para cima do nome */
+@media (min-width: 600px) and (max-width: 1149px) {
+  .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 3px; padding-right: 3px; }
+  .g-todos .explica.ordena { margin-left: -3px; margin-right: -3px; }
+  .g-todos .explica.ordena:is(.opk, .round) { padding: 26px 3px 10px; }
+  .g-todos .explica.ordena:is(.opk, .round) > .explica-ajuda { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 30px; margin: 0; }
+  .g-todos .explica.ordena:is(.opk, .round) .ajuda { left: calc(50% - 7px); bottom: 2px; }
+  .g-todos .explica.ordena:not(.opk, .round) { padding-left: 3px; padding-right: 3px; }
+  .g-todos .explica.ordena .chev { left: calc(50% + 9px); top: -11px; }
+  .g-todos .explica.ordena:is(.opk, .round) .chev { top: -15px; }
+  .g-todos .mapas :is(th, td):first-child { padding-right: 2px; }
 }
 /* as três pizzas do primeiro duelo, uma ao lado da outra; quem esconde uma deixa as outras maiores */
 .g-pizzas { display: grid; gap: 20px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -676,7 +694,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .co-botoes .botao { flex: 1; }
 }
 
-/* lista de duelos no computador largo: "Trocada (estimativa)" cabe na coluna dela, sem passar por cima do round */
+/* lista de duelos no computador largo: as etiquetas cabem na coluna delas, sem passar por cima do round */
 @media (min-width: 1200px) {
   .ld { grid-template-columns: 70px minmax(120px, 1fr) minmax(110px, 1fr) 130px 84px 70px 66px 132px 76px 84px; }
   .ld .c-duelo .duelo-tag { white-space: normal; line-height: 1.2; }
@@ -1107,7 +1125,7 @@ a.vod-nome:focus-visible { outline: none; }
   .strat-dentro > section { padding: 10px; }
   .strat-dentro .strats :is(th, td) { padding-right: 2px; }
 }
-/* os números de cada jogador dentro de um bomb ou de uma strat: apertam para caber; no celular vão em duas partes */
+/* os números de cada jogador dentro de um bomb ou de uma strat: apertam para caber; num quadro estreito vão em duas ou três partes */
 .numeros-area { container-type: inline-size; }
 .numeros-area + :is(.numeros-area, .nota) { margin-top: 12px; }
 .numeros-area .numeros thead th { vertical-align: bottom; line-height: 1.2; }
@@ -1115,18 +1133,16 @@ a.vod-nome:focus-visible { outline: none; }
 .numeros .explica { display: block; }
 .numeros .explica > button { display: inline-flex; flex-direction: column-reverse; align-items: center; gap: 2px; width: min-content; padding: 0; line-height: 1.2; text-align: center; white-space: normal; }
 .numeros .explica .ajuda { position: static; }
-@container (width >= 611px) { .numeros .explica.round > button { min-width: 5.9em; } }
+@container (width >= 730px) { .numeros .explica.round > button { min-width: 5.9em; } }
 /* com folga, o nome numa linha só e o "i" ao lado */
-@container (min-width: 760px) {
+@container (min-width: 1010px) {
   .numeros .explica > button { position: relative; display: inline-block; width: auto; margin: 0 20px; white-space: nowrap; }
   .numeros .explica .ajuda { position: absolute; right: -18px; bottom: 1px; }
 }
-@container (width < 611px) {
+@container (width < 730px) {
   .numeros-area .numeros :is(th, td) { padding-right: 3px; padding-left: 3px; font-size: var(--t-p); }
   .numeros-area .numeros th:first-child { padding-left: 0; }
   .numeros-area .numeros thead .n { white-space: normal; }
-  /* uma linha a menos que o da coluna ao lado: com a mesma altura, o balão não tampa o "i" dela */
-  .numeros .explica.opk { padding-top: 1.2em; }
 }
 @container (min-width: 460px) and (max-width: 500px) { .numeros-area .numeros :is(th, td) { padding-right: 1.5px; } .numeros-area .numeros :is(th, td):not(:first-child) { padding-left: 1.5px; } }
 @container (max-width: 290px) { .numeros-area .numeros :is(th, td) { padding-right: 1px; padding-left: 1px; } }

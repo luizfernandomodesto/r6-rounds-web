@@ -95,7 +95,7 @@ describe('comparação entre jogadores', () => {
       lista.forEach((c, i) => {
         const l = grupo.jogadores[i]!;
         expect(c.jogador).toBe(l.jogador);
-        if (grupo.roundsComKills) expect([c.valores.kd, c.valores.kpr, c.valores.srv, c.valores.kost]).toEqual([l.kd, l.kpr, l.srv, l.kost]);
+        if (grupo.roundsComKills) expect([c.valores.rating, c.valores.kpr, c.valores.srv, c.valores.kost]).toEqual([l.rating, l.kpr, l.srv, l.kost]);
         expect(c.valores.duelos).toBe(l.opk + l.opd ? l.opk / (l.opk + l.opd) : null);
       });
       for (const m of MEDIDAS) {

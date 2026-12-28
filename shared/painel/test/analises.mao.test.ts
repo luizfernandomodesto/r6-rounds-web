@@ -1,18 +1,18 @@
 /** Casos escritos à mão: ordem, empates, contas que não fecham, troca, último vivo. Tudo inventado. */
 import { describe, expect, it } from 'vitest';
 import {
+  JANELA_DE_TROCA,
   anexarOponentes,
   coberturaDosDados,
   eventosPorRound,
   linhaDoTempo,
   listaDeDuelos,
-  painelKost,
   painelSituacao,
   painelUltimoVivo,
   pontoNoMapa,
   type LinhaDoTempo,
 } from '../src/analises/index.ts';
-import { lerPlanilha, type Celula, type Dados, type Tabela } from '../src/index.ts';
+import { lerPlanilha, painelIndividualStats, type Celula, type Dados, type Tabela } from '../src/index.ts';
 
 const NOMES = ['Brisa', 'Lume', 'Trovoada', 'Cometa', 'Pinguim'];
 const V = 'https://www.youtube.com/watch?v=abcdefghijk&t=';
@@ -198,35 +198,75 @@ describe('rounds que ficam de fora', () => {
 });
 
 describe('troca', () => {
-  const morteEKill = (oponente: boolean, vitima: string, quando = '1:52'): Dados =>
-    montar(
-      [{ wl: 'L', lado: 'Defense', eventos: [['Lume', 'Died', '2:00', '', 1105, 'Rival Um'], ['Brisa', 'Kill', quando, '', 1113, vitima]] }],
-      oponente,
-    );
+  /** Lume morre para o Rival Um às 2:00; depois, a kill da Brisa em `vitima`. */
+  const morteEKill = (vitima: string, quando = '1:56', matador = 'Rival Um', comNomes = true): Dados =>
+    montar([{ wl: 'L', lado: 'Defense', eventos: [['Lume', 'Died', '2:00', '', 1105, matador], ['Brisa', 'Kill', quando, '', 1109, vitima]] }], comNomes);
+  const lume = (d: Dados) => painelIndividualStats(d).total.geral.jogadores[1]!;
+  const comTrocas = (d: Dados) => painelIndividualStats(d).total.geral.roundsComTrocas;
 
-  it('com a coluna Opponent, só vale matar quem matou', () => {
-    const certa = painelKost(morteEKill(true, 'Rival Um'));
-    expect(certa.aproximado).toBe(false);
-    expect(certa.jogadores[1]).toMatchObject({ mortes: 1, trocadas: 1, parteTrocada: 1, kost: 1, kos: 0 });
-    expect(certa.jogadores[0]?.trocas).toBe(1);
-    expect(painelKost(morteEKill(true, 'Rival Dois')).jogadores[1]).toMatchObject({ trocadas: 0, kost: 0 });
+  it('só vale matar quem matou, sem olhar maiúsculas', () => {
+    expect(lume(morteEKill('Rival Um'))).toMatchObject({ mortes: 1, trocas: 1, kost: 1 });
+    expect(lume(morteEKill('RIVAL UM'))).toMatchObject({ trocas: 1 });
+    expect(lume(morteEKill('Rival Dois'))).toMatchObject({ mortes: 1, trocas: 0, kost: 0 });
+    expect(comTrocas(morteEKill('Rival Dois'))).toBe(1);
   });
 
-  it('sem a coluna, qualquer kill em 10 s conta, e o resultado avisa que é estimativa', () => {
-    const k = painelKost(morteEKill(false, ''));
-    expect(k.aproximado).toBe(true);
-    expect(k.jogadores[1]).toMatchObject({ trocadas: 1, kost: 1 });
-    expect(painelKost(morteEKill(false, '', '1:49')).jogadores[1]).toMatchObject({ trocadas: 0, kost: 0 });
+  it('a troca é de quem morreu, e não de quem vingou', () => {
+    expect(painelIndividualStats(morteEKill('Rival Um')).total.geral.jogadores[0]).toMatchObject({ kills: 1, trocas: 0 });
+  });
+
+  it('vale até o limite, e no mesmo segundo também; a kill de antes da morte, não', () => {
+    expect(JANELA_DE_TROCA).toBe(5);
+    expect(['2:00', '1:55', '1:54', '2:01'].map((quando) => lume(morteEKill('Rival Um', quando)).trocas)).toEqual([1, 1, 0, 0]);
+  });
+
+  it('fogo amigo e morte sem ninguém não têm troca', () => {
+    expect(lume(morteEKill('Rival Um', '1:56', 'TK'))).toMatchObject({ trocas: 0, kost: 0 });
+    expect(lume(morteEKill('TK', '1:56', 'TK')).trocas).toBe(0);
+    expect(lume(morteEKill('Rival Um', '1:56', '')).trocas).toBe(0);
+    expect(comTrocas(morteEKill('Rival Um', '1:56', ''))).toBe(1);
+  });
+
+  it('quem mata o próprio matador no mesmo segundo não trocou a morte dele', () => {
+    const d = montar([{ wl: 'L', eventos: [['Lume', 'Died', '2:00', '', 1105, 'Rival Um'], ['Lume', 'Kill', '2:00', '', 1105, 'Rival Um']] }], true);
+    expect(lume(d)).toMatchObject({ kills: 1, mortes: 1, trocas: 0 });
+  });
+
+  it('sem o nome dos adversários não há troca, e o round fica fora da conta dela', () => {
+    for (const d of [morteEKill('', '1:56', '', true), morteEKill('', '1:56', '', false)]) {
+      expect(lume(d)).toMatchObject({ mortes: 1, trocas: 0, kost: 0 });
+      expect(painelIndividualStats(d).total.geral).toMatchObject({ roundsComKills: 1, roundsComTrocas: 0 });
+    }
+  });
+
+  it('"?" no lugar do nome: a morte fica sem resposta, e não como "não trocada"', () => {
+    const semResposta = { mortes: 1, trocas: 0, mortesSabidas: 0 };
+    // quem matou não foi lido; ou a vítima da nossa kill, na janela
+    for (const d of [morteEKill('Rival Um', '1:56', '?'), morteEKill('?')]) {
+      expect(lume(d)).toMatchObject(semResposta);
+      expect(comTrocas(d)).toBe(0);
+    }
+    // fora da janela, a kill sem nome não muda nada
+    expect(lume(morteEKill('?', '1:40'))).toMatchObject({ mortes: 1, trocas: 0, mortesSabidas: 1 });
+    // a troca vista vale, mesmo com outra kill sem nome perto
+    const d = montar([{ wl: 'L', eventos: [['Lume', 'Died', '2:00', '', 1105, 'Rival Um'], ['Brisa', 'Kill', '1:58', '', 1107, '?'], ['Brisa', 'Kill', '1:56', '', 1109, 'Rival Um']] }], true);
+    expect(lume(d)).toMatchObject({ trocas: 1, mortesSabidas: 1 });
+  });
+
+  it('num round sem nome nenhum, nem o de quem não morreu conta como round com nomes', () => {
+    const d = montar([{ lado: 'Defense', eventos: [['Brisa', 'Kill', '2:00', '', 1105, '']] }], true);
+    expect(painelIndividualStats(d).total.geral).toMatchObject({ roundsComKills: 1, roundsComTrocas: 0 });
   });
 
   it('a troca passa do plant para o depois do plant', () => {
-    const d = montar([{ wl: 'L', objetivo: [0, 0, 0, 0, 1], eventos: [['Pinguim', 'Plant', '0:30'], ['Lume', 'Died', '0:33'], ['Brisa', 'Kill', '', '0:04']] }]);
-    // morreu com 3 s antes do plant, a kill veio 4 s depois: 7 s
-    expect(painelKost(d).jogadores[1]?.trocadas).toBe(1);
-    const semPlant = montar([{ wl: 'L', eventos: [['Lume', 'Died', '0:33'], ['Brisa', 'Kill', '', '0:04']] }]);
-    const k = painelKost(semPlant);
-    expect(k.coberturaDoKost).toEqual({ rounds: 1, usados: 0, motivos: { 'hora-faltando': 1 } });
-    expect(k.jogadores[1]).toMatchObject({ kost: null, kos: 0 });
+    const comKill = (depois: string, objetivo = [0, 0, 0, 0, 1]) =>
+      montar([{ wl: 'L', objetivo, eventos: [...(objetivo[4] ? [['Pinguim', 'Plant', '0:30']] : []), ['Lume', 'Died', '0:33', '', '', 'Rival Um'], ['Brisa', 'Kill', '', depois, '', 'Rival Um']] }], true);
+    // morreu com 3 s antes do plant: a kill 2 s depois dele são 5 s, e 3 s depois são 6
+    expect(lume(comKill('0:02')).trocas).toBe(1);
+    expect(lume(comKill('0:03')).trocas).toBe(0);
+    // sem a hora do plant, não dá para saber
+    const semPlant = comKill('0:02', [0, 0, 0, 0, 0]);
+    expect([lume(semPlant).trocas, comTrocas(semPlant)]).toEqual([0, 0]);
   });
 });
 

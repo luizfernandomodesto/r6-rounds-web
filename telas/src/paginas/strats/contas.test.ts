@@ -1,11 +1,12 @@
 /** A aba Strats: cada linha tem que sair igual à contagem feita de novo, à mão, direto na tabela inventada. */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
+import { anexarOponentes } from '../../../../shared/painel/src/analises/index.ts';
 import { type FiltroBase, lerPlanilha, painelStratsStats } from '../../../../shared/painel/src/index.ts';
 import { buscarStrats, contasDasStrats, diasDasStrats, doLado, extremosDasStrats, roundsDaStrat, type Strat } from './contas';
 
 const remessa = inventar({ mapas: 90, semente: 23 });
-const dados = lerPlanilha(remessa.tabelas);
+const dados = anexarOponentes(lerPlanilha(remessa.tabelas), remessa.tabelas);
 const [titulos, ...linhas] = remessa.tabelas.rounds.linhas;
 const coluna = (nome: string) => {
   const i = titulos!.indexOf(nome);
@@ -57,6 +58,8 @@ describe.each(FILTROS)('as strats: %s', (_nome, filtro, entra) => {
     expect(ataque.strats).toEqual(strats.filter((s) => s.lado === 'atk'));
     expect(defesa.strats).toEqual(strats.filter((s) => s.lado === 'def'));
     expect(ataque.semNome + defesa.semNome).toBe(semNome);
+    // as trocas de cada round continuam as dele com um bomb só marcado
+    expect(strats.flatMap((s) => s.jogadores).reduce((s, j) => s + j.trocas, 0)).toBeGreaterThan(20);
     const { bomb } = strats[0]!;
     expect(contasDasStrats(dados, filtro, '', bomb).strats).toEqual(strats.filter((s) => s.bomb === bomb));
     // mais de um bomb marcado, de mapas diferentes: as strats de todos eles, com os mesmos números, e os rounds sem strat somados

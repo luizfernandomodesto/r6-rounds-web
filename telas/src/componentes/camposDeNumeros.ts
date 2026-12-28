@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { conversaoDeOpkDoTime } from '../../../shared/painel/src/analises/index.ts';
-import { conversaoDeOpk, type JogadorENumeros } from '../../../shared/painel/src/index.ts';
+import { conversaoDeOpk, type JogadorENumeros, ratingDoTime } from '../../../shared/painel/src/index.ts';
 import { numero, porCento } from '../nucleo/formatos';
 import { useLingua } from '../nucleo/lingua';
 import { conversao as C } from '../textos/conversao';
 import { jogadores as T } from '../textos/jogadores';
 import type { Lingua, Texto } from '../textos/tipos';
-import type { Conversao } from './TituloExplicado';
+import type { ContaExplicada } from './TituloExplicado';
 
 export interface CampoDeNumero {
   id: string;
@@ -17,8 +17,8 @@ export interface CampoDeNumero {
   celula: (l: JogadorENumeros) => string | number;
   /** O do time; vazio nos que são de cada jogador. */
   time: string | number;
-  /** As duas contas do OPK: o título explica a conta (`TituloExplicado`). */
-  conta?: Conversao;
+  /** O título explica a conta (`TituloExplicado`). */
+  conta?: ContaExplicada;
 }
 
 /** O valor de quem tem "-", só para ordenar: da maior para a menor, depois de quem tem 0%. */
@@ -31,10 +31,12 @@ export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsCom
   const pct = (v: number) => porCento(v, 0, lingua);
   // sem nenhum primeiro duelo não há conta
   const duelos = (v: number | null) => (v === null ? '-' : pct(v));
+  // sem o nome dos adversários em nenhuma morte dele, 0 pareceria que nenhuma foi trocada
+  const semNomes = (l: JogadorENumeros) => l.mortes > 0 && l.mortesSabidas === 0;
   const soma = (f: (l: JogadorENumeros) => number) => jogadores.reduce((s, l) => s + f(l), 0);
   const kills = soma((l) => l.kills);
   const mortes = soma((l) => l.mortes);
-  const campo = (id: string, titulo: Texto, valor: CampoDeNumero['valor'], celula: CampoDeNumero['celula'], time: string | number = '', curto = titulo, conta?: Conversao): CampoDeNumero => ({
+  const campo = (id: string, titulo: Texto, valor: CampoDeNumero['valor'], celula: CampoDeNumero['celula'], time: string | number = '', curto = titulo, conta?: ContaExplicada): CampoDeNumero => ({
     id,
     titulo,
     curto,
@@ -44,12 +46,15 @@ export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsCom
     ...(conta && { conta }),
   });
   return [
+    // o do time é a média dos jogadores
+    campo('rating', T.rating, (l) => l.rating, (l) => k(numero(l.rating, 2, lingua)), k(numero(ratingDoTime(jogadores), 2, lingua)), T.rating, 'rating'),
     campo('kd', T.kd, (l) => l.kd, (l) => k(numero(l.kd, 2, lingua)), k(numero(mortes ? kills / mortes : kills, 2, lingua))),
     campo('kills', T.kills, (l) => l.kills, (l) => k(l.kills), k(kills)),
     campo('mortes', T.mortes, (l) => l.mortes, (l) => k(l.mortes), k(mortes)),
     campo('kpr', T.kpr, (l) => l.kpr, (l) => k(numero(l.kpr, 2, lingua))),
     campo('srv', T.srv, (l) => l.srv, (l) => k(pct(l.srv))),
-    campo('kost', T.kost, (l) => l.kost, (l) => k(pct(l.kost))),
+    campo('kost', T.kost, (l) => l.kost, (l) => k(pct(l.kost)), '', T.kost, 'kost'),
+    campo('trade', T.trade, (l) => (semNomes(l) ? SEM_CONTA : l.trocas), (l) => k(semNomes(l) ? '-' : l.trocas), k(mortes > 0 && soma((l) => l.mortesSabidas) === 0 ? '-' : soma((l) => l.trocas)), T.trade, 'troca'),
     campo('opk', T.opk, (l) => l.opk, (l) => l.opk, soma((l) => l.opk)),
     campo('opd', T.opd, (l) => l.opd, (l) => l.opd, soma((l) => l.opd)),
     campo('conv', C.deOpk, (l) => conversaoDeOpk(l) ?? SEM_CONTA, (l) => duelos(conversaoDeOpk(l)), duelos(conversaoDeOpkDoTime(jogadores)), C.deOpkCurta, 'opk'),

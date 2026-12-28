@@ -22,17 +22,17 @@ interface Escolha {
 /** Quantos mapas aparecem no gráfico. */
 const NO_GRAFICO = 12;
 
-/** K/D em cada um dos últimos mapas, com a miniatura do mapa em cada ponto e a média tracejada. */
-function GraficoDeKd({ jogos, media, escolhido, aoEscolher }: { jogos: readonly DesempenhoNoJogo[]; media: number } & Escolha) {
+/** Rating em cada um dos últimos mapas, com a miniatura do mapa em cada ponto e a média tracejada. */
+function GraficoDoRating({ jogos, media, escolhido, aoEscolher }: { jogos: readonly DesempenhoNoJogo[]; media: number } & Escolha) {
   const t = useT();
   const { lingua } = useLingua();
-  const id = `kd${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const id = `rt${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { dica, abrir, fechar } = useDica();
   const n = jogos.length;
-  const max = Math.ceil(Math.max(...jogos.map((j) => j.kd), media) + 0.3);
-  const marcas = [...Array(max + 1).keys()].filter((v) => max <= 5 || v % Math.ceil(max / 4) === 0);
+  const max = Math.ceil(Math.max(...jogos.map((j) => j.rating), media) * 2 + 0.2) / 2;
+  const marcas = [...Array(max * 2 + 1).keys()].map((v) => v / 2);
   const y = (v: number) => 1000 - (v / max) * 1000;
-  const pontos: Ponto[] = jogos.map((j, i) => [xDe(i, n), y(j.kd)]);
+  const pontos: Ponto[] = jogos.map((j, i) => [xDe(i, n), y(j.rating)]);
   const linha = curva(pontos);
   // datas no eixo: só quando o dia muda, no máximo 4
   const dias = jogos.map((j) => formatarDia(j.dia));
@@ -40,11 +40,11 @@ function GraficoDeKd({ jogos, media, escolhido, aoEscolher }: { jogos: readonly 
   const passo = Math.max(1, Math.ceil(comData.length / 4));
   const noEixo = comData.filter((_, k) => (comData.length - 1 - k) % passo === 0);
   return (
-    <figure className="graf tempo" aria-label={t(T.kdPorMapa, { n })}>
+    <figure className="graf tempo" aria-label={t(T.ratingPorMapa, { n })}>
       <div className="graf-y" aria-hidden="true">
         {marcas.map((v) => (
           <span key={v} style={{ top: `${y(v) / 10}%` }}>
-            {v}
+            {numero(v, 1, lingua)}
           </span>
         ))}
       </div>
@@ -68,7 +68,7 @@ function GraficoDeKd({ jogos, media, escolhido, aoEscolher }: { jogos: readonly 
           )}
         </svg>
         {jogos.map((j, i) => {
-          const texto = t(T.dicaDoMapa, { mapa: j.mapa, adv: j.adversario, dia: dias[i]!, kd: numero(j.kd, 2, lingua), k: j.kills, m: j.mortes });
+          const texto = t(T.dicaDoMapa, { mapa: j.mapa, adv: j.adversario, dia: dias[i]!, r: numero(j.rating, 2, lingua), kd: numero(j.kd, 2, lingua), k: j.kills, m: j.mortes });
           return (
             <span
               key={`${j.dia}-${j.adversario}-${j.mapa}-${i}`}
@@ -123,7 +123,7 @@ export function Tempo({ contas, escolhido, aoEscolher }: { contas: ContasDoJogad
   const t = useT();
   const { lingua } = useLingua();
   const { jogos, ultimos, anteriores, tendencia, melhor, pior } = contas.tempo;
-  const media = contas.linha.kd;
+  const media = contas.linha.rating;
   const onde = (j: DesempenhoNoJogo | null) => (j ? `${j.mapa}, ${formatarDia(j.dia)}` : t(T.menosDeRounds, { n: MINIMO_DE_ROUNDS_DO_JOGO }));
   return (
     <Dobra classe="g-tempo" titulo={t(T.noTempo)} icone={<IconeGrafico />} aberto resumo={t(T.emTodosOsMapas)}>
@@ -132,9 +132,9 @@ export function Tempo({ contas, escolhido, aoEscolher }: { contas: ContasDoJogad
       ) : (
         <>
           <ul className="minis">
-            <Mini titulo={t(T.ultimos5)} valor={ultimos.kd === null ? '' : numero(ultimos.kd, 2, lingua)} pe={t(T.kd)} />
-            <Mini titulo={t(T.melhor)} valor={melhor ? numero(melhor.kd, 2, lingua) : ''} pe={onde(melhor)} cor="bom" />
-            <Mini titulo={t(T.pior)} valor={pior ? numero(pior.kd, 2, lingua) : ''} pe={onde(pior)} cor="ruim" />
+            <Mini titulo={t(T.ultimos5)} valor={ultimos.rating === null ? '' : numero(ultimos.rating, 2, lingua)} pe={t(T.rating)} />
+            <Mini titulo={t(T.melhor)} valor={melhor ? numero(melhor.rating, 2, lingua) : ''} pe={onde(melhor)} cor="bom" />
+            <Mini titulo={t(T.pior)} valor={pior ? numero(pior.rating, 2, lingua) : ''} pe={onde(pior)} cor="ruim" />
             <Mini
               titulo={t(T.tendencia)}
               valor={tendencia === null ? '' : `${tendencia >= 0 ? '+' : '-'}${numero(Math.abs(tendencia) * 100, 0, lingua)}%`}
@@ -142,7 +142,7 @@ export function Tempo({ contas, escolhido, aoEscolher }: { contas: ContasDoJogad
               cor={tendencia === null ? undefined : tendencia >= 0 ? 'bom' : 'ruim'}
             />
           </ul>
-          <GraficoDeKd jogos={jogos.slice(-NO_GRAFICO)} media={media} escolhido={escolhido} aoEscolher={aoEscolher} />
+          <GraficoDoRating jogos={jogos.slice(-NO_GRAFICO)} media={media} escolhido={escolhido} aoEscolher={aoEscolher} />
           {escolhido && (
             <p className="ver-duelos">
               <button type="button" className="link" onClick={() => document.querySelector('.g-duelo')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
@@ -151,7 +151,7 @@ export function Tempo({ contas, escolhido, aoEscolher }: { contas: ContasDoJogad
             </p>
           )}
           <p className="nota">
-            {t(T.kdPorMapa, { n: Math.min(NO_GRAFICO, jogos.length) })} <span className="ref-leg">{t(T.media, { v: numero(media, 2, lingua) })}</span>
+            {t(T.ratingPorMapa, { n: Math.min(NO_GRAFICO, jogos.length) })} <span className="ref-leg">{t(T.media, { v: numero(media, 2, lingua) })}</span>
           </p>
         </>
       )}

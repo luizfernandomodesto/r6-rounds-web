@@ -69,7 +69,7 @@ function ColunaDeStrats({ tom, lado, noTopo, titulo, icone, strats, minimo, dado
             inicial={inicial}
             colunas={[nome, ...numeros]}
             ate={tudo ? strats.length : noTopo}
-            detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} meia abrir={abrirRound} /> : null)}
+            detalhe={(s) => (s.chave === aberta ? <DetalheDaStrat dados={dados} filtro={filtro} strat={s} abrir={abrirRound} /> : null)}
           />
         </div>
       )}

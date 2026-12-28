@@ -15,21 +15,21 @@ import type { ContasDoJogador } from './contas';
 
 const ANTES = 4;
 
-/** K/D em cada mapa; a marca é o K/D do time no mesmo mapa. Tocar leva à tela do mapa. */
+/** Rating em cada mapa; a marca é o do time (a média dos jogadores) no mesmo mapa. Tocar leva à tela do mapa. */
 export function PorMapa({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
   const { busca } = useEndereco();
   const [tudo, setTudo] = useState(false);
   const lista = contas.mapas;
-  const max = Math.max(0.01, ...lista.map((m) => Math.max(m.kd, m.kdDoTime ?? 0))) * 1.04;
+  const max = Math.max(0.01, ...lista.map((m) => Math.max(m.rating, m.ratingDoTime))) * 1.04;
   const primeiro = lista[0];
   return (
     <Dobra
       classe="g-pormapa"
       titulo={t(T.porMapa)}
       icone={<IconeLocal />}
-      resumo={primeiro ? t(T.melhorE, { mapa: primeiro.mapa, kd: numero(primeiro.kd, 2, lingua) }) : t(T.semRounds)}
+      resumo={primeiro ? t(T.melhorE, { mapa: primeiro.mapa, v: numero(primeiro.rating, 2, lingua) }) : t(T.semRounds)}
     >
       {lista.length === 0 ? (
         <p className="sem-grafico">{t(T.semRounds)}</p>
@@ -37,7 +37,7 @@ export function PorMapa({ contas }: { contas: ContasDoJogador }) {
         <>
           <ol className="por-mapa">
             {lista.slice(0, tudo ? undefined : ANTES).map((m) => {
-              const acima = m.kd >= (m.kdDoTime ?? m.kd);
+              const acima = m.rating >= m.ratingDoTime;
               return (
                 <li key={m.mapa}>
                   <Link para={enderecoCom(CAMINHOS.mapas, busca, { mapa: m.mapa })}>
@@ -46,10 +46,10 @@ export function PorMapa({ contas }: { contas: ContasDoJogador }) {
                       <strong>{m.mapa}</strong>
                       <span>{t(T.killsEMortes, { k: m.kills, m: m.mortes })}</span>
                     </span>
-                    <b className={classes('pm-kd', acima ? 'bom' : 'ruim')}>{numero(m.kd, 2, lingua)}</b>
+                    <b className={classes('pm-valor', acima ? 'bom' : 'ruim')}>{numero(m.rating, 2, lingua)}</b>
                     <span className="pm-barra">
-                      <Trilho valor={m.kd / max} cor={acima ? 'bom' : 'ruim'} />
-                      {m.kdDoTime !== null && <u style={{ left: `${((m.kdDoTime / max) * 100).toFixed(1)}%` }} />}
+                      <Trilho valor={m.rating / max} cor={acima ? 'bom' : 'ruim'} />
+                      <u style={{ left: `${((m.ratingDoTime / max) * 100).toFixed(1)}%` }} />
                     </span>
                   </Link>
                 </li>

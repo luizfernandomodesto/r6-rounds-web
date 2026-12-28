@@ -2,7 +2,7 @@
  * O que as telas de Rounds mostram: quais rounds entram, os números da faixa, os duelos e como um round é
  * endereçado no link. Só escolhe e conta; as regras de cada linha são as do motor (shared/painel).
  */
-import { type Duelo, type FiltroDeDuelos, jogosDeMapa, listaDeDuelos, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
+import { comMenosRounds, type Duelo, type FiltroDeDuelos, jogosDeMapa, listaDeDuelos, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { type Dados, diaISO, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
 import { marcadasEm } from '../../componentes/marcadas';
 import { CAMINHOS, semBarraNoFim } from '../../nucleo/destinos';
@@ -44,8 +44,8 @@ export function dosBombs(marcados: string): (r: { bomb: string }) => boolean {
   const pedidos = new Set(marcadasEm(marcados.toLowerCase()));
   return (r) => !pedidos.size || pedidos.has((r.bomb || SEM_BOMB).toLowerCase());
 }
-/** Os dados só com os rounds dos bombs marcados, para as contas que olham só os rounds (os eventos ficam como estão). */
-export const roundsDosBombs = (dados: Dados, marcados: string): Dados => (marcados ? { ...dados, rounds: dados.rounds.filter(dosBombs(marcados)) } : dados);
+/** Os dados só com os rounds dos bombs marcados, para as contas por round. */
+export const roundsDosBombs = (dados: Dados, marcados: string): Dados => (marcados ? comMenosRounds(dados, dosBombs(marcados)) : dados);
 
 /** Os rounds dos filtros (sem o de resultado: a faixa conta W e L), mais novos primeiro. `so` = os de um scrim. */
 export function roundsDosFiltros(dados: Dados, comuns: FiltrosComuns, p: Omit<FiltroDeRoundsDaTela, 'res'>, so: ReadonlySet<number> | null = null): number[] {

@@ -85,7 +85,10 @@ describe.each(filtros.map((f, i) => [i, f] as const))('filtro sorteado %i', (_, 
         const kpr = k / jogados;
         expect(x.kpr).toBeCloseTo(kpr, 10);
         expect(x.srv).toBeCloseTo(1 - d / jogados, 10);
-        expect(x.kost).toBeCloseTo(Math.min(1, 1 - d / jogados + kpr * (kpr < 1 ? 0.4 : 0.3)), 10);
+        // o KOST conta round a round: matou, fez o objetivo ou saiu vivo (sem o nome dos adversários, não há troca)
+        const comKills = ls.filter((l) => JOGADORES.some((o) => t(l, col(`${o.kills}\nKills`)) !== '' || t(l, col(`${o.kills}\nDied`)) === 'TRUE'));
+        const kost = quantos(comKills, (l) => Number(t(l, col(`${j?.kills}\nKills`))) > 0 || t(l, col(`${j?.kills}\nObjective`)) === 'TRUE' || t(l, col(`${j?.kills}\nDied`)) !== 'TRUE');
+        expect([x.kost, x.trocas]).toEqual([kost / jogados, 0]);
         expect(x.opkConversao).toBeCloseTo(meus.length === 0 ? 0 : quantos(meus, (l) => /^w$/i.test(t(l, C.wl))) / meus.length, 10);
       });
     }

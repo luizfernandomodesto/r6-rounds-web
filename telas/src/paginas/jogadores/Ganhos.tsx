@@ -34,7 +34,7 @@ export function Ganhos({ contas }: { contas: ContasDoJogador }) {
       classe="g-ganhos"
       titulo={t(T.ganhosXPerdidos)}
       icone={<IconeTrofeu />}
-      resumo={tem ? t(T.kdGanhoEPerdido, { w: numero(w.kd, 2, lingua), l: numero(l.kd, 2, lingua) }) : t(T.semRounds)}
+      resumo={tem ? t(T.ratingGanhoEPerdido, { w: numero(w.rating, 2, lingua), l: numero(l.rating, 2, lingua) }) : t(T.semRounds)}
     >
       {!tem ? (
         <p className="sem-grafico">{t(T.semRounds)}</p>
@@ -51,6 +51,7 @@ export function Ganhos({ contas }: { contas: ContasDoJogador }) {
             </span>
           </div>
           <ul className="gp">
+            {linha(t(T.rating), w.rating, l.rating)}
             {linha(t(T.killsPorRoundCurto), w.killsPorRound, l.killsPorRound)}
             {linha(t(T.mortesPorRound), w.mortesPorRound, l.mortesPorRound)}
             {linha(t(T.kd), w.kd, l.kd)}

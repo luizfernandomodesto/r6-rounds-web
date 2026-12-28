@@ -74,12 +74,12 @@ function PrimeirosDuelos({ contas }: { contas: ContasDoJogador }) {
   );
 }
 
-/** Quem é e o número principal: o K/D contra a média do time. `cor`: a classe da cor dele (coresDosJogadores). */
+/** Quem é e o número principal: o Rating contra a média do time. `cor`: a classe da cor dele (coresDosJogadores). */
 export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: string }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { p, nome, linha, perfil, kdDoTime, medias, relogioDoDuelo, roundsComKills, porRound, objetivosDoTime } = contas;
-  const dif = linha.kd - (kdDoTime ?? linha.kd);
+  const { p, nome, linha, perfil, medias, relogioDoDuelo, roundsComKills, porRound, objetivosDoTime } = contas;
+  const dif = linha.rating - (medias.rating ?? linha.rating);
   const { operadorAtk, operadorDef, melhorMapa } = perfil;
   const info = [
     melhorMapa && {
@@ -87,7 +87,7 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
       foto: true,
       titulo: t(T.melhorMapa),
       valor: melhorMapa.mapa,
-      sub: t(T.comKd, { v: numero(melhorMapa.kd, 2, lingua) }),
+      sub: t(T.comRating, { v: numero(melhorMapa.rating, 2, lingua) }),
     },
     relogioDoDuelo && {
       icone: <IconeRelogio />,
@@ -136,12 +136,14 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
       ) : (
         <div>
           <div className="jh-meio">
-            <div className="jh-kd">
+            <div className="jh-rating">
               <p>
-                <b className="num">{numero(linha.kd, 2, lingua)}</b>
-                <span className="rot">{t(T.kd)}</span>
+                <b className="num">{numero(linha.rating, 2, lingua)}</b>
+                <span className="rot">
+                  <TituloExplicado qual="rating" />
+                </span>
               </p>
-              {kdDoTime !== null && (
+              {medias.rating !== null && (
                 <span className={classes('delta', Math.abs(dif) >= 0.005 && (dif > 0 ? 'bom' : 'ruim'))}>
                   {Math.abs(dif) < 0.005 ? (
                     t(T.naMedia)
@@ -158,6 +160,11 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
           </div>
           <dl className="jh-faixa">
             <div>
+              <dt>{t(T.kd)}</dt>
+              <dd>{numero(linha.kd, 2, lingua)}</dd>
+              <dd className="sub">{medias.kd !== null && t(T.doTimeInteiro, { v: numero(medias.kd, 2, lingua) })}</dd>
+            </div>
+            <div>
               <dt>{t(T.kills)}</dt>
               <dd>{linha.kills}</dd>
               <dd className="sub">{t(T.porRound, { v: numero(porRound.kills, 2, lingua) })}</dd>
@@ -168,9 +175,18 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
               <dd className="sub">{t(T.porRound, { v: numero(porRound.mortes, 2, lingua) })}</dd>
             </div>
             <div>
-              <dt>{t(T.kost)}</dt>
+              <dt>
+                <TituloExplicado qual="kost" />
+              </dt>
               <dd>{porCento(linha.kost, 0, lingua)}</dd>
               <dd className="sub">{medias.kost !== null && <Pontos valor={linha.kost} media={medias.kost} />}</dd>
+            </div>
+            <div>
+              <dt>
+                <TituloExplicado qual="troca" />
+              </dt>
+              <dd>{linha.mortes > 0 && linha.mortesSabidas === 0 ? '-' : linha.trocas}</dd>
+              <dd className="sub">{linha.mortesSabidas > 0 && t(T.dasMortes, { p: porCento(parteDe(linha.trocas, linha.mortesSabidas), 0, lingua) })}</dd>
             </div>
             <div>
               <dt>{t(T.sobrevivencia)}</dt>

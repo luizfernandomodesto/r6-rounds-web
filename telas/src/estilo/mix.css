@@ -577,11 +577,11 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .jh-quem p { font-weight: 500; color: rgba(255, 255, 255, .9); }
 .jh-quem p b { color: var(--sobre-cor); }
 .jh-meio { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 40px; margin-bottom: 16px; }
-.jh-kd { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.jh-kd p { display: flex; align-items: baseline; gap: 14px; }
+.jh-rating { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.jh-rating p { display: flex; align-items: baseline; gap: 14px; }
 /* sem apertar as letras: o ponto do 1.24 entrava no 1 e no 2 */
-.jh-kd .num { font-family: var(--num); font-size: 112px; font-weight: 800; letter-spacing: -.01em; line-height: .86; }
-.jh-kd .rot { font-family: var(--num); font-size: 26px; font-weight: 700; }
+.jh-rating .num { font-family: var(--num); font-size: 112px; font-weight: 800; letter-spacing: -.01em; line-height: .86; }
+.jh-rating .rot { font-family: var(--num); font-size: 26px; font-weight: 700; }
 .delta { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-weight: 700; font-size: var(--t-p); background: rgba(255, 255, 255, .16); }
 .delta.bom { background: var(--p-bom); color: var(--p-bom-t); }
 .delta.ruim { background: var(--p-ruim); color: var(--p-ruim-t); }
@@ -599,8 +599,8 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .jh-barra .bom { background: var(--p-bom); }
 .jh-barra .ruim { background: var(--p-ruim); }
 .jh-duelos p { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-p); font-weight: 600; line-height: 1.4; }
-.jh-faixa { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
-.jh-faixa > div { padding: 0 10px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
+.jh-faixa { display: grid; grid-template-columns: repeat(7, auto); background: var(--no-principal); border-radius: var(--r-in); padding: 14px 6px 12px; }
+.jh-faixa > div { padding: 0 8px; border-left: 1px solid rgba(255, 255, 255, .18); display: flex; flex-direction: column; justify-content: flex-start; }
 .jh-faixa > div:first-child { border-left: 0; }
 .jh-faixa dt { font-size: var(--t-p); font-weight: 500; color: rgba(255, 255, 255, .9); line-height: 1.25; }
 .jh-faixa dd { font-family: var(--num); font-size: 22px; font-weight: 750; line-height: 1.2; }
@@ -691,7 +691,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 .pm-nome { grid-area: n; }
 .pm-nome strong { display: block; line-height: 1.3; }
 .pm-nome span { display: block; font-size: var(--t-p); color: var(--tinta-3); line-height: 1.35; }
-.pm-kd { grid-area: k; font-family: var(--num); font-size: 21px; font-weight: 750; text-align: right; letter-spacing: -.02em; }
+.pm-valor { grid-area: k; font-family: var(--num); font-size: 21px; font-weight: 750; text-align: right; letter-spacing: -.02em; }
 .pm-barra { grid-area: b; position: relative; padding: 5px 0; }
 .pm-barra u, .c-barra u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--tinta); border-radius: 2px; }
 .g-pormapa li.extra { display: none; }
@@ -1108,7 +1108,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .jh-quem h2 { font-size: 30px; }
   .jh-quem p { font-size: var(--t-p); }
   .jh-meio { grid-template-columns: minmax(0, 1fr); margin-bottom: 12px; }
-  .jh-kd .num { font-size: 88px; }
+  .jh-rating .num { font-size: 88px; }
   .radar-cx { display: none; }
   .compara { display: block; }
   .compara li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 9px 0; border-top: 1px solid var(--linha-2); }
@@ -1220,7 +1220,7 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .tira { gap: 3px; }
   .tira li { border-radius: 6px; }
   .destaques:has(.dq.ruim) { grid-template-columns: minmax(0, 1fr); }
-  .jh-kd .num { font-size: 72px; }
+  .jh-rating .num { font-size: 72px; }
   .jh-faixa dd { font-size: 19px; }
   .strats th, .strats td { padding-right: 4px; }
 }
@@ -1273,7 +1273,9 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .jh-ic .thumb { width: 56px; height: 42px; border-radius: 9px; border-width: 1.5px; }
   .jh-info li:not(.foto) .jh-ic { margin: 0 13px; }
   .jh-faixa { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .jh-faixa > div:nth-child(n + 4) { display: none; }
+  .jh-faixa > div:nth-child(n + 4) { margin-top: 12px; }
+  .jh-faixa > div:nth-child(3n + 1) { border-left: 0; }
+  .jh-faixa > div:nth-child(n + 7) { display: none; }
   .jh-faixa dd.sub { font-size: var(--t-p); }
 
   .ops-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -1349,11 +1351,16 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
 @media (max-width: 899px) {
   .dq { align-items: flex-start; }
   .jh-faixa { padding-left: 4px; padding-right: 4px; }
-  .jh-faixa > div { padding: 0 8px; }
+  .jh-faixa > div { padding: 0 6px; }
   .jh-faixa dd.sub { white-space: nowrap; }
 }
 @media (max-width: 379px) {
+  .jh-faixa > div { padding: 0 4px; }
   .jh-faixa dd.sub { white-space: normal; }
+}
+@media (max-width: 339px) {
+  .jh-faixa .dif { white-space: normal; }
+  .jh-faixa :is(dt, dd.sub) { font-size: 12px; }
 }
 
 @media (max-width: 899px) {

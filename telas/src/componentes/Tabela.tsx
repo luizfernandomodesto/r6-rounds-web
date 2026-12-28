@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode, useState } from 'react';
 import { classes } from './classes';
-import { type Conversao, TituloExplicado } from './TituloExplicado';
+import { type ContaExplicada, TituloExplicado } from './TituloExplicado';
 import { IconeChevron } from './Icones';
 import { type Ordem, ordenarLinhas, proximoSentido } from './ordem';
 
@@ -13,8 +13,8 @@ export interface Coluna<L> {
   /** A célula da linha de total. */
   pe?: ReactNode;
   classe?: string;
-  /** Uma das contas do OPK: o título ganha o balão que a explica. */
-  conta?: Conversao | undefined;
+  /** Uma das contas explicadas: o título ganha o balão que a explica. */
+  conta?: ContaExplicada | undefined;
   /** Coluna de texto: o primeiro toque ordena de A a Z (a primeira coluna já é assim). */
   texto?: boolean;
 }

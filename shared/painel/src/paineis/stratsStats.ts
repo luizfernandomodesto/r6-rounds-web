@@ -24,8 +24,10 @@ export interface LinhaDeStrat {
   lossPct: number;
   /** Vitórias / vezes que já têm W ou L. */
   winPctDecididos: number;
-  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV e KOST são divididos. */
+  /** Os rounds com kills ou mortes preenchidas: é por eles que KPR, SRV, KOST e Rating são divididos. */
   roundsComKills: number;
+  /** Desses, os que têm o nome e a hora para saber todas as mortes trocadas (trocas.ts). */
+  roundsComTrocas: number;
   jogadores: JogadorENumeros[];
   geral: NumerosDoJogador;
 }
@@ -44,7 +46,6 @@ export function painelStratsStats(dados: Dados, filtro: FiltroDeStrats, opcoes: 
   const mapa = escolhido(filtro.mapa);
   const bomb = escolhido(filtro.bomb);
   const ok = passa(filtro);
-  const n = dados.jogadores.length;
   interface Grupo {
     bomb: string;
     strat: string;
@@ -61,7 +62,7 @@ export function painelStratsStats(dados: Dados, filtro: FiltroDeStrats, opcoes: 
     }
     const chave = `${r.bomb}|${r.strat}`.toLowerCase();
     let g = grupos[r.lado].get(chave);
-    if (!g) grupos[r.lado].set(chave, (g = { bomb: r.bomb, strat: r.strat, conta: new Contagem(n) }));
+    if (!g) grupos[r.lado].set(chave, (g = { bomb: r.bomb, strat: r.strat, conta: new Contagem(dados) }));
     g.conta.somar(r);
   }
 
@@ -84,7 +85,8 @@ export function painelStratsStats(dados: Dados, filtro: FiltroDeStrats, opcoes: 
         lossPct: parte(c.l, c.rounds),
         winPctDecididos: parte(c.w, c.w + c.l),
         roundsComKills: c.comKills,
-        jogadores: c.jogadores(dados),
+        roundsComTrocas: c.comTrocas,
+        jogadores: c.jogadores(),
         geral: c.geral(),
       }));
   return { def: linhas('def'), atk: linhas('atk'), semStrat };

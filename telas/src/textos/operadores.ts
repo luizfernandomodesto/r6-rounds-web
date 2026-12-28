@@ -6,6 +6,7 @@ export const operadores = {
   operador: { en: 'Operator', pt: 'Operador' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   winrate: { en: 'Winrate', pt: 'Winrate' },
+  rating: { en: 'Rating', pt: 'Rating' },
   kd: { en: 'K/D', pt: 'K/D' },
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },

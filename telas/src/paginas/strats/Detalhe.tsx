@@ -18,14 +18,12 @@ interface Props {
   dados: Dados;
   filtro: FiltroBase;
   strat: Strat;
-  /** Num quadro de meia largura (as melhores e as piores). */
-  meia?: boolean;
   /** Abre um round, guardando o lugar da lista. */
   abrir: (para: string) => void;
 }
 
 /** Dentro de uma strat: o botão que leva a Rounds só com os dela, os números de cada jogador e os últimos rounds, com o vídeo. */
-export function DetalheDaStrat({ dados, filtro, strat, meia, abrir }: Props) {
+export function DetalheDaStrat({ dados, filtro, strat, abrir }: Props) {
   const t = useT();
   const { busca } = useEndereco();
   const [tudo, setTudo] = useState(false);
@@ -41,7 +39,7 @@ export function DetalheDaStrat({ dados, filtro, strat, meia, abrir }: Props) {
       {ve('strats.jogadores') && (
         <section>
           <h3>{t(T.jogadores)}</h3>
-          <TabelaDeNumeros jogadores={strat.jogadores} rounds={strat.vezes} roundsComKills={strat.roundsComKills} quadro={meia ? 'meia' : 'inteira'} />
+          <TabelaDeNumeros jogadores={strat.jogadores} rounds={strat.vezes} roundsComKills={strat.roundsComKills} roundsComTrocas={strat.roundsComTrocas} />
         </section>
       )}
       {ve('strats.rounds') && (

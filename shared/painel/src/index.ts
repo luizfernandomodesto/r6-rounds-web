@@ -27,6 +27,7 @@ export {
 } from './paineis/homepage.ts';
 export { painelBombStats, type LinhaDeBomb, type MapaNoBombStats, type PainelBombStats } from './paineis/bombStats.ts';
 export type { JogadorENumeros, NumerosDoJogador } from './paineis/jogadores.ts';
+export { ratingDoTime } from './rating.ts';
 export {
   painelStratsStats,
   type FiltroDeStrats,

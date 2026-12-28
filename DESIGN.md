@@ -153,8 +153,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   Rounds marcada; o segundo toque inverte. Com um mapa só, a seta de mapa sai, porque não teria o que ordenar. No empate, o mais jogado vem antes; bomb sem nenhum round com W ou L naquele lado
   leva um traço e fica no fim nos dois sentidos do winrate. A ordem de cada lado fica no endereço, com os nomes da aba Strats (`ord=winrate.desc&ordd=bomb.asc`); winrate dos rounds no tempo; **bans** (ataque à esquerda e defesa à direita, em cada um os nossos em cima e os do adversário embaixo); **winrate com OPK e com OPD** (quanto o time ganha
   dos rounds em que fez a primeira kill e dos em que sofreu a primeira morte, por lado: duas caixas embaixo dos três números do alto, pedido do analista); últimos rounds perdidos com o link; e os
-  operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o K/D dos jogadores só em Players (o quadro
-  deles saiu daqui, e os bans ficaram no lugar: pedido do analista).
+  operadores. É um código só (`paginas/mapas`): quadro novo entra nas duas. As strats ficam só na aba Strats, e o quadro de jogadores só em Players (ele
+  saiu daqui, e os bans ficaram no lugar: pedido do analista).
   **O ranking dos mapas fica ao lado da capa, embaixo dos três números e das duas caixas, e os bombs embaixo dos dois, na largura toda** (pedido do analista: é o que se espera ver ao abrir Maps; as
   medidas estão em `MOLDE`, em `Mapas.tsx`). Com mapas marcados, nenhum sai da lista nem muda de lugar ou de número: os marcados ficam acesos e os outros apagados (40%; embaixo do
   mouse ou com o foco do teclado, voltam). Por isso as telas de Maps recebem também os mapas que não estão marcados (`corteDoEndereco`), e cortam elas mesmas o resto. Tocar num mapa marca só
@@ -170,8 +170,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   no alto. As melhores ficam ao lado das piores do mesmo lado, o ataque em cima e a defesa embaixo (pedido do analista, 28/12: antes era ataque de um lado e defesa do outro).
   Nas listas, o ataque à esquerda e a defesa à direita; com um lado escolhido, a lista ocupa a largura toda. Cada tabela tem a sua ordem e o seu "Show More". Entram as feitas 10 vezes ou mais; se faltam strats de um lado, 5 ou 3 (o número usado fica escrito, e o filtro de vezes
   manda nele). Embaixo, a lista com busca, que ordena por qualquer coluna; num mapa (`?mapa=Bank`), a dele. Tocar numa
-  strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: K/D, kills, mortes, KPR, SRV, KOST, OPK, OPD,
-  OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`; no celular em duas partes, nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
+  strat, na lista ou nas melhores e piores, abre ali mesmo (uma por vez) os números de cada jogador nela (**os mesmos campos da tabela de "All"** em Players: Rating, K/D, kills, mortes, KPR, SRV, KOST, Trade, OPK, OPD,
+  OPK Conversion, OPK Round Conversion, 1vX e objetivos; o bomb aberto em Maps usa a mesma tabela, `TabelaDeNumeros`, do maior Rating para o menor; conforme a largura do quadro ela se divide em duas ou três partes, uma embaixo da outra, e nada rola para o lado) e os rounds em que foi feita, com o vídeo. No alto do que abre fica o botão **Rounds With This Strat**, que leva a Rounds já com o mapa, o lado, o bomb e a strat dela. A winrate de uma strat conta só os rounds que
   já têm W ou L na planilha. Filtros próprios: lado, bombs e vezes feita.
 - **Vários mapas juntos** (`/maps/all`, "Maps Overview" para o administrador), a primeira tela de Maps. O que muda da tela de um: a capa é um mosaico com a foto
   de cada mapa e o nome do filtro ("Competitive Pool", "Bank, Kafe"); o scrim, o bomb e o round dizem de que mapa são; e a lista de
@@ -190,8 +190,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   ler como coisa ruim: ganho e perda continuam só nos números, dentro dos quadros escuros. "All" e a comparação com o time seguem roxos. A tabela de "All"
   termina no **operador mais usado no ataque e na defesa** de cada um (pedido do analista), os mesmos do cartão; com um lado escolhido, só o dele, e só para a conta que já recebe operadores por outro quadrado. O que
   é do time todo fica só em "All", nunca na tela de um jogador (pedido do analista); o botão leva a logo do time. O cartão: melhor mapa (com a foto do
-  mapa e o K/D nele), hora média do primeiro duelo, operadores mais usados, K/D contra a média do time, OPK e OPD com a parte ganha,
-  e a faixa com kills, mortes, KOST, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
+  mapa e o Rating nele), hora média do primeiro duelo, operadores mais usados, **o Rating no número grande**, contra a média do time, OPK e OPD com a parte ganha,
+  e a faixa com K/D, kills, mortes, KOST, Trade, sobrevivência e objetivos; desempenho no tempo aberto; o resto fechado no celular, com o resultado escrito no
   cartão: primeiros duelos, comparação com o time, operadores, por mapa, mapa de duelos, rounds ganhos e perdidos,
   situação do round e relógio.
   Quem aparece: o do endereço, senão o ligado à conta, senão o último escolhido no aparelho; nenhum, "All" (conta que não vê
@@ -285,7 +285,16 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   junta OPK e OPD e diz de quantos rounds saiu. As médias de KOST e sobrevivência "do time" são a
   média entre os jogadores (a planilha não tem esse número pronto); o K/D do time é todas as kills por todas as mortes, e a
   OPK Conversion do time é todos os OPK por todos os duelos iniciais (OPK + OPD), o mesmo número na linha "Team" de "All", no
-  "vs team" do cartão do jogador e na marca da comparação (Team Comparison). No K/D, a comparação ainda marca a média entre os jogadores.
+  "vs team" do cartão do jogador e na marca da comparação (Team Comparison). No Rating, a comparação marca a média entre os jogadores.
+- **O Rating é o número principal de um jogador** (pedido do analista, 28/12): tudo o que põe jogadores, ou os mapas e as partidas de um
+  jogador, em ordem usa o Rating, e não o K/D. O K/D continua à vista, como um número a mais. A conta e os pesos são os que o analista passou
+  (`shared/painel/src/rating.ts`): kills, sobrevivência, KOST, OPK, OPD, 1vX e plants, tudo por round com kills preenchidas; 1,00 é a média.
+  O do time é a média dos jogadores. Um round sem kills não entra, mesmo com o OPK preenchido.
+- **KOST** é a porcentagem de rounds em que o jogador matou, fez o objetivo, saiu vivo ou teve a morte trocada; cada round vale 1 ou 0. A aba
+  Individual Stats da planilha tem uma estimativa com o mesmo nome: os dois números não são iguais.
+- **Trade** é a morte trocada: um companheiro matou, até 5 segundos depois (`JANELA_DE_TROCA`), o adversário que matou o jogador. Sai da
+  aba com a hora das kills e só existe onde ela tem o nome dos adversários; a tela diz em quantos rounds. Onde não há nomes, o KOST
+  conta só kill, objetivo e sobrevivência. As trocas saem sempre dos rounds inteiros, e o filtro só escolhe quais rounds contam (`comMenosRounds`).
 - **As duas contas do OPK** (pedido do analista) nunca trocam de nome, e os dois nomes são iguais nas duas línguas. **OPK Conversion**: dos
   duelos iniciais do jogador, a parte que ele ganhou, OPK / (OPK + OPD). **OPK Round Conversion**: dos rounds com o OPK dele, a
   parte que o time ganhou. Nas tabelas de jogadores ficam lado a lado, nessa ordem; sem nenhum duelo (ou sem OPK), "-". Na linha
@@ -344,10 +353,10 @@ lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
   planilha, eles ficam de fora).
 - As telas de um round e da tabela completa não estavam desenhadas: seguem as peças do desenho (bloco índigo, cartões,
   linhas, etiquetas).
-- "Traded (estimate)" é conta do site pelo relógio; a planilha não tem essa coluna, e a etiqueta diz que é estimativa.
+- "Traded" (na lista dos duelos) é a mesma conta do Trade: o site junta o nome do adversário e a hora de cada linha, porque a planilha não tem essa coluna.
 - Players ganhou os blocos "Last alive" e "All players" (o desenho não tinha). O cartão grande tem os primeiros
-  duelos em OPK e OPD (pedido do analista); no celular a faixa mostra kills, mortes e KOST, e sobrevivência e objetivos ficam na
-  comparação com o time e na tabela. No computador os cinco aparecem.
+  duelos em OPK e OPD (pedido do analista); no celular a faixa mostra K/D, kills, mortes, KOST, Trade e sobrevivência, e os objetivos ficam
+  na tabela. No computador os sete aparecem.
 - O retrato do jogador é a foto do time (`telas/public/jogadores/`); jogador novo, sem foto, fica com um desenho na cor
   dele.
 - A entrada tem só a logo do Rainbow Six (o "6", marca da Ubisoft, em `componentes/LogoR6.tsx`) e "Rainbow Six Stats", nas duas

@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
+import { anexarOponentes } from '../../../../shared/painel/src/analises/index.ts';
 import { lerPlanilha, painelIndividualStats, type FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { camposDeNumeros } from '../../componentes/camposDeNumeros';
 import { TODOS_OS_JOGADORES } from '../../nucleo/destinos';
@@ -12,11 +13,12 @@ import { lerLado } from '../../nucleo/useFiltroDeLado';
 import { contasDoJogador, escolherJogador, type LadoDaTela } from './contas';
 
 const remessa = inventar({ mapas: 60, semente: 11 });
-const dados = lerPlanilha(remessa.tabelas);
+const dados = anexarOponentes(lerPlanilha(remessa.tabelas), remessa.tabelas);
 const nomes = dados.jogadores.map((j) => j.nome);
 
 const [titulos, ...linhas] = remessa.tabelas.rounds.linhas;
-const [, ...lances] = remessa.tabelas.eventos.linhas;
+const [titulosDosLances, ...lances] = remessa.tabelas.eventos.linhas;
+const RELOGIO = titulosDosLances!.indexOf('Clock');
 const coluna = (nome: string) => {
   const i = titulos!.indexOf(nome);
   if (i < 0) throw new Error(`sem a coluna ${nome}`);
@@ -107,7 +109,9 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       expect([nome, c.nome, c.rounds]).toEqual([nome, nome, doFiltro.length]);
       expect([nome, c.linha.kills, c.linha.mortes]).toEqual([nome, meu.kills, meu.mortes]);
       expect(c.linha.kd).toBeCloseTo(meu.kills / meu.mortes, 10);
-      expect(c.kdDoTime).toBeCloseTo(time.kills / time.mortes, 10);
+      expect(c.medias.kd).toBeCloseTo(time.kills / time.mortes, 10);
+      // o Rating do time é a média dos cinco
+      expect(c.medias.rating).toBeCloseTo(painel.total[lado || 'geral'].jogadores.reduce((s, x) => s + x.rating, 0) / nomes.length, 10);
       // a tela mostra a mesma linha da aba Individual Stats
       expect(c.linha).toEqual(painel.total[lado || 'geral'].jogadores[p]);
 
@@ -133,8 +137,8 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio
       const horas = [...duelos('OPK'), ...duelos('OPD')]
         .map((l) => lancesDoRound.get(chaveDoRound(l))!.find((e) => e[8] !== 'Plant')!)
-        .filter((e) => e[9] !== '')
-        .map((e) => segundos(e[9]!));
+        .filter((e) => e[RELOGIO] !== '')
+        .map((e) => segundos(e[RELOGIO]!));
       if (!horas.length) expect(c.relogioDoDuelo).toBeNull();
       else {
         expect([nome, c.relogioDoDuelo!.rounds]).toEqual([nome, horas.length]);
@@ -145,14 +149,14 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       const dele = lances.filter((e) => e[7] === nome && e[8] !== 'Plant' && chaves.has([e[0], e[1], e[2], e[3]].join('|')));
       expect([nome, c.duelos.length]).toEqual([nome, dele.length]);
 
-      // a lista por mapa: cada mapa com a contagem dele, do melhor K/D para o pior
+      // a lista por mapa: cada mapa com a contagem dele, do melhor Rating para o pior
       for (const m of c.mapas) {
         const noMapa = doFiltro.filter((l) => l[C.mapa] === m.mapa);
         const kills = noMapa.reduce((s, l) => s + Number(l[coluna(`${nome}\nKills`)]), 0);
         const mortes = noMapa.filter((l) => l[coluna(`${nome}\nDied`)] === '1').length;
         expect([nome, m.mapa, m.kills, m.mortes]).toEqual([nome, m.mapa, kills, mortes]);
       }
-      expect(c.mapas.map((m) => m.kd)).toEqual(c.mapas.map((m) => m.kd).toSorted((a, b) => b - a));
+      expect(c.mapas.map((m) => m.rating)).toEqual(c.mapas.map((m) => m.rating).toSorted((a, b) => b - a));
       expect(c.mapas.reduce((s, m) => s + m.kills, 0)).toBe(meu.kills);
     });
   });

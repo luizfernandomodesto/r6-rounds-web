@@ -15,8 +15,8 @@ export type Situacao3 = 'vantagem' | 'igual' | 'desvantagem';
 /** Cada lado começa o round com 5. */
 export const POR_TIME = 5;
 
-/** Uma linha da Kill Timings com o nome do adversário (coluna "Opponent", quando a aba tiver). */
-export type EventoComOponente = Evento & { oponente?: string };
+/** Uma linha da Kill Timings com o nome do adversário (coluna "Opponent", quando a aba tiver). `oponenteNaoLido`: a célula tem "?". */
+export type EventoComOponente = Evento & { oponente?: string; oponenteNaoLido?: true };
 
 /** Por que um round ficou de fora de uma conta. */
 export type MotivoDeDuvida =

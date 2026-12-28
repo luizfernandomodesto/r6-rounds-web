@@ -65,7 +65,7 @@ export const rounds = {
   opk: { en: 'OPK', pt: 'OPK' },
   opd: { en: 'OPD', pt: 'OPD' },
   primeiro: { en: 'First Duel', pt: '1º Duelo' },
-  trocada: { en: 'Traded (Estimate)', pt: 'Trocada (Estimativa)' },
+  trocada: { en: 'Traded', pt: 'Trocada' },
   matou: { en: 'killed {x}', pt: 'matou {x}' },
   morreuPara: { en: 'killed by {x}', pt: 'morto por {x}' },
   depoisDoPlant: { en: 'Plant +{s}s', pt: 'Plant +{s}s' },

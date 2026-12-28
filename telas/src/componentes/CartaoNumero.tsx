@@ -5,7 +5,7 @@ import { type CorDoNumero, Faisca } from './Faisca';
 interface Props {
   cor: CorDoNumero;
   icone: ReactNode;
-  /** O nome do número, ou uma das contas do OPK (`TituloExplicado`). */
+  /** O nome do número, ou uma das contas explicadas (`TituloExplicado`). */
   titulo: ReactNode;
   /** O número grande, já formatado (com o % pequeno). */
   valor: ReactNode;

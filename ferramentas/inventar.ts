@@ -6,6 +6,7 @@ import type { Remessa } from '../shared/contrato.ts';
 
 const JOGADORES = ['Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa'];
 const TIMES = ['Capivaras', 'Araras FC', 'Os Pandas', 'Jacare Team', 'Lobo Guara', 'Polvo Gaming'];
+const RIVAIS = ['Quindim', 'Cocada', 'Pamonha', 'Curau', 'Beiju'];
 const DA_LIGA: Readonly<Record<string, string>> = { 'Jacare Team': 'Cloud9', 'Lobo Guara': 'M80' };
 // os nomes dos mapas e dos bombs são os do jogo (os mesmos de shared/painel/src/catalogo.ts)
 const MAPAS: Record<string, string[]> = {
@@ -166,8 +167,25 @@ function sortearRound(r: () => number, atacando: boolean, ganhou: boolean, forca
   return { kills, morreu, objetivo, umContraX, lances, abertura };
 }
 
+/** Quem do outro time matou ou morreu em cada lance: em quase metade das kills, quem acabou de matar um dos nossos (a troca). */
+function sortearRivais(r: () => number, lances: readonly Lance[]): string[] {
+  const vivos = new Set(RIVAIS);
+  let ultimo = '';
+  return lances.map(({ tipo }) => {
+    if (tipo === 'Plant') return '';
+    const quais = [...vivos];
+    const sorteado = quais[Math.floor(r() * quais.length)] ?? '';
+    if (tipo === 'Died') return (ultimo = sorteado);
+    const quem = vivos.has(ultimo) && r() < 0.45 ? ultimo : sorteado;
+    vivos.delete(quem);
+    return quem;
+  });
+}
+
 export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = false, inicio = new Date(Date.UTC(2031, 0, 5)) }: OpcoesDeInventar = {}): Remessa {
   const r = sorteio(semente);
+  // sorteio à parte: os nomes do outro time não mudam o resto da remessa
+  const rDosRivais = sorteio(semente + 7919);
   const um = <T>(lista: readonly T[]): T => lista[Math.floor(r() * lista.length)]!;
   const varios = (lista: readonly string[], n: number): string[] => [...lista].sort(() => r() - 0.5).slice(0, n);
 
@@ -181,10 +199,12 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
       ...JOGADORES.map((j) => `${j}\n1vX`),
     ],
   ];
-  const eventos: string[][] = [['Date', 'Team', 'Map', 'Round', 'Side', 'W/L', 'Bomb', 'Player', 'Event', 'Clock', 'Post-plant', 'Link']];
+  const eventos: string[][] = [['Date', 'Team', 'Map', 'Round', 'Side', 'W/L', 'Bomb', 'Player', 'Event', 'Opponent', 'Clock', 'Post-plant', 'Link']];
   const daHomepage: string[][] = [];
   // os mapas mais antigos ainda não têm hora nem operador, como na planilha de verdade antes destas colunas
   const semHora = Math.floor(mapas * 0.3);
+  // e o nome do adversário só começou a ser lido depois
+  const semRival = Math.floor(mapas * 0.4);
 
   let doDia: string[] = [];
   for (let m = 0; m < mapas; m++) {
@@ -230,14 +250,15 @@ export function inventar({ mapas = 40, semente = 6, folga = 1, estranhezas = fal
         ...ops,
         ...JOGADORES.map((_, i) => (x.umContraX[i] ? '1' : '')),
       ]);
-      for (const l of x.lances) {
+      const rivais = sortearRivais(rDosRivais, x.lances);
+      x.lances.forEach((l, i) => {
         const hora = m >= semHora;
         eventos.push([
-          data, time, mapa, String(n), lado, ganhou ? 'W' : 'L', bomb, JOGADORES[l.jogador]!, l.tipo,
+          data, time, mapa, String(n), lado, ganhou ? 'W' : 'L', bomb, JOGADORES[l.jogador]!, l.tipo, m >= semRival ? rivais[i]! : '',
           hora ? l.relogio : '', hora ? l.posPlant : '',
           hora ? `${video}?t=${inicioDoRound + 45 + l.passado}` : link,
         ]);
-      }
+      });
     }
 
     // na Homepage cada ban ocupa duas colunas: a sigla e o ícone (que é uma imagem, sem texto)

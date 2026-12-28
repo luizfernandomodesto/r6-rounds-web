@@ -1,17 +1,22 @@
 import { type FocusEvent, type PointerEvent as ToqueDoReact, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { JANELA_DE_TROCA } from '../../../shared/painel/src/analises/index.ts';
 import { useT } from '../nucleo/lingua';
 import { conversao as C } from '../textos/conversao';
+import { jogadores as J } from '../textos/jogadores';
 import { classes } from './classes';
 import { IconeAjuda, IconeChevron } from './Icones';
 import { encaixarDica } from './lugarDaDica';
 
-/** As duas contas do OPK: o nome e a explicação de cada uma são os mesmos em todo lugar. */
+/** As contas que têm explicação: o nome e a explicação de cada uma são os mesmos em todo lugar. */
 const CONTAS = {
   opk: { nome: C.deOpk, curto: C.deOpkCurta, explica: C.deOpkExplica },
   round: { nome: C.deRound, curto: C.deRoundCurta, explica: C.deRoundExplica },
+  rating: { nome: J.rating, curto: J.rating, explica: J.ratingExplica },
+  kost: { nome: J.kost, curto: J.kost, explica: J.kostExplica },
+  troca: { nome: J.trade, curto: J.trade, explica: J.tradeExplica },
 } as const;
-export type Conversao = keyof typeof CONTAS;
+export type ContaExplicada = keyof typeof CONTAS;
 
 /** O que abriu o balão: passar o mouse, chegar pelo teclado, ou tocar. Aberto pelo mouse ou pelo teclado, ele não recebe o clique, que vai para o botão que estiver embaixo dele. */
 type Como = 'mouse' | 'foco' | 'toque';
@@ -27,7 +32,7 @@ function naTela(titulo: HTMLElement): boolean {
 }
 
 interface Props {
-  qual: Conversao;
+  qual: ContaExplicada;
   /** O nome curto, onde a coluna é estreita. */
   curto?: boolean;
   /** O nome já está desenhado ao lado (o radar): aqui só o sinal de ajuda, e o nome para o leitor de tela. */
@@ -36,7 +41,7 @@ interface Props {
   aoOrdenar?: () => void;
 }
 
-/** O nome de uma das contas do OPK, com o balão que explica: passar o mouse, chegar pelo teclado ou tocar. */
+/** O nome de uma das contas, com o balão que explica: passar o mouse, chegar pelo teclado ou tocar. */
 export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdenar }: Props) {
   const t = useT();
   const id = useId();
@@ -50,7 +55,12 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
     const fechar = () => setComo(null);
     fecharOAberto?.();
     fecharOAberto = fechar;
-    const encaixar = () => encaixarDica(balao.current!, caixa.current!.getBoundingClientRect());
+    const encaixar = () => {
+      const { x, y, width, bottom } = caixa.current!.getBoundingClientRect();
+      // no título de uma coluna, o balão fica acima da linha toda: os outros têm mais linhas, e ele tamparia o "i" deles
+      const alto = caixa.current!.closest('thead')?.getBoundingClientRect().top ?? y;
+      encaixarDica(balao.current!, new DOMRect(x, alto, width, bottom - alto));
+    };
     encaixar();
     // chegar num título pelo teclado rola a tela até ele: o balão vai junto, até o título sair da tela; nos outros casos, rolar tira o balão
     const aoRolar = () => (como === 'foco' && naTela(caixa.current!) ? encaixar() : fechar());
@@ -110,7 +120,7 @@ export function TituloExplicado({ qual, curto = false, soAjuda = false, aoOrdena
       {createPortal(
         <div className={classes('dica explica-dica', como)} role="tooltip" id={id} ref={balao} hidden={!como}>
           <strong>{t(conta.nome)}</strong>
-          <p>{t(conta.explica)}</p>
+          <p>{t(conta.explica, { s: JANELA_DE_TROCA })}</p>
         </div>,
         document.body,
       )}

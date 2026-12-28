@@ -136,7 +136,7 @@ function Lista({ lado, bombs: doLado, um }: { lado: Lado; bombs: readonly BombDo
               {estaAberto && (
                 <div className="b-mais">
                   <Quadrados rounds={b.rounds} />
-                  <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} quadro="meia" />
+                  <TabelaDeNumeros jogadores={linha.jogadores} rounds={linha.rounds} roundsComKills={linha.roundsComKills} roundsComTrocas={linha.roundsComTrocas} />
                 </div>
               )}
             </li>

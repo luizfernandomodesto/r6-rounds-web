@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { inventar } from '../ferramentas/inventar.ts';
 import type { NomeDaTabela, Remessa } from '../shared/contrato';
 import { cortarRemessa, nomeDoCorte, partesDasColunas } from '../shared/corte';
-import { eventosPorRound } from '../shared/painel/src/analises/index.ts';
-import { lerPlanilha } from '../shared/painel/src/index.ts';
+import { anexarOponentes, eventosPorRound } from '../shared/painel/src/analises/index.ts';
+import { lerPlanilha, painelIndividualStats } from '../shared/painel/src/index.ts';
 import { TITULOS_EVENTOS, TITULOS_MAPAS, TITULOS_ROUNDS } from '../shared/painel/src/leitura.ts';
 import { comMudanca, DENTRO_DE, ehItem, estaAVista, type Item, type Parte, PARTES, partesAVista, type Quadrado, QUADRADOS, TELAS, telaDo, temDadosDeJogador } from '../shared/visao';
 
@@ -168,11 +168,27 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     expect(aMais('inicio.fracos', 'inicio.lados', 'mapas.bans')).toEqual(['rounds']);
   });
 
-  it('o nome do adversário da kill só vai para quem o vê', () => {
+  it('quem só vê um quadrado com o Rating recebe tudo o que a conta usa: o número é o mesmo para todos', () => {
+    const numeros = (tabelas: Remessa['tabelas']) => painelIndividualStats(anexarOponentes(lerPlanilha(tabelas), tabelas)).total;
+    const certo = numeros(inteira.tabelas);
+    expect(certo.geral.jogadores.reduce((s, j) => s + j.trocas, 0)).toBeGreaterThan(20);
+    const doRating = ['mapas.bombsJogadores', 'geral.bombsJogadores', 'mapas.operadores', 'geral.operadores', 'strats.jogadores'] as const;
+    const doJogador = ['resumo', 'comparado', 'tempo', 'operadores', 'porMapa', 'ganhos', 'todos'].map((x) => `jogadores.${x}` as Quadrado);
+    for (const q of [...doRating, ...doJogador]) expect(numeros(cortarRemessa(inteira, new Set(QUADRADOS[q])).tabelas), q).toEqual(certo);
+  });
+
+  it('o nome do adversário da kill só vai para quem o vê; para quem só usa o Rating, vai um apelido', () => {
     const remessa = structuredClone(inteira);
-    remessa.tabelas.eventos.linhas.forEach((l, i) => l.push(i ? 'Rival' : 'Opponent'));
+    const onde = remessa.tabelas.eventos.linhas[0]!.indexOf('Opponent');
+    for (const l of remessa.tabelas.eventos.linhas.slice(1)) l[onde] = 'Rival';
     const sai = (...q: Quadrado[]) => JSON.stringify(cortarRemessa(remessa, partesAVista(so(...q)))).includes('Rival');
-    expect(sai('jogadores.relogio', 'jogadores.resumo', 'jogadores.situacao', 'jogadores.ultimoVivo', 'duelos.numeros')).toBe(false);
+    expect(sai('jogadores.relogio', 'jogadores.aberturas', 'jogadores.situacao', 'jogadores.ultimoVivo', 'duelos.numeros')).toBe(false);
+    for (const q of comQuadrado('eventos.mesmoOponente')) expect(sai(q), q).toBe(false);
+    // o "?" e o "TK" não são nomes, e a conta das mortes trocadas precisa deles
+    const [um, outro, naoLido, tk] = remessa.tabelas.eventos.linhas.slice(1, 5);
+    [um![onde], outro![onde], naoLido![onde], tk![onde]] = ['Rival', 'rival', '?', 'TK'];
+    const { linhas } = cortarRemessa(remessa, partesAVista(so('jogadores.todos'))).tabelas.eventos;
+    expect(linhas.slice(1, 5).map((l) => l[onde])).toEqual(['adversario_1', 'adversario_1', '?', 'TK']);
     for (const q of ['jogadores.mapaDeDuelos', 'duelos.lista', 'round.linhaDoTempo', 'tabela.eventos'] as const) expect(sai(q), q).toBe(true);
   });
 });

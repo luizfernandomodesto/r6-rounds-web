@@ -13,7 +13,7 @@
  * Quando o resultado do round não fecha com a conta, o round inteiro fica marcado como incerto.
  */
 import type { Dados, Round, TipoDeEvento } from '../tipos.ts';
-import { eventosPorRound, oponenteDe, temKills, videoDoLink } from './selecao.ts';
+import { eventosPorRound, oponenteDe, oponenteNaoLido, temKills, videoDoLink } from './selecao.ts';
 import { POR_TIME, type MotivoDeDuvida, type Situacao3 } from './tipos.ts';
 
 export interface LanceDoRound {
@@ -25,6 +25,8 @@ export interface LanceDoRound {
   quem: string;
   /** Quem morreu (na kill) ou quem matou (na morte), se a aba tiver a coluna "Opponent". */
   oponente: string | null;
+  /** O nome está como "?" na planilha. */
+  oponenteNaoLido: boolean;
   relogio: number | null;
   posPlant: number | null;
   url: string;
@@ -131,6 +133,7 @@ export function linhaDoTempo(dados: Dados, i: number, eventos: readonly number[]
       jogador: e.jogador,
       quem: e.quem,
       oponente: oponenteDe(e),
+      oponenteNaoLido: oponenteNaoLido(e),
       relogio: e.posPlant === null ? e.relogio : null,
       posPlant: e.posPlant,
       url: e.url,

@@ -10,7 +10,7 @@ import { conversao as C } from '../../textos/conversao';
 import { jogadores as T } from '../../textos/jogadores';
 import type { ContasDoJogador, Eixo } from './contas';
 
-const NOMES = { kd: T.kd, kpr: T.killsPorRound, srv: T.sobrevivencia, kost: T.kost, duelos: C.deOpk } satisfies Record<Medida, unknown>;
+const NOMES = { rating: T.rating, kpr: T.killsPorRound, srv: T.sobrevivencia, kost: T.kost, duelos: C.deOpk } satisfies Record<Medida, unknown>;
 const EM_PORCENTO: ReadonlySet<Medida> = new Set(['srv', 'kost', 'duelos']);
 
 interface Pronto extends Eixo {

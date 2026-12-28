@@ -1,33 +1,41 @@
+import { useMemo } from 'react';
 import type { JogadorENumeros } from '../../../shared/painel/src/index.ts';
 import { useT } from '../nucleo/lingua';
-import { type Quadro, useTelaEstreita } from '../nucleo/useTelaEstreita';
+import { useLargura } from '../nucleo/useLargura';
 import { jogadores as T } from '../textos/jogadores';
 import { type CampoDeNumero, useCamposDeNumeros } from './camposDeNumeros';
+import { NotaDosRounds } from './NotaDosRounds';
 import { TituloExplicado } from './TituloExplicado';
 
 interface Props {
   jogadores: readonly JogadorENumeros[];
   rounds: number;
   roundsComKills: number;
-  /** O tamanho do quadro em que ela está. */
-  quadro?: Quadro;
+  roundsComTrocas: number;
 }
 
-/** Os números de cada jogador num bomb ou numa strat: os mesmos campos da tabela de "All" em Players. */
-export function TabelaDeNumeros({ jogadores, rounds, roundsComKills, quadro = 'inteira' }: Props) {
+/** Onde a tabela se divide para caber sem rolar para o lado: a partir de cada largura do quadro (px), os campos que começam outra parte. */
+const DIVISOES: readonly (readonly [number, readonly string[]])[] = [
+  [590, []],
+  [350, ['trade']],
+  [0, ['srv', 'conv']],
+];
+
+/** Os números de cada jogador num bomb ou numa strat, do maior Rating para o menor: os mesmos campos da tabela de "All" em Players. */
+export function TabelaDeNumeros({ jogadores: naOrdemDaPlanilha, rounds, roundsComKills, roundsComTrocas }: Props) {
+  const jogadores = useMemo(() => naOrdemDaPlanilha.toSorted((a, b) => b.rating - a.rating), [naOrdemDaPlanilha]);
   const campos = useCamposDeNumeros(jogadores, roundsComKills);
-  // no celular (e num quadro estreito) em duas partes, uma embaixo da outra: nenhum campo fica escondido para o lado
-  const duelos = campos.findIndex((c) => c.id === 'opk');
-  const partes = useTelaEstreita(quadro) ? [campos.slice(0, duelos), campos.slice(duelos)] : [campos];
-  const t = useT();
+  const [area, largura] = useLargura<HTMLDivElement>();
+  // num quadro estreito, em duas ou três partes, uma embaixo da outra: nenhum campo fica escondido para o lado
+  const cortes = DIVISOES.find(([de]) => largura >= de)![1].map((id) => campos.findIndex((c) => c.id === id));
+  const partes = [0, ...cortes].map((de, i) => campos.slice(de, cortes[i]));
   return (
-    <>
+    <div ref={area}>
       {partes.map((parte) => (
         <Parte key={parte[0]!.id} campos={parte} jogadores={jogadores} />
       ))}
-      {/* KPR, SRV e KOST dividem só por estes: sem dizer quantos são, a conta não fecharia com o total de rounds */}
-      {roundsComKills < rounds && <p className="nota">{t(T.roundsNaTabela, { n: rounds, k: roundsComKills })}</p>}
-    </>
+      <NotaDosRounds rounds={rounds} comKills={roundsComKills} comTrocas={roundsComTrocas} />
+    </div>
   );
 }
 

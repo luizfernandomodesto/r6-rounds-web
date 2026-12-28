@@ -1,5 +1,5 @@
 import { type MouseEvent, useState } from 'react';
-import { type Duelo, pontoNoMapa } from '../../../../shared/painel/src/analises/index.ts';
+import { type Duelo, JANELA_DE_TROCA, pontoNoMapa } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, formatarDia, formatarRelogio } from '../../../../shared/painel/src/index.ts';
 import { linkSeguro } from '../../../../shared/colunas.ts';
 import { Dobra } from '../../componentes/Dobra';
@@ -93,7 +93,7 @@ export function MapaDeDuelos({ contas, jogo, aoLimparJogo }: { contas: ContasDoJ
         <p className="sem-grafico">{t(T.semRelogio)}</p>
       ) : (
         <>
-          <p className="nota sub">{tipo === 'trocada' || tipo === 'troca' ? t(T.trocaEstimada) : t(T.cadaDuelo)}</p>
+          <p className="nota sub">{tipo === 'trocada' || tipo === 'troca' ? t(T.regraDaTroca, { s: JANELA_DE_TROCA }) : t(T.cadaDuelo)}</p>
           <div className="chips" role="group" aria-label={t(T.tipoDeDuelo)}>
             {TIPOS.map((x) => (
               <button

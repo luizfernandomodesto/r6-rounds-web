@@ -8,7 +8,6 @@ import {
   listaDeDuelos,
   painelAberturas,
   painelGanhosPerdidos,
-  painelKost,
   operadorMaisUsado,
   painelOperadores,
   painelSituacao,
@@ -29,18 +28,18 @@ const duelos = (v: RoundDeVerdade): LanceDeVerdade[] => v.lances.filter((l) => l
 /** Dois lances que nem o relógio nem o link separam. */
 const juntos = (a: LanceDeVerdade, b: LanceDeVerdade): boolean => a.relogio === b.relogio && a.posPlant === b.posPlant && a.momento === b.momento;
 
-/** A troca pela definição (ver inspiracao/SPEC.md), tirada da verdade. */
-function trocada(v: RoundDeVerdade, morte: LanceDeVerdade, comNomes: boolean): boolean {
+/** A troca pela definição (analises/trocas.ts), tirada da verdade. */
+function trocada(v: RoundDeVerdade, morte: LanceDeVerdade): boolean {
   const plant = v.lances.find((l) => l.tipo === 'plant')?.relogio ?? null;
   return duelos(v).some((k) => {
     if (k.tipo !== 'kill' || k.jogador === morte.jogador) return false;
     if (k.ordem < morte.ordem && !juntos(k, morte)) return false;
-    if (comNomes && k.outro !== morte.outro) return false;
+    if (k.outro !== morte.outro) return false;
     const s =
       morte.posPlant !== null
         ? k.posPlant === null ? -1 : k.posPlant - morte.posPlant
         : k.posPlant === null ? morte.relogio! - k.relogio! : morte.relogio! - plant! + k.posPlant;
-    return s >= 0 && s <= 10;
+    return s >= 0 && s <= 5;
   });
 }
 
@@ -121,28 +120,35 @@ describe('sem morte escondida, tudo é certo', () => {
   });
 
   for (const [nome, s, comNomes] of [['com os nomes', sim, true], ['sem os nomes', semNomes, false]] as const) {
-    it(`KOS, KOST e trocas, ${nome}`, () => {
-      const kos = [0, 0, 0, 0, 0];
-      const kost = [0, 0, 0, 0, 0];
-      const trocadas = [0, 0, 0, 0, 0];
+    it(`KOST, trocas e Rating, ${nome}`, () => {
+      const zeros = (): number[] => [0, 0, 0, 0, 0];
+      const [kost, trocadas, kills, mortes, opk, opd, plants] = [zeros(), zeros(), zeros(), zeros(), zeros(), zeros(), zeros()];
       s.verdade.forEach((v, i) => {
         const r = s.dados.rounds[i]!;
         for (let p = 0; p < 5; p++) {
           const morte = duelos(v).find((l) => l.tipo === 'morte' && l.jogador === p);
-          const fez = duelos(v).some((l) => l.tipo === 'kill' && l.jogador === p) || r.objetivos[p]! > 0 || !morte;
-          const foi = morte ? trocada(v, morte, comNomes) : false;
-          if (fez) kos[p]!++;
-          if (fez || foi) kost[p]!++;
+          const matou = duelos(v).filter((l) => l.tipo === 'kill' && l.jogador === p).length;
+          const foi = comNomes && morte !== undefined && trocada(v, morte);
+          kills[p]! += matou;
+          if (morte) mortes[p]!++;
+          if (matou || r.objetivos[p]! > 0 || !morte || foi) kost[p]!++;
           if (foi) trocadas[p]!++;
+          if (r.objetivos[p]! > 0 && v.lado === 'atk') plants[p]!++;
+          if (r.duelista === p) (r.duelo === 'OPK' ? opk : opd)[p]!++;
         }
       });
-      const k = painelKost(s.dados);
-      expect(k.aproximado).toBe(!comNomes);
-      expect(k.coberturaDoKost.usados).toBe(s.verdade.length);
-      expect(k.jogadores.map((j) => j.trocadas)).toEqual(trocadas);
-      expect(k.jogadores.map((j) => Math.round(j.kos! * s.verdade.length))).toEqual(kos);
-      expect(k.jogadores.map((j) => Math.round(j.kost! * s.verdade.length))).toEqual(kost);
-      expect(trocadas.reduce((a, b) => a + b)).toBeGreaterThan(20);
+      const { rounds, roundsComKills, roundsComTrocas, jogadores } = painelIndividualStats(s.dados).total.geral;
+      const n = s.verdade.length;
+      expect([rounds, roundsComKills]).toEqual([n, n]);
+      expect(roundsComTrocas).toBe(comNomes ? n : 0);
+      expect(jogadores.map((j) => j.mortesSabidas)).toEqual(comNomes ? mortes : zeros());
+      expect(jogadores.map((j) => j.trocas)).toEqual(trocadas);
+      expect(jogadores.map((j) => Math.round(j.kost * n))).toEqual(kost);
+      jogadores.forEach((j, p) => {
+        const [k, d, x, o, m, u, b] = [kills[p]!, mortes[p]!, kost[p]!, opk[p]!, opd[p]!, j.umContraX, plants[p]!].map((q) => q / n) as [number, number, number, number, number, number, number];
+        expect(j.rating).toBeCloseTo(-0.4118 + 0.9366 * k + 1.1667 * (1 - d) + 0.5909 * x + 0.3211 * o - 0.3029 * m + 0.6918 * u + 0.264 * b, 10);
+      });
+      if (comNomes) expect(trocadas.reduce((a, b) => a + b)).toBeGreaterThan(20);
     });
   }
 
@@ -246,11 +252,13 @@ describe('mapas jogados, operadores e ranking', () => {
   it('o desempenho no tempo soma os mesmos kills e mortes', () => {
     const d = desempenhoPorJogo(sim.dados, {}, 'Brisa');
     expect(d.jogos).toHaveLength(60);
-    expect(d.total.kills).toBe(painelIndividualStats(sim.dados).total.geral.jogadores[0]!.kills);
+    const geral = painelIndividualStats(sim.dados).total.geral.jogadores;
+    const soma = (jogos: typeof d.jogos, c: 'kills' | 'mortes') => jogos.reduce((s, j) => s + j[c], 0);
+    expect([soma(d.jogos, 'kills'), soma(d.jogos, 'mortes')]).toEqual([geral[0]!.kills, geral[0]!.mortes]);
     expect(d.ultimos.mapas).toBe(5);
     expect(d.anteriores.mapas).toBe(5);
-    expect(d.tendencia).toBeCloseTo(d.ultimos.kd! / d.anteriores.kd! - 1, 9);
-    expect(d.melhor!.kd).toBeGreaterThanOrEqual(d.pior!.kd);
+    expect(d.tendencia).toBeCloseTo(d.ultimos.rating! / d.anteriores.rating! - 1, 9);
+    expect(d.melhor!.rating).toBeGreaterThanOrEqual(d.pior!.rating);
     expect([...d.jogos].sort((a, b) => a.dia! - b.dia!)).toEqual(d.jogos);
     expect(d.jogos.every((j) => j.posicoes.length === j.rounds)).toBe(true);
     // com 9 mapas não há 5 de cada lado para comparar
@@ -258,7 +266,10 @@ describe('mapas jogados, operadores e ranking', () => {
     expect([curto.ultimos.mapas, curto.anteriores.mapas, curto.tendencia]).toEqual([5, 4, null]);
     const time = desempenhoPorJogo(sim.dados);
     expect(time.jogador).toBeNull();
-    expect(time.total.kills).toBe(sim.verdade.flatMap(duelos).filter((l) => l.tipo === 'kill').length);
+    // o do time é a média dos cinco, mapa a mapa
+    const cadaUm = sim.dados.jogadores.map((j) => desempenhoPorJogo(sim.dados, {}, j.nome).jogos);
+    time.jogos.forEach((j, i) => expect(j.rating).toBeCloseTo(cadaUm.reduce((s, x) => s + x[i]!.rating, 0) / 5, 10));
+    expect(soma(time.jogos, 'kills')).toBe(sim.verdade.flatMap(duelos).filter((l) => l.tipo === 'kill').length);
   });
 
   it('operadores: um por jogador e round, e a soma das kills fecha', () => {

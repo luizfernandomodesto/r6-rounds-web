@@ -126,7 +126,7 @@ const TITULOS_DO_OPONENTE = ['opponent', 'oponente'];
 
 /**
  * Lê a coluna "Opponent" da Kill Timings, se ela existir (o nome de quem matou ou de quem morreu),
- * e devolve os dados com `oponente` nas linhas que têm. Sem a coluna, devolve os mesmos dados.
+ * e devolve os dados com `oponente` nas linhas que têm (com "?", só `oponenteNaoLido`). Sem a coluna, devolve os mesmos dados.
  * `abas` é o mesmo que vai para `lerPlanilha`.
  */
 export function anexarOponentes(dados: Dados, abas: Readonly<Record<string, AbaRecebida>>): Dados {
@@ -140,13 +140,14 @@ export function anexarOponentes(dados: Dados, abas: Readonly<Record<string, AbaR
     const porLinha = new Map<number, string>();
     for (let i = em + 1; i < linhas.length; i++) {
       const nome = limpo((linhas[i] ?? [])[col]);
-      if (nome !== '' && nome !== '?') porLinha.set(primeira + i, nome);
+      if (nome !== '') porLinha.set(primeira + i, nome);
     }
     return {
       ...dados,
       eventos: dados.eventos.map((e): EventoComOponente => {
         const oponente = porLinha.get(e.linha);
-        return oponente === undefined ? e : { ...e, oponente };
+        if (oponente === undefined) return e;
+        return oponente === '?' ? { ...e, oponenteNaoLido: true } : { ...e, oponente };
       }),
     };
   }
@@ -156,6 +157,9 @@ export function anexarOponentes(dados: Dados, abas: Readonly<Record<string, AbaR
 export function oponenteDe(e: Evento): string | null {
   return (e as EventoComOponente).oponente ?? null;
 }
+
+/** Alguém matou ou morreu ali, mas o nome não foi lido ("?"). A célula vazia é outra coisa: não houve adversário. */
+export const oponenteNaoLido = (e: Evento): boolean => (e as EventoComOponente).oponenteNaoLido === true;
 
 /** Junta a cobertura de uma conta. */
 export class Contador {

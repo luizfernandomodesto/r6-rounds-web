@@ -2212,12 +2212,15 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   // uma das melhores ou das piores abre ali mesmo, com os jogadores e os rounds dela, sem abrir na lista; só uma por vez
   await expect(page).toHaveURL(/[?&]ord=winrate\.desc/);
   const abertas = page.locator('.strat-bt[aria-expanded="true"]');
-  // todos os campos da tabela de "All"; no celular em duas partes, para nenhum ficar escondido para o lado
-  const partes = celular() ? 2 : 1;
+  // todos os campos da tabela de "All"; no celular em três partes, para nenhum ficar escondido para o lado
+  const partes = celular() ? 3 : 1;
   const temTudo = async (onde) => {
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
-    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['Rating', 'K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'Trade', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
+    // do maior Rating para o menor
+    const ratings = (await page.locator(`${onde} .strat-dentro .numeros`).first().locator('tbody td:nth-child(2)').allTextContents()).map(Number);
+    expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
     await semSobraNaLargura(page);
     // nem o quadro nem a tabela dos jogadores rolam para o lado, e ela não sai do cartão
     const sobras = await page.locator(`${onde} .rolagem`).evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
@@ -2331,7 +2334,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   expect(erros).toEqual([]);
 });
 
-test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cada uma: mouse, teclado e toque', async ({ page }) => {
+test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cada conta: mouse, teclado e toque', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -2356,6 +2359,9 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
 
   const balao = page.locator('.explica-dica:visible');
   const EXPLICA = {
+    Rating: 'Overall performance per round, with kills, survival, KOST, first duels, 1vX and plants; 1.00 is the average in competitive play.',
+    KOST: 'Percentage of rounds with a kill, an objective, survival or a traded death.',
+    Trade: 'Deaths where a teammate killed the same opponent within 5 seconds.',
     'OPK Conversion': 'Percentage of first duels (OPK + OPD) won.',
     'OPK Round Conversion': 'Percentage of rounds the team won when the player got the OPK.',
   };
@@ -2381,7 +2387,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
       await ajuda(nome).scrollIntoViewIfNeeded();
       await ajuda(nome).tap();
       await explica(nome);
-      await ordenadaPor('K/D');
+      await ordenadaPor('Rating');
     }
     await page.locator('main h1').tap();
     await expect(balao).toHaveCount(0);
@@ -2389,7 +2395,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
     const sinal = await ajuda('OPK Round Conversion').locator('svg').boundingBox();
     await page.touchscreen.tap(sinal.x - 6, sinal.y + sinal.height / 2);
     await explica('OPK Round Conversion');
-    await ordenadaPor('K/D');
+    await ordenadaPor('Rating');
     await page.locator('main h1').tap();
     await expect(balao).toHaveCount(0);
     // tocar no nome ordena, sem balão na frente dos números
@@ -2422,8 +2428,8 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   }
 
   // pelo teclado (também no celular, com um teclado ligado): chegar no título abre, ir para o próximo troca, Esc fecha
-  await titulo('OPD').focus();
-  for (const nome of Object.keys(EXPLICA)) {
+  for (const [antes, nome] of [['Player', 'Rating'], ['SRV', 'KOST'], ['KOST', 'Trade'], ['OPD', 'OPK Conversion'], ['OPK Conversion', 'OPK Round Conversion']]) {
+    await titulo(antes).focus();
     await page.keyboard.press('Tab');
     await expect(titulo(nome)).toBeFocused();
     await explica(nome);
@@ -2453,7 +2459,12 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
     await expect(balao).toHaveCount(0);
   };
   await page.goto('/players');
-  await page.locator('nav.seletor.jogadores a').nth(1).click();
+  const umJogador = page.locator('nav.seletor.jogadores a').nth(1);
+  // no celular, com o dedo: um clique deixaria o mouse parado ali, e a página rolaria até o título ficar embaixo dele
+  await (celular() ? umJogador.tap() : umJogador.click());
+  await expect(page.locator('.jh-rating')).toBeVisible();
+  for (const [n, nome] of ['KOST', 'Trade'].entries()) await abrir(page.locator('.jh-faixa .explica button').nth(n), nome);
+  await abrir(page.locator('.jh-rating .explica button'), 'Rating');
   await abrir(page.locator('.jh-duelos .explica button'), 'OPK Conversion');
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
   await abrir(page.locator('.g-prim .explica button'), 'OPK Round Conversion');
@@ -2467,12 +2478,38 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   await page.goto('/maps?mapa=Bank');
   await abrir(page.locator('.kpi.duelo .explica button'), 'OPK Conversion');
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
-  await page.locator('.g-bombs .link-linha').first().click();
-  const doBomb = page.locator('.b-mais .numeros').filter({ has: page.locator('.explica') }).first();
-  const curtos = (await doBomb.locator('thead .n').allTextContents()).map((x) => x.trim());
+  const umBomb = page.locator('.g-bombs .link-linha').first();
+  await (celular() ? umBomb.tap() : umBomb.click());
+  const doBomb = page.locator('.b-mais');
+  const curtos = (await doBomb.locator('.numeros thead .n').allTextContents()).map((x) => x.trim());
   expect(curtos.slice(curtos.indexOf('OPD'), curtos.indexOf('OPD') + 3)).toEqual(['OPD', 'OPK Conv.', 'OPK Round Conv.']);
-  await abrir(doBomb.locator('.explica.opk button'), 'OPK Conversion');
-  await abrir(doBomb.locator('.explica.round button'), 'OPK Round Conversion');
+  await abrir(doBomb.locator('.numeros .explica.opk button'), 'OPK Conversion');
+  await abrir(doBomb.locator('.numeros .explica.round button'), 'OPK Round Conversion');
+  // o balão de um título não tampa o sinal de ajuda dos outros, também com a tabela inteira numa tela média
+  const tampados = (e) => {
+    const b = e.getBoundingClientRect();
+    return [...document.querySelectorAll('.b-mais thead .explica .ajuda')].filter((x) => {
+      const q = x.getBoundingClientRect();
+      return q.right > b.left && q.left < b.right && q.bottom > b.top && q.top < b.bottom;
+    }).length;
+  };
+  for (const width of [tela.width, 768]) {
+    await page.setViewportSize({ width, height: tela.height });
+    // até 899 px os quadros vêm fechados
+    if (width < 900) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
+    for (const [classe, nome] of [['rating', 'Rating'], ['kost', 'KOST'], ['troca', 'Trade']]) {
+      const alvo = doBomb.locator(`.numeros .explica.${classe} button`);
+      await alvo.scrollIntoViewIfNeeded();
+      if (celular()) await alvo.tap();
+      else await alvo.hover();
+      await explica(nome);
+      expect(await balao.evaluate(tampados), `${nome} em ${width}`).toBe(0);
+      if (celular()) await alvo.tap();
+      else await page.mouse.move(5, 5);
+      await expect(balao).toHaveCount(0);
+    }
+  }
+  await page.setViewportSize(tela);
   const sobras = await page.locator('.b-mais .rolagem').evaluateAll((es) => es.map((e) => e.scrollWidth - e.clientWidth));
   expect(Math.max(...sobras)).toBeLessThanOrEqual(0);
   await semSobraNaLargura(page);
@@ -2606,12 +2643,12 @@ test('escolher um mapa e um jogador, e o site lembrar o jogador', async ({ page 
   await expect(page).toHaveURL(/[?&]lado=def(&|$)/);
   await expect(page.locator('.g-todos table')).toBeVisible();
   await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Defender']);
-  // a ordem por uma coluna que saiu volta para o K/D, com a seta no título
+  // a ordem por uma coluna que saiu volta para o Rating, com a seta no título
   await page.locator('.g-todos th.c-op button').click();
   await expect(page.locator('.g-todos th.c-op')).toHaveAttribute('aria-sort', 'ascending');
   await page.locator('.lado-seg:visible label', { hasText: 'Attack' }).click();
   await expect(page.locator('.g-todos th.c-op')).toHaveText(['Most Used Attacker']);
-  await expect(page.locator('.g-todos th[aria-sort]')).toHaveText('K/D');
+  await expect(page.locator('.g-todos th[aria-sort]')).toHaveText('Rating');
   await page.locator('.lado-seg:visible label', { hasText: 'Defense' }).click();
   await expect(page.locator('.g-jogador')).toHaveCount(0);
   await semSobraNaLargura(page);
@@ -3506,7 +3543,8 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await expect(page.getByText('Kills And Deaths')).toHaveCount(0);
 
     // o quadrado volta: enquanto os números não chegam (ou se não chegarem), ele não aparece zerado
-    await mudar('esconder', 'duelos');
+    // os operadores: sem eles em nenhum outro quadrado, os dados que a conta tem não bastam, e a tela pede de novo
+    await mudar('esconder', 'duelos', 'geral.operadores');
     await page.goto('/players');
     await expect(tabela).toBeVisible();
     let soltar;
@@ -3518,7 +3556,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
       await espera;
       return rota.continue();
     });
-    await mudar('mostrar', 'jogadores.relogio');
+    await mudar('mostrar', 'jogadores.operadores');
     for (const vez of [1, 2]) {
       await page.clock.fastForward('03:00');
       await expect.poll(() => pedidos).toBe(vez);
@@ -3527,8 +3565,8 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     }
     soltar();
     await page.getByRole('navigation', { name: 'Player' }).getByRole('link', { name: 'Pipoca' }).click();
-    await expect(page.locator('.g-relogio .colunas li').first()).toBeAttached();
-    await expect(page.locator('.g-relogio .sem-grafico')).toHaveCount(0);
+    await expect(page.locator('.g-ops .ops tbody tr').first()).toBeAttached();
+    await expect(page.locator('.g-ops .sem-grafico')).toHaveCount(0);
     await page.unroute('**/api/dados');
     await semSobraNaLargura(page);
 

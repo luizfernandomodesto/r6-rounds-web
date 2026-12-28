@@ -29,8 +29,12 @@ export const PARTES = [
   // parte nova entra sempre no fim: a versão de um corte sai da posição de cada uma
   'rounds.temDuelista', // no lugar do nome, um só para todos: dá para somar os duelos do time sem dizer de quem são
   'eventos.oponente',
+  'eventos.mesmoOponente', // no lugar do nome, um apelido: dá para contar as mortes trocadas sem dizer quem é o adversário
 ] as const;
 export type Parte = (typeof PARTES)[number];
+
+/** Tudo o que o Rating usa (shared/painel/src/rating.ts). Faltando uma, uma conta veria um Rating diferente do das outras. */
+const DO_RATING = ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'eventos', 'eventos.mesmoOponente'] as const satisfies readonly Parte[];
 
 /** Cada quadrado do site: "tela.quadrado", na ordem em que aparecem. */
 export const QUADRADOS = {
@@ -52,11 +56,11 @@ export const QUADRADOS = {
   'mapas.ranking': [],
   'mapas.rankingOpk': ['rounds', 'rounds.duelo'],
   'mapas.bombs': ['rounds'],
-  'mapas.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'mapas.bombsJogadores': [...DO_RATING],
   'mapas.tempo': [],
   'mapas.bans': ['scrims.bans'],
   'mapas.perdidos': ['rounds', 'rounds.video'],
-  'mapas.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+  'mapas.operadores': [...DO_RATING, 'rounds.operadores'],
 
   // os mesmos quadrados da tela de um mapa, com os mapas juntos
   'geral.winrate': [],
@@ -65,33 +69,33 @@ export const QUADRADOS = {
   'geral.ranking': [],
   'geral.rankingOpk': ['rounds', 'rounds.duelo'],
   'geral.bombs': ['rounds'],
-  'geral.bombsJogadores': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'geral.bombsJogadores': [...DO_RATING],
   'geral.tempo': [],
   'geral.bans': ['scrims.bans'],
   'geral.perdidos': ['rounds', 'rounds.video'],
-  'geral.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
+  'geral.operadores': [...DO_RATING, 'rounds.operadores'],
 
   'strats.destaques': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   'strats.lista': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.temDuelista'],
   // a setinha que abre cada strat, nas melhores e piores e na lista; o que há dentro são os dois de baixo
   'strats.abrir': [],
-  'strats.jogadores': ['rounds', 'rounds.strat', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'strats.jogadores': [...DO_RATING, 'rounds.strat'],
   'strats.rounds': ['rounds', 'rounds.strat', 'rounds.video'],
   // o botão que leva a Rounds com o filtro da strat: só aparece para quem vê a lista de lá
   'strats.irParaRounds': [],
 
-  'jogadores.resumo': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.operadores', 'eventos'],
-  'jogadores.comparado': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
-  'jogadores.tempo': ['rounds', 'rounds.kills'],
+  'jogadores.resumo': [...DO_RATING, 'rounds.operadores'],
+  'jogadores.comparado': [...DO_RATING],
+  'jogadores.tempo': [...DO_RATING],
   'jogadores.aberturas': ['rounds', 'rounds.duelo', 'rounds.duelista'],
   'jogadores.mapaDeDuelos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.video', 'eventos', 'eventos.oponente'],
-  'jogadores.operadores': ['rounds', 'rounds.operadores', 'rounds.duelo', 'rounds.duelista', 'rounds.kills'],
-  'jogadores.porMapa': ['rounds', 'rounds.kills'],
+  'jogadores.operadores': [...DO_RATING, 'rounds.operadores'],
+  'jogadores.porMapa': [...DO_RATING],
   'jogadores.relogio': ['rounds', 'eventos'],
-  'jogadores.ganhos': ['rounds', 'rounds.kills'],
+  'jogadores.ganhos': [...DO_RATING],
   'jogadores.situacao': ['rounds', 'rounds.kills', 'eventos'],
   // o operador mais usado aparece nela só para quem já recebe os operadores por outro quadrado
-  'jogadores.todos': ['rounds', 'rounds.duelo', 'rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX'],
+  'jogadores.todos': [...DO_RATING],
   'jogadores.duelosDoTime': ['rounds', 'rounds.duelo', 'rounds.temDuelista'],
   'jogadores.opkDeCada': ['rounds', 'rounds.duelo', 'rounds.duelista'],
   'jogadores.opdDeCada': ['rounds', 'rounds.duelo', 'rounds.duelista'],

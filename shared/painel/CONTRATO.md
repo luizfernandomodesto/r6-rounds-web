@@ -266,6 +266,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "winPct": 0.4,
           "winPctDecididos": 0.4,
           "roundsComKills": 5,
+          "roundsComTrocas": 0,
           "jogadores": [
             {
               "jogador": "Brisa",
@@ -275,10 +276,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
               "mortes": 2,
               "umContraX": 0,
               "objetivos": 0,
+              "rating": 0.8301,
               "kd": 0.5,
               "kpr": 0.2,
               "srv": 0.6,
-              "kost": 0.68,
+              "kost": 0.6,
+              "trocas": 0,
+              "mortesSabidas": 0,
               "opkConversao": 0
             },
             "... mais 4"
@@ -297,6 +301,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "winPct": 0.5,
           "winPctDecididos": 0.5,
           "roundsComKills": 4,
+          "roundsComTrocas": 0,
           "jogadores": [
             {
               "jogador": "Brisa",
@@ -306,10 +311,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
               "mortes": 2,
               "umContraX": 0,
               "objetivos": 0,
+              "rating": 1.155,
               "kd": 1,
               "kpr": 0.5,
               "srv": 0.5,
-              "kost": 0.7,
+              "kost": 1,
+              "trocas": 0,
+              "mortesSabidas": 0,
               "opkConversao": 0
             },
             "... mais 4"
@@ -344,6 +352,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "lossPct": 0,
       "winPctDecididos": 1,
       "roundsComKills": 2,
+      "roundsComTrocas": 0,
       "jogadores": [
         {
           "jogador": "Brisa",
@@ -353,10 +362,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "mortes": 0,
           "umContraX": 0,
           "objetivos": 0,
+          "rating": 1.8141,
           "kd": 1,
           "kpr": 0.5,
           "srv": 1,
           "kost": 1,
+          "trocas": 0,
+          "mortesSabidas": 0,
           "opkConversao": 0
         },
         "... mais 4"
@@ -376,6 +388,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "lossPct": 0.5,
       "winPctDecididos": 0.5,
       "roundsComKills": 2,
+      "roundsComTrocas": 0,
       "jogadores": [
         {
           "jogador": "Brisa",
@@ -385,10 +398,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "mortes": 1,
           "umContraX": 0,
           "objetivos": 0,
+          "rating": 1.0793,
           "kd": 1,
           "kpr": 0.5,
           "srv": 0.5,
-          "kost": 0.7,
+          "kost": 1,
+          "trocas": 0,
+          "mortesSabidas": 0,
           "opkConversao": 0
         },
         "... mais 4"
@@ -405,7 +421,9 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
 
 `total` (todos os mapas) e um bloco por mapa, cada um com `geral`, `def` e `atk`. As médias (KPR, SRV, KOST) dividem por
 `roundsComKills`, não por `rounds`. Round sem o lado preenchido só entra no `geral`, então `def` + `atk` pode dar menos.
-**O KOST é a estimativa da planilha, não o do jogo.**
+O `rating` é o de `rating.ts` e o `kost` é contado round a round: nenhum dos dois é o da aba da planilha, que estima o KOST.
+`trocas` só existe onde a Kill Timings tem o nome dos adversários: `roundsComTrocas` diz em quantos rounds, e a porcentagem de trocadas divide
+por `mortesSabidas`, não por `mortes`.
 
 ```json
 {
@@ -414,6 +432,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
     "geral": {
       "rounds": 256,
       "roundsComKills": 242,
+      "roundsComTrocas": 0,
       "jogadores": [
         {
           "jogador": "Brisa",
@@ -423,10 +442,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "mortes": 78,
           "umContraX": 4,
           "objetivos": 16,
+          "rating": 1.28,
           "kd": 1.3718,
           "kpr": 0.4421,
           "srv": 0.6777,
-          "kost": 0.8545,
+          "kost": 0.7851,
+          "trocas": 0,
+          "mortesSabidas": 0,
           "opkConversao": 0.6667
         },
         "... mais 4"
@@ -435,6 +457,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
     "def": {
       "rounds": 126,
       "roundsComKills": 118,
+      "roundsComTrocas": 0,
       "jogadores": [
         {
           "jogador": "Brisa",
@@ -444,10 +467,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "mortes": 40,
           "umContraX": 4,
           "objetivos": 2,
+          "rating": 1.272,
           "kd": 1.425,
           "kpr": 0.4831,
           "srv": 0.661,
-          "kost": 0.8542,
+          "kost": 0.7712,
+          "trocas": 0,
+          "mortesSabidas": 0,
           "opkConversao": 0.7
         },
         "... mais 4"
@@ -456,6 +482,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
     "atk": {
       "rounds": 130,
       "roundsComKills": 124,
+      "roundsComTrocas": 0,
       "jogadores": [
         {
           "jogador": "Brisa",
@@ -465,10 +492,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
           "mortes": 38,
           "umContraX": 0,
           "objetivos": 14,
+          "rating": 1.2875,
           "kd": 1.3158,
           "kpr": 0.4032,
           "srv": 0.6935,
-          "kost": 0.8548,
+          "kost": 0.7984,
+          "trocas": 0,
+          "mortesSabidas": 0,
           "opkConversao": 0.625
         },
         "... mais 4"
@@ -481,6 +511,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "geral": {
         "rounds": 22,
         "roundsComKills": 22,
+        "roundsComTrocas": 0,
         "jogadores": [
           {
             "jogador": "Brisa",
@@ -490,10 +521,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
             "mortes": 7,
             "umContraX": 0,
             "objetivos": 1,
+            "rating": 1.4786,
             "kd": 2,
             "kpr": 0.6364,
             "srv": 0.6818,
-            "kost": 0.9364,
+            "kost": 0.8182,
+            "trocas": 0,
+            "mortesSabidas": 0,
             "opkConversao": 0
           },
           "... mais 4"
@@ -502,6 +536,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "def": {
         "rounds": 10,
         "roundsComKills": 10,
+        "roundsComTrocas": 0,
         "jogadores": [
           {
             "jogador": "Brisa",
@@ -511,10 +546,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
             "mortes": 3,
             "umContraX": 0,
             "objetivos": 1,
+            "rating": 1.4414,
             "kd": 2,
             "kpr": 0.6,
             "srv": 0.7,
-            "kost": 0.94,
+            "kost": 0.8,
+            "trocas": 0,
+            "mortesSabidas": 0,
             "opkConversao": 0
           },
           "... mais 4"
@@ -523,6 +561,7 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
       "atk": {
         "rounds": 12,
         "roundsComKills": 12,
+        "roundsComTrocas": 0,
         "jogadores": [
           {
             "jogador": "Brisa",
@@ -532,10 +571,13 @@ Um item por mapa, com os bombs na defesa e no ataque. `objetivos` = desativaçõ
             "mortes": 4,
             "umContraX": 0,
             "objetivos": 0,
+            "rating": 1.5096,
             "kd": 2,
             "kpr": 0.6667,
             "srv": 0.6667,
-            "kost": 0.9333,
+            "kost": 0.8333,
+            "trocas": 0,
+            "mortesSabidas": 0,
             "opkConversao": 0
           },
           "... mais 4"

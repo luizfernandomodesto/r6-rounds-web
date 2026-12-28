@@ -11,7 +11,7 @@ export {
   type JogoDeMapa,
 } from './selecao.ts';
 export { linhaDoTempo, linhasDoTempo, type LanceDoRound, type LinhaDoTempo } from './linhaDoTempo.ts';
-export { JANELA_DE_TROCA } from './trocas.ts';
+export { comMenosRounds, JANELA_DE_TROCA } from './trocas.ts';
 export {
   DURACAO_DA_ACAO,
   listaDeDuelos,
@@ -24,7 +24,6 @@ export { painelSituacao, type PainelSituacao, type PorSituacao } from './situaca
 export { painelAberturas, type AberturasDoJogador, type AberturasDoTime, type PainelAberturas } from './aberturas.ts';
 export { painelGanhosPerdidos, type GanhosPerdidos, type NumerosDeRounds, type PainelGanhosPerdidos } from './ganhosPerdidos.ts';
 export { painelUltimoVivo, type PainelUltimoVivo, type UltimoVivoDoJogador } from './ultimoVivo.ts';
-export { painelKost, type KostDoJogador, type PainelKost } from './kost.ts';
 export {
   desempenhoPorJogo,
   MAPAS_DA_TENDENCIA,

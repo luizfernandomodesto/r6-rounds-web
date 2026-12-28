@@ -2,8 +2,9 @@
  * Tira da planilha o que uma pessoa não pode ver, antes de mandar. As linhas continuam no lugar (o número delas é o da planilha)
  * e os títulos também; só as células das colunas de fora ficam em branco. Coluna que o site não conhece só vai com a aba inteira.
  *
- * Duas colunas servem para fazer conta mesmo sem aparecer, então vão trocadas em vez de em branco: o link (liga a kill ao round)
- * com um vídeo inventado, o mesmo nas duas abas, e o nome de quem fez o primeiro duelo com um nome só para todos.
+ * Três colunas servem para fazer conta mesmo sem aparecer, então vão trocadas em vez de em branco: o link (liga a kill ao round)
+ * com um vídeo inventado, o mesmo nas duas abas; o nome de quem fez o primeiro duelo com um nome só para todos; e o nome do
+ * adversário com um apelido, o mesmo para o mesmo nome.
  */
 import { chaveDoTitulo } from './colunas';
 import type { NomeDaTabela, Remessa, TabelaCrua } from './contrato';
@@ -86,6 +87,19 @@ function trocarNomes(titulos: readonly string[]): Troca {
   };
 }
 
+/** Cada adversário vira um apelido. O que não é nome ("?" e "TK", o companheiro que matou) fica como está. */
+function trocarOponentes(): Troca {
+  const apelidos = new Map<string, string>();
+  return (celula) => {
+    const nome = celula.trim();
+    if (nome === '' || nome === '?' || /^tk$/i.test(nome)) return nome;
+    const de = nome.toLowerCase();
+    const apelido = apelidos.get(de) ?? `adversario_${apelidos.size + 1}`;
+    apelidos.set(de, apelido);
+    return apelido;
+  };
+}
+
 function cortarTabela(nome: NomeDaTabela, tabela: TabelaCrua, partes: ReadonlySet<Parte>, trocarLink: Troca | null): TabelaCrua {
   const [titulos, ...resto] = tabela.linhas;
   const inteira = INTEIRA[nome];
@@ -93,7 +107,8 @@ function cortarTabela(nome: NomeDaTabela, tabela: TabelaCrua, partes: ReadonlySe
   const como = partesDasColunas(nome, titulos).map((p, i): Troca | null => {
     if (trocarLink && nome !== 'mapas' && E_LINK.test(chaveDoTitulo(titulos[i]!))) return partes.has('eventos') ? trocarLink : null;
     if (p !== null && partes.has(p)) return igual;
-    return p === 'rounds.duelista' && partes.has('rounds.temDuelista') ? trocarNomes(titulos) : null;
+    if (p === 'rounds.duelista' && partes.has('rounds.temDuelista')) return trocarNomes(titulos);
+    return p === 'eventos.oponente' && partes.has('eventos.mesmoOponente') ? trocarOponentes() : null;
   });
   if (!como.some(Boolean)) return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos] };
   return { primeiraLinha: tabela.primeiraLinha, linhas: [titulos, ...resto.map((l) => l.map((celula, i) => como[i]?.(celula) ?? ''))] };

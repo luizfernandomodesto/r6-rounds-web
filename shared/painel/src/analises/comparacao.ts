@@ -2,8 +2,8 @@
 import type { GrupoIndividual, LinhaIndividual } from '../paineis/individualStats.ts';
 import { conversaoDeOpk, kd } from '../valores.ts';
 
-export type Medida = 'kd' | 'kpr' | 'srv' | 'kost' | 'duelos';
-export const MEDIDAS: readonly Medida[] = ['kd', 'kpr', 'srv', 'kost', 'duelos'];
+export type Medida = 'rating' | 'kpr' | 'srv' | 'kost' | 'duelos';
+export const MEDIDAS: readonly Medida[] = ['rating', 'kpr', 'srv', 'kost', 'duelos'];
 
 export interface JogadorComparado {
   jogador: string;
@@ -15,7 +15,7 @@ export interface JogadorComparado {
 
 function valoresDe(l: LinhaIndividual, roundsComKills: number): Record<Medida, number | null> {
   return {
-    kd: roundsComKills ? l.kd : null,
+    rating: roundsComKills ? l.rating : null,
     kpr: roundsComKills ? l.kpr : null,
     srv: roundsComKills ? l.srv : null,
     kost: roundsComKills ? l.kost : null,

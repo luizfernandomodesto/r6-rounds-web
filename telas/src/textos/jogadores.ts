@@ -10,11 +10,16 @@ export const jogadores = {
 
   // cartão grande
   melhorMapa: { en: 'Best Map', pt: 'Melhor Mapa' },
-  comKd: { en: '{v} K/D', pt: 'K/D {v}' },
+  comRating: { en: '{v} Rating', pt: 'Rating {v}' },
   relogioDoDuelo: { en: 'Average First Duel', pt: '1º Duelo Em Média' },
   operadores: { en: 'Most Used Operators', pt: 'Operadores Mais Usados' },
   atacanteMaisUsado: { en: 'Most Used Attacker', pt: 'Atacante Mais Usado' },
   defensorMaisUsado: { en: 'Most Used Defender', pt: 'Defensor Mais Usado' },
+  rating: { en: 'Rating', pt: 'Rating' },
+  ratingExplica: {
+    en: 'Overall performance per round, with kills, survival, KOST, first duels, 1vX and plants; 1.00 is the average in competitive play.',
+    pt: 'Desempenho geral por round, com kills, sobrevivência, KOST, 1º duelo, 1vX e plants; 1,00 é a média do competitivo.',
+  },
   kd: { en: 'K/D', pt: 'K/D' },
   acimaDaMedia: { en: '{v} above team average', pt: '{v} acima da média do time' },
   abaixoDaMedia: { en: '{v} below team average', pt: '{v} abaixo da média do time' },
@@ -23,8 +28,19 @@ export const jogadores = {
   mortes: { en: 'Deaths', pt: 'Mortes' },
   porRound: { en: '{v} per round', pt: '{v} por round' },
   kost: { en: 'KOST', pt: 'KOST' },
+  kostExplica: {
+    en: 'Percentage of rounds with a kill, an objective, survival or a traded death.',
+    pt: 'Porcentagem dos rounds com kill, objetivo, sobrevivência ou morte trocada.',
+  },
+  trade: { en: 'Trade', pt: 'Trade' },
+  tradeExplica: {
+    en: 'Deaths where a teammate killed the same opponent within {s} seconds.',
+    pt: 'Mortes em que um companheiro matou o mesmo adversário em até {s} segundos.',
+  },
+  dasMortes: { en: '{p} of deaths', pt: '{p} das mortes' },
   sobrevivencia: { en: 'Survival', pt: 'Sobrevivência' },
   primeirosDuelos: { en: 'First Duels', pt: '1º Duelo' },
+  doTimeInteiro: { en: '{v} team', pt: '{v} do time' },
   doTotalDoTime: { en: '{p} of team', pt: '{p} do time' },
   contraOTime: { en: 'vs team', pt: 'vs time' },
 
@@ -48,10 +64,10 @@ export const jogadores = {
   contraOsAnteriores: { en: 'last 5 vs previous 5', pt: 'últimos 5 vs os 5 antes' },
   menosDe10: { en: 'Under 10 maps', pt: 'Menos de 10 mapas' },
   menosDeRounds: { en: 'Under {n} rounds', pt: 'Menos de {n} rounds' },
-  kdPorMapa: { en: 'K/D by map played, last {n}', pt: 'K/D por mapa jogado, últimos {n}' },
+  ratingPorMapa: { en: 'Rating by map played, last {n}', pt: 'Rating por mapa jogado, últimos {n}' },
   media: { en: 'Average {v}', pt: 'Média {v}' },
-  dicaDoMapa: { en: '{mapa} vs {adv}, {dia}: K/D {kd} ({k}/{m})', pt: '{mapa} vs {adv}, {dia}: K/D {kd} ({k}/{m})' },
-  emTodosOsMapas: { en: 'K/D by map played', pt: 'K/D por mapa jogado' },
+  dicaDoMapa: { en: '{mapa} vs {adv}, {dia}: Rating {r}, K/D {kd} ({k}/{m})', pt: '{mapa} vs {adv}, {dia}: Rating {r}, K/D {kd} ({k}/{m})' },
+  emTodosOsMapas: { en: 'Rating by map played', pt: 'Rating por mapa jogado' },
 
   // primeiros duelos
   aberturas: { en: 'First Duels', pt: '1º Duelo' },
@@ -64,7 +80,7 @@ export const jogadores = {
   // por mapa
   porMapa: { en: 'By Map', pt: 'Por Mapa' },
   killsEMortes: { en: '{k} kills, {m} deaths', pt: '{k} kills, {m} mortes' },
-  melhorE: { en: 'Best: {mapa}, {kd} K/D', pt: 'Melhor: {mapa}, K/D {kd}' },
+  melhorE: { en: 'Best: {mapa}, {v} Rating', pt: 'Melhor: {mapa}, Rating {v}' },
   todosOsMapas: { en: 'All {n} Maps', pt: 'Os {n} Mapas' },
   menosMapas: { en: 'Fewer Maps', pt: 'Menos Mapas' },
 
@@ -73,7 +89,7 @@ export const jogadores = {
   tirarPartida: { en: 'Show all games, not only {jogo}', pt: 'Mostrar todas as partidas, não só {jogo}' },
   soTrocadas: { en: 'Traded', pt: 'Trocadas' },
   soTrocas: { en: 'Trade Kills', pt: 'Trocas' },
-  trocaEstimada: { en: 'Trade: teammate kill within 10 s (estimate)', pt: 'Troca: kill de um companheiro em até 10 s (estimativa)' },
+  regraDaTroca: { en: 'Trade: a teammate kills the same opponent within {s} s', pt: 'Troca: um companheiro mata o mesmo adversário em até {s} s' },
   mapaDeDuelos: { en: 'Duel Map', pt: 'Mapa De Duelos' },
   cadaDuelo: { en: 'Kills and deaths by round clock and player advantage', pt: 'Kills e mortes por relógio do round e vantagem de jogadores' },
   nDuelos: { en: '{n} duels', pt: '{n} duelos' },
@@ -128,7 +144,7 @@ export const jogadores = {
   killsPorRoundCurto: { en: 'Kills Per Round', pt: 'Kills Por Round' },
   mortesPorRound: { en: 'Deaths Per Round', pt: 'Mortes Por Round' },
   parteDasKillsPerdidas: { en: 'Kills in lost rounds: {p}', pt: 'Kills em rounds perdidos: {p}' },
-  kdGanhoEPerdido: { en: 'K/D {w} won, {l} lost', pt: 'K/D {w} ganhos, {l} perdidos' },
+  ratingGanhoEPerdido: { en: 'Rating {w} won, {l} lost', pt: 'Rating {w} ganhos, {l} perdidos' },
 
   // situação
   situacaoDoRound: { en: 'Round Situation', pt: 'Situação Do Round' },
@@ -169,4 +185,5 @@ export const jogadores = {
   objetivosCurto: { en: 'Obj', pt: 'Obj' },
   time: { en: 'Team', pt: 'Time' },
   roundsNaTabela: { en: '{n} rounds, {k} with kills', pt: '{n} rounds, {k} com kills' },
+  roundsComNomes: { en: '{n} rounds, {k} with kills, {t} with opponent names (Trade)', pt: '{n} rounds, {k} com kills, {t} com o nome dos adversários (Trade)' },
 } satisfies Record<string, Texto>;

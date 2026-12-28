@@ -186,7 +186,9 @@ ${exemplo(s, 1)}
 
 \`total\` (todos os mapas) e um bloco por mapa, cada um com \`geral\`, \`def\` e \`atk\`. As médias (KPR, SRV, KOST) dividem por
 \`roundsComKills\`, não por \`rounds\`. Round sem o lado preenchido só entra no \`geral\`, então \`def\` + \`atk\` pode dar menos.
-**O KOST é a estimativa da planilha, não o do jogo.**
+O \`rating\` é o de \`rating.ts\` e o \`kost\` é contado round a round: nenhum dos dois é o da aba da planilha, que estima o KOST.
+\`trocas\` só existe onde a Kill Timings tem o nome dos adversários: \`roundsComTrocas\` diz em quantos rounds, e a porcentagem de trocadas divide
+por \`mortesSabidas\`, não por \`mortes\`.
 
 ${exemplo({ total: i.total, mapas: i.mapas }, 1)}
 
