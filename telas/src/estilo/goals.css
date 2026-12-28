@@ -31,6 +31,8 @@
 .gl-mais { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-bt); background: var(--no-principal); color: var(--sobre-cor); transition: background-color .16s, color .16s; }
 .gl-mais:hover { background: var(--bt-no-principal); color: var(--bt-no-principal-t); }
 .gl-mais:focus-visible { outline-color: var(--sobre-cor); }
+/* cinco colunas na tela de notebook: a foto e os espaços encolhem um pouco, para o nome caber inteiro */
+@media (min-width: 1220px) and (max-width: 1359px) { .gl-coluna > .gl-cab { column-gap: 8px; } .gl-coluna > .gl-cab .avatar { width: 46px; height: 46px; } }
 .gl-barra { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--no-principal); overflow: hidden; }
 .gl-barra i { display: block; height: 100%; border-radius: 99px; background: var(--p-bom); transition: width .3s; }
 

@@ -4586,6 +4586,17 @@ test('goals: o Player cria o dele; o privado só aparece para Staff, administrad
       return Math.min(texto.top - caixa.top, caixa.bottom - texto.bottom);
     });
     expect(sobraNaCaixa).toBeGreaterThanOrEqual(6);
+    // na tela de notebook, com cinco colunas, um nome de nove letras fica numa linha só
+    const linhasDoNome = await page.locator('.gl-coluna .gl-quem h2').first().evaluate((h) => {
+      const antes = h.textContent;
+      h.textContent = 'Montebelo';
+      const trecho = document.createRange();
+      trecho.selectNodeContents(h);
+      const linhas = trecho.getClientRects().length;
+      h.textContent = antes;
+      return linhas;
+    });
+    expect(linhasDoNome).toBe(1);
     await semSobraNaLargura(page);
     await janela.getByRole('button', { name: 'Create Goal' }).click();
     await expect(janela).toHaveCount(0);
