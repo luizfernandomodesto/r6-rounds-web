@@ -18,6 +18,7 @@ const PASSO_DA_AGENDA = 11;
 const PASSO_DO_RANKING = 12;
 const PASSO_DO_OPK_NO_RANKING = 13;
 const PASSO_DO_QUE_TRABALHAR = 14;
+const PASSO_DO_GOAL_PRIVADO = 15;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -273,5 +274,25 @@ describe('o passo das strats e dos mapas a trabalhar', () => {
     expect(depois([...semGoals, ['player', 'inicio.goals']])).toContain('player inicio.fracos');
     expect(depois([...semGoals.slice(1), ['player', 'inicio.goals']])).not.toContain('player inicio.strats');
     for (const fica of daHome) expect(depois(daHome.filter((x) => x !== fica).map((x): [string, string] => ['player', x]))).not.toContain('player inicio.strats');
+  });
+});
+
+describe('o passo do goal privado', () => {
+  it('"os goals dos outros jogadores" sai da visão, e o resto do que estava escondido continua', () => {
+    const depois = escondidosDepois(PASSO_DO_GOAL_PRIVADO);
+    expect(depois([['player', 'goals.outros'], ['staff', 'goals.outros'], ['player', 'goals.time'], ['staff', 'goals.jogadores']])).toEqual(['player goals.time', 'staff goals.jogadores']);
+  });
+
+  it('os goals que já existiam ficam à vista de todos e sem dono; o do time nunca é privado', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DO_GOAL_PRIVADO)) b.exec(passo);
+    const por = (id: string, jogador: string) => b.exec(`INSERT INTO goals (id, jogador, lado, texto, progresso, criado_em, criado_por) VALUES ('${id}', ${jogador}, 'atk', 'x', 'novo', 1, 'x')`);
+    por('time', 'NULL');
+    por('dele', "'Pipoca'");
+    b.exec(PASSOS[PASSO_DO_GOAL_PRIVADO]!);
+    expect(b.prepare('SELECT id, privado, dono FROM goals ORDER BY id').all().map((l) => ({ ...l }))).toEqual([{ id: 'dele', privado: 0, dono: null }, { id: 'time', privado: 0, dono: null }]);
+    b.exec("UPDATE goals SET privado = 1 WHERE id = 'dele'");
+    expect(() => b.exec("UPDATE goals SET privado = 1 WHERE id = 'time'")).toThrow();
+    expect(() => b.exec("UPDATE goals SET jogador = NULL WHERE id = 'dele'")).toThrow();
   });
 });

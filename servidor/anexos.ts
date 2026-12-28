@@ -5,7 +5,7 @@ import { sortear } from './cripto';
 import { disposicao, lerFaixa } from './entrega';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCampos, Recusa } from './pedido';
 import { exigirSessao } from './sessoes';
-import { daComissao, exigirComissao, goalsAVista } from './visao';
+import { exigirGoals, goalsAVista, veGoals } from './visao';
 
 /**
  * Os arquivos dos goals. Aqui fica o cadastro de cada um e a porta: a sessão e a visão são conferidas a cada pedido. Os
@@ -54,7 +54,7 @@ export async function comecarEnvio(b: Banco, c: Contexto): Promise<Response> {
   if (tamanho > MAIOR_ANEXO) throw new Recusa('grande_demais');
   const id = sortear(12);
   const saem = b.transacao(() => {
-    const quem = exigirComissao(b, c);
+    const quem = exigirGoals(b, c);
     const velhos = b
       .todos<{ id: string }>('SELECT id FROM anexos WHERE dono = ? AND goal_id IS NULL AND saindo = 0 ORDER BY criado_em DESC, rowid DESC', quem.id)
       .slice(MAXIMO_DE_SOLTOS - 1)
@@ -73,7 +73,7 @@ export async function comecarEnvio(b: Banco, c: Contexto): Promise<Response> {
 
 /** O envio aberto desta pessoa. O dos outros, o que já virou goal e o que foi apagado são a mesma coisa: não existem. */
 function meuEnvio(b: Banco, c: Contexto, id: string): LinhaDoAnexo {
-  const quem = exigirComissao(b, c);
+  const quem = exigirGoals(b, c);
   const anexo = b.um<LinhaDoAnexo>('SELECT * FROM anexos WHERE id = ? AND dono = ? AND goal_id IS NULL AND saindo = 0', id, quem.id);
   if (!anexo) throw new Recusa('nao_existe');
   return anexo;
@@ -170,15 +170,18 @@ export async function apagarArquivos(b: Banco, so?: readonly string[]): Promise<
 
 // ---------------------------------------------------------------- a entrega
 
-/** O arquivo, inteiro ou a parte pedida. Preso a um goal, vale a visão do goal; solto, só para quem mandou, enquanto puder mexer nele. */
+/** O arquivo, inteiro ou a parte pedida. Preso a um goal, vale a visão do goal; solto, só para quem mandou, enquanto vir a aba. */
 export async function entregarAnexo(b: Banco, c: Contexto, id: string): Promise<Response> {
   const { pessoa } = exigirSessao(b, c, { renovar: false });
-  const anexo = b.um<LinhaDoAnexo & { jogador: string | null }>(
-    'SELECT a.*, g.jogador FROM anexos a LEFT JOIN goals g ON g.id = a.goal_id WHERE a.id = ? AND a.saindo = 0 AND a.chegou = a.tamanho',
+  const anexo = b.um<LinhaDoAnexo & { jogador: string | null; privado: number | null; criador: string | null }>(
+    'SELECT a.*, g.jogador, g.privado, g.dono AS criador FROM anexos a LEFT JOIN goals g ON g.id = a.goal_id WHERE a.id = ? AND a.saindo = 0 AND a.chegou = a.tamanho',
     id,
   );
   if (!anexo) throw new Recusa('nao_existe');
-  const podeVer = anexo.goal_id === null ? anexo.dono === pessoa.id && daComissao(b, pessoa) : goalsAVista(b, pessoa)(anexo.jogador);
+  const podeVer =
+    anexo.goal_id === null
+      ? anexo.dono === pessoa.id && veGoals(b, pessoa)
+      : goalsAVista(b, pessoa)({ jogador: anexo.jogador, privado: anexo.privado === 1, dono: anexo.criador });
   if (!podeVer) throw new Recusa('nao_existe');
 
   const { tamanho } = anexo;

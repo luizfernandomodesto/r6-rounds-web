@@ -3,8 +3,8 @@
 Mostra os números dos treinos para quem você aceitar. **A planilha continua sendo o banco de dados dos treinos:** o site só lê.
 Ninguém escreve na planilha por aqui, e o site nem sabe o endereço dela.
 
-Só os **Goals** são escritos no site, por Staff e administradores: o que se pede ao time ou a um jogador, com prazo, progresso e uma
-imagem, um vídeo ou um PDF. Eles ficam guardados no próprio site e não vão para a planilha.
+Só os **Goals** são escritos no site, por qualquer pessoa aceita: o que se pede ao time ou a um jogador, com prazo, progresso e uma
+imagem, um vídeo ou um PDF. O marcado como privado só aparece para Staff, administradores, o próprio jogador e quem criou. Eles ficam guardados no próprio site e não vão para a planilha.
 
 - Cada pessoa cria usuário e senha e fica esperando. **Só vê alguma coisa depois que você aceita.**
 - Você aceita, recusa, bloqueia e remove. Quem você remove perde o acesso na hora, mesmo com o site aberto.

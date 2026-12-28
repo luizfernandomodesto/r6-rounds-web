@@ -138,7 +138,7 @@ describe('o que vai trocado, porque serve para a conta e não aparece', () => {
     expect(duelos(cortada)).toEqual(duelos(remessa));
     expect(temDadosDeJogador('strats.lista')).toBe(false);
     // os goals não vêm da planilha, mas os de um jogador dizem de quem são
-    expect(TELAS.get('goals')!.filter(temDadosDeJogador)).toEqual(['goals.jogadores', 'goals.outros']);
+    expect(TELAS.get('goals')!.filter(temDadosDeJogador)).toEqual(['goals.jogadores']);
     expect(TELAS.get('inicio')!.filter(temDadosDeJogador)).toEqual(['inicio.goals']);
   });
 

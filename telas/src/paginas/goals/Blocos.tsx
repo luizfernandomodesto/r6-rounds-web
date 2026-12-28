@@ -73,11 +73,12 @@ interface DoBloco {
   aoCriar: (() => void) | null;
 }
 
+/** Como a coluna de um jogador, na largura toda: o cabeçalho em cima e os cartões embaixo, lado a lado. */
 export function BlocoDoTime({ goals, quadro, aoCriar }: DoBloco) {
   const t = useT();
   return (
-    <section className="principal gl-time" aria-label={t(T.quadroDoTime)}>
-      <Cabecalho nome={t(T.time)} imagem={<LogoDa100T noBloco />} goals={goals} aoCriar={aoCriar} />
+    <section className="gl-time" aria-label={t(T.quadroDoTime)}>
+      <Cabecalho nome={t(T.time)} classe="principal" imagem={<LogoDa100T noBloco />} goals={goals} aoCriar={aoCriar} />
       {goals.length > 0 && <Lista goals={goals} quadro={quadro} />}
     </section>
   );

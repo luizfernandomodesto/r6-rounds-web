@@ -44,17 +44,22 @@
 .gl-cartoes:not(.gl-pilhas) { display: flex; flex-wrap: wrap; gap: 12px; }
 .gl-cartoes:not(.gl-pilhas) > li { flex: 1 1 var(--largura); }
 .gl-cartoes.gl-pilhas { --entre: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--largura)), 1fr)); column-gap: 12px; }
-.gl-coluna .gl-lista { margin-top: 12px; }
+.gl-lista { margin-top: 12px; }
 .gl-cartao { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--card); color: var(--tinta); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); }
 .gl-dentro { flex: 1; display: flex; flex-direction: column; gap: 11px; padding: 13px 14px 12px; }
-.gl-alto { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.gl-alto { display: flex; align-items: center; justify-content: space-between; gap: 8px; --botao: 34px; }
 .gl-lado { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 99px; background: var(--neutro-s); color: var(--tinta-2); font-size: var(--t-p); font-weight: 700; white-space: nowrap; }
 .gl-lado .ic { width: 15px; height: 15px; }
+/* a altura dos botões de mexer, com eles ou sem: assim o texto começa no mesmo lugar nos cartões da mesma linha. Coluna estreita: o cadeado desce */
+.gl-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding: calc((var(--botao) - 28px) / 2) 0; }
+.gl-privado { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px; border-radius: 99px; background: var(--acao-suave); color: var(--acao-forte-t); font-size: var(--t-p); font-weight: 700; white-space: nowrap; }
+.gl-cadeado { display: inline-flex; position: relative; color: var(--acao-forte-t); }
+.gl-privado .ic, .gl-cadeado .ic { flex: none; width: 15px; height: 15px; }
 .gl-lado .ic + .ic { margin-left: -2px; }
 .gl-lado-atk .gl-lado { background: var(--atk-s); color: var(--atk-t); }
 .gl-lado-def .gl-lado { background: var(--def-s); color: var(--def-t); }
-.gl-acoes { display: flex; margin-right: -7px; }
-.gl-acoes button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--tinta-3); transition: background-color .16s, color .16s; }
+.gl-acoes { display: flex; align-self: flex-start; margin-right: -7px; }
+.gl-acoes button { display: grid; place-items: center; width: var(--botao); height: var(--botao); padding: 0; border: 0; border-radius: 10px; background: none; color: var(--tinta-3); transition: background-color .16s, color .16s; }
 .gl-acoes button:hover { background: var(--suave-mouse); color: var(--tinta); }
 .gl-acoes button:last-child:hover { background: var(--ruim-s); color: var(--ruim-t); }
 .gl-acoes .ic { width: 17px; height: 17px; }
@@ -121,20 +126,11 @@
 .gl-concluido .gl-texto { font-weight: 500; color: var(--tinta-2); }
 .gl-concluido .gl-prazo .ic { color: var(--bom-t); }
 
-/* o bloco do time: a tela toda, com os cartões lado a lado. Poucos goals: os cartões crescem, e nada fica vazio */
-.gl-time { padding: 16px; }
+/* o bloco do time: como a coluna de um jogador, na largura toda, com os cartões lado a lado. Poucos goals: os cartões crescem */
+.gl-time > .gl-cab { padding: 16px; box-shadow: none; }
 .gl-time .marca { width: 74px; height: auto; margin: 0 0 0 2px; }
 .gl-time .gl-quem h2 { font-size: 28px; letter-spacing: -.03em; line-height: 1.05; }
 .gl-time .gl-quem p { font-size: var(--t-m); }
-.gl-time .gl-cartao { border-color: transparent; box-shadow: none; }
-.gl-time .gl-lista { margin-top: 14px; }
-.gl-time .gl-feitos summary { background: var(--no-principal); color: var(--sobre-cor); }
-
-/* um goal só: o cabeçalho e o cartão dividem a largura, em vez de uma linha de texto na tela inteira */
-@media (min-width: 900px) {
-  .gl-time:has(> .gl-lista > .gl-em-1) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 24px; }
-  .gl-time:has(> .gl-lista > .gl-em-1) > .gl-lista { margin-top: 0; }
-}
 
 /* a imagem ou o vídeo, grande */
 .gl-visor { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--sobre-cor); overflow: hidden; }
@@ -221,7 +217,7 @@
   .gl-falha { top: 10px; }
   .cabeca:has(.presa) ~ .gl-falha { top: 62px; }
   .gl-colunas { column-gap: 12px; }
-  .gl-acoes button { width: 40px; height: 40px; }
+  .gl-alto { --botao: 40px; }
   .gl-pe { height: 46px; }
   .gl-feitos summary { min-height: 44px; }
   .gl-so-pc { display: none; }
@@ -234,7 +230,7 @@
   .cabeca:has(.gl-criar) .gl-resumo b { margin-left: 0; }
   .pg-goals .f-ativos { max-width: 118px; }
   .gl-colunas { --entre: 22px; grid-template-columns: minmax(0, 1fr); }
-  .gl-time { padding: 12px; }
+  .gl-time > .gl-cab { padding: 12px; }
   .gl-time .marca { width: 64px; }
   .gl-time .gl-quem h2 { font-size: 22px; }
   /* no celular a janela sobe de baixo, com a tela inteira para escrever */

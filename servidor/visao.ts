@@ -1,7 +1,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { cortarRemessa, nomeDoCorte } from '../shared/corte';
 import { type Papel, type PapelDoPedido, PAPEIS_DO_PEDIDO, type Pessoa, type Remessa, type RespostaVisao } from '../shared/contrato';
-import { mesmoJogador, mexeEmGoals } from '../shared/goals';
+import { daComissao, mesmoJogador } from '../shared/goals';
 import { comMudanca, ehItem, estaAVista, type Item, type Parte, partesAVista } from '../shared/visao';
 import type { Banco } from './banco';
 import { type Contexto, lerCampos, pais, Recusa } from './pedido';
@@ -70,23 +70,28 @@ export function cortada(versao: string, corte: Corte, inteira: () => Uint8Array)
 
 // ---------------------------------------------------------------- os goals
 
-/** Quais goals esta pessoa vê, pelo jogador de cada um (null = o time). Vale para ler, para escrever e para o anexo. */
-export function goalsAVista(b: Banco, pessoa: Pessoa): (jogador: string | null) => boolean {
+/** O que diz quem vê um goal: de quem ele é (null = o time), se é privado e a conta que criou (null = goal de antes de isto ser guardado). */
+export interface DeQuemE {
+  jogador: string | null;
+  privado: boolean;
+  dono: string | null;
+}
+
+/** Quais goals esta pessoa vê. Vale para ler, para escrever e para o anexo. */
+export function goalsAVista(b: Banco, pessoa: Pessoa): (goal: DeQuemE) => boolean {
   const escondidos = new Set(escondidosDe(b, pessoa.papel));
   const doTime = estaAVista(escondidos, 'goals.time');
   const deJogador = estaAVista(escondidos, 'goals.jogadores');
-  const dosOutros = estaAVista(escondidos, 'goals.outros');
-  return (jogador) => (jogador === null ? doTime : dosOutros || (deJogador && pessoa.jogador !== null && mesmoJogador(jogador, pessoa.jogador)));
+  const vePrivado = ({ jogador, dono }: DeQuemE): boolean =>
+    daComissao(pessoa.papel) || dono === pessoa.id || (jogador !== null && pessoa.jogador !== null && mesmoJogador(jogador, pessoa.jogador));
+  return (goal) => (goal.jogador === null ? doTime : deJogador && (!goal.privado || vePrivado(goal)));
 }
 
-const telaDosGoals = (b: Banco, pessoa: Pessoa): boolean => estaAVista(new Set(escondidosDe(b, pessoa.papel)), 'goals');
+/** A aba está à vista desta conta: é o que basta para criar um goal. */
+export const veGoals = (b: Banco, pessoa: Pessoa): boolean => estaAVista(new Set(escondidosDe(b, pessoa.papel)), 'goals');
 
-/** Quem escreve goals: Staff e administradores, com a tela à vista. */
-export const daComissao = (b: Banco, pessoa: Pessoa): boolean => mexeEmGoals(pessoa.papel) && telaDosGoals(b, pessoa);
-
-export function exigirComissao(b: Banco, c: Contexto): Pessoa {
+export function exigirGoals(b: Banco, c: Contexto): Pessoa {
   const { pessoa } = exigirSessao(b, c);
-  if (!mexeEmGoals(pessoa.papel)) throw new Recusa('so_comissao');
-  if (!telaDosGoals(b, pessoa)) throw new Recusa('nao_existe');
+  if (!veGoals(b, pessoa)) throw new Recusa('nao_existe');
   return pessoa;
 }

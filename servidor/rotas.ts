@@ -45,7 +45,7 @@ export function criarRotas(b: Banco) {
   app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
   app.get('/api/agenda', (c) => lerAgenda(b, c));
 
-  // os goals: todos leem o que veem; escrever, só Staff e administradores (cada função confere)
+  // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
   app.get('/api/goals', (c) => listarGoals(b, c));
   app.post('/api/goals', (c) => criarGoal(b, c));
   app.post('/api/goals/anexos', (c) => comecarEnvio(b, c)); // antes do ":id", que também casaria com "anexos"

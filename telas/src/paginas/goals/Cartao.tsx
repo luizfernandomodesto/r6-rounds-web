@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { type Anexo, type Goal, type Progresso, PROGRESSOS } from '../../../../shared/goals';
 import { classes } from '../../componentes/classes';
-import { IconeAtaque, IconeCalendario, IconeCerto, IconeChevron, IconeDefesa, IconeFolha, IconeLapis, IconeLixeira, IconePlay } from '../../componentes/Icones';
+import { IconeAtaque, IconeCadeado, IconeCalendario, IconeCerto, IconeChevron, IconeDefesa, IconeFolha, IconeLapis, IconeLixeira, IconePlay } from '../../componentes/Icones';
 import { diaEHora } from '../../nucleo/atualizado';
 import { mostrarData } from '../../nucleo/datas';
 import { useT } from '../../nucleo/lingua';
@@ -17,11 +17,11 @@ export interface AcoesDoGoal {
   apagar: (goal: Goal) => void;
 }
 
-/** O que uma linha do quadro precisa saber: o dia de hoje, abrir um anexo e, para quem pode, as ações (null = só vê). */
+/** O que uma linha do quadro precisa saber: o dia de hoje, abrir um anexo e as ações, que só aparecem nos goals em que esta conta mexe. */
 export interface DoQuadro {
   hoje: string;
   abrir: (anexo: Anexo) => void;
-  acoes: AcoesDoGoal | null;
+  acoes: AcoesDoGoal;
 }
 
 export const LADOS = {
@@ -126,8 +126,22 @@ function PeDoProgresso({ goal, nome, aoMudar }: { goal: Goal; nome: string; aoMu
   );
 }
 
-export function Cartao({ goal, quadro: { hoje, abrir, acoes } }: { goal: Goal; quadro: DoQuadro }) {
+/** O goal privado: o cadeado e, onde cabe, a palavra. Quem mais vê é dito ao passar o mouse. */
+export function Privado({ goal, soCadeado = false }: { goal: Goal; soCadeado?: boolean }) {
   const t = useT();
+  if (!goal.privado || goal.jogador === null) return null;
+  return (
+    <span className={soCadeado ? 'gl-cadeado' : 'gl-privado'} title={t(T.privadoPara, { nome: goal.jogador })}>
+      <IconeCadeado />
+      <span className={classes(soCadeado && 'so-leitor')}>{t(T.privado)}</span>
+    </span>
+  );
+}
+
+export function Cartao({ goal, quadro }: { goal: Goal; quadro: DoQuadro }) {
+  const t = useT();
+  const { hoje, abrir } = quadro;
+  const acoes = goal.mexe ? quadro.acoes : null;
   const { nome, icones } = LADOS[goal.lado];
   // os botões de todos os cartões são iguais: quem ouve a tela precisa saber de qual goal é cada um
   const doGoal = (acao: Texto) => `${t(acao)}: ${comecoDoTexto(goal.texto)}`;
@@ -135,11 +149,14 @@ export function Cartao({ goal, quadro: { hoje, abrir, acoes } }: { goal: Goal; q
     <li data-goal={goal.id} className={classes('gl-cartao', `gl-lado-${goal.lado}`, goal.progresso === 'feito' && 'gl-concluido')}>
       <div className="gl-dentro">
         <div className="gl-alto">
-          <span className="gl-lado">
-            {icones.map((Icone, i) => (
-              <Icone key={i} />
-            ))}
-            {t(nome)}
+          <span className="gl-etiquetas">
+            <span className="gl-lado">
+              {icones.map((Icone, i) => (
+                <Icone key={i} />
+              ))}
+              {t(nome)}
+            </span>
+            <Privado goal={goal} />
           </span>
           {acoes && (
             <span className="gl-acoes">

@@ -6,6 +6,7 @@ import type { Goal, LadoDoGoal } from '../../../../shared/goals';
 
 export interface Escrito {
   jogador: string;
+  privado: boolean;
   lado: LadoDoGoal;
   texto: string;
   data: string;

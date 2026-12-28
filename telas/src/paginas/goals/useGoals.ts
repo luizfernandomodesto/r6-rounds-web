@@ -69,7 +69,7 @@ export function useGoals(ligado = true): GoalsDaTela {
   const aoErrar = useCallback(
     (e: ErroDaApi) => {
       recarregar();
-      // deixou de ser Staff no meio: os botões saem da tela
+      // deixou de ser Staff no meio: a conta é lida de novo
       if (e.codigo === 'so_comissao') void atualizar();
     },
     [recarregar, atualizar],

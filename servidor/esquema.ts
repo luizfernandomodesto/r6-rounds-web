@@ -219,4 +219,12 @@ export const PASSOS: readonly string[] = [
     GROUP BY papel HAVING COUNT(DISTINCT CASE item WHEN 'goals' THEN 'inicio.goals' ELSE item END) = 6
   ) h, (VALUES ('inicio.strats'), ('inicio.fracos')) n;
   `,
+  `
+  -- goal privado: só Staff, administradores, o próprio jogador e quem criou veem. dono = a conta que criou, que também mexe nele
+  -- (NULL = goal de antes disto, quando só Staff e administradores criavam)
+  ALTER TABLE goals ADD COLUMN privado INTEGER NOT NULL DEFAULT 0 CHECK (privado = 0 OR jogador IS NOT NULL);
+  ALTER TABLE goals ADD COLUMN dono TEXT;
+  -- cada goal diz se é privado: esconder os dos outros jogadores todos de uma vez deixou de existir
+  DELETE FROM escondidos WHERE item = 'goals.outros';
+  `,
 ];

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Remessa } from '../../../../shared/contrato';
-import { mexeEmGoals } from '../../../../shared/goals';
+import { daComissao } from '../../../../shared/goals';
 import type { Quadrado } from '../../../../shared/visao';
 import type { Dados } from '../../../../shared/painel/src/index.ts';
 import { Cabeca } from '../../componentes/Cabeca';
@@ -67,7 +67,7 @@ export function Inicio({ dados, conferidaEm, agendaAte }: PaginaDeDados) {
 
   const comGoals = ve('inicio.goals');
   const { goals, erro: erroDosGoals, recarregar } = useGoals(comGoals);
-  const deTodos = mexeEmGoals(pessoa.papel);
+  const deTodos = daComissao(pessoa.papel);
   const doQuadro = goals && goalsDoInicio(goals, deTodos ? null : (pessoa.jogador ?? ''), hoje);
 
   const agenda = useAgenda(ve('inicio.agenda'));

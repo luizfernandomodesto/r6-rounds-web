@@ -81,13 +81,14 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 
 ### Os goals
 
-O que a comissão pede ao time ou a um jogador, escrito no site (`shared/goals.ts`). Todos leem os que a visão deles deixa;
-escrever, só Staff e administradores (os outros: `403 so_comissao`).
+O que se pede ao time ou a um jogador, escrito no site (`shared/goals.ts`). Quem vê a aba lê os que a visão deixa e cria os dele;
+mudar, apagar e trocar o progresso, só Staff, administradores e quem criou (os outros: `403 so_comissao`). `mexe`, em cada goal da
+resposta, diz se é o caso da conta que pediu.
 
 | Rota | Corpo | Certo | Erros próprios |
 | --- | --- | --- | --- |
 | `GET /api/goals` | | `{goals: [...]}`, só os que esta conta vê, do mais novo ao mais velho | |
-| `POST /api/goals` | `{jogador, lado, texto, prazo, anexo}` | `201 {goal}`; nasce com o progresso `novo` | `sem_espaco` (500 goals), `envio_incompleto` |
+| `POST /api/goals` | `{jogador, privado, lado, texto, prazo, anexo}` | `201 {goal}`; nasce com o progresso `novo` | `sem_espaco` (500 goals), `envio_incompleto` |
 | `POST /api/goals/:id` | os mesmos campos, todos | `{goal}` | `envio_incompleto` |
 | `POST /api/goals/:id/progresso` | `{progresso}`: `novo`, `andando` ou `feito` | `{goal}`; `feitoEm` é a hora em que ficou feito | |
 | `POST /api/goals/:id/apagar` | | `{ok}`: apaga também o anexo | |
@@ -97,11 +98,13 @@ escrever, só Staff e administradores (os outros: `403 so_comissao`).
 | `GET /api/goals/anexos/:id` | | o arquivo | |
 
 - Formulário não aceita texto vazio: "nenhum" se escreve `-`. `jogador`: o nome do título das colunas ou `-` (o time
-  todo). `lado`: `ambos`, `atk` ou `def`. `prazo`: `AAAA-MM-DD` ou `-`. `anexo`: o id de um envio inteiro ou `-`.
+  todo). `privado`: `sim` ou `nao`. `lado`: `ambos`, `atk` ou `def`. `prazo`: `AAAA-MM-DD` ou `-`. `anexo`: o id de um envio inteiro ou `-`.
 - O servidor limpa o texto (espaços juntos, uma quebra de linha por vez) e devolve o goal como ficou: mostrar o da
   resposta. O máximo é `MAXIMO_DO_GOAL`, contado como o `length` do JavaScript.
 - Ao mudar: o mesmo `anexo` continua, outro entra no lugar e `-` tira. O que sai é apagado na hora e não volta. O
   progresso não passa por aqui.
+- Goal **privado** só sai do servidor (lista e anexo) para Staff, administradores, o próprio jogador (o ligado à conta) e quem criou.
+  O do time nunca é privado: `campo_invalido` com `campo: "privado"`.
 - Goal que a conta não vê é igual ao que não existe: `404 nao_existe` (também quando outra pessoa acabou de apagar:
   recarregar a lista). Criar um que ela não veria, ou passar um para um jogador que ela não vê: `campo_invalido` com
   `campo: "jogador"`.
@@ -121,7 +124,7 @@ chegando (esse termina em `envio_incompleto`). Com o último pedaço o envio est
   e quando vem mais do que o dito, o envio inteiro é jogado fora.
 - Nome com mais de `MAXIMO_DO_NOME_DO_ANEXO` letras é cortado, sem perder a extensão. Ao baixar, a extensão segue o tipo de verdade:
   a foto `.heic` que a tela mandou como JPEG desce `.jpg`.
-- Envio que ainda não está num goal só existe para quem mandou, enquanto for da comissão e vir a aba. Cada pessoa tem no
+- Envio que ainda não está num goal só existe para quem mandou, enquanto vir a aba. Cada pessoa tem no
   máximo 3 (começar outro apaga o mais velho), e o que passar de um dia sem uso some.
 
 **Mostrar um arquivo.** O endereço de `GET /api/goals/anexos/:id` vai direto no `src` de `<img>` e `<video>` ou no `href`

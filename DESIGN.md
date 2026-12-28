@@ -209,16 +209,19 @@ diante é computador (menu no topo, grade, tudo aberto).
   e mortes em ordem com o relógio e o link de cada uma, a linha da Round Data e anterior / próximo do mesmo jogo.
 - **Full table** (`/rounds/table?aba=`): Round Tracker como a planilha mostra, e a Round Data e a Kill Timings cruas,
   com os mesmos filtros. 50 linhas por vez.
-- **Goals** (`/goals`, pedido do analista): o que Staff e administradores pedem ao time ou a um jogador, com lado, prazo, progresso e um anexo.
+- **Goals** (`/goals`, pedido do analista): o que se pede ao time ou a um jogador, com lado, prazo, progresso e um anexo.
   Não vem da planilha: é escrito aqui, e a tela funciona sem ela. No alto, quantos estão abertos e, em vermelho, os atrasados, sempre só os que os
-  filtros deixam na tela. O bloco do time é o índigo da tela, com os cartões lado a lado (`cartoesPorLinha`: linhas parecidas, no máximo cinco);
-  embaixo, uma coluna por jogador, com a foto e a cor dele, quantos já foram e a barra. Com um goal só, o cartão do time fica ao lado do nome.
+  filtros deixam na tela. O bloco do time é o índigo da tela, na largura toda, com os cartões sempre embaixo dele, lado a lado (`cartoesPorLinha`:
+  linhas parecidas, no máximo cinco); depois, uma coluna por jogador, do mesmo jeito: a foto e a cor dele, quantos já foram, a barra e, embaixo, os
+  cartões. Os blocos aparecem mesmo sem goal nenhum, também com filtro ("No goals").
   Cartões com imagem ou vídeo e as colunas se empilham sem buraco (`useEmpilhar`: cada um vai para a pilha mais curta, e a ordem de leitura não
   muda). O jogador da conta vem primeiro; quem saiu da planilha fica no fim, em cinza, enquanto tiver goal.
   O **cartão** diz o lado, o texto inteiro (só `https://` vira link), o anexo, o prazo e, no pé, o progresso na cor dele (cinza, índigo suave,
   verde). Hoje e amanhã em âmbar, atrasado em vermelho; feito nunca é atrasado, e a data passa a ser a do dia em que ficou pronto. Largo, o anexo
   vai para o lado do texto. Abertos pelo prazo mais perto, os sem prazo depois; os feitos ficam dobrados em "Done (3)".
-  Quem mexe troca o progresso no pé do cartão, edita e apaga ali mesmo, e o "+" de cada um já abre a janela com o dono escolhido; o Player só vê.
+  Qualquer conta que veja a aba cria: o "+" de cada um já abre a janela com o dono escolhido. Trocar o progresso no pé do cartão, editar e apagar é
+  de Staff, administradores e quem criou; nos outros cartões o pé só mostra. O goal **privado** (caixinha na janela, só quando é para um jogador) leva
+  o cadeado e "Private", e só aparece para Staff, administradores, o próprio jogador e quem criou.
   Imagem e vídeo abrem grandes por cima da tela (Esc ou tocar fora fecha); o PDF, em outra aba.
   A **janela de criar** pede uma data ou "No Due Date": sem uma das duas não salva, e diz o que falta. O anexo entra por botão, arrastando ou
   colando, e sobe enquanto se escreve; a imagem é diminuída antes, e o arquivo recusado diz o limite sem apagar o que já estava. Com algo escrito,

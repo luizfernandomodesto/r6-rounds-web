@@ -1,11 +1,11 @@
-/** A janela de criar e editar um goal: para quem, o lado, o texto, o prazo e o anexo. */
+/** A janela de criar e editar um goal: para quem, se é privado, o lado, o texto, o prazo e o anexo. */
 import { type ClipboardEvent, type DragEvent, type FormEvent, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { type Goal, type LadoDoGoal, MAXIMO_DO_GOAL, mesmoJogador, type RespostaDoGoal } from '../../../../shared/goals';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { Caixinha } from '../../componentes/Caixinha';
 import { classes } from '../../componentes/classes';
-import { IconeAlerta, IconeCalendario, IconeFechar } from '../../componentes/Icones';
+import { IconeAlerta, IconeCadeado, IconeCalendario, IconeFechar } from '../../componentes/Icones';
 import { Janela } from '../../componentes/Janela';
 import { LogoDa100T } from '../../componentes/Marca';
 import { Seg } from '../../componentes/Seg';
@@ -122,8 +122,9 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
   const { lingua } = useLingua();
   const janela = useRef<HTMLDialogElement>(null);
   const primeiro = comTime ? NENHUM : (jogadores[0]?.nome ?? NENHUM);
-  const comeco = { jogador: (goal ? goal.jogador : para) ?? primeiro, lado: goal?.lado ?? 'ambos', texto: goal?.texto ?? '', data: mostrarData(goal?.prazo ?? ''), semPrazo: goal !== null && goal.prazo === null };
+  const comeco = { jogador: (goal ? goal.jogador : para) ?? primeiro, privado: goal?.privado ?? false, lado: goal?.lado ?? 'ambos', texto: goal?.texto ?? '', data: mostrarData(goal?.prazo ?? ''), semPrazo: goal !== null && goal.prazo === null };
   const [jogador, setJogador] = useState(escrito?.jogador ?? comeco.jogador);
+  const [privado, setPrivado] = useState(escrito?.privado ?? comeco.privado);
   const [lado, setLado] = useState<LadoDoGoal>(escrito?.lado ?? comeco.lado);
   const [texto, setTexto] = useState(escrito?.texto ?? comeco.texto);
   const [data, setData] = useState(escrito?.data ?? comeco.data);
@@ -158,10 +159,11 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
   const fase = arquivo.anexo.fase;
   const mudouAnexo = goal?.anexo ? fase !== 'guardado' : fase !== 'nenhum';
   // o jogador trocado sozinho não é trabalho perdido
-  const mudou = texto !== comeco.texto || data !== comeco.data || mudouAnexo || (goal !== null && (!mesmoJogador(jogador, comeco.jogador) || lado !== comeco.lado || semPrazo !== comeco.semPrazo));
+  const mudou = texto !== comeco.texto || data !== comeco.data || mudouAnexo || (goal !== null && (!mesmoJogador(jogador, comeco.jogador) || privado !== comeco.privado || lado !== comeco.lado || semPrazo !== comeco.semPrazo));
 
   /** O que está escrito agora, para quem lê depois de esperar. */
-  const valores = { jogador, lado, texto: texto.trim(), prazo: semPrazo ? NENHUM : iso };
+  const doTime = jogador === NENHUM;
+  const valores = { jogador, privado: privado && !doTime ? 'sim' : 'nao', lado, texto: texto.trim(), prazo: semPrazo ? NENHUM : iso };
   const agora = useRef({ valores, incompleto: semTexto || semData, fase });
   useLayoutEffect(() => {
     agora.current = { valores, incompleto: semTexto || semData, fase };
@@ -203,7 +205,7 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
   };
 
   const saiuDaTela = useEffectEvent(() => {
-    if (mudou && !fechou.current) aoPerder({ jogador, lado, texto, data, semPrazo, arquivo: arquivo.escolhido() });
+    if (mudou && !fechou.current) aoPerder({ jogador, privado, lado, texto, data, semPrazo, arquivo: arquivo.escolhido() });
   });
   useEffect(() => () => saiuDaTela(), []);
 
@@ -329,6 +331,7 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
         </div>
         <div className="gl-form-meio">
           <ParaQuem jogadores={jogadores} comTime={comTime} valor={jogador} aoMudar={setJogador} />
+          {!doTime && <Caixinha marcada={privado} texto={t(T.privadoPara, { nome: jogador })} imagem={<IconeCadeado />} aoMudar={() => setPrivado((p) => !p)} />}
           <div className="campo">
             <span className="rot">{t(T.lado)}</span>
             <Seg

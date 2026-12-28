@@ -10,7 +10,7 @@ import { useT } from '../../nucleo/lingua';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { comum as C } from '../../textos/comum';
 import { goals as T } from '../../textos/goals';
-import { LADOS, palavrasDoPrazo } from '../goals/Cartao';
+import { LADOS, palavrasDoPrazo, Privado } from '../goals/Cartao';
 import { quantoFalta } from '../goals/contas';
 
 /** Até este número, cada goal é um bloco inteiro; acima dele, uma linha. */
@@ -98,6 +98,7 @@ function UmGoal({ goal, hoje, indiceDe }: { goal: Goal; hoje: string; indiceDe: 
             ))}
             {t(lado)}
           </span>
+          <Privado goal={goal} soCadeado />
         </span>
         <span className={classes('gl-falta', falta && `gl-${falta.quando}`)}>{falta ? t(...palavrasDoPrazo(falta)) : t(T.semPrazo)}</span>
       </p>

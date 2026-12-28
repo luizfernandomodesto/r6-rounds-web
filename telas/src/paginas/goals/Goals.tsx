@@ -1,6 +1,6 @@
-/** Os goals: o que Staff e administradores pedem ao time e a cada jogador, com prazo e progresso. Player só vê. */
+/** Os goals: o que se pede ao time e a cada jogador, com prazo e progresso. Quem vê a tela cria; os blocos aparecem mesmo sem goal nenhum. */
 import { useEffect, useRef, useState } from 'react';
-import { type Anexo, type Goal, mesmoJogador, mexeEmGoals } from '../../../../shared/goals';
+import { type Anexo, type Goal, mesmoJogador } from '../../../../shared/goals';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Carregando, Erro, Vazio } from '../../componentes/Estados';
@@ -13,7 +13,6 @@ import { useEu } from '../../nucleo/sessao';
 import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { useVisao } from '../../nucleo/visao';
 import { comum } from '../../textos/comum';
-import { filtros as F } from '../../textos/filtros';
 import { goals as T } from '../../textos/goals';
 import { BlocoDoTime, ColunaDoJogador, Colunas } from './Blocos';
 import type { DoQuadro } from './Cartao';
@@ -73,10 +72,9 @@ export function Goals() {
   const comTime = ve('goals.time');
   // sem a planilha (site novo, ela fora do ar) os goals aparecem do mesmo jeito, só de quem já tem algum
   const daPlanilha = estado.fase === 'pronto' ? estado.dados.jogadores.map((j) => j.nome) : [];
-  const aVista = ve('goals.outros') ? daPlanilha : ve('goals.jogadores') ? daPlanilha.filter((nome) => pessoa.jogador !== null && mesmoJogador(nome, pessoa.jogador)) : [];
+  const aVista = ve('goals.jogadores') ? daPlanilha : [];
   // sem ninguém para escolher na janela, não há o que criar
-  const mexe = mexeEmGoals(pessoa.papel);
-  const cria = mexe && (comTime || aVista.length > 0);
+  const cria = comTime || aVista.length > 0;
   // todos os que têm coluna, sem filtro nenhum
   const colunas = montarQuadro({ goals: goals ?? [], nomes: aVista, meu: pessoa.jogador, para: '' }).colunas.map((c) => c.nome);
   // a cor e as iniciais são as do lugar na planilha, como nas outras telas, mesmo com a coluna em outra ordem
@@ -89,8 +87,7 @@ export function Goals() {
     comTime,
   );
   const quadro = montarQuadro({ goals: (goals ?? []).filter((g) => valeNoLado(g.lado, escolhas.lado)), nomes: aVista, meu: pessoa.jogador, para: escolhas.para });
-  const nada = (comTime ? (quadro.time?.length ?? 0) : 0) === 0 && quadro.colunas.every((c) => c.goals.length === 0);
-  const vazio = goals !== null && (goals.length === 0 || (escolhas.tem && nada));
+  const doTime = comTime ? quadro.time : null;
 
   // as colunas vêm da planilha: sem esperar por ela, elas apareceriam depois dos goals
   const pronto = goals !== null && estado.fase !== 'carregando';
@@ -100,25 +97,17 @@ export function Goals() {
   const doQuadro: DoQuadro = {
     hoje,
     abrir: setVendo,
-    acoes: mexe
-      ? {
-          mudarProgresso: (goal, progresso) => {
-            depois.current = perto(goal, 'select');
-            mudarProgresso(goal, progresso);
-          },
-          editar: (goal) => setAberto((antes) => ({ goal, para: goal.jogador, vez: (antes?.vez ?? 0) + 1 })),
-          apagar: setApagando,
-        }
-      : null,
+    acoes: {
+      mudarProgresso: (goal, progresso) => {
+        depois.current = perto(goal, 'select');
+        mudarProgresso(goal, progresso);
+      },
+      editar: (goal) => setAberto((antes) => ({ goal, para: goal.jogador, vez: (antes?.vez ?? 0) + 1 })),
+      apagar: setApagando,
+    },
   };
-  const botaoNovo = (texto: string) => (
-    <Botao variante="primario" className="gl-criar" aria-label={t(T.novo)} onClick={() => criar(null)}>
-      <IconeMais />
-      {texto}
-    </Botao>
-  );
   // a conta do alto é a do que está na tela
-  const naTela = [...((comTime && quadro.time) || []), ...quadro.colunas.flatMap((c) => c.goals)];
+  const naTela = [...(doTime ?? []), ...quadro.colunas.flatMap((c) => c.goals)];
   const nAbertos = abertos(naTela).length;
   const nAtrasados = atrasados(naTela, hoje).length;
   const oQueFalhou = falha?.codigo === 'nao_existe' ? t(T.sumiu) : null;
@@ -133,7 +122,14 @@ export function Goals() {
             {nAtrasados > 0 && <b>{t(nAtrasados === 1 ? T.umAtrasado : T.nAtrasados, { n: nAtrasados })}</b>}
           </span>
         }
-        lado={cria && goals?.length !== 0 && botaoNovo(t(noCelular ? T.novoCurto : T.novo))}
+        lado={
+          cria && (
+            <Botao variante="primario" className="gl-criar" aria-label={t(T.novo)} onClick={() => criar(null)}>
+              <IconeMais />
+              {t(noCelular ? T.novoCurto : T.novo)}
+            </Botao>
+          )
+        }
       >
         <div className="cabeca-f">
           <FiltrosDosGoals escolhas={escolhas} comQuem={!pronto || colunas.length + Number(comTime) > 1} />
@@ -153,25 +149,22 @@ export function Goals() {
       )}
       {!pronto ? (
         erro && !goals ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />
-      ) : vazio ? (
-        <Vazio
-          titulo={t(escolhas.tem && goals.length > 0 ? T.vazioComFiltro : T.vazio)}
-          icone={<IconeGoals />}
-          acao={escolhas.tem && goals.length > 0 ? <Botao onClick={escolhas.limpar}>{t(F.limpar)}</Botao> : cria ? botaoNovo(t(T.novo)) : undefined}
-        />
+      ) : !doTime && quadro.colunas.length === 0 ? (
+        // sem a planilha e sem o bloco do time à vista: nenhum bloco para mostrar
+        <Vazio titulo={t(T.vazio)} icone={<IconeGoals />} />
       ) : (
         <div className="gl-quadro">
-          {comTime && quadro.time && <BlocoDoTime goals={quadro.time} quadro={doQuadro} aoCriar={mexe ? () => criar(null) : null} />}
+          {doTime && <BlocoDoTime goals={doTime} quadro={doQuadro} aoCriar={() => criar(null)} />}
           {quadro.colunas.length > 0 && (
             <Colunas>
               {quadro.colunas.map(({ nome, goals: dele }) => (
-                <ColunaDoJogador key={nome} nome={nome} indice={indiceDe(nome)} cor={cores[indiceDe(nome)] ?? 'gl-fora'} goals={dele} quadro={doQuadro} aoCriar={mexe && daPlanilha.includes(nome) ? () => criar(nome) : null} />
+                <ColunaDoJogador key={nome} nome={nome} indice={indiceDe(nome)} cor={cores[indiceDe(nome)] ?? 'gl-fora'} goals={dele} quadro={doQuadro} aoCriar={daPlanilha.includes(nome) ? () => criar(nome) : null} />
               ))}
             </Colunas>
           )}
         </div>
       )}
-      {/* quem deixa de ser Staff no meio não perde a janela: ela diz por que não salva, e o texto continua lá para copiar */}
+      {/* quem deixa de poder mexer num goal no meio não perde a janela: ela diz por que não salva, e o texto continua lá para copiar */}
       {aberto && (
         <Formulario
           key={`${aberto.goal?.id ?? ''}${aberto.vez}`}

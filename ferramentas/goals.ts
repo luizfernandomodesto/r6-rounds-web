@@ -1,6 +1,6 @@
 /**
  * Goals INVENTADOS para o site local: poucos, e um de cada jeito (o time e jogadores, os três lados, com e sem prazo, um vencido,
- * um feito, um com imagem e um com PDF). Os dois arquivos são feitos aqui, na hora.
+ * um feito, um privado, um com imagem e um com PDF). Os dois arquivos são feitos aqui, na hora.
  */
 import { crc32, deflateSync } from 'node:zlib';
 import type { LadoDoGoal, Progresso } from '../shared/goals.ts';
@@ -8,6 +8,7 @@ import type { LadoDoGoal, Progresso } from '../shared/goals.ts';
 export interface GoalInventado {
   /** Um dos jogadores de inventar.ts; null = o time. */
   jogador: string | null;
+  privado?: boolean;
   lado: LadoDoGoal;
   texto: string;
   /** Daqui a quantos dias vence (negativo = já venceu); null = sem prazo. */
@@ -80,5 +81,6 @@ export const inventarGoals = (): GoalInventado[] => [
   { jogador: 'Pipoca', lado: 'atk', texto: 'Three new entry routes on Kafe.', dias: -3, progresso: 'andando' },
   { jogador: 'Pipoca', lado: 'def', texto: 'Hold the first minute without peeking.', dias: -8, progresso: 'feito' },
   { jogador: 'Trovao', lado: 'ambos', texto: 'Study the utility guide and test two lineups per map.', dias: 12, progresso: 'novo', arquivo: { nome: 'Utility guide.pdf', bytes: pdf('Utility guide', 'Two lineups per map, ten minutes a day.') } },
+  { jogador: 'Cometa', privado: true, lado: 'ambos', texto: 'One on one with the coach every Monday.', dias: null, progresso: 'andando' },
   { jogador: 'Zebrinha', lado: 'def', texto: 'Review the last five lost rounds on Chalet.', dias: null, progresso: 'novo' },
 ];

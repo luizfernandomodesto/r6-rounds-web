@@ -1,5 +1,5 @@
 /**
- * Goals: o que a comissão pede ao time ou a um jogador. Não vem da planilha: é escrito no site, por Staff e administradores.
+ * Goals: o que se pede ao time ou a um jogador. Não vem da planilha: é escrito no site, por qualquer conta que veja a tela.
  * Aqui está o que o servidor e as telas combinam; as rotas estão explicadas no CONTRATO.md.
  */
 import type { Papel } from './contrato';
@@ -25,6 +25,8 @@ export interface Goal {
   id: string;
   /** O jogador, pelo nome do título das colunas da planilha; null = o time todo. */
   jogador: string | null;
+  /** Só Staff, administradores, o próprio jogador e quem criou veem. O do time nunca é privado. */
+  privado: boolean;
   lado: LadoDoGoal;
   texto: string;
   /** O último dia para cumprir, "2026-12-31"; null = sem prazo. */
@@ -36,6 +38,8 @@ export interface Goal {
   criadoPor: string;
   /** Quando ficou "feito"; null = ainda não. */
   feitoEm: number | null;
+  /** A conta que recebeu este goal pode mudar, apagar e trocar o progresso dele: Staff, administradores e quem criou. */
+  mexe: boolean;
 }
 
 export interface RespostaGoals {
@@ -62,8 +66,8 @@ const MB = 1024 * 1024;
 /** O maior arquivo de cada tipo. A tela diminui a imagem antes de mandar. */
 export const MAXIMO_DO_ANEXO: Readonly<Record<TipoDeAnexo, number>> = { imagem: 15 * MB, video: 200 * MB, pdf: 25 * MB };
 
-/** Criar, mudar e apagar goals: Staff e administradores. */
-export const mexeEmGoals = (papel: Papel): boolean => papel === 'admin' || papel === 'staff';
+/** Staff e administradores: veem os goals privados e mexem nos de todos. */
+export const daComissao = (papel: Papel): boolean => papel === 'admin' || papel === 'staff';
 
 /**
  * O mesmo jogador, mesmo que o título da coluna mude de "Trovao" para "TROVAO" na planilha. O goal e a conta guardam o nome do dia em

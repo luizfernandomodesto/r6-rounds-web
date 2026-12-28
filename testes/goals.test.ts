@@ -24,7 +24,7 @@ async function comecar(): Promise<void> {
   await chefe.post(`/api/admin/usuarios/${jogadora.id}/jogador`, { jogador: 'Pipoca' });
 }
 
-const FEITO = { jogador: 'Pipoca', lado: 'atk', texto: 'Olhar o drone antes de entrar', prazo: '2031-04-09', anexo: '-' };
+const FEITO = { jogador: 'Pipoca', privado: 'nao', lado: 'atk', texto: 'Olhar o drone antes de entrar', prazo: '2031-04-09', anexo: '-' };
 const criar = (a: Aparelho, mais: Record<string, unknown> = {}) => a.post<RespostaDoGoal>('/api/goals', { ...FEITO, ...mais });
 const criado = async (a: Aparelho, mais: Record<string, unknown> = {}): Promise<Goal> => {
   const r = await criar(a, mais);
@@ -73,41 +73,46 @@ describe('os goals', () => {
     await s.sql('DELETE FROM escondidos');
   });
 
-  it('Staff e administrador criam, mudam e apagam; Player só lê; sem entrar, nada', async () => {
+  it('todos criam; mudar e apagar, só Staff, administradores e quem criou; sem entrar, nada', async () => {
     const goal = await criado(coach);
     const { id, criadoEm } = goal;
-    expect(goal).toEqual({ id, jogador: 'Pipoca', lado: 'atk', texto: FEITO.texto, prazo: '2031-04-09', progresso: 'novo', anexo: null, criadoEm, criadoPor: 'Beto Coach', feitoEm: null });
+    expect(goal).toEqual({ id, jogador: 'Pipoca', privado: false, lado: 'atk', texto: FEITO.texto, prazo: '2031-04-09', progresso: 'novo', anexo: null, criadoEm, criadoPor: 'Beto Coach', feitoEm: null, mexe: true });
     expect(id).toMatch(/^[\w-]{16}$/);
     expect(Math.abs(criadoEm - (await s.agora()))).toBeLessThan(60_000);
     const doTime = await criado(chefe, { jogador: '-', lado: 'ambos', prazo: '-', texto: 'Falar menos no fim do round' });
     expect(doTime).toMatchObject({ jogador: null, prazo: null, criadoPor: 'Dona Chefe' });
-    // o mais novo primeiro, igual para todos
-    for (const a of [chefe, coach, jogadora]) expect(await listar(a)).toEqual([doTime, goal]);
+    // o mais novo primeiro, igual para todos; só muda quem mexe
+    for (const a of [chefe, coach]) expect(await listar(a)).toEqual([doTime, goal]);
+    expect(await listar(jogadora)).toEqual([doTime, goal].map((g) => ({ ...g, mexe: false })));
 
     const envio = (await comecarEnvio(coach, 'a.png', 100)).corpo.id;
-    const deEscrever: [string, object | undefined][] = [
-      ['/api/goals', FEITO],
-      [`/api/goals/${goal.id}`, FEITO],
-      [`/api/goals/${goal.id}/progresso`, { progresso: 'feito' }],
-      [`/api/goals/${goal.id}/apagar`, undefined],
-      ['/api/goals/anexos', { nome: 'a.png', tamanho: '10' }],
-      [`/api/goals/anexos/${envio}/pedacos/0`, arquivoDe('png', 100)],
-      [`/api/goals/anexos/${envio}/apagar`, undefined],
+    // para a jogadora, o goal dos outros é só de ler, mesmo o que é para ela; o envio dos outros não existe
+    const deEscrever: [string, object | undefined, string][] = [
+      ['/api/goals', FEITO, '201'],
+      [`/api/goals/${goal.id}`, FEITO, '403 so_comissao'],
+      [`/api/goals/${goal.id}/progresso`, { progresso: 'feito' }, '403 so_comissao'],
+      [`/api/goals/${goal.id}/apagar`, undefined, '403 so_comissao'],
+      ['/api/goals/anexos', { nome: 'a.png', tamanho: '10' }, '201'],
+      [`/api/goals/anexos/${envio}/pedacos/0`, arquivoDe('png', 100), '404 nao_existe'],
+      [`/api/goals/anexos/${envio}/apagar`, undefined, '404 nao_existe'],
     ];
     const fora = s.aparelho();
-    for (const [caminho, corpo] of deEscrever) {
-      expect([caminho, resumo(await jogadora.post(caminho, corpo))]).toEqual([caminho, '403 so_comissao']);
+    for (const [caminho, corpo, daJogadora] of deEscrever) {
+      expect([caminho, resumo(await jogadora.post(caminho, corpo))]).toEqual([caminho, daJogadora]);
       expect([caminho, resumo(await fora.post(caminho, corpo))]).toEqual([caminho, '401 sem_sessao']);
       expect([caminho, resumo(await coach.post(caminho, corpo, { Origin: 'https://outro.exemplo' }))]).toEqual([caminho, '403 origem']);
     }
     expect(resumo(await fora.get('/api/goals'))).toBe('401 sem_sessao');
+    const [dela, ...antes] = await listar(jogadora);
+    expect([dela!.criadoPor === goal.criadoPor, dela!.mexe, antes]).toEqual([false, true, [doTime, goal].map((g) => ({ ...g, mexe: false }))]);
+    expect(resumo(await jogadora.post(`/api/goals/${dela!.id}/apagar`))).toBe('200');
     expect(await listar(chefe)).toEqual([doTime, goal]);
 
     // um mexe no do outro
     const mudado = await chefe.post<RespostaDoGoal>(`/api/goals/${goal.id}`, { ...FEITO, jogador: 'Trovao', lado: 'def', texto: 'Segurar a escada', prazo: '-' });
     expect([mudado.status, mudado.corpo.goal]).toEqual([200, { ...goal, jogador: 'Trovao', lado: 'def', texto: 'Segurar a escada', prazo: null }]);
     expect(resumo(await coach.post(`/api/goals/${doTime.id}/apagar`))).toBe('200');
-    expect(await listar(jogadora)).toEqual([mudado.corpo.goal]);
+    expect(await listar(jogadora)).toEqual([{ ...mudado.corpo.goal, mexe: false }]);
     for (const caminho of [`/api/goals/${doTime.id}`, `/api/goals/${doTime.id}/progresso`, `/api/goals/${doTime.id}/apagar`]) {
       expect(resumo(await chefe.post(caminho, { ...FEITO, progresso: 'feito' }))).toBe('404 nao_existe');
     }
@@ -131,6 +136,7 @@ describe('os goals', () => {
   it('cada campo é conferido, e recusado não grava nada', async () => {
     const ruins: [string, unknown[]][] = [
       ['jogador', ['', '   ', 'x'.repeat(61), 7, null, undefined]],
+      ['privado', ['', 'true', 'SIM', true, 1, null, undefined]],
       ['lado', ['', 'ataque', 'ATK', '__proto__', null]],
       ['texto', ['', ' \n\t ', '\u200b\u200d', '\u0000', 'x'.repeat(MAXIMO_DO_GOAL + 1), 'x'.repeat(2000), ['a'], undefined]],
       ['prazo', ['', '2031-02-29', '2031-13-01', '04/09/31', '1999-01-01', '2031-4-9', 'amanha', null]],
@@ -143,6 +149,9 @@ describe('os goals', () => {
         expect([campo, valor, resumo(await coach.post(`/api/goals/${goal.id}`, { ...FEITO, [campo]: valor }))]).toEqual([campo, valor, `400 campo_invalido ${campo}`]);
       }
     }
+    // o do time é de todos
+    expect(resumo(await criar(coach, { jogador: '-', privado: 'sim' }))).toBe('400 campo_invalido privado');
+    expect(resumo(await coach.post(`/api/goals/${goal.id}`, { ...FEITO, jogador: '-', privado: 'sim' }))).toBe('400 campo_invalido privado');
     expect(resumo(await criar(coach, { anexo: 'nao-existe-nenhum' }))).toBe('409 envio_incompleto anexo');
     expect(await listar(coach)).toEqual([goal]);
     expect([ehDia('2032-02-29'), ehDia('2031-02-29')]).toEqual([true, false]);
@@ -206,8 +215,6 @@ describe('os goals', () => {
     const ve = async (a: Aparelho) => [(await textos(a)).join(' '), (await baixar(a, foto)).status, (await baixar(a, fotoDoTime)).status];
 
     expect(await ve(jogadora)).toEqual(['time dele dela', 200, 200]);
-    await visao('player', 'goals.outros');
-    expect(await ve(jogadora)).toEqual(['time dela', 404, 200]);
     await visao('player', 'goals.time');
     expect(await ve(jogadora)).toEqual(['dele dela', 200, 404]);
     await visao('player', 'goals.jogadores');
@@ -218,8 +225,8 @@ describe('os goals', () => {
     }
     expect(await ve(coach)).toEqual(['time dele dela', 200, 200]);
 
-    // sem jogador ligado à conta, "só os dela" é nenhum; e vale para escrever
-    await visao('staff', 'goals.outros');
+    // e vale para escrever
+    await visao('staff', 'goals.jogadores');
     expect(await ve(coach)).toEqual(['time', 404, 200]);
     expect(resumo(await criar(coach))).toBe('400 campo_invalido jogador');
     expect(resumo(await coach.post(`/api/goals/${doTime.id}`, FEITO))).toBe('400 campo_invalido jogador');
@@ -240,16 +247,58 @@ describe('os goals', () => {
     expect((await baixar(chefe, foto)).status).toBe(200);
   });
 
+  it('o privado só sai para Staff, administradores, o próprio jogador e quem criou: na lista, no anexo e para escrever', async () => {
+    const trovao = await s.pessoa(chefe, 'trovao');
+    await chefe.post(`/api/admin/usuarios/${trovao.id}/jogador`, { jogador: 'Trovao' });
+    const semJogador = await s.pessoa(chefe, 'visita');
+    const foto = await enviar(coach, arquivoDe('png', 500));
+    const daPipoca = await criado(coach, { privado: 'sim', texto: 'dela', anexo: foto });
+    expect(daPipoca).toMatchObject({ jogador: 'Pipoca', privado: true });
+    const doTrovao = await criado(jogadora, { jogador: 'Trovao', privado: 'sim', texto: 'dele', anexo: await enviar(jogadora, arquivoDe('png', 600)) });
+    const ve = async (a: Aparelho) => [(await textos(a)).join(' '), (await baixar(a, foto)).status, (await baixar(a, doTrovao.anexo!.id)).status];
+
+    for (const a of [chefe, coach]) expect(await ve(a)).toEqual(['dele dela', 200, 200]);
+    // a jogadora vê o que é para ela e o que ela criou para outro; o outro, só o que é para ele
+    expect(await ve(jogadora)).toEqual(['dele dela', 200, 200]);
+    expect(await ve(trovao)).toEqual(['dele', 404, 200]);
+    expect(await ve(semJogador)).toEqual(['', 404, 404]);
+    // só ler: quem recebeu vê e não mexe, e para quem não vê é como se não existisse
+    expect((await listar(jogadora)).map((g) => [g.texto, g.privado, g.mexe])).toEqual([['dele', true, true], ['dela', true, false]]);
+    expect((await listar(trovao)).map((g) => [g.texto, g.mexe])).toEqual([['dele', false]]);
+    for (const [caminho, corpo] of [['', FEITO], ['/progresso', { progresso: 'feito' }], ['/apagar', undefined]] as const) {
+      expect(resumo(await trovao.post(`/api/goals/${daPipoca.id}${caminho}`, corpo))).toBe('404 nao_existe');
+      expect(resumo(await semJogador.post(`/api/goals/${doTrovao.id}${caminho}`, corpo))).toBe('404 nao_existe');
+      expect(resumo(await trovao.post(`/api/goals/${doTrovao.id}${caminho}`, corpo))).toBe('403 so_comissao');
+    }
+    // esconder os goals dos jogadores esconde também estes, até de quem criou
+    await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'goals.jogadores' });
+    expect(await ve(jogadora)).toEqual(['', 404, 404]);
+    await chefe.post('/api/admin/visao/mostrar', { papel: 'player', item: 'goals.jogadores' });
+
+    // Staff muda o que ela criou, e ele continua dela; deixando de ser privado, todos veem
+    const aberto = await coach.post<RespostaDoGoal>(`/api/goals/${doTrovao.id}`, { ...FEITO, jogador: 'Trovao', texto: 'dele', anexo: doTrovao.anexo!.id });
+    expect(aberto.corpo.goal).toMatchObject({ privado: false, mexe: true });
+    expect(await ve(semJogador)).toEqual(['dele', 404, 200]);
+    expect((await listar(jogadora))[0]).toMatchObject({ texto: 'dele', mexe: true });
+    // e volta a ser: some na hora
+    await jogadora.post(`/api/goals/${doTrovao.id}`, { ...FEITO, jogador: 'Trovao', privado: 'sim', texto: 'dele', anexo: doTrovao.anexo!.id });
+    expect(await ve(semJogador)).toEqual(['', 404, 404]);
+    expect(resumo(await jogadora.post(`/api/goals/${doTrovao.id}/progresso`, { progresso: 'feito' }))).toBe('200');
+    expect(resumo(await jogadora.post(`/api/goals/${doTrovao.id}/apagar`))).toBe('200');
+    // o goal de antes de a conta ser guardada: só Staff e administradores mexem
+    await s.sql('UPDATE goals SET dono = NULL');
+    expect((await listar(jogadora)).map((g) => [g.texto, g.mexe])).toEqual([['dela', false]]);
+    expect((await listar(coach)).map((g) => g.mexe)).toEqual([true]);
+  });
+
   it('o jogador é o mesmo com a planilha em maiúsculas ou não', async () => {
-    await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'goals.outros' });
-    for (const jogador of ['Pipoca', 'PIPOCA', 'pipoca', 'Pipocas']) await criado(coach, { jogador, texto: `para ${jogador}` });
+    for (const jogador of ['Pipoca', 'PIPOCA', 'pipoca', 'Pipocas']) await criado(coach, { jogador, privado: 'sim', texto: `para ${jogador}` });
     expect(await textos(jogadora)).toEqual(['para pipoca', 'para PIPOCA', 'para Pipoca']);
   });
 
-  it('o goal acompanha o jogador ligado à conta, na hora', async () => {
-    await criado(coach, { texto: 'dela' });
-    await criado(coach, { jogador: 'Trovao', texto: 'dele' });
-    await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'goals.outros' });
+  it('o goal privado acompanha o jogador ligado à conta, na hora', async () => {
+    await criado(coach, { privado: 'sim', texto: 'dela' });
+    await criado(coach, { jogador: 'Trovao', privado: 'sim', texto: 'dele' });
     expect(await textos(jogadora)).toEqual(['dela']);
     await chefe.post(`/api/admin/usuarios/${jogadora.id}/jogador`, { jogador: 'Trovao' });
     expect(await textos(jogadora)).toEqual(['dele']);
@@ -258,7 +307,7 @@ describe('os goals', () => {
     await chefe.post(`/api/admin/usuarios/${jogadora.id}/jogador`, { jogador: 'Pipoca' });
   });
 
-  it('quem deixa de ser Staff, é bloqueado ou removido para de escrever no mesmo instante', async () => {
+  it('quem deixa de ser Staff para de mexer nos dos outros no mesmo instante; bloqueado ou removido, em tudo', async () => {
     const goal = await criado(chefe);
     const outra = await s.pessoa(chefe, 'analista');
     const mudar = async (acao: string) => chefe.post(`/api/admin/usuarios/${outra.id}/${acao}`);
@@ -269,7 +318,7 @@ describe('os goals', () => {
     expect(await tentar()).toEqual(['200', '200']);
     await mudar('player');
     expect(await tentar()).toEqual(['403 so_comissao', '200']);
-    expect((await baixar(outra, solto)).status).toBe(404);
+    expect((await baixar(outra, solto)).status).toBe(200); // o que ela mandou continua dela: Player também cria
     await mudar('staff');
     await mudar('bloquear');
     expect(await tentar()).toEqual(['401 sem_sessao', '401 sem_sessao']);
@@ -307,7 +356,7 @@ describe('os anexos', () => {
     const id = await enviar(coach, video, 'entrada no B.mp4');
     const goal = await criado(coach, { anexo: id });
     expect(goal.anexo).toEqual({ id, tipo: 'video', nome: 'entrada no B.mp4', tamanho: video.length });
-    expect((await listar(jogadora))[0]).toEqual(goal);
+    expect((await listar(jogadora))[0]).toEqual({ ...goal, mexe: false });
     expect(await s.guardado(id)).toBe(video.length);
 
     const inteiro = await baixar(jogadora, id);
@@ -537,7 +586,7 @@ describe('os anexos', () => {
       ['apagar', (id) => coach.post(`/api/goals/anexos/${id}/apagar`), '404 nao_existe'],
       // quem mandou de novo já tinha desistido do primeiro: ele para ali, e não fica na memória
       ['mandar de novo', (id) => mandar(coach, id, 0, foto), '409 envio_incompleto'],
-      ['deixar de ser Staff', () => chefe.post(`/api/admin/usuarios/${coach.id}/player`), '403 so_comissao'],
+      ['deixar de ver a aba', () => chefe.post('/api/admin/visao/esconder', { papel: 'staff', item: 'goals' }), '404 nao_existe'],
     ];
     for (const [nome, fazer, esperado] of meio) {
       const { id } = (await comecarEnvio(coach, 'a.png', foto.length)).corpo;
@@ -553,7 +602,7 @@ describe('os anexos', () => {
       if (nome === 'apagar') expect([await cadastros(), await s.guardado(id)]).toEqual([[], 0]);
       if (nome === 'mandar de novo') expect(iguais((await baixar(coach, id)).bytes, foto)).toBe(true);
     }
-    await chefe.post(`/api/admin/usuarios/${coach.id}/staff`);
+    await chefe.post('/api/admin/visao/mostrar', { papel: 'staff', item: 'goals' });
   });
 
   it('dois goals com o mesmo envio ao mesmo tempo: um fica com ele, o outro é recusado inteiro', async () => {

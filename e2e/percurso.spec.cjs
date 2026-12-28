@@ -3746,9 +3746,10 @@ const daquiA = (page, dias) =>
   }, dias);
 
 /** Preenche a janela. `prazo`: o dia escrito; null = "No Due Date". O que não vem fica como está. */
-async function preencherGoal(page, { para, lado, texto, prazo }) {
+async function preencherGoal(page, { para, privado, lado, texto, prazo }) {
   const janela = janelaDoGoal(page);
   if (para) await janela.getByRole('radiogroup', { name: 'For' }).getByRole('radio', { name: para, exact: true }).check();
+  if (privado !== undefined) await janela.getByRole('checkbox', { name: /^Private/ }).setChecked(privado);
   if (lado) await janela.getByRole('radiogroup', { name: 'Side' }).getByRole('radio', { name: lado, exact: true }).check();
   if (texto !== undefined) await janela.getByRole('textbox', { name: 'Goal', exact: true }).fill(texto);
   if (prazo === undefined) return;
@@ -4256,14 +4257,6 @@ test('goals: o texto não se perde com o "voltar", nem ao recarregar, nem quando
     await expect(pergunta).toHaveCount(0);
     await expect(texto).toHaveValue(`${marca} escrito`);
 
-    // deixou de ser Staff: a janela diz por que não salva, e o texto continua lá
-    await chefe.pedir(`/api/admin/usuarios/${id}/player`, {});
-    await janela.getByRole('button', { name: 'Create Goal' }).click();
-    await expect(janela.locator('.gl-form-pe').getByRole('alert')).toHaveText('Staff and administrators only.');
-    await expect(page.locator('.gl-criar, .gl-mais, .gl-acoes')).toHaveCount(0);
-    await expect(texto).toHaveValue(`${marca} escrito`);
-    await chefe.pedir(`/api/admin/usuarios/${id}/staff`, {});
-
     // a sessão acaba no meio: a entrada diz, e a mesma conta acha a janela como deixou, com o arquivo
     await janela.locator('input[type="file"]').setInputFiles({ name: 'Guide.pdf', mimeType: 'application/pdf', buffer: pdf('Guide') });
     await expect(janela.locator('.gl-pronto')).toBeVisible();
@@ -4287,6 +4280,19 @@ test('goals: o texto não se perde com o "voltar", nem ao recarregar, nem quando
     await oMenu(page).getByRole('link', { name: 'Goals' }).click();
     await expect(salvo).toBeVisible();
     await expect(janela).toHaveCount(0);
+
+    // deixou de ser Staff com o goal de outra pessoa aberto: a janela diz por que não salva, e o texto continua lá
+    await chefe.pedir('/api/goals', { jogador: '-', privado: 'nao', lado: 'atk', texto: `${marca} do chefe`, prazo: '-', anexo: '-' });
+    await page.reload();
+    const doChefe = cartao(page, `${marca} do chefe`);
+    await doChefe.getByRole('button', { name: 'Edit Goal' }).click();
+    await texto.fill(`${marca} do chefe mudado`);
+    await chefe.pedir(`/api/admin/usuarios/${id}/player`, {});
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(janela.locator('.gl-form-pe').getByRole('alert')).toHaveText('Only the creator, Staff and administrators.');
+    await expect(doChefe.locator('.gl-acoes')).toHaveCount(0);
+    await expect(salvo.locator('.gl-acoes')).toHaveCount(1);
+    await expect(texto).toHaveValue(`${marca} do chefe mudado`);
     expect(erros).toEqual([]);
   } finally {
     await apagarGoals(marca);
@@ -4299,7 +4305,7 @@ test('goals: nome comprido, página rolada e cartões de alturas diferentes não
   const marca = usuario('lugar');
   const login = await chefe.criar(usuario('goals.lugar'), 'staff');
   const nome = 'WhatsApp Image 2030-12-26 at 14.32.10 with a very long name that goes on.png';
-  const novo = (texto, jogador = '-') => chefe.pedir('/api/goals', { jogador, lado: 'ambos', texto: `${marca} ${texto}`, prazo: '-', anexo: '-' });
+  const novo = (texto, jogador = '-') => chefe.pedir('/api/goals', { jogador, privado: 'nao', lado: 'ambos', texto: `${marca} ${texto}`, prazo: '-', anexo: '-' });
   try {
     for (const n of ['um', 'dois', 'tres']) await novo(n);
     for (const n of ['a', 'b', 'c', 'd', 'e']) await novo(n, 'Pipoca');
@@ -4374,9 +4380,10 @@ test('goals: sem a planilha a tela funciona, e quem saiu dela continua com os go
     await page.route('**/api/goals', (rota) => (rota.request().method() === 'GET' ? rota.fulfill({ json: { goals: [] } }) : rota.continue()));
     await page.goto('/goals');
     await entrar(page, login);
-    await expect(page.getByRole('heading', { name: 'No Goals Yet' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'New Goal' })).toHaveCount(1);
-    await page.getByRole('button', { name: 'New Goal' }).click();
+    await expect(page.locator('.gl-quadro h2')).toHaveText(['Team']);
+    await expect(blocoDe(page, 'Team Goals')).toContainText('No goals');
+    await page.getByRole('button', { name: 'New Goal', exact: true }).click();
+    await expect(janela.getByRole('checkbox', { name: /^Private/ })).toHaveCount(0);
     await expect(janela.getByRole('radiogroup', { name: 'For' }).getByRole('radio')).toHaveCount(1);
     await expect(janela.getByRole('radio', { name: 'Team' })).toBeChecked();
     await preencherGoal(page, { texto: `${marca} time`, prazo: null });
@@ -4386,9 +4393,9 @@ test('goals: sem a planilha a tela funciona, e quem saiu dela continua com os go
     await page.unroute('**/api/dados');
 
     // um nome que não está na planilha: a coluna vem no fim, sem o "+", e a janela de editar vem com ele marcado
-    await chefe.pedir('/api/goals', { jogador: 'Fulano', lado: 'atk', texto: `${marca} antigo`, prazo: '-', anexo: '-' });
+    await chefe.pedir('/api/goals', { jogador: 'Fulano', privado: 'nao', lado: 'atk', texto: `${marca} antigo`, prazo: '-', anexo: '-' });
     // e o mesmo jogador com outras maiúsculas é o mesmo jogador
-    await chefe.pedir('/api/goals', { jogador: 'TROVAO', lado: 'atk', texto: `${marca} maiusculo`, prazo: '-', anexo: '-' });
+    await chefe.pedir('/api/goals', { jogador: 'TROVAO', privado: 'nao', lado: 'atk', texto: `${marca} maiusculo`, prazo: '-', anexo: '-' });
     await page.reload();
     await expect(page.locator('.gl-quadro h2')).toHaveText(['Team', 'Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa', 'Fulano']);
     const fulano = blocoDe(page, 'Fulano');
@@ -4406,18 +4413,16 @@ test('goals: sem a planilha a tela funciona, e quem saiu dela continua com os go
   }
 });
 
-test('goals: o Player lê e não mexe; os filtros de jogador e de lado ficam no endereço', async ({ page }) => {
+test('goals: o Player lê os dos outros sem mexer; os filtros de jogador e de lado ficam no endereço', async ({ page }) => {
   const erros = vigiar(page);
   await abrirGoals(page, 'ana');
   const blocos = page.locator('.gl-quadro').getByRole('region');
   const textos = page.locator('.gl-quadro > section .gl-texto:visible, .gl-colunas .gl-texto:visible');
 
-  // o time primeiro e os jogadores na ordem da planilha, sem nenhum botão de mexer
+  // o time primeiro e os jogadores na ordem da planilha; dá para criar, e nada nos goals dos outros é de mexer
   await expect(blocos.locator('h2')).toHaveText(['Team', 'Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa']);
-  await expect(page.getByRole('button', { name: /Goal/ })).toHaveCount(0);
-  await expect(page.locator('main select')).toHaveCount(0);
-  const goal = { jogador: '-', lado: 'ambos', texto: 'não entra', prazo: '-', anexo: '-' };
-  expect(await page.evaluate((corpo) => fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then((r) => r.status), goal)).toBe(403);
+  await expect(page.getByRole('button', { name: /^New Goal/ })).toHaveCount(7);
+  await expect(page.locator('main select, .gl-acoes')).toHaveCount(0);
 
   // o prazo mais perto primeiro e os sem prazo no fim; o vencido em destaque; o feito dobrado, sem ser atrasado
   await expect(blocoDe(page, 'Team Goals').locator('.gl-prazo')).toHaveText([/\d Days Left$/, /\d\d Days Left$/, 'No Due Date']);
@@ -4459,63 +4464,171 @@ test('goals: o Player lê e não mexe; os filtros de jogador e de lado ficam no 
   await expect(blocos.locator('h2')).toHaveText(['Team', 'Zebrinha']);
   await expect(textos).toHaveText([/^Win 55%/, /^Call every rotation/, /^Review the last five/]);
 
-  // sem nada para mostrar, a tela diz e o botão limpa os dois
-  await page.goto('/goals?gpara=Cometa&glado=atk');
-  await expect(page.getByRole('heading', { name: 'No Goals With These Filters' })).toBeVisible();
-  await page.locator('main').getByRole('button', { name: 'Clear Filters' }).filter({ visible: true }).last().click();
+  // sem nada para mostrar, o quadro de quem foi escolhido continua na tela
+  await page.goto('/goals?gpara=Marmota&glado=atk');
+  await expect(blocos.locator('h2')).toHaveText(['Marmota']);
+  await expect(blocoDe(page, 'Marmota')).toContainText('No goals');
+  await page.getByRole('button', { name: 'Clear Filters' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/goals$/);
   await expect(blocos).toHaveCount(6);
   expect(erros).toEqual([]);
 });
 
-test('goals: com "Goals Of Other Players" escondido, o Player vê os do time e os dele, e mais nenhum', async ({ page, browser }) => {
+/** Os quadros da aba Goals: o cabeçalho de cada bloco e, embaixo dele, os cartões. */
+async function cartoesEmbaixo(page) {
+  const blocos = await page.locator('.gl-time, .gl-coluna').evaluateAll((l) =>
+    l.map((b) => ({ nome: b.querySelector('h2').textContent, cab: b.querySelector('.gl-cab').getBoundingClientRect().toJSON(), cartoes: [...b.querySelectorAll('.gl-cartao')].filter((c) => c.checkVisibility()).map((c) => c.getBoundingClientRect().toJSON()) })),
+  );
+  for (const { nome, cab, cartoes } of blocos)
+    for (const c of cartoes) {
+      expect(c.top, nome).toBeGreaterThan(cab.bottom);
+      expect([c.left >= cab.left - 1, c.right <= cab.right + 1], nome).toEqual([true, true]);
+    }
+  // no alto do cartão, o lado, o "Private" e os botões de mexer: nada por cima de nada, nem para fora
+  const altos = await page.locator('.gl-cartao:visible').evaluateAll((l) => l.map((c) => [c, ...c.querySelectorAll('.gl-lado, .gl-privado, .gl-acoes button')].map((x) => x.getBoundingClientRect().toJSON())));
+  for (const [cartao, ...pecas] of altos)
+    for (const [i, a] of pecas.entries()) {
+      expect(a.left >= cartao.left && a.right <= cartao.right, JSON.stringify([cartao, a])).toBe(true);
+      for (const b of pecas.slice(i + 1)) expect(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, JSON.stringify([a, b])).toBe(true);
+    }
+  return blocos;
+}
+
+test('goals: sem goal nenhum os quadros aparecem do mesmo jeito; o do time fica embaixo do nome, com um ou com vários', async ({ page }) => {
   const erros = vigiar(page);
-  const chefe = await comoChefe();
-  const admin = await abrirDeAdministrador(browser);
-  const nomes = page.locator('.gl-quadro h2');
-  const quais = async () => {
-    const { goals } = await page.evaluate(() => fetch('/api/goals').then((r) => r.json()));
-    return [...new Set(goals.map((g) => g.jogador ?? 'Team'))].sort();
+  const responder = async (daVez) => {
+    const goals = daVez.map((jogador, i) => ({ id: `falso${i}`, jogador, privado: jogador !== null, lado: jogador ? 'ambos' : 'atk', texto: `Goal ${i}`, prazo: null, progresso: 'novo', anexo: null, criadoEm: i, criadoPor: 'Chefe', feitoEm: null, mexe: i % 2 === 0 || jogador !== null }));
+    await page.unroute('**/api/goals');
+    await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals } }));
+    await page.reload();
+    await expect(page.locator('.gl-quadro h2')).toHaveText(['Team', 'Pipoca', 'Trovao', 'Zebrinha', 'Marmota', 'Cometa']);
   };
   try {
-    // a coluna do jogador da conta vem primeiro
-    await page.clock.install();
-    await abrirGoals(page, await chefe.criar(usuario('goals.player'), 'player', 'Zebrinha'));
-    await expect(nomes).toHaveText(['Team', 'Zebrinha', 'Pipoca', 'Trovao', 'Marmota', 'Cometa']);
-    const doOutro = await page.getByRole('link', { name: 'Open PDF: Utility guide.pdf' }).getAttribute('href');
-
-    await admin.pagina.goto('/visibility');
-    const chave = admin.pagina.getByRole('switch', { name: 'Goals, Goals Of Other Players: Player', exact: true });
-    await chave.click();
-    await expect(chave).toHaveAttribute('aria-checked', 'false');
-
-    // a tela aberta percebe sozinha; o servidor não manda mais os outros, nem o anexo deles
-    await page.clock.fastForward('03:00');
-    await expect(nomes).toHaveText(['Team', 'Zebrinha']);
-    await expect(cartao(page, 'Review the last five lost rounds')).toBeVisible();
-    expect(await quais()).toEqual(['Team', 'Zebrinha']);
+    await abrirGoals(page, 'ana');
+    await responder([]);
+    await expect(page.locator('.gl-quem p')).toHaveText(Array(6).fill('No goals'));
+    await expect(page.locator('.gl-mais')).toHaveCount(6);
+    await expect(page.locator('.gl-coluna .avatar')).toHaveCount(5);
+    const vazios = await cartoesEmbaixo(page);
     await semSobraNaLargura(page);
-    expect(erros).toEqual([]);
-    expect(await situacaoDe(page, doOutro)).toBe(404);
-
-    // para Staff e administradores nada muda
-    await admin.pagina.goto('/goals');
-    await expect(admin.pagina.locator('.gl-quadro h2')).toHaveCount(6);
-    await admin.pagina.goto('/visibility');
-    await chave.click();
-    await expect(chave).toHaveAttribute('aria-checked', 'true');
-    await page.reload();
-    await expect(nomes).toHaveCount(6);
+    for (const n of [1, 2, 6]) {
+      await responder([...Array(n).fill(null), 'Pipoca']);
+      for (const width of celular() ? [360, 390, 768] : [1920, 1440, 1024, 900]) {
+        await page.setViewportSize({ width, height: 900 });
+        const [time] = await cartoesEmbaixo(page);
+        expect(time.cartoes, `${n} em ${width} px`).toHaveLength(n);
+        // com ou sem os botões de mexer, o texto começa na mesma altura nos cartões da mesma linha
+        const textos = await page.locator('.gl-time .gl-cartao').evaluateAll((l) => l.map((c) => c.querySelector('.gl-texto').getBoundingClientRect().top - c.getBoundingClientRect().top));
+        expect(new Set(textos.map(Math.round)).size, `${n} em ${width} px`).toBe(1);
+        await semSobraNaLargura(page);
+      }
+      await page.setViewportSize(celular() ? { width: 390, height: 844 } : { width: 1280, height: 720 });
+    }
+    // o cabeçalho do time não muda de tamanho por ter goals
+    await responder([null]);
+    await page.setViewportSize(celular() ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+    const [um] = await cartoesEmbaixo(page);
+    await responder([]);
+    const [zero] = await cartoesEmbaixo(page);
+    expect([um.cab.width, um.cab.height].map(Math.round)).toEqual([zero.cab.width, zero.cab.height].map(Math.round));
+    expect(vazios).toHaveLength(6);
   } finally {
-    const { escondidos } = await chefe.pedir('/api/admin/visao');
-    for (const item of escondidos.player) await chefe.pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
-  expect(erros.filter((e) => !/status of 404/.test(e))).toEqual([]);
-  expect(admin.erros).toEqual([]);
-  await admin.contexto.close();
+  expect(erros).toEqual([]);
 });
 
-test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos goals dele; quem não vê os dos outros não vê o número deles', async ({ page, browser }) => {
+test('goals: o Player cria o dele; o privado só aparece para Staff, administradores, o próprio jogador e quem criou', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const chefe = await comoChefe();
+  const marca = usuario('privado');
+  const janela = janelaDoGoal(page);
+  const [autor, doJogador, outro, staff] = [
+    await chefe.criar(usuario('goals.autor'), 'player', 'Zebrinha'),
+    await chefe.criar(usuario('goals.dono'), 'player', 'Trovao'),
+    await chefe.criar(usuario('goals.outro'), 'player', 'Pipoca'),
+    await chefe.criar(usuario('goals.staff'), 'staff'),
+  ];
+  /** O que outra conta vê, num navegador só dela. */
+  const comoOutra = async (login, olhar) => {
+    const contexto = await browser.newContext();
+    const dela = await contexto.newPage();
+    const errosDela = vigiar(dela);
+    await abrirGoals(dela, login);
+    await olhar(dela);
+    expect(errosDela).toEqual([]);
+    await contexto.close();
+  };
+  try {
+    await abrirGoals(page, autor);
+    // o do time é de todos: a janela só pergunta quando é para um jogador
+    await page.getByRole('button', { name: 'New Goal', exact: true }).click();
+    const caixinha = janela.getByRole('checkbox', { name: /^Private/ });
+    await expect(janela.getByRole('radio', { name: 'Team' })).toBeChecked();
+    await expect(caixinha).toHaveCount(0);
+    await preencherGoal(page, { para: 'Trovao', texto: `${marca} secreto`, prazo: null });
+    await expect(caixinha).toHaveAccessibleName('Private (Only Staff And Trovao)');
+    await expect(caixinha).not.toBeChecked();
+    await preencherGoal(page, { privado: true });
+    await semSobraNaLargura(page);
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    await expect(janela).toHaveCount(0);
+    const secreto = cartao(blocoDe(page, 'Trovao'), `${marca} secreto`);
+    await expect(secreto.locator('.gl-privado')).toHaveText('Private');
+    await expect(secreto.locator('.gl-acoes')).toHaveCount(1);
+
+    // e um do time, criado pelo "+" do bloco, que todos veem
+    await blocoDe(page, 'Team Goals').getByRole('button', { name: 'New Goal: Team' }).click();
+    await preencherGoal(page, { texto: `${marca} do time`, prazo: null });
+    await janela.getByRole('button', { name: 'Create Goal' }).click();
+    const doTime = cartao(blocoDe(page, 'Team Goals'), `${marca} do time`);
+    await expect(doTime).toBeVisible();
+    await expect(doTime.locator('.gl-privado')).toHaveCount(0);
+
+    await Promise.all([
+      comoOutra(outro, async (p) => {
+        await expect(cartao(p, `${marca} do time`)).toBeVisible();
+        await expect(cartao(p, `${marca} do time`).locator('.gl-acoes, select')).toHaveCount(0);
+        await expect(cartao(p, `${marca} secreto`)).toHaveCount(0);
+        expect(await p.evaluate(() => fetch('/api/goals').then((r) => r.text()))).not.toContain(`${marca} secreto`);
+      }),
+      comoOutra(doJogador, async (p) => {
+        await expect(cartao(p, `${marca} secreto`)).toBeVisible();
+        await expect(cartao(p, `${marca} secreto`).locator('.gl-acoes, select')).toHaveCount(0);
+      }),
+      comoOutra(staff, async (p) => {
+        await expect(cartao(p, `${marca} secreto`)).toBeVisible();
+        await expect(cartao(p, `${marca} secreto`).locator('.gl-acoes')).toHaveCount(1);
+      }),
+    ]);
+
+    // passar para o time tira o "privado"; voltar para o jogador traz de volta o que estava marcado
+    await secreto.getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(caixinha).toBeChecked();
+    await preencherGoal(page, { para: 'Team' });
+    await expect(caixinha).toHaveCount(0);
+    await preencherGoal(page, { para: 'Trovao' });
+    await expect(caixinha).toBeChecked();
+    await preencherGoal(page, { privado: false });
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(janela).toHaveCount(0);
+    await expect(secreto.locator('.gl-privado')).toHaveCount(0);
+    await comoOutra(outro, (p) => expect(cartao(p, `${marca} secreto`)).toBeVisible());
+
+    // quem criou troca o progresso e apaga
+    await secreto.getByRole('combobox', { name: 'Progress' }).selectOption('In Progress');
+    await page.reload();
+    await expect(secreto.getByRole('combobox', { name: 'Progress' })).toHaveValue('andando');
+    await secreto.getByRole('button', { name: 'Delete Goal' }).click();
+    await page.locator('dialog.janela[open]').getByRole('button', { name: 'Delete Goal' }).click();
+    await expect(secreto).toHaveCount(0);
+  } finally {
+    await apagarGoals(marca);
+  }
+  expect(erros).toEqual([]);
+});
+
+test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos goals dele; quem não vê os dos jogadores não vê o número', async ({ page, browser }) => {
   const erros = vigiar(page);
   const chefe = await comoChefe();
   const admin = await abrirDeAdministrador(browser);
@@ -4525,7 +4638,7 @@ test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos go
   const responder = async (daVez) => {
     const dia = (n) => page.evaluate((d) => { const x = new Date(); x.setDate(x.getDate() + d); return [x.getFullYear(), x.getMonth() + 1, x.getDate()].map((v) => String(v).padStart(2, '0')).join('-'); }, n);
     const goals = await Promise.all(
-      daVez.map(async ([jogador, prazo, progresso]) => ({ id: `falso${++vez}`, jogador, lado: 'ambos', texto: 'x', prazo: prazo === null ? null : await dia(prazo), progresso, anexo: null, criadoEm: vez, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? vez : null })),
+      daVez.map(async ([jogador, prazo, progresso]) => ({ id: `falso${++vez}`, jogador, privado: false, mexe: false, lado: 'ambos', texto: 'x', prazo: prazo === null ? null : await dia(prazo), progresso, anexo: null, criadoEm: vez, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? vez : null })),
     );
     await page.unroute('**/api/goals');
     await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals } }));
@@ -4552,18 +4665,16 @@ test('o cartão do jogador mostra os goals dele, "feitos / total", e leva aos go
     await expect(page.locator('.gl-quadro h2')).toHaveText(['Pipoca']);
     await page.unroute('**/api/goals');
 
-    const { ok } = await chefe.pedir('/api/admin/visao/esconder', { papel: 'player', item: 'goals.outros' });
+    const { ok } = await chefe.pedir('/api/admin/visao/esconder', { papel: 'player', item: 'goals.jogadores' });
     expect(ok).not.toBe(false);
     await page.goto('/players?jogador=Pipoca');
     await expect(page.locator('.jh-nome h2')).toHaveText('Pipoca');
     await expect(numero).toHaveCount(0);
-    await page.goto('/players?jogador=Zebrinha');
-    await expect(numero).toHaveText(/^Goals\d+ \/ \d+$/);
     // Staff e administradores continuam vendo os de todos
     await admin.pagina.goto('/players?jogador=Pipoca');
     await expect(admin.pagina.locator('.jh-goals')).toHaveText(/^Goals\d+ \/ \d+$/);
   } finally {
-    await chefe.pedir('/api/admin/visao/mostrar', { papel: 'player', item: 'goals.outros' });
+    await chefe.pedir('/api/admin/visao/mostrar', { papel: 'player', item: 'goals.jogadores' });
   }
   expect(erros).toEqual([]);
   expect(admin.erros).toEqual([]);
@@ -4579,7 +4690,7 @@ test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o praz
   const quadro = page.locator('.hg');
   const nomes = quadro.locator('.hg-lista b');
   const responder = async (daVez) => {
-    const goals = await Promise.all(daVez.map(async ([jogador, prazo, progresso = 'novo'], i) => ({ id: `falso${i}`, jogador, lado: ['atk', 'def', 'ambos'][i % 3], texto: `Goal ${i}`, prazo: prazo === null ? null : await diaDoAparelho(page, prazo), progresso, anexo: null, criadoEm: i, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? i : null })));
+    const goals = await Promise.all(daVez.map(async ([jogador, prazo, progresso = 'novo'], i) => ({ id: `falso${i}`, jogador, privado: jogador === 'Zebrinha', mexe: false, lado: ['atk', 'def', 'ambos'][i % 3], texto: `Goal ${i}`, prazo: prazo === null ? null : await diaDoAparelho(page, prazo), progresso, anexo: null, criadoEm: i, criadoPor: 'Chefe', feitoEm: progresso === 'feito' ? i : null })));
     await page.unroute('**/api/goals');
     await page.route('**/api/goals', (rota) => rota.fulfill({ json: { goals } }));
     await page.reload();
@@ -4594,6 +4705,8 @@ test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o praz
     await expect(quadro).toContainText('1 overdue');
     await expect(nomes).toHaveText(celular() ? ['Team', 'Team', 'ZEBRINHA'] : ['Team', 'Team', 'ZEBRINHA', 'Zebrinha']);
     await expect(quadro.locator('.gl-falta').nth(1)).toHaveText('Tomorrow');
+    if (!celular()) await expect(quadro.locator('.hg-lista li').last().locator('.gl-cadeado')).toHaveAttribute('title', 'Private (Only Staff And Zebrinha)');
+    await expect(quadro.locator('.hg-lista li').first().locator('.gl-cadeado')).toHaveCount(0);
     await semSobraNaLargura(page);
     // sem nada aberto para esta conta: o quadro diz, e os quatro de baixo continuam na mesma linha, terminando juntos
     await responder([['Pipoca', 0], [null, null, 'feito']]);

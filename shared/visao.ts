@@ -118,8 +118,6 @@ export const QUADRADOS = {
   // não vêm da planilha: o servidor manda só os goals que a conta vê (shared/goals.ts)
   'goals.time': [],
   'goals.jogadores': [],
-  // os goals dos outros jogadores; escondido, cada conta vê só os do jogador ligado a ela
-  'goals.outros': [],
 } as const satisfies Record<string, readonly Parte[]>;
 export type Quadrado = keyof typeof QUADRADOS;
 type TelaDe<Q extends string> = Q extends `${infer T}.${string}` ? T : never;
@@ -139,7 +137,6 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'strats.rounds': ['strats.abrir'],
   'strats.irParaRounds': ['strats.abrir'],
   'rounds.setaDaStrat': ['rounds.lista'],
-  'goals.outros': ['goals.jogadores'],
 };
 
 /** Quadrado que mostra o que é de outra tela: some com ela. */
@@ -187,4 +184,4 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
 /** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo ou o que se pede a ele nos goals. */
-export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'goals.outros' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

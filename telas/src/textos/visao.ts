@@ -114,7 +114,6 @@ export const nomesDaVisao: Record<Item, Texto> = {
   goals: comum.goals,
   'goals.time': { en: 'Team Goals', pt: 'Goals Do Time' },
   'goals.jogadores': { en: 'Player Goals', pt: 'Goals Dos Jogadores' },
-  'goals.outros': { en: 'Goals Of Other Players', pt: 'Goals Dos Outros Jogadores' },
 };
 
 /** Os quadrados que já saíram do site: o registro de atividade antigo ainda fala deles, e continua dizendo o quê. */

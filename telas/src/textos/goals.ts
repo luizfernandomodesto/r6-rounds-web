@@ -1,7 +1,7 @@
 import type { Progresso } from '../../../shared/goals';
 import type { Texto } from './tipos';
 
-/** Textos da tela dos goals: o que a comissão pede ao time ou a um jogador. */
+/** Textos da tela dos goals: o que se pede ao time ou a um jogador. */
 export const goals = {
   novo: { en: 'New Goal', pt: 'Novo Goal' },
   novoCurto: { en: 'New', pt: 'Novo' },
@@ -29,7 +29,6 @@ export const goals = {
   placarPorExtenso: { en: 'Goals: {feitos} of {total} done', pt: 'Goals: {feitos} de {total} feitos' },
   nenhum: { en: 'No goals', pt: 'Nenhum goal' },
   vazio: { en: 'No Goals Yet', pt: 'Nenhum Goal Ainda' },
-  vazioComFiltro: { en: 'No Goals With These Filters', pt: 'Nenhum Goal Com Estes Filtros' },
 
   ambos: { en: 'Both Sides', pt: 'Ambos' },
   ataque: { en: 'Attack', pt: 'Ataque' },
@@ -56,6 +55,8 @@ export const goals = {
   baixar: { en: 'Download', pt: 'Baixar' },
 
   para: { en: 'For', pt: 'Para' },
+  privado: { en: 'Private', pt: 'Privado' },
+  privadoPara: { en: 'Private (Only Staff And {nome})', pt: 'Privado (Só Staff E {nome})' },
   lado: { en: 'Side', pt: 'Lado' },
   texto: { en: 'Goal', pt: 'Goal' },
   faltam: { en: '{n} left', pt: 'Restam {n}' },

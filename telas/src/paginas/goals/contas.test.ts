@@ -7,6 +7,7 @@ let feitoAgora = 0;
 const goal = (muda: Partial<Goal> = {}): Goal => ({
   id: `g${++feitoAgora}`,
   jogador: null,
+  privado: false,
   lado: 'ambos',
   texto: 'x',
   prazo: null,
@@ -15,6 +16,7 @@ const goal = (muda: Partial<Goal> = {}): Goal => ({
   criadoEm: feitoAgora,
   criadoPor: 'Chefe',
   feitoEm: null,
+  mexe: true,
   ...muda,
 });
 const HOJE = '2031-03-01';
