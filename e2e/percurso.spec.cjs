@@ -2447,8 +2447,8 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   };
   /** As duas das tags, que só existem na tela de um jogador. */
   const DAS_TAGS = {
-    'OPK Round Win': EXPLICA['OPK Round Conversion'],
-    'OPK Round Loss': 'Percentage of rounds the team lost when the player got the OPK.',
+    'Winrate With\u00a0OPK': EXPLICA['OPK Round Conversion'],
+    'Winrate With\u00a0OPD': 'Percentage of rounds the team won when the player had the first death (OPD).',
   };
   /** Um balão só, com o nome por extenso e a explicação em uma frase, inteiro dentro da tela. */
   const explica = async (nome) => {
@@ -2555,7 +2555,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   // o Rating não tem explicação (pedido do analista)
   await expect(page.locator('.jh-rating .explica')).toHaveCount(0);
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
-  await abrir(page.locator('.g-prim .explica button'), 'OPK Round Win');
+  for (const [n, nome] of Object.keys(DAS_TAGS).entries()) await abrir(page.locator('.g-prim .explica button').nth(n), nome);
   await abrir(page.locator(celular() ? '.compara .explica button' : '.radar-explica button'), 'OPK Conversion');
   await page.goto('/rounds');
   await abrir(page.locator('.bd-lados .explica button'), 'OPK Conversion');
@@ -2797,15 +2797,15 @@ test('a tela de um jogador: o cartão com KPR e OPK / OPD, as tags empilhadas e 
   const kpr = await cartao.locator('.jh-faixa > div').nth(1).locator('dd').first().textContent();
   await expect(page.locator(celular() ? '.compara' : '.radar')).toContainText(kpr);
 
-  // as tags, empilhadas entre o cartão e o Rating By Map (no celular, duas em cada linha): os rounds com o OPK dele e o Rating em cada lado
+  // as tags, empilhadas entre o cartão e o Rating By Map (no celular, duas em cada linha): o winrate com o OPK e com o OPD dele e o Rating em cada lado
   const tag = page.locator('.jg-tags .kpi');
-  await expect(tag.locator('h2')).toHaveText(['OPK Round Win', 'OPK Round Loss', 'Attack Rating', 'Defense Rating']);
+  await expect(tag.locator('h2')).toHaveText(['Winrate With OPK', 'Winrate With OPD', 'Attack Rating', 'Defense Rating']);
   const naTela = await tag.evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect()).map(({ x, y }) => [Math.round(x), Math.round(y)]));
   expect([new Set(naTela.map(([x]) => x)).size, new Set(naTela.map(([, y]) => y)).size]).toEqual(celular() ? [2, 2] : [1, 4]);
-  const [, ganhos, comOpk] = /^(\d+) of (\d+) rounds won$/.exec(await page.locator('.g-prim .taxas small').first().textContent()).map(Number);
-  await expect(tag.locator('> p')).toHaveText([`${ganhos} of ${comOpk} rounds`, `${comOpk - ganhos} of ${comOpk} rounds`, /vs team$/, /vs team$/]);
-  await expect(tag.locator('.num').nth(0)).toHaveText(`${Math.round((ganhos / comOpk) * 100)}%`);
-  await expect(tag.locator('.num').nth(1)).toHaveText(`${Math.round(((comOpk - ganhos) / comOpk) * 100)}%`);
+  const doQuadro = (await page.locator('.g-prim .taxas small').allTextContents()).map((x) => /^(\d+) of (\d+) rounds won$/.exec(x).slice(1).map(Number));
+  expect(doQuadro).toHaveLength(2);
+  await expect(tag.locator('> p')).toHaveText([...doQuadro.map(([w, n]) => `${w} of ${n} rounds`), /vs team$/, /vs team$/]);
+  for (const [i, [w, n]] of doQuadro.entries()) await expect(tag.locator('.num').nth(i)).toHaveText(`${Math.round((w / n) * 100)}%`);
   await expect(tag.locator('.faisca')).toHaveCount(4);
   // com um lado escolhido, o Rating dele é o do cartão, e a tag do outro lado continua igual, apagada
   const ratings = await tag.locator('.num').allTextContents();

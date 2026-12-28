@@ -43,9 +43,10 @@ export const jogadores = {
   // as tags ao lado do cartão
   tendenciaPor4Semanas: { en: 'Trend Every 4 Weeks', pt: 'Tendência A Cada 4 Semanas' },
   semOpk: { en: 'No OPK', pt: 'Nenhum OPK' },
+  semOpd: { en: 'No OPD', pt: 'Nenhum OPD' },
   ratingNoAtaque: { en: 'Attack Rating', pt: 'Rating No Ataque' },
   ratingNaDefesa: { en: 'Defense Rating', pt: 'Rating Na Defesa' },
-  tags: { en: 'OPK Rounds And Rating By Side', pt: 'Rounds Com OPK E Rating Por Lado' },
+  tags: { en: 'Winrate With OPK/OPD And Rating By Side', pt: 'Winrate Com OPK/OPD E Rating Por Lado' },
 
   // comparado ao time
   comparacao: { en: 'Team Comparison', pt: 'Comparado Ao Time' },
@@ -72,7 +73,6 @@ export const jogadores = {
   // primeiros duelos
   aberturas: { en: 'First Duels', pt: '1º Duelo' },
   parteDoTime: { en: 'Share of team: {p}', pt: 'Parte do time: {p}' },
-  winrateComOpd: { en: 'Winrate With OPD', pt: 'Winrate Com OPD' },
   winrateDoTime: { en: 'Team Round Winrate', pt: 'Winrate De Rounds Do Time' },
   ganhosEPerdidos: { en: '{w} won, {l} lost', pt: '{w} ganhos, {l} perdidos' },
 

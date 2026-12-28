@@ -135,16 +135,19 @@ describe.each(FILTROS)('jogador: %s', (_nome, filtro, entra) => {
       const eixo = c.eixos.find((x) => x.medida === 'duelos')!;
       expect([eixo.numero, eixo.numeroDaMedia]).toEqual([opk + opd ? opk / (opk + opd) : null, c.medias.duelos]);
 
-      // as tags: os rounds com o OPK dele, ganhos e perdidos, e o Rating de cada lado, que não muda com o lado do filtro
-      const comOpk = (wl: string) => duelos('OPK').filter((l) => l[C.wl] === wl).length;
-      expect([nome, c.aberturas.comOpk]).toEqual([nome, { w: comOpk('W'), l: comOpk('L') }]);
+      // as tags: os rounds com o OPK e com o OPD dele, ganhos e perdidos, e o Rating de cada lado, que não muda com o lado do filtro
+      for (const [qual, tipo] of [['comOpk', 'OPK'], ['comOpd', 'OPD']] as const) {
+        const com = (wl: string) => duelos(tipo).filter((l) => l[C.wl] === wl).length;
+        expect([nome, tipo, c.aberturas[qual]]).toEqual([nome, tipo, { w: com('W'), l: com('L') }]);
+        expect(c.noTempo[qual].length > 0).toBe(com('W') + com('L') > 0);
+        expect(c.noTempo[qual].every((x) => x >= 0 && x <= 1)).toBe(true);
+      }
       for (const qual of ['atk', 'def'] as const) {
         const doLado = painel.total[qual].jogadores;
         expect([c.lados[qual].rating, c.lados[qual].time]).toEqual([doLado[p]!.rating, doLado.reduce((s, x) => s + x.rating, 0) / nomes.length]);
         expect(c.lados[qual].tendencia.length).toBeGreaterThan(1);
       }
       if (lado) expect(c.lados[lado].rating).toBe(c.linha.rating);
-      expect(c.noTempo.roundsGanhos.every((x) => x >= 0 && x <= 1)).toBe(true);
       expect(c.medias.kpr).toBeCloseTo(grupo.jogadores.reduce((s, x) => s + x.kpr, 0) / nomes.length, 10);
 
       // a hora média do primeiro duelo: a primeira kill ou morte de cada um desses rounds, quando tem relógio

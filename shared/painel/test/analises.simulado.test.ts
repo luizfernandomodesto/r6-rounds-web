@@ -274,17 +274,18 @@ describe('mapas jogados, operadores e ranking', () => {
     expect(soma(time.jogos, 'kills')).toBe(sim.verdade.flatMap(duelos).filter((l) => l.tipo === 'kill').length);
   });
 
-  it('o jogador em cada bloco de dias: o Rating é o dos rounds do bloco, e os rounds com o OPK dele somam os do período', () => {
+  it('o jogador em cada bloco de dias: o Rating é o dos rounds do bloco, e os rounds com o OPK e o OPD dele somam os do período', () => {
     const { dados } = sim;
     const p = dados.jogadores.findIndex((j) => j.nome === 'Brisa');
     // o dia da planilha conta de 30/12/1899
     const escrito = (dia: number) => new Date((dia - 25569) * 86_400_000).toISOString().slice(0, 10);
     for (const lado of ['', 'atk', 'def'] as const) {
-      const comOpk = painelAberturas(dados, { lado }).jogadores[p]!.comOpk;
+      const { comOpk, comOpd } = painelAberturas(dados, { lado }).jogadores[p]!;
       for (const dias of [1, 7, 28] as const) {
         const blocos = jogadorNoTempo(dados, { lado }, 'Brisa', dias);
         expect(blocos.map((b) => b.dia)).toEqual([...new Set(blocos.map((b) => b.dia))].sort((a, b) => a - b));
-        expect({ w: blocos.reduce((s, b) => s + b.comOpk.w, 0), l: blocos.reduce((s, b) => s + b.comOpk.l, 0) }).toEqual(comOpk);
+        const soma = (qual: 'comOpk' | 'comOpd') => ({ w: blocos.reduce((s, b) => s + b[qual].w, 0), l: blocos.reduce((s, b) => s + b[qual].l, 0) });
+        expect([soma('comOpk'), soma('comOpd')]).toEqual([comOpk, comOpd]);
         for (const b of blocos) {
           // o mesmo que a aba dá com o filtro de datas no bloco
           const noBloco = painelIndividualStats(dados, { inicio: escrito(b.dia), fim: escrito(b.dia + dias - 1) }).total[lado || 'geral'];

@@ -101,6 +101,8 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
   // as tendências das tags: as três no mesmo passo, o do período inteiro
   const passo = blocoParaATendencia(roundsDaAnalise(dados, filtro).flatMap((i) => dados.rounds[i]!.dia ?? []));
   const noTempo = (doLado: LadoDaTela) => jogadorNoTempo(dados, { ...filtro, lado: doLado }, nome, passo);
+  const blocos = noTempo(lado);
+  const winrates = (qual: 'comOpk' | 'comOpd') => blocos.flatMap(({ [qual]: { w, l } }) => (w + l ? w / (w + l) : []));
   /** O Rating dele num lado, seja qual for o lado do filtro; null = nenhum round com kills. */
   const doLado = (qual: 'atk' | 'def') => {
     const { roundsComKills, jogadores } = painel.total[qual];
@@ -124,8 +126,8 @@ export function contasDoJogador(dados: Dados, filtro: FiltroBase, lado: LadoDaTe
     eixos,
     aberturas: minhas,
     lados: { atk: doLado('atk'), def: doLado('def') },
-    /** `passo`: de quantos em quantos dias; `roundsGanhos`: a parte dos rounds com o OPK dele que o time ganhou, em cada bloco com algum. */
-    noTempo: { passo, roundsGanhos: noTempo(lado).flatMap(({ comOpk: { w, l } }) => (w + l ? w / (w + l) : [])) },
+    /** `passo`: de quantos em quantos dias; `comOpk` e `comOpd`: o winrate dos rounds com o OPK e com o OPD dele, em cada bloco com algum. */
+    noTempo: { passo, comOpk: winrates('comOpk'), comOpd: winrates('comOpd') },
     relogioDoDuelo,
     relogio: { painel: relogio, meu: relogio.jogadores[p]! },
     ganhos: ganhos.jogadores[p]!,

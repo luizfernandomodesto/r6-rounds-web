@@ -26,27 +26,29 @@ function ContraOTime({ valor, time }: { valor: number; time: number }) {
 }
 
 /**
- * Entre o cartão e o Rating By Map, empilhadas como os números da Home (pedido do analista): o que acontece com o round depois do OPK dele e o
- * Rating em cada lado. Com um lado escolhido no filtro, o outro continua no lugar, apagado, como os mapas não marcados.
+ * Entre o cartão e o Rating By Map, empilhadas como os números da Home (pedido do analista): o winrate do time com o OPK e com o
+ * OPD dele, e o Rating em cada lado. Com um lado escolhido no filtro, o outro continua no lugar, apagado, como os mapas não marcados.
  */
 export function Tags({ contas }: { contas: ContasDoJogador }) {
   const t = useT();
   const { lingua } = useLingua();
   const { lado, noTempo, lados } = contas;
-  const { w, l } = contas.aberturas.comOpk;
-  const n = w + l;
   const rotulo = t(TENDENCIA[noTempo.passo]);
-  const depoisDoOpk = (qual: 'roundGanho' | 'roundPerdido', quantos: number, cor: 'duelo' | 'perda', icone: ReactNode, tendencia: readonly number[]) => (
-    <CartaoNumero
-      cor={cor}
-      icone={icone}
-      titulo={<TituloExplicado qual={qual} />}
-      valor={n ? <Grande valor={quantos / n} /> : '-'}
-      tendencia={tendencia}
-      rotuloDaTendencia={rotulo}
-      rodape={n ? t(I.deRounds, { w: quantos, n }) : t(T.semOpk)}
-    />
-  );
+  const doDuelo = (qual: 'comOpk' | 'comOpd', cor: 'duelo' | 'perda', icone: ReactNode) => {
+    const { w, l } = contas.aberturas[qual];
+    const n = w + l;
+    return (
+      <CartaoNumero
+        cor={cor}
+        icone={icone}
+        titulo={<TituloExplicado qual={qual} />}
+        valor={n ? <Grande valor={w / n} /> : '-'}
+        tendencia={noTempo[qual]}
+        rotuloDaTendencia={rotulo}
+        rodape={n ? t(I.deRounds, { w, n }) : t(qual === 'comOpk' ? T.semOpk : T.semOpd)}
+      />
+    );
+  };
   const doLado = (qual: 'atk' | 'def', icone: ReactNode, titulo: string) => {
     const { rating, time, tendencia } = lados[qual];
     return (
@@ -64,8 +66,8 @@ export function Tags({ contas }: { contas: ContasDoJogador }) {
   };
   return (
     <div className="hm-cartoes jg-tags">
-      {depoisDoOpk('roundGanho', w, 'duelo', <IconeAlvo />, noTempo.roundsGanhos)}
-      {depoisDoOpk('roundPerdido', l, 'perda', <IconePerdido />, noTempo.roundsGanhos.map((x) => 1 - x))}
+      {doDuelo('comOpk', 'duelo', <IconeAlvo />)}
+      {doDuelo('comOpd', 'perda', <IconePerdido />)}
       {doLado('atk', <IconeAtaque />, t(T.ratingNoAtaque))}
       {doLado('def', <IconeDefesa />, t(T.ratingNaDefesa))}
     </div>

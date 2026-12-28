@@ -8,12 +8,12 @@ import { classes } from './classes';
 import { IconeAjuda, IconeChevron } from './Icones';
 import { encaixarDica } from './lugarDaDica';
 
-/** As contas que têm explicação: o nome e a explicação de cada uma são os mesmos em todo lugar (o `roundGanho` é o `round` com o nome da tela do jogador). */
+/** As contas que têm explicação: o nome e a explicação de cada uma são os mesmos em todo lugar (o `comOpk` é o `round` com o nome da tela do jogador). */
 const CONTAS = {
   opk: { nome: C.deOpk, curto: C.deOpkCurta, explica: C.deOpkExplica },
   round: { nome: C.deRound, curto: C.deRoundCurta, explica: C.deRoundExplica },
-  roundGanho: { nome: C.roundGanho, curto: C.roundGanho, explica: C.deRoundExplica },
-  roundPerdido: { nome: C.roundPerdido, curto: C.roundPerdido, explica: C.roundPerdidoExplica },
+  comOpk: { nome: C.winrateComOpk, curto: C.winrateComOpk, explica: C.deRoundExplica },
+  comOpd: { nome: C.winrateComOpd, curto: C.winrateComOpd, explica: C.winrateComOpdExplica },
   kost: { nome: J.kost, curto: J.kost, explica: J.kostExplica },
   troca: { nome: J.trade, curto: J.trade, explica: J.tradeExplica },
 } as const;

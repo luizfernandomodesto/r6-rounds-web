@@ -3,8 +3,8 @@ import type { Texto } from './tipos';
 /**
  * As duas contas do OPK, com os nomes do analista (iguais nas duas línguas, como KOST e winrate). Cada conta tem um nome só no site inteiro:
  *  - OPK Conversion: dos primeiros duelos (OPK + OPD), quantos foram ganhos;
- *  - OPK Round Conversion: dos rounds com o OPK do jogador, quantos o time ganhou. Na tela de um jogador ela se chama OPK Round Win, ao
- *    lado do OPK Round Loss (os que o time perdeu mesmo com o OPK dele): foi assim que o analista pediu as duas tags.
+ *  - OPK Round Conversion: dos rounds com o OPK do jogador, quantos o time ganhou. Na tela de um jogador ela se chama Winrate With OPK, ao
+ *    lado do Winrate With OPD (a mesma conta com o OPD dele), como em Maps: foi assim que o analista pediu as duas tags.
  * "Explica" é o balão de cada título (`componentes/TituloExplicado.tsx`): só o que a conta é, numa frase, sem exemplo.
  */
 export const conversao = {
@@ -25,10 +25,10 @@ export const conversao = {
     pt: 'Porcentagem dos rounds que o time ganhou quando o jogador pegou o OPK.',
   },
 
-  roundGanho: { en: 'OPK Round Win', pt: 'OPK Round Win' },
-  roundPerdido: { en: 'OPK Round Loss', pt: 'OPK Round Loss' },
-  roundPerdidoExplica: {
-    en: 'Percentage of rounds the team lost when the player got the OPK.',
-    pt: 'Porcentagem dos rounds que o time perdeu quando o jogador pegou o OPK.',
+  winrateComOpk: { en: 'Winrate With\u00a0OPK', pt: 'Winrate Com\u00a0OPK' },
+  winrateComOpd: { en: 'Winrate With\u00a0OPD', pt: 'Winrate Com\u00a0OPD' },
+  winrateComOpdExplica: {
+    en: 'Percentage of rounds the team won when the player had the first death (OPD).',
+    pt: 'Porcentagem dos rounds que o time ganhou quando o jogador sofreu a primeira morte (OPD).',
   },
 } satisfies Record<string, Texto>;

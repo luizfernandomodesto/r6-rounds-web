@@ -85,7 +85,7 @@ export const QUADRADOS = {
   'strats.irParaRounds': [],
 
   'jogadores.resumo': [...DO_RATING, 'rounds.operadores'],
-  // OPK Round Win, OPK Round Loss e o Rating em cada lado
+  // Winrate With OPK, Winrate With OPD e o Rating em cada lado
   'jogadores.tags': [...DO_RATING],
   'jogadores.comparado': [...DO_RATING],
   'jogadores.tempo': [...DO_RATING],

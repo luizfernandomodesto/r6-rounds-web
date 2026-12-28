@@ -194,8 +194,8 @@ diante é computador (menu no topo, grade, tudo aberto).
   mapa e o Rating nele), hora média do primeiro duelo, operadores mais usados, **o Rating no número grande**, contra a média do time,
   e a faixa com K/D (kills / mortes), KPR, KOST, **OPK / OPD com a OPK Conversion** (no lugar do Trade D%, que fica só na tabela de "All"; pedido do
   analista), sobrevivência e objetivos (Plants ou Defuses com um lado escolhido), na mesma ordem em toda largura. Entre o cartão e o Rating By Map, as
-  **tags empilhadas**, no formato dos números da Home (pedido do analista; `paginas/jogadores/Tags.tsx`): **OPK Round Win** e **OPK Round Loss** (os rounds
-  ganhos e os perdidos quando o OPK foi dele: as duas partes do mesmo total) e, para dar a altura do quadro ao lado, **Attack Rating** e **Defense Rating**
+  **tags empilhadas**, no formato dos números da Home (pedido do analista; `paginas/jogadores/Tags.tsx`): **Winrate With OPK** e **Winrate With OPD** (o
+  winrate do time nos rounds com o OPK e com o OPD dele, com os nomes de Maps) e, para dar a altura do quadro ao lado, **Attack Rating** e **Defense Rating**
   contra o time. A linha de cada uma junta os dias em blocos de 1, 7 ou 28, o menor em que o período cabe em 14 pontos. Com um lado no filtro, o Rating do
   outro continua no lugar, apagado. No tablet ficam numa fila só; no celular, duas em cada linha. Depois delas, mais fino, o **Rating By Map** (pedido do
   analista): todos os mapas, do melhor para o pior, só com o Rating dele e a marca do time; com mapas marcados no filtro, os outros continuam ali, apagados, como em Maps.

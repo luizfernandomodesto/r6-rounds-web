@@ -105,23 +105,24 @@ export interface JogadorNoBloco {
   dia: Dia;
   /** O Rating dele nesses rounds; null = nenhum round com kills. */
   rating: number | null;
-  /** Rounds ganhos e perdidos com o OPK dele. */
+  /** Rounds ganhos e perdidos com o OPK dele, e com o OPD dele. */
   comOpk: GanhosEPerdas;
+  comOpd: GanhosEPerdas;
 }
 
 /** Um jogador em cada bloco de dias com round, do mais antigo para o mais novo. Round sem data fica de fora. */
 export function jogadorNoTempo(dados: Dados, filtro: FiltroDeAnalise, jogador: string, dias: BlocoDeDias): JogadorNoBloco[] {
   const p = posicaoDoJogador(dados, jogador);
   if (p === null || p < 0) return [];
-  const blocos = new Map<Dia, { conta: Contagem; comOpk: GanhosEPerdas }>();
+  const blocos = new Map<Dia, { conta: Contagem; comOpk: GanhosEPerdas; comOpd: GanhosEPerdas }>();
   for (const i of roundsDaAnalise(dados, filtro)) {
     const r = dados.rounds[i]!;
     if (r.dia === null) continue;
     const dia = comecoDoBloco(r.dia, dias);
     let b = blocos.get(dia);
-    if (!b) blocos.set(dia, (b = { conta: new Contagem(dados), comOpk: { w: 0, l: 0 } }));
+    if (!b) blocos.set(dia, (b = { conta: new Contagem(dados), comOpk: { w: 0, l: 0 }, comOpd: { w: 0, l: 0 } }));
     b.conta.somar(r);
-    if (r.duelista === p && r.duelo === 'OPK') somarResultado(b.comOpk, r);
+    if (r.duelista === p && r.duelo) somarResultado(r.duelo === 'OPK' ? b.comOpk : b.comOpd, r);
   }
-  return [...blocos].sort(([a], [b]) => a - b).map(([dia, { conta, comOpk }]) => ({ dia, rating: conta.comKills ? conta.jogadores()[p]!.rating : null, comOpk }));
+  return [...blocos].sort(([a], [b]) => a - b).map(([dia, { conta, ...duelos }]) => ({ dia, rating: conta.comKills ? conta.jogadores()[p]!.rating : null, ...duelos }));
 }
