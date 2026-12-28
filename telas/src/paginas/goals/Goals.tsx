@@ -1,5 +1,5 @@
 /** Os goals: o que se pede ao time e a cada jogador, com prazo e progresso. Quem vê a tela cria; os blocos aparecem mesmo sem goal nenhum. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Anexo, type Goal, mesmoJogador } from '../../../../shared/goals';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
@@ -67,11 +67,20 @@ export function Goals() {
   const [apagando, setApagando] = useState<Goal | null>(null);
   const [vendo, setVendo] = useState<Anexo | null>(null);
   /** Quem recebe o foco se o que estava com ele sair da tela com a próxima mudança: sem isto, o teclado recomeça do alto da página. */
-  const depois = useRef<(() => HTMLElement | null) | null>(null);
+  const depois = useRef<{ achar: () => HTMLElement | null; antes: typeof goals } | null>(null);
+  const naTelaAgora = useRef(goals);
+  const focarDepois = (achar: () => HTMLElement | null) => {
+    depois.current = { achar, antes: naTelaAgora.current };
+  };
+  useLayoutEffect(() => {
+    naTelaAgora.current = goals;
+  }, [goals]);
   useEffect(() => {
-    const achar = depois.current;
+    // o efeito de uma lista que chegou um instante antes ainda pode estar na fila: ele não gasta o pedido da mudança que vem a seguir
+    if (!depois.current || depois.current.antes === goals) return;
+    const { achar } = depois.current;
     depois.current = null;
-    if (!achar || !semFoco()) return;
+    if (!semFoco()) return;
     const alvo = achar() ?? document.querySelector<HTMLElement>('.gl-criar');
     // os botões de criar podem estar bem mais acima: a página não pula até eles
     alvo?.focus({ preventScroll: alvo.matches('.gl-mais, .gl-criar') });
@@ -107,7 +116,7 @@ export function Goals() {
     abrir: setVendo,
     acoes: {
       mudarProgresso: (goal, progresso) => {
-        depois.current = perto(goal, 'select');
+        focarDepois(perto(goal, 'select'));
         mudarProgresso(goal, progresso);
       },
       editar: (goal) => setAberto((antes) => ({ goal, para: goal.jogador, vez: (antes?.vez ?? 0) + 1 })),
@@ -183,7 +192,7 @@ export function Goals() {
           hoje={hoje}
           escrito={aberto.escrito ?? null}
           aoSalvar={(goal) => {
-            depois.current = () => cartaoDe(goal)?.querySelector<HTMLElement>('.gl-acoes button') ?? null;
+            focarDepois(() => cartaoDe(goal)?.querySelector<HTMLElement>('.gl-acoes button') ?? null);
             setAberto(null);
             guardar(goal);
           }}
@@ -199,7 +208,7 @@ export function Goals() {
         perigo
         aoConfirmar={() => {
           if (apagando) {
-            depois.current = perto(apagando, '.gl-acoes button:last-child');
+            focarDepois(perto(apagando, '.gl-acoes button:last-child'));
             apagar(apagando);
           }
           setApagando(null);
