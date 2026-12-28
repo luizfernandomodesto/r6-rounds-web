@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { enderecoDoPlayer, lerRecado, videoDoYoutube } from './youtube';
+import { enderecoNoSegundo, videoDoYoutube } from './youtube';
 
 const ID = 'inventado01';
 
-describe('o player do YouTube', () => {
+describe('o vídeo no segundo do link', () => {
   it('acha o vídeo e o segundo em todo tipo de link', () => {
     for (const [link, segundo] of [
       [`https://www.youtube.com/watch?v=${ID}&t=6220s`, 6220],
@@ -34,18 +34,11 @@ describe('o player do YouTube', () => {
       'https://www.youtube.com/watch?v=curto',
       `https://www.youtube.com/watch?v=${ID}/../x`,
     ])
-      expect([link, videoDoYoutube(link)]).toEqual([link, null]);
+      expect([link, enderecoNoSegundo(link)]).toEqual([link, null]);
   });
 
-  it('pede ao player o segundo certo, já tocando', () => {
-    const url = new URL(enderecoDoPlayer({ id: ID, segundo: 6220 }, 'https://site.exemplo', 'pt'));
-    expect(url.origin + url.pathname).toBe(`https://www.youtube-nocookie.com/embed/${ID}`);
-    expect(Object.fromEntries(url.searchParams)).toMatchObject({ start: '6220', autoplay: '1', enablejsapi: '1', origin: 'https://site.exemplo', hl: 'pt' });
-  });
-
-  it('entende os recados do player, e o que não é recado não quebra nada', () => {
-    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":1,"currentTime":6218.4}}')).toEqual({ tocando: true, segundo: 6218.4 });
-    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":-1}}')).toEqual({ tocando: false, segundo: null });
-    for (const outro of ['', 'oi', 'null', '{}', '{"event":"onReady","info":null}', undefined, { info: 1 }]) expect(lerRecado(outro)).toEqual({ tocando: null, segundo: null });
+  it('abre já tocando no segundo pedido, e o começo do vídeo também é um pedido', () => {
+    expect(enderecoNoSegundo(`https://www.youtube.com/watch?v=${ID}&t=6220s`)).toBe(`https://www.youtube.com/embed/${ID}?start=6220&autoplay=1`);
+    for (const comeco of ['', '&t=0', '&t=0s']) expect(enderecoNoSegundo(`https://www.youtube.com/watch?v=${ID}${comeco}`)).toBe(`https://www.youtube.com/embed/${ID}?start=1&autoplay=1`);
   });
 });

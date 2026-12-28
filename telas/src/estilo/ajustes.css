@@ -59,26 +59,6 @@ button.link { border: 0; background: none; padding: 0; }
 .janela h2 { font-size: var(--t-g); font-weight: 750; margin-bottom: 8px; }
 .janela-texto { color: var(--tinta-2); }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
-
-/* a imagem ou o vídeo de um goal e o vídeo de um round, grandes, por cima da página */
-.visor { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--sobre-cor); overflow: hidden; }
-.visor[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-.visor::backdrop { background: var(--p-atras-do-visor); }
-.visor-alto { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px 20px; font-weight: 600; }
-.visor-alto span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.visor-alto a { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--p-no-visor); color: var(--sobre-cor); font-size: var(--t-p); }
-.visor-alto button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--p-no-visor); color: var(--sobre-cor); }
-.visor > :is(img, video) { place-self: center; max-width: calc(100% - 32px); max-height: calc(100% - 20px - env(safe-area-inset-bottom)); min-width: 0; min-height: 0; margin-bottom: 20px; border-radius: 12px; object-fit: contain; }
-.visor > video { width: 100%; height: 100%; background: none; }
-/* o player do YouTube: o maior 16 por 9 que cabe embaixo da linha do título */
-.visor > iframe { place-self: center; width: min(100% - 32px, (100dvh - 84px) * 16 / 9); aspect-ratio: 16 / 9; margin-bottom: 20px; border: 0; border-radius: 12px; background: var(--p-atras-do-visor); }
-/* no celular em pé o título tem uma linha só dele, para o nome do adversário nunca sair cortado */
-@media (max-width: 599px) {
-  .visor-video .visor-alto { flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; }
-  .visor-video .visor-alto span { order: 1; flex: 1 0 100%; white-space: normal; }
-}
-.visor-falhou { place-self: center; display: grid; justify-items: center; gap: 14px; padding: 0 24px 60px; text-align: center; font-weight: 600; }
-.visor-falhou a { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: var(--r-bt); background: var(--bt-no-principal); color: var(--bt-no-principal-t); font-weight: 700; }
 .botao.perigo { background: var(--perigo); color: var(--sobre-cor); }
 .botao:disabled { opacity: .6; cursor: default; }
 
