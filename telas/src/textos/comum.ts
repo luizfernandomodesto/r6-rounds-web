@@ -49,4 +49,7 @@ export const comum = {
 
   cancelar: { en: 'Cancel', pt: 'Cancelar' },
   fechar: { en: 'Close', pt: 'Fechar' },
+
+  video: { en: 'Video', pt: 'Vídeo' },
+  abrirNoYoutube: { en: 'Open On YouTube', pt: 'Abrir No YouTube' },
 } satisfies Record<string, Texto>;

@@ -511,68 +511,174 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
   expect(erros).toEqual([]);
 });
 
-test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem vídeo', async ({ page, context }) => {
-  const erros = vigiar(page);
-  // os vídeos inventados dos dados viram vídeos do YouTube, também inventados, e o YouTube daqui é de mentira
+/**
+ * Um player de mentira no lugar do YouTube: ele conta ao site onde começou (por padrão, longe do segundo pedido, como faz o YouTube que
+ * lembra onde a pessoa parou) e escreve na tela os pedidos que recebeu.
+ */
+async function playerDeMentira(page, comecouEm = () => 7399) {
+  const pedidos = [];
+  await page.context().route('https://www.youtube-nocookie.com/**', (rota) => {
+    const url = new URL(rota.request().url());
+    const inicio = Number(url.searchParams.get('start'));
+    pedidos.push({ video: url.pathname.split('/').pop(), inicio, tocaSozinho: url.searchParams.get('autoplay') === '1', origem: url.searchParams.get('origin'), deOnde: rota.request().headers().referer });
+    return rota.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html><body style="background:#123;color:#fff"><p>comecou em <b id="onde"></b></p><p>levado a <b id="levado">-</b></p><script>
+        let segundo = ${comecouEm(inicio)};
+        const mostrar = () => (document.getElementById('onde').textContent = segundo);
+        const contar = (info) => parent.postMessage(JSON.stringify({ event: 'infoDelivery', info }), '*');
+        let chamados = 0;
+        addEventListener('message', (e) => {
+          const m = JSON.parse(e.data);
+          if (m.event === 'listening' && ++chamados === 2) { contar({ playerState: -1, currentTime: segundo }); contar({ playerState: 1 }); setInterval(() => contar({ currentTime: segundo }), 200); }
+          if (m.func === 'seekTo') { document.getElementById('levado').textContent += ' ' + m.args[0]; segundo = m.args[0]; mostrar(); }
+        });
+        mostrar();
+      </script></body></html>`,
+    });
+  });
+  // os vídeos inventados dos dados viram vídeos do YouTube, também inventados
   await page.route('**/api/dados', async (rota) => {
     const resposta = await rota.fetch();
     const texto = await resposta.text();
     return rota.fulfill({ response: resposta, body: texto.replace(/https:\/\/video\.exemplo\/(\d+)(?:\?t=(\d+))?/g, (_, n, t) => `https://www.youtube.com/watch?v=inventa${n.padStart(4, '0')}${t ? `&t=${t}s` : ''}`) });
   });
-  const pedidos = [];
-  await context.route('https://www.youtube.com/**', (rota) => {
-    pedidos.push({ url: rota.request().url(), deOnde: rota.request().headers().referer });
-    return rota.fulfill({ contentType: 'text/html', body: 'YouTube' });
-  });
-  const conferir = async (link, como = {}) => {
-    await link.scrollIntoViewIfNeeded();
-    const [aqui, comum] = [page.url(), await link.getAttribute('href')];
-    const { searchParams } = new URL(comum);
-    const segundo = parseInt(searchParams.get('t') ?? '0', 10);
-    const [guia] = await Promise.all([context.waitForEvent('page'), link.click(como)]);
-    // no computador, o player do YouTube em guia própria: ele obedece ao segundo, e só toca sabendo de que site vem. No celular, o aplicativo
-    const certo = celular() ? comum : `https://www.youtube.com/embed/${searchParams.get('v')}?start=${segundo || 1}&autoplay=1`;
-    await expect(guia).toHaveURL(certo);
-    expect(pedidos.splice(0)).toEqual([{ url: certo, deOnde: `${SITE}/` }]);
-    await guia.close();
-    // o site fica onde estava, e o link copiado continua o comum, que abre em qualquer lugar
-    expect(page.url()).toBe(aqui);
-    await expect(link).toHaveAttribute('href', comum);
-    return segundo;
-  };
+  return pedidos;
+}
+/** O vídeo fechou de vez: saiu também a entrada que ele pôs no histórico (a do "voltar"). */
+const videoFechado = async (page) => {
+  await expect(page.locator('dialog.visor')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.history.state?.janela ?? false)).toBe(false);
+};
+/** O vídeo e o segundo de um link do YouTube, como o player deve receber. */
+const doLink = async (link) => {
+  const url = new URL(await link.getAttribute('href'));
+  return { video: url.searchParams.get('v'), inicio: parseInt(url.searchParams.get('t') ?? '0', 10) };
+};
 
+test('o vídeo abre no próprio site, no segundo do link, mesmo quando o YouTube começa em outro lugar', async ({ page, context }) => {
+  const erros = vigiar(page);
+  const pedidos = await playerDeMentira(page);
+  const visor = page.locator('dialog.visor');
+  const player = page.frameLocator('dialog.visor iframe');
   await page.goto('/rounds');
   await entrar(page, 'ana');
-  const daLista = page.locator('.lista .ver');
-  expect(await conferir(daLista.nth(14))).toBeGreaterThan(0);
-  if (!celular()) {
-    await conferir(daLista.nth(3), { modifiers: ['ControlOrMeta'] });
-    await conferir(daLista.nth(4), { button: 'middle' });
-  }
-  await daLista.nth(5).focus();
-  const [doTeclado] = await Promise.all([context.waitForEvent('page'), page.keyboard.press('Enter')]);
-  await expect(doTeclado).toHaveURL(celular() ? /\/watch\?v=inventa/ : /\/embed\/inventa\d{4}\?start=\d+&autoplay=1$/);
-  await doTeclado.close();
-  pedidos.length = 0;
 
+  // na lista, longe do alto da página
+  const botao = page.locator('.lista .ver').nth(14);
+  await botao.scrollIntoViewIfNeeded();
+  const esperado = await doLink(botao);
+  expect(esperado.inicio).toBeGreaterThan(0);
+  await botao.click();
+  await expect(visor).toBeVisible();
+  expect(context.pages()).toHaveLength(1);
+  await expect(player.locator('#levado')).toHaveText(`- ${esperado.inicio}`);
+  await expect(player.locator('#onde')).toHaveText(String(esperado.inicio));
+  // o site só diz ao player de onde vem, sem a página; sem isso ele não toca
+  expect(pedidos).toEqual([{ ...esperado, tocaSozinho: true, origem: SITE, deOnde: `${SITE}/` }]);
+  await expect(visor.locator('.visor-alto > span')).toHaveText(/^\S.* R\d+ vs .+, \d\d\/\d\d\/\d\d$/);
+  await semSobraNaLargura(page);
+
+  // o vídeo inteiro cabe na tela, em 16 por 9, sem nada por cima; e continua quando o celular vira
+  const tamanho = page.viewportSize();
+  const cabe = async () => {
+    const [q, alto] = await Promise.all([visor.locator('iframe').boundingBox(), visor.locator('.visor-alto').boundingBox()]);
+    const { width, height } = page.viewportSize();
+    expect(q.width / q.height).toBeCloseTo(16 / 9, 1);
+    expect(q.x).toBeGreaterThanOrEqual(0);
+    expect(q.x + q.width).toBeLessThanOrEqual(width);
+    expect(q.y).toBeGreaterThanOrEqual(alto.y + alto.height - 1);
+    expect(q.y + q.height).toBeLessThanOrEqual(height);
+    // o título inteiro, com o nome do adversário
+    expect(await visor.locator('.visor-alto > span').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    expect(Math.max(q.width / width, (q.height + alto.height) / height)).toBeGreaterThan(0.9);
+  };
+  await cabe();
+  for (const [width, height] of celular() ? [[844, 390], [320, 568]] : [[1920, 950], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await cabe();
+  }
+  await page.setViewportSize(tamanho);
+  await expect(player.locator('#levado')).toHaveText(`- ${esperado.inicio}`);
+  expect(pedidos).toHaveLength(1);
+
+  // a barra de espaço não fecha; o X, o Esc e o "voltar" fecham, e a lista continua no mesmo lugar
+  await page.keyboard.press('Space');
+  await expect(visor).toBeVisible();
+  await visor.getByRole('button', { name: 'Close' }).click();
+  await videoFechado(page);
+  await expect(botao).toBeFocused();
+  await botao.scrollIntoViewIfNeeded();
+  const altura = await page.evaluate(() => window.scrollY);
+  expect(altura).toBeGreaterThan(0);
+  for (const fechar of [() => page.keyboard.press('Escape'), () => page.goBack(), () => visor.locator('.visor-alto > span').click()]) {
+    await botao.click();
+    await expect(player.locator('#onde')).toHaveText(String(esperado.inicio));
+    await fechar();
+    await videoFechado(page);
+    await expect(page).toHaveURL(/\/rounds$/);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => window.scrollY)).toBe(altura);
+  }
+
+  // para quem prefere o YouTube: o botão no alto do vídeo e o Ctrl+clique
+  await context.route('https://www.youtube.com/**', (rota) => rota.fulfill({ contentType: 'text/html', body: 'YouTube' }));
+  await botao.click();
+  const [aba] = await Promise.all([context.waitForEvent('page'), visor.getByRole('link', { name: 'Open On YouTube' }).click()]);
+  await expect(aba).toHaveURL(await botao.getAttribute('href'));
+  await aba.close();
+  await page.keyboard.press('Escape');
+  await videoFechado(page);
+  if (!celular()) {
+    const [outra] = await Promise.all([context.waitForEvent('page'), botao.click({ modifiers: ['ControlOrMeta'] })]);
+    await outra.close();
+    await expect(visor).toHaveCount(0);
+  }
+  expect(erros).toEqual([]);
+});
+
+test('o vídeo abre no segundo de cada link: VODs, round aberto, kill, strat, mapa perdido e duelo', async ({ page }) => {
+  const erros = vigiar(page);
+  // este começa quase no lugar, como o player de verdade: não é levado a lugar nenhum
+  const pedidos = await playerDeMentira(page, (pedido) => Math.max(0, pedido - 1.4));
+  const visor = page.locator('dialog.visor');
+  const player = page.frameLocator('dialog.visor iframe');
+  const conferir = async (link, titulo) => {
+    await link.scrollIntoViewIfNeeded();
+    const esperado = await doLink(link);
+    await link.click();
+    await expect(player.locator('#onde')).toHaveText(String(Math.max(0, esperado.inicio - 1.4)));
+    expect(pedidos.at(-1)).toMatchObject(esperado);
+    await expect(visor.locator('.visor-alto > span')).toHaveText(titulo);
+    await page.waitForTimeout(600);
+    await expect(player.locator('#levado')).toHaveText('-');
+    await page.keyboard.press('Escape');
+    await videoFechado(page);
+  };
+  await page.goto('/vods');
+  await entrar(page, 'ana');
+  await conferir(page.locator('.vod-lista > li').nth(3).locator('a.vod-ver'), /^\S.* vs .+, \d\d\/\d\d\/\d\d$/);
+
+  await page.goto('/rounds');
   await page.locator('.lista .abre-round').nth(2).click();
   await expect(page).toHaveURL(/\/rounds\/round\?/);
-  const doRound = await conferir(page.locator('.um-destaque a', { hasText: 'Watch Round' }));
-  // cada kill no momento dela
-  expect(await conferir(page.locator('.lt .ver').last())).toBeGreaterThan(doRound);
+  await conferir(page.locator('.um-destaque a', { hasText: 'Watch Round' }), / R\d+ vs /);
+  // cada kill no momento dela, e o título diz de quem
+  const kills = page.locator('.lt .ver');
+  await expect(kills.first()).toBeVisible();
+  await conferir(kills.first(), / R\d+ vs .+, \d\d\/\d\d\/\d\d, \S+ (\d:\d\d|Plant \+\d+s|\u2013)$/);
 
-  await page.goto('/vods');
-  await conferir(page.locator('.vod-lista > li').nth(3).locator('a.vod-ver'));
   await page.goto('/strats');
   await page.locator('.extremo .strat-bt').first().click();
-  await conferir(page.locator('.strat-rounds .ver').first());
+  await conferir(page.locator('.strat-rounds .ver').first(), / R\d+ vs /);
   await page.goto('/maps?mapa=Bank');
-  await conferir(page.locator('.perdidos .ver').first());
+  await conferir(page.locator('.perdidos .ver').first(), /^Bank R\d+ vs /);
+
   await page.goto('/players?jogador=Pipoca');
   const duelo = page.locator('.g-duelo');
   if (celular()) await duelo.locator('.cab label').first().click();
   await duelo.locator('.dm-area').click();
-  await conferir(duelo.locator('.dm-sel a', { hasText: 'Watch Round' }));
+  await conferir(duelo.locator('.dm-sel a', { hasText: 'Watch Round' }), / R\d+ vs /);
   expect(erros).toEqual([]);
 });
 
@@ -4396,7 +4502,7 @@ test('goals: imagem colada, vídeo pelo botão e PDF arrastado; a imagem e o ví
   const janela = janelaDoGoal(page);
   const enviar = janela.locator('input[type="file"]');
   const pronto = janela.locator('.gl-arquivo.gl-pronto');
-  const visor = page.locator('dialog.gl-visor');
+  const visor = page.locator('dialog.visor');
   const novo = (jogador) => blocoDe(page, jogador).getByRole('button', { name: /^New Goal/ }).click();
   try {
     // a imagem colada diminui antes de ir; o arquivo recusado diz o que serve e não tira o que já estava lá
@@ -4442,7 +4548,7 @@ test('goals: imagem colada, vídeo pelo botão e PDF arrastado; a imagem e o ví
     await expect(video).toHaveAttribute('controls', '');
     await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0.3);
     expect(await video.evaluate((v) => `${v.playsInline} ${v.videoWidth} x ${v.videoHeight}`)).toBe('true 320 x 180');
-    await visor.locator('.gl-visor-alto > span').click();
+    await visor.locator('.visor-alto > span').click();
     await expect(visor).toHaveCount(0);
 
     // o PDF vai para outra aba, e a tela dos goals fica onde estava
@@ -4812,7 +4918,7 @@ test('goals: nome comprido, página rolada e cartões de alturas diferentes não
     }
 
     // a imagem grande, com o nome comprido: nada passa da tela, e o X continua à mão
-    const visor = page.locator('dialog.gl-visor');
+    const visor = page.locator('dialog.visor');
     for (const width of celular() ? [360, 390] : [1440]) {
       await page.setViewportSize({ width, height: 800 });
       await cartao(page, `${marca} imagem`).getByRole('button', { name: /^Open Image/ }).click();
@@ -4915,9 +5021,9 @@ test('goals: o Player lê os dos outros sem mexer; os filtros de jogador e de la
 
   // os anexos abrem também para o Player
   await page.getByRole('button', { name: 'Open Image: Bank attack plan.png' }).click();
-  await expect.poll(() => page.locator('.gl-visor img').evaluate((i) => i.naturalWidth)).toBe(960);
+  await expect.poll(() => page.locator('.visor img').evaluate((i) => i.naturalWidth)).toBe(960);
   await page.getByRole('dialog', { name: 'Bank attack plan.png' }).getByRole('button', { name: 'Close' }).click();
-  await expect(page.locator('.gl-visor')).toHaveCount(0);
+  await expect(page.locator('.visor')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Open PDF: Utility guide.pdf' })).toHaveAttribute('target', '_blank');
 
   // o lado: o goal dos dois lados vale nos dois

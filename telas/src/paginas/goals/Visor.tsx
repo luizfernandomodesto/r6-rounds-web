@@ -20,7 +20,7 @@ export function Visor({ anexo, aoFechar }: { anexo: Anexo; aoFechar: () => void 
   return (
     <dialog
       ref={ref}
-      className="gl-visor"
+      className="visor"
       aria-label={anexo.nome}
       onClose={aoFechar}
       onClick={(e) => {
@@ -28,14 +28,14 @@ export function Visor({ anexo, aoFechar }: { anexo: Anexo; aoFechar: () => void 
         if (e.target instanceof Element && !e.target.closest('img, video, a, button')) ref.current?.close();
       }}
     >
-      <div className="gl-visor-alto">
+      <div className="visor-alto">
         <span>{anexo.nome}</span>
         <button type="button" aria-label={t(T.fechar)} onClick={() => ref.current?.close()}>
           <IconeFechar />
         </button>
       </div>
       {falhou ? (
-        <p className="gl-visor-falhou" role="alert">
+        <p className="visor-falhou" role="alert">
           {t(anexo.tipo === 'video' ? T.videoNaoAbriu : T.imagemNaoAbriu)}
           <a href={endereco} download>
             {t(T.baixar)}
