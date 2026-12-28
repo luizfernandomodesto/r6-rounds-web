@@ -6,6 +6,7 @@ import { useT } from '../../nucleo/lingua';
 import { Link } from '../../nucleo/rota';
 import { inicio as I } from '../../textos/inicio';
 import { mapas as T } from '../../textos/mapas';
+import { LinkDoVideo, tituloDoVideo } from '../../video/LinkDoVideo';
 import type { ContasDosMapas } from './contas';
 
 /** Os últimos rounds perdidos, cada um com o vídeo; com mais de um mapa na tela, também com o nome do mapa. */
@@ -38,9 +39,9 @@ export function Perdidos({ contas, todos, um }: { contas: ContasDosMapas; todos:
                   </span>
                 </span>
                 {url ? (
-                  <a className="ver" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${t(T.verRound)}: ${bomb}, ${formatarDia(r.dia)}`}>
+                  <LinkDoVideo className="ver" url={url} titulo={tituloDoVideo(r)} aria-label={`${t(T.verRound)}: ${bomb}, ${formatarDia(r.dia)}`}>
                     <IconePlay />
-                  </a>
+                  </LinkDoVideo>
                 ) : (
                   <span title={t(T.semVideo)} />
                 )}

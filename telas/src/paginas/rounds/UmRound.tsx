@@ -18,6 +18,7 @@ import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
 import { strats as S } from '../../textos/strats';
+import { LinkDoVideo, tituloDoVideo } from '../../video/LinkDoVideo';
 import { EnvioParado, Rodape } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { acharRound, deOndeVeio, enderecoDaLista, enderecoDoRound, vizinhos } from './contas';
@@ -123,10 +124,10 @@ function Destaque({ dados, r }: { dados: Dados; r: Round }) {
         ))}
       </dl>
       {video && (
-        <a className="botao um-ver" href={video} target="_blank" rel="noopener noreferrer">
+        <LinkDoVideo className="botao um-ver" url={video} titulo={tituloDoVideo(r)}>
           <IconePlay />
           {t(T.assistirRound)}
-        </a>
+        </LinkDoVideo>
       )}
     </section>
   );
@@ -186,7 +187,7 @@ function KillsEMortes({ dados, i }: { dados: Dados; i: number }) {
                   <span className={classes('c-sit', dif !== null && (dif > 0 ? 'bom' : dif < 0 ? 'ruim' : 'igual'))}>{dif === null ? '' : `${l.nos}v${l.eles}`}</span>
                   <span className="c-duelo">{l === abertura && <span className={classes('duelo-tag', r.duelo === 'OPK' ? 'bom' : 'ruim')}>{t(T.primeiro)}</span>}</span>
                   <span className="c-ver">
-                    <Ver url={l.url || r.url} rotulo={t(T.assistirEm, { quem, quando: quando(l.relogio, l.posPlant) })} />
+                    <Ver url={l.url || r.url} rotulo={t(T.assistirEm, { quem, quando: quando(l.relogio, l.posPlant) })} titulo={tituloDoVideo(r, `${quem} ${quando(l.relogio, l.posPlant)}`)} />
                   </span>
                 </li>
               );

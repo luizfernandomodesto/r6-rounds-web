@@ -35,6 +35,7 @@ import { strats } from './textos/strats';
 import type { Texto } from './textos/tipos';
 import { visao } from './textos/visao';
 import { vods } from './textos/vods';
+import { ComVideo } from './video/Player';
 
 export function App() {
   return (
@@ -60,7 +61,9 @@ function Porta() {
   // o administrador vendo como Player ou Staff: a troca recomeça a página, e nada do que ele via antes fica nela
   return (
     <ComDados key={sessao.eu.vendo ? sessao.eu.pessoa.papel : 'propria'}>
-      <Site />
+      <ComVideo>
+        <Site />
+      </ComVideo>
     </ComDados>
   );
 }

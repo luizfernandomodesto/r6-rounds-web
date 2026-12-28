@@ -11,6 +11,7 @@ import { cliqueDeDentro } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
 import { rounds as T } from '../../textos/rounds';
+import { LinkDoVideo, tituloDoVideo } from '../../video/LinkDoVideo';
 import { StratComSeta } from './StratComSeta';
 
 /** O que aparece no lugar do que a planilha não tem. */
@@ -33,16 +34,16 @@ export function LadoTag({ lado }: { lado: Lado | null }) {
   return <span className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.ataque : I.defesa)}</span>;
 }
 
-/** O botão do vídeo (nova aba). Sem link que abra, não aparece. */
-export function Ver({ url, rotulo }: { url: string; rotulo: string }) {
+/** O botão do vídeo. Sem link que abra, não aparece. */
+export function Ver({ url, rotulo, titulo = '' }: { url: string; rotulo: string; titulo?: string }) {
   const t = useT();
   const seguro = linkSeguro(url);
   if (!seguro) return null;
   return (
-    <a className="ver" href={seguro} target="_blank" rel="noopener noreferrer" aria-label={rotulo}>
+    <LinkDoVideo className="ver" url={seguro} titulo={titulo} aria-label={rotulo}>
       <IconePlay />
       <span>{t(T.assistir)}</span>
-    </a>
+    </LinkDoVideo>
   );
 }
 
@@ -140,7 +141,7 @@ export function LinhaDeRound({ dados, i, para, aoAbrir }: { dados: Dados; i: num
         )}
       </span>
       <span className="c-ver">
-        <Ver url={r.url} rotulo={t(T.assistirDeNovo, { mapa: r.mapa, n: r.numero ?? '?', dia: formatarDia(r.dia) })} />
+        <Ver url={r.url} rotulo={t(T.assistirDeNovo, { mapa: r.mapa, n: r.numero ?? '?', dia: formatarDia(r.dia) })} titulo={tituloDoVideo(r)} />
       </span>
     </li>
   );

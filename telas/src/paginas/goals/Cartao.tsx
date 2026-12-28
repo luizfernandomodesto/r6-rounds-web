@@ -8,6 +8,7 @@ import { mostrarData } from '../../nucleo/datas';
 import { useT } from '../../nucleo/lingua';
 import { goals as T, nomesDoProgresso } from '../../textos/goals';
 import type { Texto, Valores } from '../../textos/tipos';
+import { LinkDoVideo } from '../../video/LinkDoVideo';
 import { comecoDoTexto, type Falta, pedacosDoTexto, quantoFalta, quemVePrivado, tamanhoEmPalavras } from './contas';
 import { enderecoDoAnexo } from './envio';
 
@@ -41,9 +42,9 @@ function TextoDoGoal({ texto }: { texto: string }) {
     <p className="gl-texto">
       {pedacosDoTexto(texto).map(({ texto: pedaco, link }, i) =>
         link ? (
-          <a key={i} href={link} target="_blank" rel="noopener noreferrer">
+          <LinkDoVideo key={i} url={link}>
             {pedaco.replace(/^https:\/\/(www\.)?/, '')}
-          </a>
+          </LinkDoVideo>
         ) : (
           pedaco
         ),

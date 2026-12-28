@@ -14,6 +14,7 @@ import { ehDeFora } from '../../nucleo/pool';
 import { enderecoDoScrim } from '../../nucleo/scrim';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
+import { LinkDoVideo, tituloDoVideo } from '../../video/LinkDoVideo';
 import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
 import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
 import { TimesDaLiga } from './TimesDaLiga';
@@ -163,10 +164,10 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
           )}
         </span>
         {video ? (
-          <a className="vod-ver" href={video} target="_blank" rel="noopener noreferrer" aria-label={t(V.abrirVideo, { mapa, dia })}>
+          <LinkDoVideo className="vod-ver" url={video} titulo={tituloDoVideo(jogo)} aria-label={t(V.abrirVideo, { mapa, dia })}>
             <IconePlay />
             <span>{t(V.assistir)}</span>
-          </a>
+          </LinkDoVideo>
         ) : (
           <span className="vod-sem">{t(V.semVideo)}</span>
         )}

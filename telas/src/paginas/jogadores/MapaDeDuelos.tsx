@@ -9,6 +9,7 @@ import { classes } from '../../componentes/classes';
 import { useT } from '../../nucleo/lingua';
 import { jogadores as T } from '../../textos/jogadores';
 import { inicio as I } from '../../textos/inicio';
+import { LinkDoVideo, tituloDoVideo } from '../../video/LinkDoVideo';
 import type { ContasDoJogador } from './contas';
 import { doJogo, type JogoEscolhido } from './jogo';
 
@@ -204,10 +205,10 @@ function Detalhe({ duelo: d, posicao, total, anterior, proximo }: { duelo: Duelo
         ))}
       </dl>
       {video && (
-        <a className="botao primario" href={video} target="_blank" rel="noopener noreferrer">
+        <LinkDoVideo className="botao primario" url={video} titulo={tituloDoVideo(d)}>
           <IconePlay />
           {t(T.verRound)}
-        </a>
+        </LinkDoVideo>
       )}
     </>
   );
