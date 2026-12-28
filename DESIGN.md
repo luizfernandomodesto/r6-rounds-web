@@ -57,6 +57,12 @@ além dele; `escuro.css` é o pouco que o escuro precisa além de trocar os toke
 
 ## Claro e escuro
 
+**Ver como (só administrador).** O olho ao lado da lua (`VerComo`) abre Administrator, Staff e Player, e o site passa a aparecer como
+aquela conta o vê: o servidor manda os dados dela, sem o que está escondido em Visibility. Durante a visita o botão fica na cor da ação
+(com o nome, de 1500 px para cima), nada é gravado, e a tela que aquela conta não abre vai para a primeira que ela vê. Fica só na aba do
+navegador, até ela fechar. Conta Staff ou Player nunca vê o botão (pedido do analista). Onde o topo é justo, só o do administrador
+aperta: saem as bandeiras e, abaixo de 350 px, o nome do site.
+
 O claro é o padrão de todo mundo; o tema do aparelho não conta. O botão da lua e do sol fica ao lado do EN | BR em todo lugar em
 que ele aparece (topo, entrada, espera, Account Settings) e troca com um toque. A escolha fica no aparelho e vale na hora nas outras
 abas abertas.
@@ -88,7 +94,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Tema`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds, Goals: uma palavra cada, os números antes das listas e, no fim, o que se escreve no site; pedido do analista. São sete: em cada largura de 900 a 1420 px o menu aperta o que falta, no fim de `ajustes.css`, e na barra do celular cada item é tão largo quanto o nome), EN &#124; BR, claro / escuro e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Tema`, `VerComo`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds, Goals: uma palavra cada, os números antes das listas e, no fim, o que se escreve no site; pedido do analista. São sete: em cada largura de 900 a 1420 px o menu aperta o que falta, no fim de `ajustes.css`, e na barra do celular cada item é tão largo quanto o nome), EN &#124; BR, claro / escuro, ver como (só administrador) e conta; barra de baixo no celular; título da tela |
 | `Topo` | O alto de toda tela com filtros: é ele que diz onde eles ficam, e nenhuma página os põe em outro lugar (ver "O lugar dos filtros") |
 | `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `EscolhaDeVarios`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo); os bombs com caixinhas também (`EscolhaDeVarios`, pedido do analista): com um mapa, os dele; com vários, debaixo do nome e da foto de cada mapa (`bomb=(Bank) CEO,(Bank) Tellers` no endereço). Marcar um bomb não mexe nos mapas escolhidos, e a lista aberta não sai do lugar enquanto se marca |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |

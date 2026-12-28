@@ -186,6 +186,13 @@ export const IconeLua = () => (
     <path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z" />
   </Ic>
 );
+/** Um olho: ver o site como outra pessoa vê. */
+export const IconeOlho = () => (
+  <Ic>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="2.9" />
+  </Ic>
+);
 export const IconePlay = () => (
   <svg className="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
     <path d="M8 5.4v13.2a1 1 0 0 0 1.53.85l10.2-6.6a1 1 0 0 0 0-1.7L9.53 4.55A1 1 0 0 0 8 5.4z" fill="currentColor" />

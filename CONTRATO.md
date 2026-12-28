@@ -45,7 +45,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 
 | Rota | Corpo | Certo |
 | --- | --- | --- |
-| `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, escondidos, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono; `escondidos`: as telas e os quadrados que esta conta não vê) |
+| `GET /api/eu` | | `{pessoa: {id, nome, login, papel, jogador, dono?}, vendo?, escondidos, admin?: {esperando, remessaSegurada}}` (`dono: true` só na conta do dono; `escondidos`: as telas e os quadrados que esta conta não vê; `vendo`: abaixo) |
 | `POST /api/sair` | | `{ok}`, com `Clear-Site-Data: "cache"`: o navegador apaga as cópias guardadas dos anexos |
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste; o mesmo `Clear-Site-Data` |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
@@ -58,6 +58,14 @@ administrador (abaixo) só ele abre. O tipo escolhido no pedido é só um pedido
 `admin` só vem para administrador: é o número da bolinha ("3 pedidos esperando") e o aviso de remessa segurada.
 `pessoa.jogador` é o nome do jogador ligado a esta conta (o do título das colunas na planilha) ou `null` (comissão, ou o
 administrador ainda não ligou). A tela de jogador abre nele; se o nome não existir nos dados, vale como `null`.
+
+### O administrador vendo como Player ou Staff
+
+Com o cabeçalho `X-Ver-Como: player` (ou `staff`), um **administrador** recebe em `GET /api/eu`, `/api/dados`, `/api/dados/situacao`,
+`/api/agenda` e `/api/goals` o mesmo que uma conta daquele tipo, sem jogador ligado e sem goals próprios (os privados não aparecem para
+Player). `GET /api/eu` vem com `vendo: true` e `pessoa.papel` é o escolhido; sem `admin` e sem `dono`. Todo `POST` em `/api/goals`
+responde `403 so_olhar`: nesse modo nada é gravado. O resto (sair, trocar a senha, `/api/admin`) não muda, porque a sessão continua
+sendo a dele. De qualquer outra conta, ou com outro valor, o cabeçalho é ignorado: ninguém ganha nada mandando ele.
 
 ### Os dados
 

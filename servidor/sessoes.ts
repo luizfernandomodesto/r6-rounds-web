@@ -1,4 +1,4 @@
-import type { Papel, Pessoa } from '../shared/contrato';
+import { PAPEIS_DO_PEDIDO, type Papel, type Pessoa, VER_COMO } from '../shared/contrato';
 import type { Banco } from './banco';
 import { chaveDe, hmac, iguais, sha256, sortear } from './cripto';
 import { PAPEL } from './esquema';
@@ -87,6 +87,18 @@ export function exigirAdministrador(b: Banco, c: Contexto): Sessao {
   const sessao = exigirSessao(b, c);
   if (sessao.pessoa.papel !== 'admin') throw new Recusa('so_administrador');
   return sessao;
+}
+
+/**
+ * Para quem o site está sendo mostrado: quem está pedindo ou, se é um administrador vendo como Player ou Staff, uma conta desse
+ * tipo sem nada dela (sem jogador e sem goals próprios). Vale só para ler o que as telas mostram: quem ele é de verdade continua
+ * vindo de `exigirSessao`.
+ */
+export function quemOlha(b: Banco, c: Contexto, opcoes: { renovar?: boolean } = {}): { pessoa: Pessoa; vendo?: true } {
+  const { pessoa } = exigirSessao(b, c, opcoes);
+  const papel = PAPEIS_DO_PEDIDO.find((p) => p === c.req.header(VER_COMO));
+  if (pessoa.papel !== 'admin' || !papel) return { pessoa };
+  return { pessoa: { id: '', nome: pessoa.nome, login: pessoa.login, papel, jogador: null }, vendo: true };
 }
 
 export function derrubarSessoes(b: Banco, usuarioId: string): void {

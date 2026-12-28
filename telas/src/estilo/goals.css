@@ -158,7 +158,7 @@
 .gl-form-meio > .cx-item { flex: none; padding-block: 7px; }
 .gl-form-meio > .cx-item .cx-nome { white-space: normal; overflow-wrap: anywhere; }
 .gl-form-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--linha); }
-.gl-form-pe .erro { flex: 1 0 100%; flex-wrap: nowrap; }
+.gl-form-pe :is(.erro, .aviso) { flex: 1 0 100%; flex-wrap: nowrap; }
 .gl-form-pe .botao { min-width: 112px; }
 .gl-form .lado-seg label { display: flex; margin: 0; }
 .gl-form .lado-seg span { min-height: 38px; }

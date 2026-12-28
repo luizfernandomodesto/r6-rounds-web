@@ -1,11 +1,12 @@
 /** A janela de criar e editar um goal: para quem, se é privado, o lado, o texto, o prazo e o anexo. */
 import { type ClipboardEvent, type DragEvent, type FormEvent, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import { type Goal, type LadoDoGoal, MAXIMO_DO_GOAL, mesmoJogador, type RespostaDoGoal } from '../../../../shared/goals';
+import { ERROS } from '../../../../shared/mensagens';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { Caixinha } from '../../componentes/Caixinha';
 import { classes } from '../../componentes/classes';
-import { IconeAlerta, IconeCadeado, IconeCalendario, IconeFechar } from '../../componentes/Icones';
+import { IconeAlerta, IconeAviso, IconeCadeado, IconeCalendario, IconeFechar } from '../../componentes/Icones';
 import { Janela } from '../../componentes/Janela';
 import { LogoDa100T } from '../../componentes/Marca';
 import { Seg } from '../../componentes/Seg';
@@ -120,7 +121,7 @@ function CampoDoPrazo({ texto, iso, desligado, errado, descricao, aoMudar, aoSai
 
 export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSalvar, aoErrar, aoFechar, aoPerder }: Props) {
   const t = useT();
-  const { pessoa } = useEu();
+  const { pessoa, vendo } = useEu();
   const { lingua } = useLingua();
   const janela = useRef<HTMLDialogElement>(null);
   const primeiro = comTime ? NENHUM : (jogadores[0]?.nome ?? NENHUM);
@@ -381,6 +382,13 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
           <CampoDoAnexo {...arquivo} arrastando={arrastando} sobrou={sobrou} aoEscolher={receber} />
         </div>
         <div className="gl-form-pe">
+          {/* o administrador vendo como Player ou Staff: a janela é a deles, mas ali nada se grava */}
+          {vendo && (
+            <p className="aviso" role="status">
+              <IconeAviso />
+              <span>{ERROS.so_olhar[lingua]}</span>
+            </p>
+          )}
           {erro && (
             <p className="erro" role="alert">
               <IconeAlerta />
@@ -388,7 +396,7 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
             </p>
           )}
           <Botao onClick={querFechar}>{t(comum.cancelar)}</Botao>
-          <Botao type="submit" variante="primario" disabled={salvando !== null}>
+          <Botao type="submit" variante="primario" disabled={vendo || salvando !== null}>
             {arquivo.anexo.fase === 'enviando' && salvando === 'esperando' ? t(T.enviando, { n: Math.floor(arquivo.anexo.parte * 100) }) : t(salvando ? T.salvando : id ? T.salvar : T.criar)}
           </Botao>
         </div>

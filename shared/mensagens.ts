@@ -47,6 +47,7 @@ export const ERROS: Record<CodigoDeErro, Texto> = {
   tipo_de_arquivo: { pt: 'Arquivo não aceito. Usar imagem, vídeo (MP4, MOV, WebM) ou PDF.', en: 'File not accepted. Use an image, a video (MP4, MOV, WebM) or a PDF.' },
   envio_incompleto: { pt: 'Arquivo não chegou inteiro. Enviar de novo.', en: 'The file did not arrive complete. Upload it again.' },
   sem_espaco: { pt: 'Espaço dos anexos cheio. Apagar goals antigos com vídeo.', en: 'Attachment storage full. Delete old goals with videos.' },
+  so_olhar: { pt: 'Só visualização. Voltar para Administrador para fazer mudanças.', en: 'View only. Switch back to Administrator to make changes.' },
   goals_demais: { pt: 'Limite de goals atingido. Apagar os antigos.', en: 'Goal limit reached. Delete old goals.' },
 };
 

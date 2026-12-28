@@ -95,6 +95,7 @@ export function ComDados({ children }: { children: ReactNode }) {
       ultima = Date.now();
       try {
         const situacao = await pedir<RespostaSituacaoDosDados>('/api/dados/situacao');
+        if (!vale) return; // o administrador passou a ver o site como outro tipo de conta: esta resposta é da visão de antes
         // O administrador mudou o que esta conta vê. Para nenhum quadrado aparecer vazio: o que sumiu sai da tela já, antes de
         // os dados dele saírem; o que apareceu só entra depois que os dados dele chegarem.
         const mudou = situacao.escondidos.join() !== naTela.current.join();

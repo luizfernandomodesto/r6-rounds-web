@@ -5,7 +5,7 @@ import { apagarArquivos, prenderAnexo, soltarDoGoal } from './anexos';
 import type { Banco } from './banco';
 import { sortear } from './cripto';
 import { type Contexto, lerCampos, pais, Recusa } from './pedido';
-import { exigirSessao } from './sessoes';
+import { quemOlha } from './sessoes';
 import { type DeQuemE, exigirGoals, goalsAVista } from './visao';
 
 /** Um teto alto, só para ninguém encher o banco. */
@@ -61,7 +61,7 @@ const montar = (l: LinhaDoGoal, quem: Pessoa): Goal => ({
 
 /** Só os que esta conta vê, do mais novo para o mais velho. */
 export function listarGoals(b: Banco, c: Contexto): Response {
-  const { pessoa } = exigirSessao(b, c);
+  const { pessoa } = quemOlha(b, c);
   const ve = goalsAVista(b, pessoa);
   const resposta: RespostaGoals = { goals: b.todos<LinhaDoGoal>(`${LER} ORDER BY g.criado_em DESC, g.rowid DESC`).filter((l) => ve(deQuemE(l))).map((l) => montar(l, pessoa)) };
   return c.json(resposta);

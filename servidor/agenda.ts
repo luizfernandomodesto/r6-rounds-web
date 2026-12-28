@@ -6,7 +6,7 @@ import type { Banco } from './banco';
 import { sha256 } from './cripto';
 import { exigirAssinatura } from './dados';
 import { type Contexto, Recusa } from './pedido';
-import { exigirSessao } from './sessoes';
+import { quemOlha } from './sessoes';
 import { escondidosDe } from './visao';
 
 /** Folgado para o máximo de eventos, todos com o nome mais comprido. */
@@ -48,7 +48,7 @@ export const agendaAte = (b: Banco, papel: Papel): string | null => (vemAgenda(b
 
 /** Quem não vê o quadrado recebe o mesmo que receberia se a agenda não existisse. */
 export function lerAgenda(b: Banco, c: Contexto): Response {
-  const { papel } = exigirSessao(b, c).pessoa;
+  const { papel } = quemOlha(b, c).pessoa;
   if (!vemAgenda(b, papel)) throw new Recusa('nao_existe');
   const l = guardada(b);
   const resposta: RespostaDaAgenda = { agenda: l && { eventos: JSON.parse(l.corpo) as EventoDaAgenda[], de: l.de, ate: l.ate, recebidaEm: l.recebida_em } };

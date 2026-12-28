@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { RespostaEu, RespostaSituacao } from '../../../shared/contrato';
+import type { PapelDoPedido, RespostaEu, RespostaSituacao } from '../../../shared/contrato';
 import { comoErro, type ErroDaApi, ouvirSessaoPerdida, pedir } from './api';
+import { lembrarComo, vendoComo } from './verComo';
 
 /** Onde a pessoa está em relação ao site. */
 export type Sessao =
@@ -23,11 +24,19 @@ interface Valor {
   atualizar: () => Promise<void>;
   /** Esconde já, sem esperar o servidor, o que o administrador acabou de esconder desta conta. */
   esconder: (escondidos: RespostaEu['escondidos']) => void;
+  /** O administrador passa a ver o site como Player ou Staff (null = volta a ver como ele mesmo). Sem rede, falha e nada muda. */
+  verComo: (papel: PapelDoPedido | null) => Promise<void>;
   /** Olha de novo no servidor (depois de erro, ou ao instalar). */
   olhar: () => void;
 }
 
 const Contexto = createContext<Valor | null>(null);
+
+/** Se o servidor não está mostrando o site como outro tipo de conta (entrou outra pessoa, ou esta deixou de ser administrador), a escolha guardada acaba. */
+function conferirComo(eu: RespostaEu): RespostaEu {
+  if (!eu.vendo) lembrarComo(null);
+  return eu;
+}
 
 async function descobrir(): Promise<Sessao> {
   try {
@@ -35,7 +44,7 @@ async function descobrir(): Promise<Sessao> {
     if (!configurado) return { fase: 'sem-configuracao' };
     if (!instalado) return { fase: 'instalar' };
     try {
-      return { fase: 'dentro', eu: await pedir<RespostaEu>('/api/eu', { quieto: true }) };
+      return { fase: 'dentro', eu: conferirComo(await pedir<RespostaEu>('/api/eu', { quieto: true })) };
     } catch (erro) {
       if (comoErro(erro).codigo === 'sem_sessao') return { fase: 'deslogado' };
       throw erro;
@@ -62,7 +71,7 @@ export function ComSessao({ children }: { children: ReactNode }) {
   // qualquer pedido que volte "sem sessão" (saiu, foi bloqueada ou removida): cai para a entrada na hora
   useEffect(() => ouvirSessaoPerdida(() => setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'deslogado', caiu: true } : atual))), []);
 
-  const entrou = useCallback((eu: RespostaEu) => setSessao({ fase: 'dentro', eu }), []);
+  const entrou = useCallback((eu: RespostaEu) => setSessao({ fase: 'dentro', eu: conferirComo(eu) }), []);
   const sair = useCallback(async () => {
     try {
       await pedir('/api/sair', { corpo: {}, quieto: true });
@@ -73,8 +82,11 @@ export function ComSessao({ children }: { children: ReactNode }) {
   }, []);
   const saiu = useCallback(() => setSessao({ fase: 'deslogado' }), []);
   const atualizar = useCallback(async () => {
+    const como = vendoComo();
     try {
       const eu = await pedir<RespostaEu>('/api/eu');
+      if (como !== vendoComo()) return; // o administrador trocou de visão enquanto esta resposta vinha
+      conferirComo(eu);
       setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'dentro', eu } : atual));
     } catch {
       // sem sessão já cai pela outra porta; sem rede, fica o que está na tela
@@ -84,12 +96,18 @@ export function ComSessao({ children }: { children: ReactNode }) {
     (escondidos: RespostaEu['escondidos']) => setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'dentro', eu: { ...atual.eu, escondidos } } : atual)),
     [],
   );
+  const verComo = useCallback(async (papel: PapelDoPedido | null) => {
+    const eu = await pedir<RespostaEu>('/api/eu', { como: papel });
+    lembrarComo(papel);
+    conferirComo(eu);
+    setSessao((atual) => (atual.fase === 'dentro' ? { fase: 'dentro', eu } : atual));
+  }, []);
   const olhar = useCallback(() => {
     setSessao({ fase: 'olhando' });
     setVez((n) => n + 1);
   }, []);
 
-  const valor = useMemo(() => ({ sessao, entrou, sair, saiu, atualizar, esconder, olhar }), [sessao, entrou, sair, saiu, atualizar, esconder, olhar]);
+  const valor = useMemo(() => ({ sessao, entrou, sair, saiu, atualizar, esconder, verComo, olhar }), [sessao, entrou, sair, saiu, atualizar, esconder, verComo, olhar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

@@ -7,8 +7,8 @@ import type { Banco } from './banco';
 import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
-import { CABECALHOS_DOS_DADOS, type Contexto, Recusa } from './pedido';
-import { exigirAdministrador, exigirSessao } from './sessoes';
+import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
+import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
 
 /** Todas as rotas. O formato de cada uma está no CONTRATO.md. */
@@ -37,7 +37,10 @@ export function criarRotas(b: Banco) {
   app.post('/api/senha-nova', (c) => usarLink(b, c));
 
   // quem entrou
-  app.get('/api/eu', (c) => c.json(eu(b, exigirSessao(b, c).pessoa)));
+  app.get('/api/eu', (c) => {
+    const { pessoa, vendo } = quemOlha(b, c);
+    return c.json({ ...eu(b, pessoa), ...(vendo && { vendo }) });
+  });
   app.post('/api/sair', (c) => sair(b, c, false));
   app.post('/api/sair-de-todos', (c) => sair(b, c, true));
   app.post('/api/minha-senha', (c) => trocarSenha(b, c));
@@ -46,6 +49,19 @@ export function criarRotas(b: Banco) {
   app.get('/api/agenda', (c) => lerAgenda(b, c));
 
   // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
+  app.use('/api/goals/*', async (c: Contexto, next) => {
+    // o administrador que vê o site como Player ou Staff só olha: nada do que ele toca por lá é gravado
+    if (c.req.method === 'POST') {
+      try {
+        if (quemOlha(b, c).vendo) throw new Recusa('so_olhar');
+      } catch (erro) {
+        // o pedaço de um anexo é lido até o fim antes de recusar: sem isso a conexão cai e a tela acha que é falta de internet
+        await descartarCorpo(c.req.raw);
+        throw erro;
+      }
+    }
+    await next();
+  });
   app.get('/api/goals', (c) => listarGoals(b, c));
   app.post('/api/goals', (c) => criarGoal(b, c));
   app.post('/api/goals/anexos', (c) => comecarEnvio(b, c)); // antes do ":id", que também casaria com "anexos"

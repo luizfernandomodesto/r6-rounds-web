@@ -30,8 +30,16 @@ export interface RespostaSituacao {
   configurado: boolean;
 }
 
+/**
+ * O cabeçalho com que um administrador pede o site como ele é para uma conta Player ou Staff (o valor é um PapelDoPedido). Só vale
+ * para administrador; de qualquer outra conta, é como se não viesse.
+ */
+export const VER_COMO = 'X-Ver-Como';
+
 export interface RespostaEu {
   pessoa: Pessoa;
+  /** Só vem (true) quando é um administrador vendo o site como Player ou Staff: "pessoa.papel" é o que ele escolheu, e nada é gravado. */
+  vendo?: true;
   /** As telas e os quadrados que este tipo de conta não vê (shared/visao.ts). Vazio para o administrador. */
   escondidos: Item[];
   /** Só vem para o administrador: o que está esperando por ele. */
@@ -270,6 +278,7 @@ export const CODIGOS_DE_ERRO = {
   envio_incompleto: 409,
   sem_espaco: 507,
   goals_demais: 507,
+  so_olhar: 403,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 

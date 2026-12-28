@@ -10,6 +10,16 @@ main:focus { outline: none; }
 .tema { display: grid; place-items: center; flex: none; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: var(--caixa-idioma); color: var(--tinta-2); transition: background-color .16s, color .16s; }
 .tema:hover { background: var(--suave-mouse); color: var(--tinta); }
 .en-topo { gap: 8px; }
+/* ver como Staff ou Player (só o administrador): do lado do claro / escuro; durante a visita, na cor da ação e com o nome */
+.vc-caixa { position: relative; flex: none; }
+.direita .tema + .vc-caixa { margin-left: -6px; }
+.direita .vc-caixa .tema { margin-left: 0; }
+.vc.vc-ligado { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 42px; padding: 0 14px 0 11px; border-radius: 99px; background: var(--acao); color: var(--sobre-cor); font-size: var(--t-p); font-weight: 700; }
+.vc.vc-ligado:hover { background: var(--acao-forte); color: var(--sobre-cor); }
+.conta-menu.vc-menu { min-width: 190px; }
+.conta-menu.vc-menu button { justify-content: space-between; }
+.vc-menu button[aria-current] { color: var(--acao-forte-t); }
+.vc-menu .erro-do-campo { padding: 4px 10px; }
 .direita .tema { margin-left: -6px; }
 button.link { border: 0; background: none; padding: 0; }
 
@@ -1246,6 +1256,31 @@ a.vod-nome:focus-visible { outline: none; }
 @media (max-width: 359px) {
   .direita .bandeira { display: none; }
   .direita .idioma button { justify-content: center; min-width: 36px; padding: 0 6px; }
+}
+/* o administrador tem um botão a mais: onde o lugar é justo, o nome da visão sai (fica a cor), as peças se juntam e, por último, saem as
+   bandeiras e o nome do site. O topo das outras contas não muda */
+@media (max-width: 1499px) {
+  .vc.vc-ligado { display: grid; width: 42px; padding: 0; border-radius: 50%; }
+  .vc-nome { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1499px) {
+  .direita:has(.vc) .bandeira { display: none; }
+  .direita:has(.vc) .idioma button { justify-content: center; padding: 0 9px; }
+}
+@media (max-width: 479px) {
+  .topo-dentro:has(.vc) { padding: 0 12px; }
+  .topo-dentro:has(.vc), .direita:has(.vc) { gap: 4px; }
+  .direita:has(.vc) :is(.tema, .vc-caixa) { margin-left: 0; }
+  .direita .vc-caixa .vc, .direita:has(.vc) .tema { width: 38px; min-width: 0; height: 38px; }
+  .direita:has(.vc) .idioma button { gap: 3px; padding: 0 5px 0 4px; }
+  .topo-dentro:has(.vc) .marca-nome { font-size: 14px; }
+}
+@media (max-width: 389px) {
+  .direita:has(.vc) .bandeira { display: none; }
+  .direita:has(.vc) .idioma button { justify-content: center; min-width: 36px; padding: 0 6px; }
+}
+@media (max-width: 349px) {
+  .topo-dentro:has(.vc) .marca-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 379px) {
   .idioma button { gap: 4px; padding: 0 7px 0 6px; }

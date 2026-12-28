@@ -1,7 +1,7 @@
 /**
  * O caminho inteiro no navegador, no computador e no celular, com o site montado e as regras de segurança de verdade:
- * pedir acesso, esperar, o administrador aceita, a primeira tela, filtrar, o endereço guardar o filtro, trocar EN/PT e claro/escuro,
- * sair; e a pessoa removida cair sozinha. Gente e treinos inventados (ferramentas/popular.ts).
+ * pedir acesso, esperar, o administrador aceita, a primeira tela, filtrar, o endereço guardar o filtro, trocar EN/PT e claro/escuro, o
+ * administrador ver como Staff ou Player, sair; e a pessoa removida cair sozinha. Gente e treinos inventados (ferramentas/popular.ts).
  */
 const { test, expect } = require('playwright/test');
 const { pdf } = require('../ferramentas/goals.ts');
@@ -3845,6 +3845,167 @@ test('dados da conta: trocar a senha, sair de todos os aparelhos e entrar com a 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   // a senha errada de propósito dá um 400 no console: é o esperado
   expect(erros.filter((e) => !/status of 40[0-9]/.test(e))).toEqual([]);
+});
+
+// ---------------------------------------------------------------- ver como Staff ou Player
+
+const botaoVerComo = (page) => page.getByRole('button', { name: /^(View As|Ver Como): / });
+async function verComo(page, papel) {
+  await botaoVerComo(page).click();
+  await page.locator('.vc-menu').getByRole('button', { name: papel, exact: true }).click();
+  await expect(page.getByRole('button', { name: `View As: ${papel}`, exact: true })).toBeVisible();
+  await expect(page.locator('.vc-menu')).toHaveCount(0);
+}
+
+test('ver como Staff ou Player: só o administrador tem o botão, o site aparece como o daquela conta, e nada é gravado', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const admin = await comoChefe();
+  const staff = await admin.criar(usuario('comissao'), 'staff');
+  const { goal } = await admin.pedir('/api/goals', { jogador: '-', privado: 'nao', lado: 'ambos', texto: 'Olhar o drone antes de entrar', prazo: '-', anexo: '-' });
+  try {
+    for (const item of ['jogadores', 'inicio.lados']) await admin.pedir('/api/admin/visao/esconder', { papel: 'player', item });
+
+    // Staff e Player não têm o botão, nem com a escolha de um administrador guardada na aba
+    for (const login of [staff, 'ana']) {
+      const contexto = await browser.newContext({ ...test.info().project.use });
+      await contexto.addInitScript(() => sessionStorage.setItem('ver-como', 'staff'));
+      const outra = await contexto.newPage();
+      await outra.goto('/');
+      await entrar(outra, login);
+      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 6 : 7);
+      await outra.reload();
+      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 6 : 7);
+      await expect(outra.getByRole('button', { name: 'Dark Mode', exact: true })).toBeVisible();
+      await expect(outra.locator('.vc, .vc-caixa')).toHaveCount(0);
+      await expect(botaoVerComo(outra)).toHaveCount(0);
+      await contexto.close();
+    }
+
+    await page.goto('/players');
+    await entrar(page, 'chefe');
+    await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+    // ao lado do claro / escuro, na mesma linha
+    const [lua, olho] = await Promise.all([page.locator('.tema').first().boundingBox(), botaoVerComo(page).boundingBox()]);
+    expect(olho.x - (lua.x + lua.width)).toBeGreaterThanOrEqual(2);
+    expect(olho.x - (lua.x + lua.width)).toBeLessThanOrEqual(12);
+    expect(Math.abs(olho.y + olho.height / 2 - (lua.y + lua.height / 2))).toBeLessThanOrEqual(1);
+
+    // o menu diz a visão de agora, e fecha com Esc e com um toque fora
+    await botaoVerComo(page).click();
+    await expect(page.locator('.vc-menu button')).toHaveText(['Administrator', 'Staff', 'Player']);
+    await expect(page.locator('.vc-menu [aria-current]')).toHaveText('Administrator');
+    await semSobraNaLargura(page);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.vc-menu')).toHaveCount(0);
+    await expect(botaoVerComo(page)).toBeFocused();
+    await botaoVerComo(page).click();
+    await page.mouse.click(5, 400);
+    await expect(page.locator('.vc-menu')).toHaveCount(0);
+
+    // sem rede nada muda, e o menu diz por quê
+    await page.route('**/api/eu', (rota) => rota.abort());
+    await botaoVerComo(page).click();
+    await page.locator('.vc-menu').getByRole('button', { name: 'Player' }).click();
+    await expect(page.locator('.vc-menu').getByRole('alert')).toHaveText('No connection');
+    await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+    await page.unroute('**/api/eu');
+    await page.keyboard.press('Escape');
+
+    // como Player: a tela que ele não abre dá lugar à primeira dele, sem a tela nem o quadrado escondidos
+    await verComo(page, 'Player');
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+    await expect(botaoVerComo(page)).toBeFocused();
+    await expect(oMenu(page).getByRole('link')).toHaveCount(6);
+    await expect(page.locator('.hm-cartoes h2')).toHaveText([/^Map Winrate/, /^OPK Conversion/]);
+    const contaDele = page.locator('.conta');
+    await contaDele.click();
+    await expect(page.locator('.conta-menu a')).toHaveText(['Account Settings']);
+    await page.keyboard.press('Escape');
+
+    // continua ao trocar de tela e ao recarregar; em outra aba, ele é ele mesmo
+    await oMenu(page).getByRole('link', { name: 'Goals' }).click();
+    await expect(cartao(page, 'Olhar o drone')).toBeVisible();
+    await expect(cartao(page, 'Olhar o drone').locator('select')).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'View As: Player', exact: true })).toBeVisible();
+    await expect(oMenu(page).getByRole('link')).toHaveCount(6);
+    const aba = await page.context().newPage();
+    await aba.goto('/players');
+    await expect(aba.getByRole('button', { name: 'View As: Administrator', exact: true })).toBeVisible();
+    await expect(oMenu(aba).getByRole('link')).toHaveCount(7);
+    await aba.close();
+
+    // a janela abre como a do Player, e não grava
+    await page.locator('.gl-criar').click();
+    await expect(janelaDoGoal(page).getByText('View only. Switch back to Administrator to make changes.')).toBeVisible();
+    await expect(janelaDoGoal(page).getByRole('button', { name: 'Create Goal' })).toBeDisabled();
+    await janelaDoGoal(page).getByRole('button', { name: 'Cancel' }).click();
+
+    // como Staff: tudo de volta menos o que é do administrador, e o progresso trocado volta ao que era
+    await verComo(page, 'Staff');
+    await expect(oMenu(page).getByRole('link')).toHaveCount(7);
+    const progresso = cartao(page, 'Olhar o drone').locator('select');
+    await progresso.selectOption('feito');
+    await expect(page.locator('.gl-falha')).toContainText('View only');
+    await expect(progresso).toHaveValue('novo');
+    expect((await admin.pedir('/api/goals')).goals.find((g) => g.id === goal.id).progresso).toBe('novo');
+
+    // de volta a ele mesmo; de uma tela que só ele abre, a visita começa na primeira tela
+    await verComo(page, 'Administrator');
+    await contaDele.click();
+    await page.locator('.conta-menu').getByRole('link', { name: 'Visibility' }).click();
+    await expect(page.getByRole('switch', { checked: false }).first()).toBeVisible();
+    await verComo(page, 'Staff');
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+
+    // sair acaba com a visita: quem entra de novo é o administrador
+    await contaDele.click();
+    await page.locator('.conta-menu').getByRole('button', { name: 'Sign Out' }).click();
+    await entrar(page, 'chefe');
+    await expect(page.getByRole('button', { name: 'View As: Administrator', exact: true })).toBeVisible();
+    await expect(oMenu(page).getByRole('link')).toHaveCount(7);
+  } finally {
+    // o banco é um só para todos os testes: tudo volta ao que era
+    const { escondidos } = await admin.pedir('/api/admin/visao');
+    for (const item of escondidos.player) await admin.pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    await admin.pedir(`/api/goals/${goal.id}/apagar`, {});
+  }
+  expect(erros.filter((e) => !/ERR_FAILED/.test(e))).toEqual([]);
+});
+
+test('o topo do administrador, com o botão a mais, cabe em toda largura, nas duas línguas e em cada visão', async ({ page }) => {
+  await page.goto('/');
+  await entrar(page, 'chefe');
+  await expect(page.locator('.g-home')).toBeVisible();
+  for (const papel of ['Administrator', 'Player']) {
+    if (papel === 'Player') {
+      await page.getByRole('button', { name: 'EN', exact: true }).click();
+      await verComo(page, papel);
+    }
+    for (const lingua of ['EN', 'BR']) {
+      await page.getByRole('button', { name: lingua, exact: true }).click();
+      for (const width of celular() ? [320, 349, 360, 375, 390, 414, 430, 480, 768] : [900, 940, 1024, 1100, 1160, 1240, 1366, 1440, 1499, 1500, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        const topo = await page.evaluate(() => {
+          const lugar = (e) => e.getBoundingClientRect();
+          const pecas = ['.topo .logo', 'header nav.menu a', '.idioma', '.tema', '.vc', '.conta'].flatMap((s) => (s === '.tema' ? [document.querySelector(s)] : [...document.querySelectorAll(s)])).filter((e) => e.checkVisibility());
+          // abaixo de 350 px o nome do site sai de propósito, e fica só para o leitor de tela
+          const aVista = (x) => x.textContent && lugar(x).width > 1 && !(x.closest('.marca-nome') && lugar(x.closest('.marca-nome')).width <= 1);
+          return pecas.map((e) => ({ nome: e.className || e.textContent, de: lugar(e).left, ate: lugar(e).right, altura: lugar(e).height, cortado: [...e.querySelectorAll('span')].some((x) => aVista(x) && lugar(x).right > lugar(e).right + 1) }));
+        });
+        const onde = `${papel} ${lingua} ${width} px`;
+        topo.forEach((p, i) => {
+          expect(p.de, `${p.nome}, ${onde}`).toBeGreaterThanOrEqual(i ? topo[i - 1].ate - 0.5 : 0);
+          expect(p.cortado, `${p.nome} inteiro, ${onde}`).toBe(false);
+        });
+        expect(topo.at(-1).ate, onde).toBeLessThanOrEqual(width - 8);
+        const olho = topo.at(-2);
+        expect(Math.min(olho.altura, olho.ate - olho.de), onde).toBeGreaterThanOrEqual(36);
+        await expect(page.locator('.vc-nome')).toBeVisible({ visible: papel === 'Player' && width >= 1500 });
+        await semSobraNaLargura(page);
+      }
+    }
+  }
 });
 
 /** Um botão de verdade ao lado do EN | BR: mesma linha, colado nele, bom de tocar e inteiro dentro da tela. */

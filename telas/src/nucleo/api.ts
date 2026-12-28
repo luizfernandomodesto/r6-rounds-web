@@ -1,7 +1,8 @@
-import { CODIGOS_DE_ERRO, type CodigoDeErro, type RespostaDeErro } from '../../../shared/contrato';
+import { CODIGOS_DE_ERRO, type CodigoDeErro, type PapelDoPedido, type RespostaDeErro, VER_COMO } from '../../../shared/contrato';
 import { ERROS } from '../../../shared/mensagens';
 import { comum } from '../textos/comum';
 import { type Lingua, preencher } from '../textos/tipos';
+import { vendoComo } from './verComo';
 
 /** 'rede' = o pedido nem chegou ao servidor (sem internet, servidor parado). */
 export type Codigo = CodigoDeErro | 'rede';
@@ -61,6 +62,8 @@ export interface Opcoes {
   sinal?: AbortSignal;
   /** true = um 401 aqui é esperado (a primeira olhada, a tela de entrar): não derruba a sessão. */
   quieto?: boolean;
+  /** Ver o site como outro tipo de conta (só o administrador). Sem isto, vai o que ele já escolheu. */
+  como?: PapelDoPedido | null;
 }
 
 /** Manda um pedaço de arquivo. O fetch não diz quanto do corpo já saiu; só o XMLHttpRequest diz. */
@@ -80,16 +83,17 @@ const mandarContando = (caminho: string, binario: Blob, { cabecalhos, sinal, aoS
   });
 
 /** Um pedido ao servidor, sem ler o corpo: para quem precisa dos cabeçalhos. Erro vira ErroDaApi. */
-export async function buscar(caminho: string, { corpo, binario, aoSubir = () => undefined, sinal, cabecalhos = {}, quieto = false }: Opcoes = {}): Promise<Response> {
+export async function buscar(caminho: string, { corpo, binario, aoSubir = () => undefined, sinal, cabecalhos = {}, quieto = false, como = vendoComo() }: Opcoes = {}): Promise<Response> {
   let resposta: Response;
+  const deTodos = { Accept: 'application/json', ...(como && { [VER_COMO]: como }) };
   try {
     resposta = binario
-      ? await mandarContando(caminho, binario, { cabecalhos: { Accept: 'application/json', 'Content-Type': 'application/octet-stream', ...cabecalhos }, sinal, aoSubir })
+      ? await mandarContando(caminho, binario, { cabecalhos: { ...deTodos, 'Content-Type': 'application/octet-stream', ...cabecalhos }, sinal, aoSubir })
       : await fetch(caminho, {
           method: corpo ? 'POST' : 'GET',
           credentials: 'same-origin',
           cache: 'no-store',
-          headers: { Accept: 'application/json', ...(corpo && { 'Content-Type': 'application/json' }), ...cabecalhos },
+          headers: { ...deTodos, ...(corpo && { 'Content-Type': 'application/json' }), ...cabecalhos },
           ...(corpo && { body: JSON.stringify(corpo) }),
           ...(sinal && { signal: sinal }),
         });

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useIconeDoTime } from '../nucleo/aba';
 import { CAMINHOS, type Destino, semBarraNoFim } from '../nucleo/destinos';
 import { soComuns } from '../nucleo/filtros';
@@ -13,49 +13,24 @@ import { IconeGoals, IconeInicio, IconeJogadores, IconeMapas, IconeRounds, Icone
 import { Marca } from './Marca';
 import { Idioma } from './Idioma';
 import { Tema } from './Tema';
+import { useMenuAberto } from './useMenuAberto';
+import { VerComo } from './VerComo';
 
 const ICONES = { inicio: IconeInicio, mapas: IconeMapas, strats: IconeStrats, jogadores: IconeJogadores, vods: IconeVods, rounds: IconeRounds, goals: IconeGoals } as const;
 
 /** O menu da conta: pessoas (só administrador), dados da conta e sair. Fecha ao tocar fora, com Esc e ao trocar de tela. */
 function Conta() {
   const t = useT();
-  const { caminho } = useEndereco();
   const { pessoa, admin } = useEu();
   const { sair } = useSessao();
-  const [aberto, setAberto] = useState(false);
-  const caixa = useRef<HTMLDivElement>(null);
-  const botao = useRef<HTMLButtonElement>(null);
+  const { aberto, setAberto, caixa, botao } = useMenuAberto();
   const ehAdmin = pessoa.papel === 'admin';
   const esperando = admin?.esperando ?? 0;
   const primeiroNome = pessoa.nome.trim().split(/\s+/)[0] || pessoa.login;
 
-  // trocou de tela: o menu fecha
-  const [onde, setOnde] = useState(caminho);
-  if (onde !== caminho) {
-    setOnde(caminho);
-    setAberto(false);
-  }
-  useEffect(() => {
-    if (!aberto) return;
-    const aoTocar = (e: PointerEvent) => {
-      if (e.target instanceof Node && !caixa.current?.contains(e.target)) setAberto(false);
-    };
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setAberto(false);
-      botao.current?.focus();
-    };
-    document.addEventListener('pointerdown', aoTocar);
-    document.addEventListener('keydown', aoTeclar);
-    return () => {
-      document.removeEventListener('pointerdown', aoTocar);
-      document.removeEventListener('keydown', aoTeclar);
-    };
-  }, [aberto]);
-
   return (
     <div className="conta-caixa" ref={caixa}>
-      <button type="button" ref={botao} className="conta" aria-expanded={aberto} aria-label={t(comum.contaDe, { nome: pessoa.nome })} onClick={() => setAberto((a) => !a)}>
+      <button type="button" ref={botao} className="conta" aria-expanded={aberto} aria-label={t(comum.contaDe, { nome: pessoa.nome })} onClick={() => setAberto(!aberto)}>
         <AvatarDaConta nome={pessoa.nome} jogador={pessoa.jogador} />
         <span className="conta-nome">{primeiroNome}</span>
         {ehAdmin && esperando > 0 && <span className="conta-ponto" aria-hidden="true" />}
@@ -85,7 +60,7 @@ function Conta() {
 }
 
 /**
- * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | BR, claro / escuro e conta), o conteúdo e o menu
+ * A moldura de toda tela de dentro: o topo (marca, menu no computador, EN | BR, claro / escuro, ver como e conta), o conteúdo e o menu
  * embaixo no celular. Os filtros comuns acompanham a pessoa de tela em tela.
  */
 export function Moldura({ ativo, classe, children }: { ativo: Destino | null; classe?: string | undefined; children: ReactNode }) {
@@ -125,6 +100,7 @@ export function Moldura({ ativo, classe, children }: { ativo: Destino | null; cl
           <div className="direita">
             <Idioma />
             <Tema />
+            <VerComo />
             <Conta />
           </div>
         </div>

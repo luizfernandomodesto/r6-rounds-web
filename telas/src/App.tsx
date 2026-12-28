@@ -57,8 +57,9 @@ function Porta() {
   const sempreAbre = limpo === CAMINHOS.instalar || limpo === CAMINHOS.novaSenha;
   if (sessao.fase !== 'dentro') return <Entrada sessao={sessao} />;
   if (sempreAbre) return <Entrada sessao={{ fase: 'deslogado' }} />;
+  // o administrador vendo como Player ou Staff: a troca recomeça a página, e nada do que ele via antes fica nela
   return (
-    <ComDados>
+    <ComDados key={sessao.eu.vendo ? sessao.eu.pessoa.papel : 'propria'}>
       <Site />
     </ComDados>
   );
@@ -95,7 +96,9 @@ function Site() {
   const t = useT();
   const { caminho, busca } = useEndereco();
   const limpo = semBarraNoFim(caminho);
-  const { pessoa } = useEu();
+  const { pessoa, vendo } = useEu();
+  const achada = Object.hasOwn(ROTAS, limpo) ? ROTAS[limpo] : undefined;
+  const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;
 
   // quem acabou de entrar (ou abriu o site com a primeira tela escondida para a conta) vai para a primeira tela que ela vê
   const { abre, menu } = useVisao();
@@ -103,14 +106,14 @@ function Site() {
   const deEntrada = limpo === CAMINHOS.entrar || limpo === CAMINHOS.criarConta;
   // a lista de duelos saiu do site: o link guardado dela abre a de rounds, com os mesmos filtros
   const deDuelos = limpo === '/rounds/duels';
-  const paraOutra = deEntrada || deDuelos || (limpo === CAMINHOS.inicio && !abre(limpo) && primeira !== undefined);
+  // o administrador estava numa tela que o Player ou o Staff não abre: vai para a primeira que eles veem
+  const semEla = vendo === true && ((achada !== undefined && !rota) || !abre(limpo));
+  const paraOutra = deEntrada || deDuelos || ((semEla || (limpo === CAMINHOS.inicio && !abre(limpo))) && primeira !== undefined);
   const destino = deDuelos ? CAMINHOS.rounds + busca : (primeira ?? CAMINHOS.inicio) + (deEntrada ? '' : soComuns(busca));
   useEffect(() => {
     if (paraOutra) navegar(destino, { trocar: true });
   }, [paraOutra, destino]);
 
-  const achada = Object.hasOwn(ROTAS, limpo) ? ROTAS[limpo] : undefined;
-  const rota = achada && (!achada.soAdmin || pessoa.papel === 'admin') ? achada : undefined;
   const titulo = t(rota?.titulo ?? comum.naoAchei);
   useEffect(() => {
     document.title = `${titulo} · ${NOME_DO_SITE}`;

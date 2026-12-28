@@ -5,7 +5,7 @@ import type { Banco } from './banco';
 import { type Contagem, conferirRemessa, encolheu } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCorpo, pais, Recusa } from './pedido';
-import { exigirAdministrador, exigirSessao } from './sessoes';
+import { exigirAdministrador, quemOlha } from './sessoes';
 import { DIA, MINUTO } from './tempo';
 import { corteDe, cortada, escondidosDe, versaoDoCorte } from './visao';
 
@@ -201,7 +201,7 @@ const soLinhas = (contagem: Contagem): Record<NomeDaTabela, number> => ({
 // ---------------------------------------------------------------- o que as pessoas leem
 
 export function situacaoDosDados(b: Banco, c: Contexto): Response {
-  const { papel } = exigirSessao(b, c).pessoa;
+  const { papel } = quemOlha(b, c).pessoa;
   const atual = acharPorEstado(b, 'atual');
   const resposta: RespostaSituacaoDosDados = {
     versao: atual ? versaoDoCorte(atual.versao, corteDe(b, papel)) : null,
@@ -218,7 +218,7 @@ export function situacaoDosDados(b: Banco, c: Contexto): Response {
  * Com a versão que a pessoa já tem no "If-None-Match", só um 304.
  */
 export function lerDados(b: Banco, c: Contexto): Response {
-  const { papel } = exigirSessao(b, c, { renovar: false }).pessoa;
+  const { papel } = quemOlha(b, c, { renovar: false }).pessoa;
   const atual = acharPorEstado(b, 'atual');
   if (!atual) throw new Recusa('sem_dados');
   const corte = corteDe(b, papel);

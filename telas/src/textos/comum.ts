@@ -14,6 +14,8 @@ export const comum = {
   idioma: { en: 'Language', pt: 'Idioma' },
   escurecer: { en: 'Dark Mode', pt: 'Modo Escuro' },
   clarear: { en: 'Light Mode', pt: 'Modo Claro' },
+  verComo: { en: 'View As', pt: 'Ver Como' },
+  vendoComo: { en: 'View As: {papel}', pt: 'Ver Como: {papel}' },
   conta: { en: 'Account', pt: 'Conta' },
   contaDe: { en: 'Account: {nome}', pt: 'Conta: {nome}' },
   administrador: { en: 'Administrator', pt: 'Administrador' },
