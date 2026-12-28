@@ -35,15 +35,22 @@ export function videoDoYoutube(link: string): VideoDoYoutube | null {
   return { id, segundo: segundos(searchParams.get('t') ?? searchParams.get('start') ?? /^#t=(\w+)$/.exec(hash)?.[1] ?? null) };
 }
 
-/** A guia do site que toca o vídeo de um link do YouTube. null = o link não é um vídeo do YouTube. */
-export function paginaDoVideo(link: string, titulo: string): string | null {
+/**
+ * A guia do site que toca o vídeo de um link do YouTube: o endereço e o nome dela. null = o link não é um vídeo do YouTube.
+ * Cada vídeo tem a sua guia. O segundo vai depois do "#": assim outro round do mesmo vídeo não abre a guia de novo, e o player que já está
+ * tocando só pula até lá, sem a espera do começo.
+ */
+export function paginaDoVideo(link: string, titulo: string): { endereco: string; guia: string } | null {
   const video = videoDoYoutube(link);
-  return video && `${CAMINHOS.video}?${new URLSearchParams({ v: video.id, t: String(video.segundo), ...(titulo && { n: titulo }) })}`;
+  const pedido = video && new URLSearchParams({ t: String(video.segundo), ...(titulo && { n: titulo }) });
+  return video && { endereco: `${CAMINHOS.video}?v=${video.id}#${pedido}`, guia: `video-${video.id}` };
 }
 
+export type PedidoDeVideo = VideoDoYoutube & { titulo: string };
+
 /** O que o endereço dessa guia pede. */
-export function videoDaPagina(busca: string): (VideoDoYoutube & { titulo: string }) | null {
-  const pedido = new URLSearchParams(busca);
+export function videoDaPagina({ search, hash }: Pick<Location, 'search' | 'hash'>): PedidoDeVideo | null {
+  const pedido = new URLSearchParams(`${search}&${hash.slice(1)}`);
   const id = pedido.get('v') ?? '';
   return ID.test(id) ? { id, segundo: segundos(pedido.get('t')), titulo: pedido.get('n') ?? '' } : null;
 }
@@ -67,26 +74,37 @@ export function lerRecado(recado: unknown): { tocando: boolean | null; segundo: 
   return { tocando: typeof playerState === 'number' ? playerState === 1 : null, segundo: typeof currentTime === 'number' ? currentTime : null, recusou: lido?.event === 'onError' };
 }
 
-/** O player pode começar uns 2 segundos antes do pedido (no quadro inteiro mais perto). Mais longe que isto, ele abriu no lugar errado. */
+/** O player pode começar uns 2 segundos antes do pedido (no quadro inteiro mais perto). Mais longe que isto, ele está no lugar errado. */
 const FOLGA = 5;
+/** Quantas vezes o site insiste no segundo pedido, uma por segundo. */
+const TENTATIVAS = 20;
+/** Já no lugar certo, o site ainda olha por uns segundos (ms): um pulo deste tamanho (s) logo no começo é do YouTube, e não da pessoa. */
+const VIGIA = 3000;
+const PULO = 60;
 
 /**
- * Confere onde o player começou e, se não foi no segundo pedido, leva até lá. Uma vez só: dali em diante o vídeo é da pessoa.
- * `aoRecusar`: o player disse que não toca este vídeo. Devolve a função que para de ouvir.
+ * Leva o player ao segundo pedido e insiste até ele tocar ali. Chegou e ficou: dali em diante o vídeo é da pessoa, até o próximo pedido.
+ * `aoRecusar`: o player disse que não toca este vídeo. `levar`: outro segundo do mesmo vídeo. `parar`: não ouve mais o player.
  */
-export function conferirOComeco(quadro: HTMLIFrameElement, casa: CasaDoPlayer, pedido: number, aoRecusar: () => void): () => void {
+export function conduzir(quadro: HTMLIFrameElement, casa: CasaDoPlayer, inicio: number, aoRecusar: () => void) {
   let chamada: number | undefined;
+  let pedido = inicio;
+  let chegou: number | null = null;
+  let tentativas = 0;
+  let ultima = -Infinity;
   let tocando = false;
   let segundo: number | null = null;
   const dizer = (recado: object) => quadro.contentWindow?.postMessage(JSON.stringify({ ...recado, id: 1, channel: 'widget' }), casa);
-  const parar = () => {
-    window.clearInterval(chamada);
-    window.removeEventListener('message', ouvir);
-    quadro.removeEventListener('load', chamar);
+  const pular = () => {
+    tentativas += 1;
+    ultima = performance.now();
+    dizer({ event: 'command', func: 'seekTo', args: [pedido, true] });
   };
   const ouvir = (e: MessageEvent) => {
     if (e.origin !== casa || e.source !== quadro.contentWindow) return;
     window.clearInterval(chamada);
+    const agora = performance.now();
+    if (chegou !== null && agora - chegou > VIGIA) return;
     const novo = lerRecado(e.data);
     if (novo.recusou) {
       parar();
@@ -96,15 +114,30 @@ export function conferirOComeco(quadro: HTMLIFrameElement, casa: CasaDoPlayer, p
     tocando = novo.tocando ?? tocando;
     segundo = novo.segundo ?? segundo;
     if (!tocando || segundo === null) return;
-    if (Math.abs(segundo - pedido) > FOLGA) dizer({ event: 'command', func: 'seekTo', args: [pedido, true] });
-    parar();
+    const longe = Math.abs(segundo - pedido);
+    if (longe <= FOLGA) chegou ??= agora;
+    else if (longe > (chegou === null ? FOLGA : PULO) && tentativas < TENTATIVAS && agora - ultima >= 1000) pular();
   };
   // ele só fala depois de chamado, e pode ainda não estar ouvindo quando a página dele acaba de abrir
   const chamar = () => {
     window.clearInterval(chamada);
     chamada = window.setInterval(() => dizer({ event: 'listening' }), 250);
   };
+  const parar = () => {
+    window.clearInterval(chamada);
+    window.removeEventListener('message', ouvir);
+    quadro.removeEventListener('load', chamar);
+  };
+  const levar = (outro: number) => {
+    pedido = outro;
+    chegou = null;
+    tentativas = 0;
+    // o segundo onde ele estava não conta como chegada
+    segundo = null;
+    pular();
+    dizer({ event: 'command', func: 'playVideo', args: [] });
+  };
   window.addEventListener('message', ouvir);
   quadro.addEventListener('load', chamar);
-  return parar;
+  return { levar, parar };
 }

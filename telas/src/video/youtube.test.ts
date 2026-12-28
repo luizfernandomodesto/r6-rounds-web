@@ -37,14 +37,21 @@ describe('o player do YouTube', () => {
       expect([link, videoDoYoutube(link)]).toEqual([link, null]);
   });
 
-  it('a guia do vídeo recebe o que o link pediu', () => {
-    const pagina = paginaDoVideo(`https://www.youtube.com/watch?v=${ID}&t=6220s`, 'Bank R7 vs Fulanos & Cia, 01/05/31')!;
-    const { pathname, search } = new URL(pagina, 'https://site.exemplo');
-    expect(pathname).toBe('/video');
-    expect(videoDaPagina(search)).toEqual({ id: ID, segundo: 6220, titulo: 'Bank R7 vs Fulanos & Cia, 01/05/31' });
-    expect(videoDaPagina(`?v=${ID}`)).toEqual({ id: ID, segundo: 0, titulo: '' });
+  it('a guia do vídeo recebe o que o link pediu, e cada vídeo tem a sua', () => {
+    const { endereco, guia } = paginaDoVideo(`https://www.youtube.com/watch?v=${ID}&t=6220s`, 'Bank R7 vs Fulanos & Cia, 01/05/31')!;
+    const pagina = new URL(endereco, 'https://site.exemplo');
+    expect(pagina.pathname).toBe('/video');
+    expect(videoDaPagina(pagina)).toEqual({ id: ID, segundo: 6220, titulo: 'Bank R7 vs Fulanos & Cia, 01/05/31' });
+    // outro round do mesmo vídeo: a mesma guia, e só muda o que vem depois do "#"
+    const outro = paginaDoVideo(`https://youtu.be/${ID}?t=90`, '')!;
+    expect([outro.guia, outro.endereco.split('#')[0]]).toEqual([guia, endereco.split('#')[0]]);
+    expect(videoDaPagina(new URL(outro.endereco, 'https://site.exemplo'))).toEqual({ id: ID, segundo: 90, titulo: '' });
+    expect(paginaDoVideo('https://youtu.be/inventado02?t=90', '')!.guia).not.toBe(guia);
     expect(paginaDoVideo('https://video.exemplo/1?t=5', 'Bank')).toBeNull();
-    for (const errado of ['', '?v=', '?v=curto', `?v=${ID}/x`, `?v=../${ID}`, '?t=10']) expect([errado, videoDaPagina(errado)]).toEqual([errado, null]);
+    // o endereço de antes, com tudo antes do "#", continua valendo
+    expect(videoDaPagina({ search: `?v=${ID}&t=6220&n=Bank+R7`, hash: '' })).toEqual({ id: ID, segundo: 6220, titulo: 'Bank R7' });
+    expect(videoDaPagina({ search: `?v=${ID}`, hash: '' })).toEqual({ id: ID, segundo: 0, titulo: '' });
+    for (const search of ['', '?v=', '?v=curto', `?v=${ID}/x`, `?v=../${ID}`, '?t=10']) expect([search, videoDaPagina({ search, hash: '' })]).toEqual([search, null]);
   });
 
   it('pede ao player o segundo certo, já tocando, e o começo do vídeo também é um pedido', () => {

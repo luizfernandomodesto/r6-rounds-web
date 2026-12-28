@@ -40,12 +40,12 @@ import { videoDaPagina } from './video/youtube';
 
 export function App() {
   // a guia de um vídeo é só o player: não espera a conta nem os dados
-  const [video] = useState(() => (semBarraNoFim(window.location.pathname) === CAMINHOS.video ? videoDaPagina(window.location.search) : null));
+  const [video] = useState(() => (semBarraNoFim(window.location.pathname) === CAMINHOS.video ? videoDaPagina(window.location) : null));
   return (
     <ComLingua>
       <SeQuebrar>
         {video ? (
-          <TelaDoVideo video={video} />
+          <TelaDoVideo primeiro={video} />
         ) : (
           <ComSessao>
             <Porta />
