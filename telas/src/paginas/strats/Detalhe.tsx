@@ -7,7 +7,6 @@ import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { rounds as R } from '../../textos/rounds';
 import { strats as T } from '../../textos/strats';
-import { tituloDoVideo } from '../../video/LinkDoVideo';
 import { enderecoDoRound } from '../rounds/contas';
 import { Res, Ver } from '../rounds/Linhas';
 import { IrParaOsRounds } from '../rounds/StratComSeta';
@@ -72,7 +71,7 @@ export function DetalheDaStrat({ dados, filtro, strat, abrir }: Props) {
                   )}
                   <span className="s-dia">{dia}</span>
                   <span className="s-adv">{r.adversario && t(R.contra, { nome: r.adversario })}</span>
-                  <Ver url={r.url} rotulo={t(R.assistirDeNovo, { mapa: r.mapa, n, dia })} titulo={tituloDoVideo(r)} />
+                  <Ver url={r.url} rotulo={t(R.assistirDeNovo, { mapa: r.mapa, n, dia })} />
                 </li>
               );
             })}

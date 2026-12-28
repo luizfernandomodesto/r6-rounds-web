@@ -59,11 +59,6 @@ button.link { border: 0; background: none; padding: 0; }
 .janela h2 { font-size: var(--t-g); font-weight: 750; margin-bottom: 8px; }
 .janela-texto { color: var(--tinta-2); }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
-/* a guia de um vídeo: o player do YouTube na tela toda e, se o navegador segurou o som, a faixa que o liga, em cima */
-.tela-do-video { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--p-atras-do-visor); outline: none; }
-.tela-do-video iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
-.tela-do-video button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 0; background: var(--acao); color: var(--sobre-cor); font-weight: 700; cursor: pointer; }
-.tela-do-video button:focus-visible { outline: 3px solid var(--sobre-cor); outline-offset: -6px; }
 .botao.perigo { background: var(--perigo); color: var(--sobre-cor); }
 .botao:disabled { opacity: .6; cursor: default; }
 

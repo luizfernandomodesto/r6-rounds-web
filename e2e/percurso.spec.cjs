@@ -512,332 +512,224 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
 });
 
 /**
- * Um player de mentira no lugar do YouTube, nos dois endereços dele: conta ao site onde começou (o da conta, longe do segundo pedido, como o
- * YouTube que lembra onde a pessoa parou), escreve na tela os pedidos que recebeu e, se mandarem, se recusa a tocar ou não obedece aos
- * primeiros `surdo` pedidos de segundo. Ele toca um som de verdade
- * assim que abre: só conta que está tocando se o navegador deixou.
+ * O YouTube de mentira: nada sai desta máquina. Cada página dele que o navegador abre fica anotada, com o endereço de onde o navegador diz que
+ * vem (null = não diz).
  */
-async function playerDeMentira(context, recusa = () => false, surdo = 0, nemMudo = false) {
-  const pedidos = [];
-  // um segundo de silêncio, em WAV de 8 bits
-  const som = Buffer.alloc(44 + 8000, 128);
-  som.write('RIFF\0\0\0\0WAVEfmt ', 0, 'latin1');
-  [[8036, 4], [16, 16], [8000, 24], [8000, 28], [8000, 40]].forEach(([n, onde]) => som.writeUInt32LE(n, onde));
-  [[1, 20], [1, 22], [1, 32], [8, 34]].forEach(([n, onde]) => som.writeUInt16LE(n, onde));
-  som.write('data', 36, 'latin1');
-  await context.route(/^https:\/\/www\.youtube(-nocookie)?\.com\//, (rota) => {
-    const url = new URL(rota.request().url());
-    if (url.pathname.startsWith('/tocou-sozinho/')) {
-      pedidos.at(-1).tocouSozinho = url.pathname.endsWith('/sim');
-      return rota.fulfill({ status: 204 });
-    }
-    if (url.pathname === '/tocou-mudo') {
-      pedidos.at(-1).tocouMudo = true;
-      return rota.fulfill({ status: 204 });
-    }
-    if (!url.pathname.startsWith('/embed/')) return rota.fulfill({ contentType: 'text/html', body: 'YouTube' });
-    const inicio = Number(url.searchParams.get('start'));
-    const daConta = url.hostname === 'www.youtube.com';
-    pedidos.push({ daConta, video: url.pathname.split('/').pop(), inicio, tocaSozinho: url.searchParams.get('autoplay') === '1', origem: url.searchParams.get('origin'), deOnde: rota.request().headers().referer });
-    return rota.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><html><body style="background:#123;color:#fff"><p>comecou em <b id="onde"></b></p><p>levado a <b id="levado">-</b></p><p>tecla <b id="tecla">-</b></p><p>mandado <b id="mandado">-</b></p><script>
-        // mudo, o navegador deixa um <video> começar sozinho, mas não um <audio>
-        const som = document.createElement('video');
-        som.src = 'data:audio/wav;base64,${som.toString('base64')}';
-        som.loop = true;
-        // o navegador que não deixa nada começar sem um clique, nem mudo
-        let preso = ${nemMudo};
-        const tocar = () => (preso ? Promise.reject(new Error('sem clique')) : som.play());
-        const comecouSozinho = tocar().then(() => true, () => false);
-        comecouSozinho.then((sim) => (new Image().src = '/tocou-sozinho/' + (sim ? 'sim' : 'nao')));
-        let segundo = ${daConta ? 7399 : Math.max(0, inicio - 1.4)};
-        const mostrar = () => (document.getElementById('onde').textContent = segundo);
-        const dizer = (m) => parent.postMessage(JSON.stringify(m), '*');
-        const contar = (info) => dizer({ event: 'infoDelivery', info });
-        let chamados = 0;
-        // como o de verdade: só avisa que o navegador segurou o som a quem já pediu para saber, e o primeiro aviso sai antes de o site pedir
-        let ouvem = false;
-        const barrado = () => ouvem && dizer({ event: 'onAutoplayBlocked' });
-        addEventListener('keydown', (e) => (document.getElementById('tecla').textContent = e.key));
-        addEventListener('message', (e) => {
-          const m = JSON.parse(e.data);
-          if (m.event === 'listening' && ++chamados === 2) {
-            contar({ playerState: -1, currentTime: segundo });
-            if (${recusa({ daConta })}) return dizer({ event: 'onError', info: 150 });
-            contar({ muted: false });
-            comecouSozinho.then((sim) => (sim ? contar({ playerState: 1 }) : barrado()));
-            setInterval(() => contar({ currentTime: segundo }), 200);
-          }
-          if (m.func === 'seekTo') {
-            document.getElementById('levado').textContent += ' ' + m.args[0];
-            if (document.getElementById('levado').textContent.split(' ').length - 1 > ${surdo}) segundo = m.args[0];
-            mostrar();
-          }
-          if (m.func === 'addEventListener' && m.args[0] === 'onAutoplayBlocked') ouvem = true;
-          if (m.func === 'unMute') preso = false;
-          if (m.func === 'mute' || m.func === 'unMute') { som.muted = m.func === 'mute'; contar({ muted: som.muted }); }
-          if (m.func === 'playVideo') {
-            tocar().then(() => { contar({ playerState: 1 }); if (som.muted) new Image().src = '/tocou-mudo'; }, barrado);
-            document.getElementById('mandado').textContent += ' play';
-          }
-        });
-        mostrar();
-      </script></body></html>`,
-    });
+async function youtubeDeMentira(context) {
+  const abertas = [];
+  await context.route(/^https?:\/\/([\w-]+\.)*(youtube(-nocookie)?\.com|youtu\.be)(\/|$)/, (rota) => {
+    if (rota.request().isNavigationRequest()) abertas.push({ endereco: rota.request().url(), deOnde: rota.request().headers().referer ?? null });
+    return rota.fulfill({ contentType: 'text/html', body: '<!doctype html><title>YouTube De Mentira</title>' });
   });
-  return pedidos;
+  return abertas;
 }
 
-/** Põe outros vídeos nos primeiros rounds da lista de Rounds, e devolve os links deles. */
-async function trocarVideos(page, links) {
-  const ver = page.locator('.lista .ver');
-  await ver.nth(links.length - 1).waitFor();
-  const originais = await ver.evaluateAll((as) => as.map((a) => decodeURIComponent(a.getAttribute('href'))));
-  await page.route('**/api/dados', async (rota) => {
-    const resposta = await rota.fetch();
-    let texto = await resposta.text();
-    links.forEach((link, i) => (texto = texto.replaceAll(`"${originais[i]}"`, `"https://www.youtube.com/watch?v=${link}"`)));
-    return rota.fulfill({ response: resposta, body: texto });
-  });
-  await page.reload();
-  return ver;
+/** O link de vídeo que está na tela: o endereço exato, em outra guia, e o clique abre uma guia nesse endereço, sem levar nada do site. */
+async function abrirNoYoutube(page, abertas, link, esperado) {
+  await expect(link).toHaveAttribute('href', esperado);
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await link.scrollIntoViewIfNeeded();
+  const aqui = page.url();
+  const [guia] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
+  await guia.waitForLoadState();
+  expect(guia.url()).toBe(esperado);
+  // o YouTube abre uma vez só, sem saber de que site veio e sem alcançar a guia do site
+  expect(abertas.splice(0)).toEqual([{ endereco: esperado, deOnde: null }]);
+  expect(await guia.evaluate(() => [window.opener, document.referrer])).toEqual([null, '']);
+  await guia.close();
+  // o site fica onde estava
+  expect(page.url()).toBe(aqui);
+  expect(page.context().pages()).toHaveLength(1);
 }
 
-test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem vídeo', async ({ page, context }) => {
-  const erros = vigiar(page);
-  const pedidos = await playerDeMentira(context);
-  // os vídeos inventados dos dados viram vídeos do YouTube, também inventados
-  await page.route('**/api/dados', async (rota) => {
-    const resposta = await rota.fetch();
-    const texto = await resposta.text();
-    return rota.fulfill({ response: resposta, body: texto.replace(/https:\/\/video\.exemplo\/(\d+)(?:\?t=(\d+))?/g, (_, n, t) => `https://www.youtube.com/watch?v=inventa${n.padStart(4, '0')}${t ? `&t=${t}s` : ''}`) });
-  });
-  const conferir = async (link, titulo, como = {}) => {
-    await link.scrollIntoViewIfNeeded();
-    const aqui = page.url();
-    const { origin, pathname, searchParams, hash } = new URL(await link.getAttribute('href'), SITE);
-    const video = searchParams.get('v');
-    const segundo = Number(new URLSearchParams(hash.slice(1)).get('t'));
-    expect(video).toMatch(/^inventa\d{4}$/);
-    const [guia] = await Promise.all([context.waitForEvent('page'), link.click(como)]);
-    const errosDaGuia = vigiar(guia);
-    // antes de olhar a guia: para o navegador, o teste mexer nela vale como um clique, e o vídeo que ele seguraria tocaria
-    await expect.poll(() => pedidos.at(-1)?.tocouSozinho).toBe(true);
-    expect(origin + pathname).toBe(`${SITE}/video`);
-    await expect(guia).toHaveTitle(titulo);
-    // o YouTube começou em outro lugar, e o site levou ao segundo do link
-    const player = guia.frameLocator('iframe');
-    await expect(player.locator('#levado')).toHaveText(`- ${segundo}`);
-    await expect(player.locator('#onde')).toHaveText(String(segundo));
-    // o site só diz ao player de onde vem, sem a página; sem isso ele não toca
-    expect(pedidos.splice(0)).toEqual([{ daConta: true, video, inicio: segundo || 1, tocaSozinho: true, tocouSozinho: true, origem: SITE, deOnde: `${SITE}/` }]);
-    // com som: a faixa de ligar o som não aparece
-    await expect(guia.getByRole('button')).toHaveCount(0);
-    expect(errosDaGuia).toEqual([]);
-    await guia.close();
-    expect(page.url()).toBe(aqui);
-    return segundo;
-  };
-
+/** A tela de um round, aberta pela lista. */
+async function abrirUmRound(page) {
   await page.goto('/rounds');
-  await entrar(page, 'ana');
-  const daLista = page.locator('.lista .ver');
-  const doRound = / R\d+ vs .+, \d\d\/\d\d\/\d\d$/;
-  expect(await conferir(daLista.nth(14), doRound)).toBeGreaterThan(0);
-  if (!celular()) {
-    await conferir(daLista.nth(3), doRound, { modifiers: ['ControlOrMeta'] });
-    await conferir(daLista.nth(4), doRound, { button: 'middle' });
-  }
-
   await page.locator('.lista .abre-round').nth(2).click();
   await expect(page).toHaveURL(/\/rounds\/round\?/);
-  const comeco = await conferir(page.locator('.um-destaque a', { hasText: 'Watch Round' }), doRound);
-  // cada kill no momento dela, e a guia diz de quem
-  expect(await conferir(page.locator('.lt .ver').last(), / R\d+ vs .+, \d\d\/\d\d\/\d\d, \S+ (\d:\d\d|Plant \+\d+s|\u2013)$/)).toBeGreaterThan(comeco);
+}
 
-  await page.goto('/vods');
-  await conferir(page.locator('.vod-lista > li').nth(3).locator('a.vod-ver'), /^\S.* vs .+, \d\d\/\d\d\/\d\d$/);
-  await page.goto('/strats');
-  await page.locator('.extremo .strat-bt').first().click();
-  await conferir(page.locator('.strat-rounds .ver').first(), doRound);
-  await page.goto('/maps?mapa=Bank');
-  await conferir(page.locator('.perdidos .ver').first(), /^Bank R\d+ vs /);
-  await page.goto('/players?jogador=Pipoca');
-  const duelo = page.locator('.g-duelo');
-  if (celular()) await duelo.locator('.cab label').first().click();
-  await duelo.locator('.dm-area').click();
-  await conferir(duelo.locator('.dm-sel a', { hasText: 'Watch Round' }), doRound);
-  expect(erros).toEqual([]);
-});
+/**
+ * Cada lugar do site que tem um link de vídeo: como chegar a ele, o link como alguém o escreveria na planilha (vídeo e segundo inventados) e
+ * o endereço que vai para a tela e para a guia nova. Do link da planilha só passam o vídeo e o segundo.
+ */
+const LUGARES_COM_VIDEO = [
+  {
+    lugar: 'a lista de Rounds',
+    escrito: 'https://www.youtube.com/watch?v=inventado11&si=AbC-d_9&t=6220',
+    esperado: 'https://www.youtube.com/watch?v=inventado11&t=6220s',
+    async achar(page) {
+      await page.goto('/rounds');
+      return page.locator('.lista .ver').nth(14);
+    },
+  },
+  {
+    lugar: 'a tabela completa (Round Tracker)',
+    escrito: 'https://www.youtube.com/live/inventado12?si=AbC-d_9&t=7408',
+    esperado: 'https://www.youtube.com/watch?v=inventado12&t=7408s',
+    async achar(page) {
+      await page.goto('/rounds/table');
+      return page.locator('.completa .ver').nth(2);
+    },
+  },
+  {
+    lugar: 'a tabela completa (a aba como está na planilha)',
+    escrito: 'https://www.youtube.com/watch?app=desktop&list=PLinventada&index=2&v=inventado13&t=1h2m3s&pp=AbC',
+    esperado: 'https://www.youtube.com/watch?v=inventado13&t=3723s',
+    async achar(page) {
+      await page.goto('/rounds/table?aba=rounds');
+      return page.locator('.crua .ver').first();
+    },
+  },
+  {
+    lugar: 'a tela de um round (Watch Round)',
+    escrito: 'https://youtu.be/inventado14?si=AbC-d_9&t=9',
+    esperado: 'https://www.youtube.com/watch?v=inventado14&t=9s',
+    async achar(page) {
+      await abrirUmRound(page);
+      return page.locator('.um-destaque a', { hasText: 'Watch Round' });
+    },
+  },
+  {
+    lugar: 'uma kill da tela de um round',
+    escrito: 'https://www.youtube.com/watch?t=95m&feature=youtu.be&v=inventado15',
+    esperado: 'https://www.youtube.com/watch?v=inventado15&t=5700s',
+    async achar(page) {
+      await abrirUmRound(page);
+      return page.locator('.lt .ver').last();
+    },
+  },
+  {
+    // link sem segundo é o começo do vídeo: vai o segundo 1, porque sem pedido o YouTube abriria onde a pessoa parou
+    lugar: 'a lista de VODs',
+    escrito: 'https://www.youtube.com/live/inventado16?feature=share',
+    esperado: 'https://www.youtube.com/watch?v=inventado16&t=1s',
+    async achar(page) {
+      await page.goto('/vods');
+      return page.locator('.vod-lista > li').nth(3).locator('a.vod-ver');
+    },
+  },
+  {
+    lugar: 'os rounds de uma strat',
+    escrito: 'https://m.youtube.com/watch?v=inventado17&t=2m',
+    esperado: 'https://www.youtube.com/watch?v=inventado17&t=120s',
+    async achar(page) {
+      await page.goto('/strats');
+      await page.locator('.extremo .strat-bt').first().click();
+      return page.locator('.strat-rounds .ver').first();
+    },
+  },
+  {
+    lugar: 'os rounds perdidos de Maps',
+    escrito: 'https://www.youtube.com/embed/inventado18?start=45',
+    esperado: 'https://www.youtube.com/watch?v=inventado18&t=45s',
+    async achar(page) {
+      await page.goto('/maps?mapa=Bank');
+      return page.locator('.perdidos .ver').first();
+    },
+  },
+  {
+    lugar: 'um duelo de Players',
+    escrito: 'https://www.youtube.com/watch?v=inventado19&si=AbC-d_9#t=90',
+    esperado: 'https://www.youtube.com/watch?v=inventado19&t=90s',
+    async achar(page) {
+      await page.goto('/players?jogador=Pipoca');
+      const duelo = page.locator('.g-duelo');
+      if (celular()) await duelo.locator('.cab label').first().click();
+      await duelo.locator('.dm-area').click();
+      return duelo.locator('.dm-sel a', { hasText: 'Watch Round' });
+    },
+  },
+  {
+    // o site só escreve o link de novo quando entende o segundo com certeza; senão não põe outro número no lugar
+    lugar: 'segundo que o site não sabe ler (o link vai como está)',
+    escrito: 'https://www.youtube.com/watch?v=inventado20&t=1:30',
+    esperado: 'https://www.youtube.com/watch?v=inventado20&t=1:30',
+    async achar(page) {
+      await page.goto('/rounds');
+      return page.locator('.lista .ver').nth(7);
+    },
+  },
+];
 
-test('outro round do mesmo vídeo pula na guia já aberta, sem abrir o player de novo; outro vídeo abre outra guia', async ({ page, context }) => {
-  const erros = vigiar(page);
-  // este player ignora os dois primeiros pedidos: o site insiste até chegar
-  const pedidos = await playerDeMentira(context, () => false, 2);
-  await page.goto('/rounds');
-  await entrar(page, 'ana');
-  // em dois vídeos: a, a, a, b
-  const ver = await trocarVideos(page, ['repetido001&t=100s', 'repetido001&t=2000s', 'repetido001&t=3100s', 'repetido002&t=50s']);
-  await expect(ver.first()).toHaveAttribute('href', /^\/video\?v=repetido001#t=100&n=/);
-
-  const [guia] = await Promise.all([context.waitForEvent('page'), ver.first().click()]);
-  const player = guia.frameLocator('iframe');
-  await expect(player.locator('#onde')).toHaveText('100');
-  await expect(player.locator('#levado')).toHaveText('- 100 100 100');
-  const primeiro = await guia.title();
-  await guia.waitForTimeout(400);
-
-  // o round seguinte, na mesma guia e no mesmo player, que volta a tocar se estava em pausa
-  await ver.nth(1).click();
-  await expect(player.locator('#onde')).toHaveText('2000');
-  await expect(player.locator('#mandado')).toHaveText('- play play');
-  await expect(guia).not.toHaveTitle(primeiro);
-  // de novo no mesmo round: volta ao começo dele
-  await ver.nth(1).click();
-  await expect(player.locator('#mandado')).toHaveText('- play play play');
-  await expect(player.locator('#levado')).toHaveText('- 100 100 100 2000 2000');
-  // atualizar a guia abre o round em que ela está, e "voltar" volta ao anterior
-  await ver.nth(2).click();
-  await expect(player.locator('#onde')).toHaveText('3100');
-  await guia.goBack();
-  await expect(player.locator('#onde')).toHaveText('2000');
-  expect(pedidos.map((p) => [p.video, p.inicio])).toEqual([['repetido001', 100]]);
-  await guia.reload();
-  await expect.poll(() => pedidos.length).toBe(2);
-  expect([pedidos[1].video, pedidos[1].inicio]).toEqual(['repetido001', 2000]);
-
-  // outro vídeo é outra guia; com Ctrl, o mesmo vídeo também
-  const [outra] = await Promise.all([context.waitForEvent('page'), ver.nth(3).click()]);
-  await expect(outra.frameLocator('iframe').locator('#onde')).toHaveText('50');
-  if (!celular()) {
-    const [comCtrl] = await Promise.all([context.waitForEvent('page'), ver.nth(0).click({ modifiers: ['ControlOrMeta'] })]);
-    await expect(comCtrl.frameLocator('iframe').locator('#onde')).toHaveText('100');
-  }
-  expect(context.pages().length).toBe(celular() ? 3 : 4);
-  expect(erros).toEqual([]);
-});
-
-test('no iPhone e no iPad cada round abre a sua guia: a que já está aberta poderia mudar escondida', async ({ browser }) => {
-  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
-  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
-  const { viewport } = test.info().project.use;
-  for (const [userAgent, dedos, outraGuia] of [
-    [iphone, 5, true],
-    [mac, 5, true],
-    [mac, 0, false],
-  ]) {
-    const context = await browser.newContext({ baseURL: SITE, viewport, userAgent });
-    await context.addInitScript((n) => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => n }), dedos);
-    await playerDeMentira(context);
-    const page = await context.newPage();
-    await page.goto('/rounds');
+for (const { lugar, escrito, esperado, achar } of LUGARES_COM_VIDEO) {
+  test(`o vídeo abre na página do YouTube, em outra guia, no segundo do link: ${lugar}`, async ({ page, context }) => {
+    const erros = vigiar(page);
+    const abertas = await youtubeDeMentira(context);
+    await page.goto('/');
     await entrar(page, 'ana');
-    const ver = await trocarVideos(page, ['repetido001&t=100s', 'repetido001&t=2000s']);
-    await expect(ver.first()).toHaveAttribute('href', /^\/video\?v=repetido001#t=100&n=/);
-    const [primeira] = await Promise.all([context.waitForEvent('page'), ver.first().click()]);
-    await expect(primeira.frameLocator('iframe').locator('#onde')).toHaveText('100');
-    const segunda = outraGuia ? context.waitForEvent('page') : primeira;
-    await ver.nth(1).click();
-    await expect((await segunda).frameLocator('iframe').locator('#onde')).toHaveText('2000');
-    expect(context.pages().length).toBe(outraGuia ? 3 : 2);
-    await context.close();
+    await expect(page.locator('input[name="senha"]')).toHaveCount(0);
+
+    // o vídeo inventado deste link passa a ser, nos dados que chegam à tela, um do YouTube escrito como numa planilha
+    const original = await (await achar(page)).getAttribute('href');
+    expect(original).toMatch(/^https:\/\/video\.exemplo\//);
+    let trocados = 0;
+    await page.route('**/api/dados', async (rota) => {
+      const resposta = await rota.fetch();
+      const pedacos = (await resposta.text()).split(JSON.stringify(original));
+      trocados = pedacos.length - 1;
+      return rota.fulfill({ response: resposta, body: pedacos.join(JSON.stringify(escrito)) });
+    });
+    const link = await achar(page);
+    await abrirNoYoutube(page, abertas, link, esperado);
+    expect(trocados).toBeGreaterThan(0);
+    expect(erros).toEqual([]);
+  });
+}
+
+test('o vídeo abre na página do YouTube, em outra guia, no segundo do link: o link escrito num goal', async ({ page, context }) => {
+  const erros = vigiar(page);
+  const abertas = await youtubeDeMentira(context);
+  const marca = `Rever a entrada ${usuario('video')}`;
+  const { pedir } = await comoChefe();
+  // o ponto que fecha a frase não é do link
+  await pedir('/api/goals', { jogador: '-', privado: 'nao', lado: 'ambos', texto: `${marca} https://www.youtube.com/live/inventado21?si=AbC-d_9&feature=share&t=77.`, prazo: '-', anexo: '-' });
+  try {
+    await abrirGoals(page, 'ana');
+    const link = cartao(page, marca).getByRole('link');
+    // o texto é o que a pessoa escreveu; o endereço é o do site
+    await expect(link).toHaveText('youtube.com/live/inventado21?si=AbC-d_9&feature=share&t=77');
+    await abrirNoYoutube(page, abertas, link, 'https://www.youtube.com/watch?v=inventado21&t=77s');
+  } finally {
+    await apagarGoals(marca);
   }
-});
-
-test('navegador que segura o som de uma guia nova: o vídeo começa sozinho, mudo, no segundo certo, e um clique liga o som', async ({ context }) => {
-  const pedidos = await playerDeMentira(context);
-  // sem um clique no site antes, o Chrome faz o que o Firefox e o Safari fazem sempre
-  const guia = await context.newPage();
-  const erros = vigiar(guia);
-  await guia.goto('/video?v=inventado03#t=500&n=Bank+R7+vs+Fulanos');
-  // antes de olhar a guia, que para o navegador vale como um clique
-  await expect.poll(() => pedidos.at(-1)?.tocouMudo).toBe(true);
-  expect(pedidos).toEqual([expect.objectContaining({ video: 'inventado03', inicio: 500, tocouSozinho: false, tocouMudo: true })]);
-
-  const player = guia.frameLocator('iframe');
-  const faixa = guia.getByRole('button', { name: 'Turn Sound On' });
-  await expect(player.locator('#onde')).toHaveText('500');
-  await expect(faixa).toBeVisible();
-  // a faixa fica em cima do player, e não por cima dele
-  const { width, height } = guia.viewportSize();
-  const caixa = await faixa.boundingBox();
-  expect([caixa.x, caixa.y, caixa.width]).toEqual([0, 0, width]);
-  expect(await guia.locator('iframe').boundingBox()).toEqual({ x: 0, y: caixa.height, width, height: height - caixa.height });
-  await semSobraNaLargura(guia);
-
-  await faixa.click();
-  await expect(faixa).toHaveCount(0);
-  expect(await guia.locator('iframe').boundingBox()).toEqual({ x: 0, y: 0, width, height });
-  await expect(player.locator('#mandado')).toHaveText('- play play play');
-  // os atalhos do player continuam valendo sem clicar nele
-  await guia.keyboard.press('k');
-  await expect(player.locator('#tecla')).toHaveText('k');
-  // o player não abriu de novo, e outro round continua com o som ligado
-  await guia.evaluate(() => (window.location.hash = 't=900'));
-  await expect(player.locator('#onde')).toHaveText('900');
-  await expect(faixa).toHaveCount(0);
-  expect(pedidos).toHaveLength(1);
   expect(erros).toEqual([]);
 });
 
-test('navegador que não deixa nem o vídeo mudo começar: o site tenta uma vez e espera o clique', async ({ context }) => {
-  const pedidos = await playerDeMentira(context, () => false, 0, true);
-  const guia = await context.newPage();
-  await guia.goto('/video?v=inventado04#t=500');
-  const player = guia.frameLocator('iframe');
-  const faixa = guia.getByRole('button', { name: 'Turn Sound On' });
-  await expect(faixa).toBeVisible();
-  // cada tentativa barrada traz outro aviso: responder a todos seria uma volta sem fim
-  await guia.waitForTimeout(500);
-  await expect(player.locator('#mandado')).toHaveText('- play play');
-  await faixa.click();
-  await expect(player.locator('#mandado')).toHaveText('- play play play');
-  await expect(player.locator('#onde')).toHaveText('500');
-  await expect(faixa).toHaveCount(0);
-  expect(pedidos).toHaveLength(1);
-});
-
-test('a guia do vídeo: o player na tela toda, sem precisar da conta, e outro player se o YouTube recusar', async ({ page, context }) => {
+test('o endereço de quando o vídeo tocava dentro do site leva ao mesmo segundo no YouTube; sem um vídeo, ao começo do site', async ({ page, context }) => {
   const erros = vigiar(page);
-  let recusados = [true];
-  const pedidos = await playerDeMentira(context, ({ daConta }) => recusados.includes(daConta));
-  const daApi = [];
-  page.on('request', (r) => r.url().includes('/api/') && daApi.push(r.url()));
-  const player = page.frameLocator('iframe');
-  await page.goto('/video?v=inventado01#t=6220&n=Bank+R7+vs+Fulanos');
-
-  // o da conta recusou: o outro toca sozinho no mesmo segundo, e já começa no lugar
-  await expect(player.locator('#onde')).toHaveText('6218.6');
-  expect(pedidos.map((p) => [p.daConta, p.video, p.inicio])).toEqual([[true, 'inventado01', 6220], [false, 'inventado01', 6220]]);
-  await expect(page).toHaveTitle('Bank R7 vs Fulanos');
-  await page.waitForTimeout(600);
-  await expect(player.locator('#levado')).toHaveText('-');
-  expect(await page.evaluate(() => window.history.length)).toBeLessThanOrEqual(2);
-  expect(daApi).toEqual([]);
-
-  // os atalhos do player valem sem clicar nele, e ele ocupa a tela inteira
-  await page.keyboard.press('k');
-  await expect(player.locator('#tecla')).toHaveText('k');
-  for (const [width, height] of celular() ? [[390, 844], [844, 390]] : [[1920, 950], [1024, 768]]) {
-    await page.setViewportSize({ width, height });
-    expect(await page.locator('iframe').boundingBox()).toEqual({ x: 0, y: 0, width, height });
-    await semSobraNaLargura(page);
+  const abertas = await youtubeDeMentira(context);
+  const pedidosAoSite = [];
+  page.on('request', (r) => r.url().includes('/api/') && pedidosAoSite.push(r.url()));
+  await page.goto('/');
+  await expect(page.locator('input[name="usuario"]')).toBeVisible();
+  pedidosAoSite.length = 0;
+  for (const [antigo, esperado] of [
+    ['/video?v=inventado01#t=6220&n=Bank+R7+vs+Fulanos', 'https://www.youtube.com/watch?v=inventado01&t=6220s'],
+    ['/video?v=inventado02#n=Bank+R7+vs+Fulanos&t=500&ok=1', 'https://www.youtube.com/watch?v=inventado02&t=500s'],
+    ['/video?v=inventado03&t=90&n=Bank+R7', 'https://www.youtube.com/watch?v=inventado03&t=90s'],
+    ['/video/?v=inventado04', 'https://www.youtube.com/watch?v=inventado04&t=1s'],
+  ]) {
+    // o site manda embora antes de a página acabar de abrir
+    await page.goto(antigo, { waitUntil: 'commit' });
+    await page.waitForURL(esperado);
+    expect(abertas.splice(0), antigo).toEqual([{ endereco: esperado, deOnde: null }]);
+    // sem pedir a conta nem os dados, e sem ficar no caminho do "voltar"
+    expect(pedidosAoSite, antigo).toEqual([]);
+    await page.goBack();
+    await expect(page, antigo).toHaveURL(`${SITE}/`);
+    await expect(page.locator('input[name="usuario"]')).toBeVisible();
+    pedidosAoSite.length = 0;
   }
 
-  // recusado pelos dois (um vídeo privado): fica a mensagem do YouTube, sem tentar para sempre
-  recusados = [true, false];
-  pedidos.length = 0;
-  await page.goto('/video?v=inventado02');
-  await expect.poll(() => pedidos.length).toBe(2);
-  await page.waitForTimeout(1200);
-  expect(pedidos.map((p) => [p.daConta, p.video, p.inicio])).toEqual([[true, 'inventado02', 1], [false, 'inventado02', 1]]);
-  await expect(page).toHaveTitle('Video');
-
-  // sem um vídeo no endereço não é a guia de um vídeo: é o site, que pede para entrar
-  await page.goto('/video?v=../x');
-  await expect(page.locator('input[name=usuario]')).toBeVisible();
-  await expect(page.locator('iframe')).toHaveCount(0);
+  for (const antigo of ['/video', '/video?v=../x', '/video?v=curto&t=5', '/video?v=inventado05#t=logo']) {
+    await page.goto(antigo, { waitUntil: 'commit' });
+    await expect(page, antigo).toHaveURL(`${SITE}/`);
+    await expect(page.locator('input[name="usuario"]')).toBeVisible();
+    await expect(page.locator('iframe')).toHaveCount(0);
+  }
+  expect(abertas).toEqual([]);
   expect(erros).toEqual([]);
 });
 

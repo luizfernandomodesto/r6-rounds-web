@@ -22,7 +22,6 @@ import { usePool } from '../../nucleo/usePool';
 import { useVisao } from '../../nucleo/visao';
 import { filtros as F } from '../../textos/filtros';
 import { rounds as T } from '../../textos/rounds';
-import { tituloDoVideo } from '../../video/LinkDoVideo';
 import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { useAdversarios, useFiltrosDeRounds } from './Comum';
@@ -137,7 +136,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
                 bombCurto(r.bomb),
                 <StratComSeta key="s" s={r} ir={abrir} semTier />,
                 r.situacao === 'normal' ? r.wl : r.wl || r.situacao,
-                <Ver key="v" url={r.url} rotulo={t(T.assistirDeNovo, { mapa: r.mapa, n: r.numero ?? '?', dia: formatarDia(r.dia) })} titulo={tituloDoVideo(r)} />,
+                <Ver key="v" url={r.url} rotulo={t(T.assistirDeNovo, { mapa: r.mapa, n: r.numero ?? '?', dia: formatarDia(r.dia) })} />,
               ],
             }))}
           />
