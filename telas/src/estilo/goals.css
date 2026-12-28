@@ -137,7 +137,7 @@
 /* a imagem ou o vídeo, grande */
 .gl-visor { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--sobre-cor); overflow: hidden; }
 .gl-visor[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-.gl-visor::backdrop { background: var(--p-atras-do-visor); }
+.gl-visor::backdrop { background: var(--p-atras-do-visor, rgba(6, 8, 16, .97)); }
 .gl-visor-alto { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px 20px; font-weight: 600; }
 .gl-visor-alto span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gl-visor-alto button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--p-no-visor); color: var(--sobre-cor); }

@@ -11,6 +11,8 @@ a { color: inherit; text-decoration: none; }
 b, strong { font-weight: 700; }
 small { font-size: inherit; }
 button, input, select { font: inherit; color: inherit; }
+/* cada navegador tem o seu cinza, e o do Safari é claro demais */
+::placeholder { color: var(--tinta-3); opacity: 1; }
 button { cursor: pointer; }
 img, svg { display: block; }
 [hidden] { display: none !important; }
@@ -153,9 +155,9 @@ b.ruim, .ruim > b { color: var(--ruim-t); }
 .faisca .g1 { stop-color: currentColor; stop-opacity: 0; }
 .faisca i { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--card); }
 
-/* bloco principal (a resposta da tela) */
+/* bloco principal (a resposta da tela); a grade é um ladrilho de 28px porque o motor do Safari (visto no Linux) borra um repeating-linear-gradient largo */
 .principal { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-card); color: var(--sobre-cor); background: var(--principal); box-shadow: var(--sombra-principal); padding: 24px; min-width: 0; }
-.principal::after { content: ''; position: absolute; z-index: -1; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 27px, rgba(255, 255, 255, .09) 27px 28px), repeating-linear-gradient(90deg, transparent 0 27px, rgba(255, 255, 255, .09) 27px 28px), radial-gradient(360px 300px at 100% 0%, var(--principal-brilho), transparent 70%); -webkit-mask-image: linear-gradient(215deg, #000 0%, transparent 52%); mask-image: linear-gradient(215deg, #000 0%, transparent 52%); }
+.principal::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, transparent 27px, rgba(255, 255, 255, .09) 27px) 0 100% / 28px 28px, linear-gradient(90deg, transparent 27px, rgba(255, 255, 255, .09) 27px) 0 0 / 28px 28px, radial-gradient(360px 300px at 100% 0%, var(--principal-brilho), transparent 70%); -webkit-mask-image: linear-gradient(215deg, #000 0%, transparent 52%); mask-image: linear-gradient(215deg, #000 0%, transparent 52%); }
 .principal h1, .principal h2, .principal h3 { color: var(--sobre-cor); }
 .principal h3 { font-size: var(--t-p); font-weight: 700; }
 
@@ -992,6 +994,8 @@ a.m-scrim:focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px;
   .logo { margin-right: auto; font-size: 19px; }
   .menu, .conta-nome { display: none; }
   .direita { gap: 10px; }
+  /* com letra menor que esta, o iPhone aumenta a página inteira ao abrir a lista */
+  .escolha select, .gl-pe select { font-size: 16px; }
   .barra { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--barra); border-top: 1px solid var(--linha); padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: var(--sombra-barra); }
   .barra a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); min-height: 52px; }
   .barra .ic-caixa { display: grid; place-items: center; width: min(100%, 58px); height: 32px; border-radius: 99px; }

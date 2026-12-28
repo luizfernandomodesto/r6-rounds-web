@@ -136,7 +136,7 @@ const filtrosDaStrat = (s: StratCitada): Record<string, string> => ({ mapa: s.ma
 export function enderecoDosRoundsDaStrat(busca: string, s: StratCitada, semTier = false): string {
   const p = new URLSearchParams(busca);
   if (semTier) p.delete('tiers');
-  return enderecoCom(CAMINHOS.rounds, p.size ? `?${p.toString()}` : '', filtrosDaStrat(s));
+  return enderecoCom(CAMINHOS.rounds, p.toString() ? `?${p.toString()}` : '', filtrosDaStrat(s));
 }
 
 /** A lista já é a dos rounds desta strat? */

@@ -60,13 +60,18 @@ describe('o player do YouTube', () => {
       expect(url.origin + url.pathname).toBe(`${casa}/embed/${ID}`);
       expect(Object.fromEntries(url.searchParams)).toMatchObject({ start: '6220', autoplay: '1', enablejsapi: '1', origin: 'https://site.exemplo', hl: 'pt' });
       expect(new URL(enderecoDoPlayer({ id: ID, segundo: 0 }, casa, 'https://site.exemplo', 'en')).searchParams.get('start')).toBe('1');
+      expect(url.searchParams.has('mute')).toBe(false);
+      expect(new URL(enderecoDoPlayer({ id: ID, segundo: 6220 }, casa, 'https://site.exemplo', 'pt', true)).searchParams.get('mute')).toBe('1');
     }
   });
 
   it('entende os recados do player, e o que não é recado não quebra nada', () => {
-    const nada = { tocando: null, segundo: null, recusou: false };
-    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":1,"currentTime":6218.4}}')).toEqual({ tocando: true, segundo: 6218.4, recusou: false });
+    const nada = { tocando: null, segundo: null, mudo: null, barrado: false, recusou: false };
+    expect(lerRecado('{"event":"infoDelivery","info":{"playerState":1,"currentTime":6218.4}}')).toEqual({ ...nada, tocando: true, segundo: 6218.4 });
     expect(lerRecado('{"event":"infoDelivery","info":{"playerState":-1}}')).toEqual({ ...nada, tocando: false });
+    expect(lerRecado('{"event":"infoDelivery","info":{"volume":100,"muted":true}}')).toEqual({ ...nada, mudo: true });
+    expect(lerRecado('{"event":"infoDelivery","info":{"muted":false}}')).toEqual({ ...nada, mudo: false });
+    expect(lerRecado('{"event":"onAutoplayBlocked"}')).toEqual({ ...nada, barrado: true });
     expect(lerRecado('{"event":"onError","info":150}')).toEqual({ ...nada, recusou: true });
     for (const outro of ['', 'oi', 'null', '{}', '7', '{"event":"onReady","info":null}', undefined, { info: 1 }]) expect([outro, lerRecado(outro)]).toEqual([outro, nada]);
   });

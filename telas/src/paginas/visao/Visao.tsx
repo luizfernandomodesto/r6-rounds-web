@@ -83,23 +83,25 @@ function Cartao({ tela, quadrados, escondidos, aoMudar }: { tela: Tela; quadrado
   const t = useT();
   const nome = t(nomesDaVisao[tela]);
   return (
-    <section className="cartao vi-tela" aria-label={nome}>
-      <div className="vi-cab">
-        <h2>{nome}</h2>
-        {PAPEIS_DO_PEDIDO.map((papel) => (
-          <span key={papel} aria-hidden="true">
-            {t(papeis[papel])}
-          </span>
-        ))}
-      </div>
-      <ul>
-        <Linha item={tela} nome={t(T.telaInteira)} rotulo={nome} escondidos={escondidos} aoMudar={aoMudar} />
-        {/* tela de um quadrado só: a linha da tela inteira já diz tudo */}
-        {(quadrados.length > 1 ? quadrados : []).map((q) => (
-          <Linha key={q} item={q} nome={t(nomesDaVisao[q])} rotulo={t(T.dentroDaTela, { tela: nome, quadrado: t(nomesDaVisao[q]) })} escondidos={escondidos} aoMudar={aoMudar} />
-        ))}
-      </ul>
-    </section>
+    <div className="vi-caixa">
+      <section className="cartao vi-tela" aria-label={nome}>
+        <div className="vi-cab">
+          <h2>{nome}</h2>
+          {PAPEIS_DO_PEDIDO.map((papel) => (
+            <span key={papel} aria-hidden="true">
+              {t(papeis[papel])}
+            </span>
+          ))}
+        </div>
+        <ul>
+          <Linha item={tela} nome={t(T.telaInteira)} rotulo={nome} escondidos={escondidos} aoMudar={aoMudar} />
+          {/* tela de um quadrado só: a linha da tela inteira já diz tudo */}
+          {(quadrados.length > 1 ? quadrados : []).map((q) => (
+            <Linha key={q} item={q} nome={t(nomesDaVisao[q])} rotulo={t(T.dentroDaTela, { tela: nome, quadrado: t(nomesDaVisao[q]) })} escondidos={escondidos} aoMudar={aoMudar} />
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 

@@ -220,6 +220,7 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.dm-capa': ['atrás da foto do mapa enquanto ela carrega', '#172048'],
   '.dm-capa::after': [NA_FOTO, 'rgba(8, 16, 48, .2)', 'rgba(8, 16, 48, .78)'],
   '.janela::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],
+  '.gl-visor::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(6, 8, 16, .97)'],
   '.folha::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],
 };
 

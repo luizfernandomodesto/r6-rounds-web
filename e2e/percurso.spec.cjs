@@ -517,7 +517,7 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
  * primeiros `surdo` pedidos de segundo. Ele toca um som de verdade
  * assim que abre: só conta que está tocando se o navegador deixou.
  */
-async function playerDeMentira(context, recusa = () => false, surdo = 0) {
+async function playerDeMentira(context, recusa = () => false, surdo = 0, nemMudo = false) {
   const pedidos = [];
   // um segundo de silêncio, em WAV de 8 bits
   const som = Buffer.alloc(44 + 8000, 128);
@@ -531,6 +531,10 @@ async function playerDeMentira(context, recusa = () => false, surdo = 0) {
       pedidos.at(-1).tocouSozinho = url.pathname.endsWith('/sim');
       return rota.fulfill({ status: 204 });
     }
+    if (url.pathname === '/tocou-mudo') {
+      pedidos.at(-1).tocouMudo = true;
+      return rota.fulfill({ status: 204 });
+    }
     if (!url.pathname.startsWith('/embed/')) return rota.fulfill({ contentType: 'text/html', body: 'YouTube' });
     const inicio = Number(url.searchParams.get('start'));
     const daConta = url.hostname === 'www.youtube.com';
@@ -538,22 +542,31 @@ async function playerDeMentira(context, recusa = () => false, surdo = 0) {
     return rota.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body style="background:#123;color:#fff"><p>comecou em <b id="onde"></b></p><p>levado a <b id="levado">-</b></p><p>tecla <b id="tecla">-</b></p><p>mandado <b id="mandado">-</b></p><script>
-        const som = new Audio('data:audio/wav;base64,${som.toString('base64')}');
+        // mudo, o navegador deixa um <video> começar sozinho, mas não um <audio>
+        const som = document.createElement('video');
+        som.src = 'data:audio/wav;base64,${som.toString('base64')}';
         som.loop = true;
-        const comecouSozinho = som.play().then(() => true, () => false);
+        // o navegador que não deixa nada começar sem um clique, nem mudo
+        let preso = ${nemMudo};
+        const tocar = () => (preso ? Promise.reject(new Error('sem clique')) : som.play());
+        const comecouSozinho = tocar().then(() => true, () => false);
         comecouSozinho.then((sim) => (new Image().src = '/tocou-sozinho/' + (sim ? 'sim' : 'nao')));
         let segundo = ${daConta ? 7399 : Math.max(0, inicio - 1.4)};
         const mostrar = () => (document.getElementById('onde').textContent = segundo);
         const dizer = (m) => parent.postMessage(JSON.stringify(m), '*');
         const contar = (info) => dizer({ event: 'infoDelivery', info });
         let chamados = 0;
+        // como o de verdade: só avisa que o navegador segurou o som a quem já pediu para saber, e o primeiro aviso sai antes de o site pedir
+        let ouvem = false;
+        const barrado = () => ouvem && dizer({ event: 'onAutoplayBlocked' });
         addEventListener('keydown', (e) => (document.getElementById('tecla').textContent = e.key));
         addEventListener('message', (e) => {
           const m = JSON.parse(e.data);
           if (m.event === 'listening' && ++chamados === 2) {
             contar({ playerState: -1, currentTime: segundo });
             if (${recusa({ daConta })}) return dizer({ event: 'onError', info: 150 });
-            comecouSozinho.then((sim) => sim && contar({ playerState: 1 }));
+            contar({ muted: false });
+            comecouSozinho.then((sim) => (sim ? contar({ playerState: 1 }) : barrado()));
             setInterval(() => contar({ currentTime: segundo }), 200);
           }
           if (m.func === 'seekTo') {
@@ -561,13 +574,34 @@ async function playerDeMentira(context, recusa = () => false, surdo = 0) {
             if (document.getElementById('levado').textContent.split(' ').length - 1 > ${surdo}) segundo = m.args[0];
             mostrar();
           }
-          if (m.func === 'playVideo') { som.play(); document.getElementById('mandado').textContent += ' play'; }
+          if (m.func === 'addEventListener' && m.args[0] === 'onAutoplayBlocked') ouvem = true;
+          if (m.func === 'unMute') preso = false;
+          if (m.func === 'mute' || m.func === 'unMute') { som.muted = m.func === 'mute'; contar({ muted: som.muted }); }
+          if (m.func === 'playVideo') {
+            tocar().then(() => { contar({ playerState: 1 }); if (som.muted) new Image().src = '/tocou-mudo'; }, barrado);
+            document.getElementById('mandado').textContent += ' play';
+          }
         });
         mostrar();
       </script></body></html>`,
     });
   });
   return pedidos;
+}
+
+/** Põe outros vídeos nos primeiros rounds da lista de Rounds, e devolve os links deles. */
+async function trocarVideos(page, links) {
+  const ver = page.locator('.lista .ver');
+  await ver.nth(links.length - 1).waitFor();
+  const originais = await ver.evaluateAll((as) => as.map((a) => decodeURIComponent(a.getAttribute('href'))));
+  await page.route('**/api/dados', async (rota) => {
+    const resposta = await rota.fetch();
+    let texto = await resposta.text();
+    links.forEach((link, i) => (texto = texto.replaceAll(`"${originais[i]}"`, `"https://www.youtube.com/watch?v=${link}"`)));
+    return rota.fulfill({ response: resposta, body: texto });
+  });
+  await page.reload();
+  return ver;
 }
 
 test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem vídeo', async ({ page, context }) => {
@@ -598,6 +632,8 @@ test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem víd
     await expect(player.locator('#onde')).toHaveText(String(segundo));
     // o site só diz ao player de onde vem, sem a página; sem isso ele não toca
     expect(pedidos.splice(0)).toEqual([{ daConta: true, video, inicio: segundo || 1, tocaSozinho: true, tocouSozinho: true, origem: SITE, deOnde: `${SITE}/` }]);
+    // com som: a faixa de ligar o som não aparece
+    await expect(guia.getByRole('button')).toHaveCount(0);
     expect(errosDaGuia).toEqual([]);
     await guia.close();
     expect(page.url()).toBe(aqui);
@@ -639,20 +675,10 @@ test('outro round do mesmo vídeo pula na guia já aberta, sem abrir o player de
   const erros = vigiar(page);
   // este player ignora os dois primeiros pedidos: o site insiste até chegar
   const pedidos = await playerDeMentira(context, () => false, 2);
-  // os quatro primeiros rounds da lista, em dois vídeos: a, a, a, b
-  const links = ['repetido001&t=100s', 'repetido001&t=2000s', 'repetido001&t=3100s', 'repetido002&t=50s'];
   await page.goto('/rounds');
   await entrar(page, 'ana');
-  const ver = page.locator('.lista .ver');
-  await ver.nth(3).waitFor();
-  const originais = await ver.evaluateAll((as) => as.slice(0, 4).map((a) => decodeURIComponent(a.getAttribute('href'))));
-  await page.route('**/api/dados', async (rota) => {
-    const resposta = await rota.fetch();
-    let texto = await resposta.text();
-    originais.forEach((url, i) => (texto = texto.replaceAll(`"${url}"`, `"https://www.youtube.com/watch?v=${links[i]}"`)));
-    return rota.fulfill({ response: resposta, body: texto });
-  });
-  await page.reload();
+  // em dois vídeos: a, a, a, b
+  const ver = await trocarVideos(page, ['repetido001&t=100s', 'repetido001&t=2000s', 'repetido001&t=3100s', 'repetido002&t=50s']);
   await expect(ver.first()).toHaveAttribute('href', /^\/video\?v=repetido001#t=100&n=/);
 
   const [guia] = await Promise.all([context.waitForEvent('page'), ver.first().click()]);
@@ -665,11 +691,11 @@ test('outro round do mesmo vídeo pula na guia já aberta, sem abrir o player de
   // o round seguinte, na mesma guia e no mesmo player, que volta a tocar se estava em pausa
   await ver.nth(1).click();
   await expect(player.locator('#onde')).toHaveText('2000');
-  await expect(player.locator('#mandado')).toHaveText('- play');
+  await expect(player.locator('#mandado')).toHaveText('- play play');
   await expect(guia).not.toHaveTitle(primeiro);
   // de novo no mesmo round: volta ao começo dele
   await ver.nth(1).click();
-  await expect(player.locator('#mandado')).toHaveText('- play play');
+  await expect(player.locator('#mandado')).toHaveText('- play play play');
   await expect(player.locator('#levado')).toHaveText('- 100 100 100 2000 2000');
   // atualizar a guia abre o round em que ela está, e "voltar" volta ao anterior
   await ver.nth(2).click();
@@ -690,6 +716,86 @@ test('outro round do mesmo vídeo pula na guia já aberta, sem abrir o player de
   }
   expect(context.pages().length).toBe(celular() ? 3 : 4);
   expect(erros).toEqual([]);
+});
+
+test('no iPhone e no iPad cada round abre a sua guia: a que já está aberta poderia mudar escondida', async ({ browser }) => {
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15';
+  const { viewport } = test.info().project.use;
+  for (const [userAgent, dedos, outraGuia] of [
+    [iphone, 5, true],
+    [mac, 5, true],
+    [mac, 0, false],
+  ]) {
+    const context = await browser.newContext({ baseURL: SITE, viewport, userAgent });
+    await context.addInitScript((n) => Object.defineProperty(navigator, 'maxTouchPoints', { get: () => n }), dedos);
+    await playerDeMentira(context);
+    const page = await context.newPage();
+    await page.goto('/rounds');
+    await entrar(page, 'ana');
+    const ver = await trocarVideos(page, ['repetido001&t=100s', 'repetido001&t=2000s']);
+    await expect(ver.first()).toHaveAttribute('href', /^\/video\?v=repetido001#t=100&n=/);
+    const [primeira] = await Promise.all([context.waitForEvent('page'), ver.first().click()]);
+    await expect(primeira.frameLocator('iframe').locator('#onde')).toHaveText('100');
+    const segunda = outraGuia ? context.waitForEvent('page') : primeira;
+    await ver.nth(1).click();
+    await expect((await segunda).frameLocator('iframe').locator('#onde')).toHaveText('2000');
+    expect(context.pages().length).toBe(outraGuia ? 3 : 2);
+    await context.close();
+  }
+});
+
+test('navegador que segura o som de uma guia nova: o vídeo começa sozinho, mudo, no segundo certo, e um clique liga o som', async ({ context }) => {
+  const pedidos = await playerDeMentira(context);
+  // sem um clique no site antes, o Chrome faz o que o Firefox e o Safari fazem sempre
+  const guia = await context.newPage();
+  const erros = vigiar(guia);
+  await guia.goto('/video?v=inventado03#t=500&n=Bank+R7+vs+Fulanos');
+  // antes de olhar a guia, que para o navegador vale como um clique
+  await expect.poll(() => pedidos.at(-1)?.tocouMudo).toBe(true);
+  expect(pedidos).toEqual([expect.objectContaining({ video: 'inventado03', inicio: 500, tocouSozinho: false, tocouMudo: true })]);
+
+  const player = guia.frameLocator('iframe');
+  const faixa = guia.getByRole('button', { name: 'Turn Sound On' });
+  await expect(player.locator('#onde')).toHaveText('500');
+  await expect(faixa).toBeVisible();
+  // a faixa fica em cima do player, e não por cima dele
+  const { width, height } = guia.viewportSize();
+  const caixa = await faixa.boundingBox();
+  expect([caixa.x, caixa.y, caixa.width]).toEqual([0, 0, width]);
+  expect(await guia.locator('iframe').boundingBox()).toEqual({ x: 0, y: caixa.height, width, height: height - caixa.height });
+  await semSobraNaLargura(guia);
+
+  await faixa.click();
+  await expect(faixa).toHaveCount(0);
+  expect(await guia.locator('iframe').boundingBox()).toEqual({ x: 0, y: 0, width, height });
+  await expect(player.locator('#mandado')).toHaveText('- play play play');
+  // os atalhos do player continuam valendo sem clicar nele
+  await guia.keyboard.press('k');
+  await expect(player.locator('#tecla')).toHaveText('k');
+  // o player não abriu de novo, e outro round continua com o som ligado
+  await guia.evaluate(() => (window.location.hash = 't=900'));
+  await expect(player.locator('#onde')).toHaveText('900');
+  await expect(faixa).toHaveCount(0);
+  expect(pedidos).toHaveLength(1);
+  expect(erros).toEqual([]);
+});
+
+test('navegador que não deixa nem o vídeo mudo começar: o site tenta uma vez e espera o clique', async ({ context }) => {
+  const pedidos = await playerDeMentira(context, () => false, 0, true);
+  const guia = await context.newPage();
+  await guia.goto('/video?v=inventado04#t=500');
+  const player = guia.frameLocator('iframe');
+  const faixa = guia.getByRole('button', { name: 'Turn Sound On' });
+  await expect(faixa).toBeVisible();
+  // cada tentativa barrada traz outro aviso: responder a todos seria uma volta sem fim
+  await guia.waitForTimeout(500);
+  await expect(player.locator('#mandado')).toHaveText('- play play');
+  await faixa.click();
+  await expect(player.locator('#mandado')).toHaveText('- play play play');
+  await expect(player.locator('#onde')).toHaveText('500');
+  await expect(faixa).toHaveCount(0);
+  expect(pedidos).toHaveLength(1);
 });
 
 test('a guia do vídeo: o player na tela toda, sem precisar da conta, e outro player se o YouTube recusar', async ({ page, context }) => {

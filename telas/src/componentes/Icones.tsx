@@ -275,6 +275,12 @@ export const IconeFolha = () => (
     <path d="M13.6 3.4v5h5M9 13h6M9 16.6h4" />
   </Ic>
 );
+/** Um alto-falante com um X. */
+export const IconeSemSom = () => (
+  <Ic>
+    <path d="M11.5 4.8 7 8.6H3.8v6.8H7l4.5 3.8zM16 9.4l5 5.2M21 9.4l-5 5.2" />
+  </Ic>
+);
 /** Um arquivo subindo. */
 export const IconeEnviar = () => (
   <Ic>

@@ -59,8 +59,11 @@ button.link { border: 0; background: none; padding: 0; }
 .janela h2 { font-size: var(--t-g); font-weight: 750; margin-bottom: 8px; }
 .janela-texto { color: var(--tinta-2); }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
-/* a guia de um vídeo: só o player do YouTube, na tela toda */
-.tela-do-video { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--p-atras-do-visor); }
+/* a guia de um vídeo: o player do YouTube na tela toda e, se o navegador segurou o som, a faixa que o liga, em cima */
+.tela-do-video { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--p-atras-do-visor); outline: none; }
+.tela-do-video iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.tela-do-video button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 0; background: var(--acao); color: var(--sobre-cor); font-weight: 700; cursor: pointer; }
+.tela-do-video button:focus-visible { outline: 3px solid var(--sobre-cor); outline-offset: -6px; }
 .botao.perigo { background: var(--perigo); color: var(--sobre-cor); }
 .botao:disabled { opacity: .6; cursor: default; }
 
@@ -1306,7 +1309,9 @@ a.vod-nome:focus-visible { outline: none; }
 .vi-legenda { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); }
 .vi-legenda .ic, .vi-jog .ic { width: 15px; height: 15px; color: var(--tinta-3); }
 .vi-grade { columns: 3; column-gap: 16px; }
-.vi-tela { break-inside: avoid; margin-bottom: 16px; padding: 18px 20px 10px; }
+/* o espaço entre os cartões é da caixa: como margem do cartão, o Safari passa a do último para o topo da coluna seguinte */
+.vi-caixa { break-inside: avoid; padding-bottom: 16px; }
+.vi-tela { padding: 18px 20px 10px; }
 .vi-cab, .vi-tela li { display: grid; grid-template-columns: minmax(0, 1fr) 52px 52px; align-items: center; gap: 0 14px; }
 .vi-cab { padding-bottom: 6px; }
 .vi-cab h2 { font-size: var(--t-g); font-weight: 750; }
@@ -1315,7 +1320,7 @@ a.vod-nome:focus-visible { outline: none; }
 .vi-nome { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 500; }
 .vi-inteira .vi-nome { font-weight: 700; }
 .vi-dentro .vi-nome { padding-left: 18px; }
-.vi-jog { display: inline-flex; }
+.vi-jog { position: relative; display: inline-flex; }
 /* a área de toque é maior que o desenho do interruptor */
 .vi-chave { display: grid; place-items: center; justify-self: center; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .vi-chave i { position: relative; width: 42px; height: 24px; border-radius: 99px; background: var(--chave); transition: background-color .16s; }
@@ -1329,5 +1334,6 @@ a.vod-nome:focus-visible { outline: none; }
 @media (max-width: 899px) {
   .vi-grade { columns: 1; }
   .vi-falha { top: 10px; }
-  .vi-tela { margin-bottom: 12px; padding: 16px 16px 6px; }
+  .vi-caixa { padding-bottom: 12px; }
+  .vi-tela { padding: 16px 16px 6px; }
 }

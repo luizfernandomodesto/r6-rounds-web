@@ -51,4 +51,5 @@ export const comum = {
   fechar: { en: 'Close', pt: 'Fechar' },
 
   video: { en: 'Video', pt: 'Vídeo' },
+  ligarSom: { en: 'Turn Sound On', pt: 'Ligar o Som' },
 } satisfies Record<string, Texto>;

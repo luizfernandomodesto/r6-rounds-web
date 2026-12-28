@@ -99,7 +99,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
         tela={t(T.tabelaCompleta)}
         sub={
           <>
-            <Link some className="link voltar" para={`${CAMINHOS.rounds}${volta.size ? `?${volta.toString()}` : ''}`}>
+            <Link some className="link voltar" para={`${CAMINHOS.rounds}${volta.toString() ? `?${volta.toString()}` : ''}`}>
               <IconeVolta />
               {t(T.titulo)}
             </Link>
