@@ -13,8 +13,15 @@ export interface VideoDoYoutube {
 
 const DO_YOUTUBE = /^(?:(?:www|m)\.)?(?:youtube(?:-nocookie)?\.com|youtu\.be)$/;
 const ID = /^[\w-]{11}$/;
+/** No lugar do vídeo, o endereço do player aceita uma lista ("videoseries") e a live de um canal ("live_stream"): têm 11 letras e não são vídeos. */
+const NAO_E_VIDEO = ['videoseries', 'live_stream'];
 /** Os nomes do segundo num link do YouTube: "t" na página do vídeo, "start" no player e "time_continue" nos links antigos. */
 const DO_SEGUNDO = ['t', 'start', 'time_continue'];
+/**
+ * Cada pedido de segundo que o texto do link traz, inclusive os escritos de um jeito que o site não lê: "t%3D100" (o "=" em código),
+ * "&#38;t=100", " t=100".
+ */
+const PEDIDO_DE_SEGUNDO = new RegExp(`(?:^|[^a-z0-9_])(?:${DO_SEGUNDO.join('|')})\\s*(?:=|%3d)`, 'gi');
 
 /**
  * "6220", "6220s", "2m" e "1h43m40s". null = não dá para ler com certeza: "1:30", "90.5", nada escrito, ou "1h30", que tanto pode ser
@@ -32,11 +39,21 @@ function segundoDoTexto(texto: string): number | null {
 const valores = (pedido: URLSearchParams, nomes: readonly string[]): string[] =>
   [...pedido].filter(([nome]) => nomes.includes(nome.toLowerCase().replace(/^(?:amp;)+/, ''))).map(([, valor]) => valor.trim());
 
+/** O texto sem os códigos do endereço ("%3D" é "=", "+" é espaço). */
+function semCodigos(texto: string): string {
+  const comEspacos = texto.replace(/\+/g, ' ');
+  try {
+    return decodeURIComponent(comEspacos);
+  } catch {
+    return comEspacos;
+  }
+}
+
 /**
  * O vídeo e o segundo de um link do YouTube, em qualquer das formas dele: "watch?v=", "/live/", "/shorts/", "/embed/" e "youtu.be/", com o
  * segundo em "t", em "start" ou depois do "#". Link sem segundo pede o começo (0).
- * null = não é um vídeo do YouTube, ou o site não sabe ler o link por inteiro: segundo com texto estranho, dois segundos ou dois vídeos
- * diferentes no mesmo link. Aí o link fica como está: o site nunca troca o segundo por um palpite.
+ * null = não é um vídeo do YouTube, ou o site não sabe ler o link por inteiro: segundo com texto estranho ou escrito onde o site não lê, dois
+ * segundos ou dois vídeos diferentes no mesmo link. Aí o link fica como está: o site nunca troca o segundo por um palpite.
  */
 export function videoDoYoutube(link: string): VideoDoYoutube | null {
   let url: URL;
@@ -45,13 +62,18 @@ export function videoDoYoutube(link: string): VideoDoYoutube | null {
   } catch {
     return null;
   }
-  const { protocol, hostname, pathname, searchParams, hash } = url;
+  const { protocol, hostname, pathname, search, searchParams, hash } = url;
   if (!/^https?:$/.test(protocol) || !DO_YOUTUBE.test(hostname)) return null;
   const doCaminho = (hostname === 'youtu.be' ? /^\/([^/]+)/ : /^\/(?:live|shorts|embed)\/([^/]+)/).exec(pathname)?.[1];
-  const ids = new Set(doCaminho ? [doCaminho] : /^\/watch\/?$/.test(pathname) ? valores(searchParams, ['v']) : []);
+  // um vídeo no caminho e outro em "v" são dois vídeos
+  const emV = valores(searchParams, ['v']);
+  const ids = new Set(doCaminho ? [doCaminho, ...emV] : /^\/watch\/?$/.test(pathname) ? emV : []);
   const [id] = ids;
-  if (ids.size !== 1 || !id || !ID.test(id)) return null;
-  const pedidos = new Set([searchParams, new URLSearchParams(hash.slice(1))].flatMap((onde) => valores(onde, DO_SEGUNDO)).map(segundoDoTexto));
+  if (ids.size !== 1 || !id || !ID.test(id) || NAO_E_VIDEO.includes(id)) return null;
+  const lidos = [searchParams, new URLSearchParams(hash.slice(1))].flatMap((onde) => valores(onde, DO_SEGUNDO));
+  // o link traz um pedido de segundo que o site não leu: ele não some calado, nem vira o começo do vídeo
+  if ((semCodigos(search + hash).match(PEDIDO_DE_SEGUNDO) ?? []).length > lidos.length) return null;
+  const pedidos = new Set(lidos.map(segundoDoTexto));
   const [segundo = 0] = pedidos;
   return pedidos.size > 1 || segundo === null ? null : { id, segundo };
 }
@@ -67,7 +89,12 @@ export const linkDoYoutube = ({ id, segundo }: VideoDoYoutube): string => `https
  * ou um favorito daquele tempo abre o mesmo segundo no YouTube. Sem um vídeo que dê para ler, abre o começo do site.
  */
 export function destinoDoVideoAntigo({ search, hash }: Pick<Location, 'search' | 'hash'>): string {
-  // o endereço antigo tem a forma do link do YouTube: o vídeo em "v" e o segundo em "t"
-  const video = videoDoYoutube(`https://www.youtube.com/watch${search}${hash}`);
+  // o endereço antigo tem a forma do link do YouTube: o vídeo em "v" e o segundo em "t". O "n" era o nome da guia, um texto qualquer: fica de fora
+  const [antes, depois] = [search, hash.slice(1)].map((pedido) => {
+    const semNome = new URLSearchParams(pedido);
+    semNome.delete('n');
+    return semNome.toString();
+  });
+  const video = videoDoYoutube(`https://www.youtube.com/watch?${antes}#${depois}`);
   return video ? linkDoYoutube(video) : CAMINHOS.inicio;
 }

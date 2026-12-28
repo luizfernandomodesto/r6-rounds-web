@@ -49,6 +49,18 @@ const FORMAS: readonly (readonly [link: string, segundo: number])[] = [
   [`HTTPS://WWW.YOUTUBE.COM/watch?v=${ID}&t=5`, 5],
   [`  https://www.youtube.com/watch?v=${ID}&t=6220s  `, 6220],
   [`\thttps://youtu.be/${ID}?t=9\n`, 9],
+  [`https://www.youtube.com/watch?V=${ID}&T=77`, 77],
+  [`https://www.youtube.com/watch?v=${ID}&START=30`, 30],
+  [`https://www.youtube.com/watch?v=${ID}&%74=45`, 45],
+  [`https://www.youtube.com/watch?v=${ID}&t=45&t=45s`, 45],
+  [`https://www.youtube.com/watch?v=${ID}&t=60&start=1m#t=60s`, 60],
+  [`https://www.youtube.com/live/${ID}/?t=5`, 5],
+  [`https://youtu.be/${ID}/?t=5`, 5],
+  [`https://www.youtube.com/live/${ID}?v=${ID}&t=5`, 5],
+  // nomes parecidos com os do segundo, que não são pedido de segundo
+  [`https://www.youtube.com/watch?v=${ID}&list=RDinventada&start_radio=1`, 0],
+  [`https://www.youtube.com/watch?v=${ID}&autostart=1&playlist=PLt&context=x&at=7`, 0],
+  [`https://www.youtube.com/watch?v=${ID}&t=9007199254740991`, Number.MAX_SAFE_INTEGER],
 ];
 
 /** Links do YouTube com o vídeo certo e o segundo escrito de um jeito que o site não sabe ler com certeza. */
@@ -79,6 +91,28 @@ const SEGUNDO_ESTRANHO = [
   `https://www.youtube.com/live/${ID}?t=1:30`,
   `https://youtu.be/${ID}?t=1:30`,
   `https://www.youtube.com/embed/${ID}?start=logo`,
+  `https://www.youtube.com/watch?v=${ID}&t=9007199254740992`,
+  `https://www.youtube.com/watch?v=${ID}&t=2501999792983609h`,
+  `https://www.youtube.com/watch?v=${ID}&t`,
+  `https://www.youtube.com/watch?v=${ID}#t`,
+  // o pedido de segundo escrito onde o site não lê: não some calado, nem vira o começo do vídeo
+  `https://www.youtube.com/watch?v=${ID}&t%3D100`,
+  `https://www.youtube.com/watch?v=${ID}&t%253D100`,
+  `https://www.youtube.com/watch?v=${ID}&start%3D100`,
+  `https://www.youtube.com/live/${ID}?si=a-B_c%26t%3D100`,
+  `https://youtu.be/${ID}?si=a-B_c%26t%3D100`,
+  `https://www.youtube.com/watch?v=${ID}&#38;t=100`,
+  `https://www.youtube.com/watch?v=${ID}&#x26;t=100`,
+  `https://www.youtube.com/watch?v=${ID}&%20t=100`,
+  `https://www.youtube.com/watch?v=${ID}&+t=100`,
+  `https://www.youtube.com/watch?v=${ID}&t%20=100`,
+  `https://www.youtube.com/watch?v=${ID}&t+=100`,
+  `https://www.youtube.com/watch?v=${ID}#x?t=100`,
+  `https://www.youtube.com/watch?v=${ID}&x=%E0%A4%A&t%3D100`,
+  // um lido e outro não: são dois pedidos
+  `https://www.youtube.com/watch?v=${ID}&t=100&t%3D200`,
+  `https://www.youtube.com/watch?v=${ID}&t=100&%20t=200`,
+  `https://www.youtube.com/watch?v=${ID}&t=100#x?t=200`,
 ];
 
 const NAO_E_VIDEO = [
@@ -99,6 +133,21 @@ const NAO_E_VIDEO = [
   `https://www.youtube.com/watch?v=${ID}&v=inventado02`,
   `https://www.youtube.com/live/${ID}x?t=5`,
   'https://youtu.be/',
+  // no endereço do player, uma lista e a live de um canal ficam no lugar do vídeo, com 11 letras
+  'https://www.youtube.com/embed/videoseries?list=PLinventada',
+  'https://www.youtube.com/embed/live_stream?channel=UCinventado',
+  'https://www.youtube.com/watch?v=videoseries',
+  // um vídeo no caminho e outro em "v"
+  `https://youtu.be/${ID}?v=inventado02&t=5`,
+  `https://www.youtube.com/live/${ID}?v=inventado02&t=5`,
+  `https://www.youtube.com/embed/${ID}?v=&start=5`,
+  `https://www.youtube.com/watch?v=${ID}%26t%3D100`,
+  `https://www.youtube.com/watch?v=${ID}?t=100`,
+  `https://youtu.be/${ID}&t=100`,
+  `https://www.youtube.com/watch/${ID}?t=100`,
+  `https://www.youtube.com./watch?v=${ID}&t=100`,
+  'https://www.youtube.com/watch?v=inventado0&t=5',
+  'https://www.youtube.com/watch?v=inventado012&t=5',
 ];
 
 /** Sempre os mesmos números "ao acaso": o teste não muda de uma rodada para a outra. */
@@ -187,10 +236,12 @@ describe('o link do vídeo no YouTube', () => {
       [`/video?v=${ID}#t=0`, 1],
       [`/video?v=${ID}`, 1],
       [`/video?v=${ID}&n=t%3D99`, 1],
+      [`/video?v=${ID}#n=%26t%3D99+t%3D5&t=40`, 40],
+      [`/video?n=Bank+%26+t%3D7&v=${ID}`, 1],
     ] as const)
       expect([endereco, destino(endereco)]).toEqual([endereco, `https://www.youtube.com/watch?v=${ID}&t=${segundo}s`]);
     // sem um vídeo que dê para ler, o começo do site
-    for (const endereco of ['/video', '/video?v=', '/video?v=curto', `/video?v=${ID}/x`, `/video?v=../${ID}`, '/video?t=10', '/video#t=10', `/video?v=${ID}#t=logo`, `/video?v=${ID}&t=5#t=9`, `/video?v=https://exemplo.invalid/`])
+    for (const endereco of ['/video', '/video?v=', '/video?v=curto', `/video?v=${ID}/x`, `/video?v=../${ID}`, '/video?t=10', '/video#t=10', `/video?v=${ID}#t=logo`, `/video?v=${ID}&t=5#t=9`, `/video?v=${ID}&t%3D5`, `/video?v=${ID}#%20t=5`, `/video?v=https://exemplo.invalid/`])
       expect([endereco, destino(endereco)]).toEqual([endereco, '/']);
   });
 });
