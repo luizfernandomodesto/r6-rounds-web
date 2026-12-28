@@ -513,12 +513,23 @@ test('achar um VOD pelo adversário, pelo mapa e pela data, e abrir o vídeo', a
 
 /**
  * Um player de mentira no lugar do YouTube, nos dois endereços dele: conta ao site onde começou (o da conta, longe do segundo pedido, como o
- * YouTube que lembra onde a pessoa parou), escreve na tela os pedidos que recebeu e, se mandarem, se recusa a tocar.
+ * YouTube que lembra onde a pessoa parou), escreve na tela os pedidos que recebeu e, se mandarem, se recusa a tocar. Ele toca um som de verdade
+ * assim que abre: só conta que está tocando se o navegador deixou.
  */
 async function playerDeMentira(context, recusa = () => false) {
   const pedidos = [];
+  // um segundo de silêncio, em WAV de 8 bits
+  const som = Buffer.alloc(44 + 8000, 128);
+  som.write('RIFF\0\0\0\0WAVEfmt ', 0, 'latin1');
+  [[8036, 4], [16, 16], [8000, 24], [8000, 28], [8000, 40]].forEach(([n, onde]) => som.writeUInt32LE(n, onde));
+  [[1, 20], [1, 22], [1, 32], [8, 34]].forEach(([n, onde]) => som.writeUInt16LE(n, onde));
+  som.write('data', 36, 'latin1');
   await context.route(/^https:\/\/www\.youtube(-nocookie)?\.com\//, (rota) => {
     const url = new URL(rota.request().url());
+    if (url.pathname.startsWith('/tocou-sozinho/')) {
+      pedidos.at(-1).tocouSozinho = url.pathname.endsWith('/sim');
+      return rota.fulfill({ status: 204 });
+    }
     if (!url.pathname.startsWith('/embed/')) return rota.fulfill({ contentType: 'text/html', body: 'YouTube' });
     const inicio = Number(url.searchParams.get('start'));
     const daConta = url.hostname === 'www.youtube.com';
@@ -526,6 +537,10 @@ async function playerDeMentira(context, recusa = () => false) {
     return rota.fulfill({
       contentType: 'text/html',
       body: `<!doctype html><html><body style="background:#123;color:#fff"><p>comecou em <b id="onde"></b></p><p>levado a <b id="levado">-</b></p><p>tecla <b id="tecla">-</b></p><script>
+        const som = new Audio('data:audio/wav;base64,${som.toString('base64')}');
+        som.loop = true;
+        const comecouSozinho = som.play().then(() => true, () => false);
+        comecouSozinho.then((sim) => (new Image().src = '/tocou-sozinho/' + (sim ? 'sim' : 'nao')));
         let segundo = ${daConta ? 7399 : Math.max(0, inicio - 1.4)};
         const mostrar = () => (document.getElementById('onde').textContent = segundo);
         const dizer = (m) => parent.postMessage(JSON.stringify(m), '*');
@@ -537,7 +552,7 @@ async function playerDeMentira(context, recusa = () => false) {
           if (m.event === 'listening' && ++chamados === 2) {
             contar({ playerState: -1, currentTime: segundo });
             if (${recusa({ daConta })}) return dizer({ event: 'onError', info: 150 });
-            contar({ playerState: 1 });
+            comecouSozinho.then((sim) => sim && contar({ playerState: 1 }));
             setInterval(() => contar({ currentTime: segundo }), 200);
           }
           if (m.func === 'seekTo') { document.getElementById('levado').textContent += ' ' + m.args[0]; segundo = m.args[0]; mostrar(); }
@@ -572,6 +587,8 @@ test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem víd
       await expect(guia).toHaveURL(/^https:\/\/www\.youtube\.com\/watch\?v=inventa/);
     } else {
       const errosDaGuia = vigiar(guia);
+      // antes de olhar a guia: para o navegador, o teste mexer nela vale como um clique, e o vídeo que ele seguraria tocaria
+      await expect.poll(() => pedidos.at(-1)?.tocouSozinho).toBe(true);
       expect(origin + pathname).toBe(`${SITE}/video`);
       await expect(guia).toHaveTitle(titulo);
       // o YouTube começou em outro lugar, e o site levou ao segundo do link
@@ -579,7 +596,7 @@ test('o vídeo abre em outra guia, no segundo do link, em toda tela que tem víd
       await expect(player.locator('#levado')).toHaveText(`- ${segundo}`);
       await expect(player.locator('#onde')).toHaveText(String(segundo));
       // o site só diz ao player de onde vem, sem a página; sem isso ele não toca
-      expect(pedidos.splice(0)).toEqual([{ daConta: true, video, inicio: segundo || 1, tocaSozinho: true, origem: SITE, deOnde: `${SITE}/` }]);
+      expect(pedidos.splice(0)).toEqual([{ daConta: true, video, inicio: segundo || 1, tocaSozinho: true, tocouSozinho: true, origem: SITE, deOnde: `${SITE}/` }]);
       expect(errosDaGuia).toEqual([]);
     }
     await guia.close();

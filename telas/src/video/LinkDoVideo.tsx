@@ -11,5 +11,9 @@ export function tituloDoVideo(de: { mapa: string; numero?: number | null; advers
 /** O link de um vídeo, em outra guia. O do YouTube abre na guia do vídeo, no segundo certo; no celular, no aplicativo do YouTube. */
 export function LinkDoVideo({ url, titulo = '', ...resto }: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { url: string; titulo?: string }) {
   const noCelular = window.matchMedia('(pointer: coarse)').matches;
-  return <a {...resto} href={(!noCelular && paginaDoVideo(url, titulo)) || url} target="_blank" rel="noopener noreferrer" />;
+  const pagina = noCelular ? null : paginaDoVideo(url, titulo);
+  // o navegador só deixa o vídeo começar sozinho se souber que a guia veio de um clique no próprio site: "same-origin" conta isso ao site, e
+  // nada a outro endereço. "noreferrer" esconderia, e o vídeo ficaria parado à espera do play
+  if (pagina) return <a {...resto} href={pagina} target="_blank" rel="noopener" referrerPolicy="same-origin" />;
+  return <a {...resto} href={url} target="_blank" rel="noopener noreferrer" />;
 }
