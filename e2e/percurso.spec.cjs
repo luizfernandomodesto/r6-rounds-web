@@ -2217,7 +2217,7 @@ test('a aba Strats: as melhores e as piores, achar uma strat, ver os jogadores e
   const temTudo = async (onde) => {
     await expect(page.locator('.strat-dentro')).toHaveCount(1);
     await expect(page.locator(`${onde} .strat-dentro .numeros tbody tr`)).toHaveCount(5 * partes);
-    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['Rating', 'K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'Trade', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
+    expect(await page.locator(`${onde} .strat-dentro .numeros thead .n`).allTextContents()).toEqual(['Rating', 'K/D', 'Kills', 'Deaths', 'KPR', 'SRV', 'KOST', 'Trade D%', 'OPK', 'OPD', 'OPK Conv.', 'OPK Round Conv.', '1vX', 'Obj']);
     // do maior Rating para o menor
     const ratings = (await page.locator(`${onde} .strat-dentro .numeros`).first().locator('tbody td:nth-child(2)').allTextContents()).map(Number);
     expect(ratings).toEqual([...ratings].sort((a, b) => b - a));
@@ -2359,9 +2359,8 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
 
   const balao = page.locator('.explica-dica:visible');
   const EXPLICA = {
-    Rating: 'Overall performance per round, with kills, survival, KOST, first duels, 1vX and plants; 1.00 is the average in competitive play.',
     KOST: 'Percentage of rounds with a kill, an objective, survival or a traded death.',
-    Trade: 'Deaths where a teammate killed the same opponent within 7 seconds.',
+    'Trade D%': 'Percentage of deaths where a teammate killed the same opponent within 7 seconds.',
     'OPK Conversion': 'Percentage of first duels (OPK + OPD) won.',
     'OPK Round Conversion': 'Percentage of rounds the team won when the player got the OPK.',
   };
@@ -2428,7 +2427,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   }
 
   // pelo teclado (também no celular, com um teclado ligado): chegar no título abre, ir para o próximo troca, Esc fecha
-  for (const [antes, nome] of [['Player', 'Rating'], ['SRV', 'KOST'], ['KOST', 'Trade'], ['OPD', 'OPK Conversion'], ['OPK Conversion', 'OPK Round Conversion']]) {
+  for (const [antes, nome] of [['SRV', 'KOST'], ['KOST', 'Trade D%'], ['OPD', 'OPK Conversion'], ['OPK Conversion', 'OPK Round Conversion']]) {
     await titulo(antes).focus();
     await page.keyboard.press('Tab');
     await expect(titulo(nome)).toBeFocused();
@@ -2463,8 +2462,9 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
   // no celular, com o dedo: um clique deixaria o mouse parado ali, e a página rolaria até o título ficar embaixo dele
   await (celular() ? umJogador.tap() : umJogador.click());
   await expect(page.locator('.jh-rating')).toBeVisible();
-  for (const [n, nome] of ['KOST', 'Trade'].entries()) await abrir(page.locator('.jh-faixa .explica button').nth(n), nome);
-  await abrir(page.locator('.jh-rating .explica button'), 'Rating');
+  for (const [n, nome] of ['KOST', 'Trade D%'].entries()) await abrir(page.locator('.jh-faixa .explica button').nth(n), nome);
+  // o Rating não tem explicação (pedido do analista)
+  await expect(page.locator('.jh-rating .explica')).toHaveCount(0);
   await abrir(page.locator('.jh-duelos .explica button'), 'OPK Conversion');
   if (celular()) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
   await abrir(page.locator('.g-prim .explica button'), 'OPK Round Conversion');
@@ -2497,7 +2497,7 @@ test('OPK Conversion ao lado da OPK Round Conversion, e o balão que explica cad
     await page.setViewportSize({ width, height: tela.height });
     // até 899 px os quadros vêm fechados
     if (width < 900) await page.evaluate(() => document.querySelectorAll('.dobra-cx:not(:checked)').forEach((x) => x.click()));
-    for (const [classe, nome] of [['rating', 'Rating'], ['kost', 'KOST'], ['troca', 'Trade']]) {
+    for (const [classe, nome] of [['kost', 'KOST'], ['troca', 'Trade D%']]) {
       const alvo = doBomb.locator(`.numeros .explica.${classe} button`);
       await alvo.scrollIntoViewIfNeeded();
       if (celular()) await alvo.tap();

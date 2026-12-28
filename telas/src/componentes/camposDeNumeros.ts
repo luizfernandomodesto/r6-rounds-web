@@ -31,8 +31,8 @@ export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsCom
   const pct = (v: number) => porCento(v, 0, lingua);
   // sem nenhum primeiro duelo não há conta
   const duelos = (v: number | null) => (v === null ? '-' : pct(v));
-  // sem o nome dos adversários em nenhuma morte dele, 0 pareceria que nenhuma foi trocada
-  const semNomes = (l: JogadorENumeros) => l.mortes > 0 && l.mortesSabidas === 0;
+  // só as mortes com resposta: sem o nome do adversário não há como saber, e 0% pareceria que nenhuma foi trocada
+  const trocadas = (trocas: number, sabidas: number) => (sabidas === 0 ? '-' : pct(trocas / sabidas));
   const soma = (f: (l: JogadorENumeros) => number) => jogadores.reduce((s, l) => s + f(l), 0);
   const kills = soma((l) => l.kills);
   const mortes = soma((l) => l.mortes);
@@ -47,14 +47,14 @@ export function camposDeNumeros(jogadores: readonly JogadorENumeros[], roundsCom
   });
   return [
     // o do time é a média dos jogadores
-    campo('rating', T.rating, (l) => l.rating, (l) => k(numero(l.rating, 2, lingua)), k(numero(ratingDoTime(jogadores), 2, lingua)), T.rating, 'rating'),
+    campo('rating', T.rating, (l) => l.rating, (l) => k(numero(l.rating, 2, lingua)), k(numero(ratingDoTime(jogadores), 2, lingua))),
     campo('kd', T.kd, (l) => l.kd, (l) => k(numero(l.kd, 2, lingua)), k(numero(mortes ? kills / mortes : kills, 2, lingua))),
     campo('kills', T.kills, (l) => l.kills, (l) => k(l.kills), k(kills)),
     campo('mortes', T.mortes, (l) => l.mortes, (l) => k(l.mortes), k(mortes)),
     campo('kpr', T.kpr, (l) => l.kpr, (l) => k(numero(l.kpr, 2, lingua))),
     campo('srv', T.srv, (l) => l.srv, (l) => k(pct(l.srv))),
     campo('kost', T.kost, (l) => l.kost, (l) => k(pct(l.kost)), '', T.kost, 'kost'),
-    campo('trade', T.trade, (l) => (semNomes(l) ? SEM_CONTA : l.trocas), (l) => k(semNomes(l) ? '-' : l.trocas), k(mortes > 0 && soma((l) => l.mortesSabidas) === 0 ? '-' : soma((l) => l.trocas)), T.trade, 'troca'),
+    campo('trade', T.trade, (l) => (l.mortesSabidas ? l.trocas / l.mortesSabidas : SEM_CONTA), (l) => trocadas(l.trocas, l.mortesSabidas), trocadas(soma((l) => l.trocas), soma((l) => l.mortesSabidas)), T.trade, 'troca'),
     campo('opk', T.opk, (l) => l.opk, (l) => l.opk, soma((l) => l.opk)),
     campo('opd', T.opd, (l) => l.opd, (l) => l.opd, soma((l) => l.opd)),
     campo('conv', C.deOpk, (l) => conversaoDeOpk(l) ?? SEM_CONTA, (l) => duelos(conversaoDeOpk(l)), duelos(conversaoDeOpkDoTime(jogadores)), C.deOpkCurta, 'opk'),

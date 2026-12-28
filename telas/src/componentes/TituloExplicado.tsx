@@ -12,7 +12,6 @@ import { encaixarDica } from './lugarDaDica';
 const CONTAS = {
   opk: { nome: C.deOpk, curto: C.deOpkCurta, explica: C.deOpkExplica },
   round: { nome: C.deRound, curto: C.deRoundCurta, explica: C.deRoundExplica },
-  rating: { nome: J.rating, curto: J.rating, explica: J.ratingExplica },
   kost: { nome: J.kost, curto: J.kost, explica: J.kostExplica },
   troca: { nome: J.trade, curto: J.trade, explica: J.tradeExplica },
 } as const;

@@ -18,14 +18,14 @@ describe('ordenar pelas contas do OPK', () => {
     expect(emOrdem('convRound')).toEqual(['100%', '0%', '-', '-']);
   });
 
-  it('Trade: "-" para quem morreu sem nenhum nome de adversário, e 0 para quem não teve troca', () => {
+  it('Trade D%: a parte das mortes com resposta; "-" para quem não tem nenhuma, e 0% para quem não teve troca', () => {
     const [semNome, semTroca, comTroca] = [jogador('a', 0, 0, 0), jogador('b', 0, 0, 0), jogador('c', 0, 0, 0)];
     Object.assign(semNome, { mortes: 4 });
     Object.assign(semTroca, { mortes: 4, mortesSabidas: 3 });
     Object.assign(comTroca, { mortes: 4, mortesSabidas: 4, trocas: 2 });
     const trade = (linhas: JogadorENumeros[]) => camposDeNumeros(linhas, 5, 'en').find((c) => c.id === 'trade')!;
     const linhas = [semNome, semTroca, comTroca];
-    expect(ordenarLinhas(linhas, trade(linhas).valor, 'descending').map((l) => trade(linhas).celula(l))).toEqual([2, 0, '-']);
-    expect([trade(linhas).time, trade([semNome]).time]).toEqual([2, '-']);
+    expect(ordenarLinhas(linhas, trade(linhas).valor, 'descending').map((l) => trade(linhas).celula(l))).toEqual(['50%', '0%', '-']);
+    expect([trade(linhas).time, trade([semNome]).time]).toEqual(['29%', '-']);
   });
 });

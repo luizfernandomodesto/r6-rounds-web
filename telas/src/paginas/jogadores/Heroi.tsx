@@ -139,9 +139,7 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
             <div className="jh-rating">
               <p>
                 <b className="num">{numero(linha.rating, 2, lingua)}</b>
-                <span className="rot">
-                  <TituloExplicado qual="rating" />
-                </span>
+                <span className="rot">{t(T.rating)}</span>
               </p>
               {medias.rating !== null && (
                 <span className={classes('delta', Math.abs(dif) >= 0.005 && (dif > 0 ? 'bom' : 'ruim'))}>
@@ -185,8 +183,8 @@ export function HeroiDoJogador({ contas, cor }: { contas: ContasDoJogador; cor: 
               <dt>
                 <TituloExplicado qual="troca" />
               </dt>
-              <dd>{linha.mortes > 0 && linha.mortesSabidas === 0 ? '-' : linha.trocas}</dd>
-              <dd className="sub">{linha.mortesSabidas > 0 && t(T.dasMortes, { p: porCento(parteDe(linha.trocas, linha.mortesSabidas), 0, lingua) })}</dd>
+              <dd>{linha.mortesSabidas === 0 ? '-' : porCento(linha.trocas / linha.mortesSabidas, 0, lingua)}</dd>
+              <dd className="sub">{linha.mortesSabidas > 0 && (linha.trocas === 1 ? t(T.umaTrocada) : t(T.nTrocadas, { n: linha.trocas }))}</dd>
             </div>
             <div>
               <dt>{t(T.sobrevivencia)}</dt>

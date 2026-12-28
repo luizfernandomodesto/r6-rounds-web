@@ -365,7 +365,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .explica.ordena .chev { top: 4px; }
 .explica.ordena > .explica-ajuda { position: absolute; left: calc(50% + 2.9em); bottom: 0; width: 26px; height: 40px; padding: 0; cursor: help; }
 .explica.ordena .ajuda { left: 2px; bottom: 15px; }
-/* as de nome curto (Rating, KOST e Trade): o "i" em cima do nome, para a coluna não ficar mais larga que as outras */
+/* as de nome curto (KOST e Trade D%): o "i" em cima do nome, para a coluna não ficar mais larga que as outras */
 .explica.ordena:not(.opk, .round) { padding: 26px 8px 10px; }
 .explica.ordena:not(.opk, .round) > button:first-child { width: auto; line-height: inherit; }
 .explica.ordena:not(.opk, .round) .chev { top: auto; }
@@ -385,8 +385,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-todos .c-op .operador { flex-direction: column; gap: 1px; min-width: 0; font-size: var(--t-p); line-height: 1.1; }
   .g-todos .c-op :is(.op-logo, .op-ic) { width: 26px; height: 26px; }
 }
-/* no tablet deitado, também o "i" das contas do OPK vai para cima do nome */
-@media (min-width: 600px) and (max-width: 1149px) {
+/* em telas de até 1279 px, também o "i" das contas do OPK vai para cima do nome, e a seta da ordem: ao lado, ela encostaria no título seguinte */
+@media (min-width: 600px) and (max-width: 1279px) {
   .g-todos .mapas :is(th, td):not(:first-child, :last-child) { padding-left: 3px; padding-right: 3px; }
   .g-todos .explica.ordena { margin-left: -3px; margin-right: -3px; }
   .g-todos .explica.ordena:is(.opk, .round) { padding: 26px 3px 10px; }
@@ -395,6 +395,7 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
   .g-todos .explica.ordena:not(.opk, .round) { padding-left: 3px; padding-right: 3px; }
   .g-todos .explica.ordena .chev { left: calc(50% + 9px); top: -11px; }
   .g-todos .explica.ordena:is(.opk, .round) .chev { top: -15px; }
+  .g-todos .mapas thead th:not(:first-child, .c-op) > button .chev { left: calc(50% - 6px); top: -11px; }
   .g-todos .mapas :is(th, td):first-child { padding-right: 2px; }
 }
 /* as três pizzas do primeiro duelo, uma ao lado da outra; quem esconde uma deixa as outras maiores */
