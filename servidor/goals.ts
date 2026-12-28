@@ -10,6 +10,8 @@ import { type DeQuemE, exigirGoals, goalsAVista } from './visao';
 
 /** Um teto alto, só para ninguém encher o banco. */
 const MAXIMO_DE_GOALS = 500;
+/** De cada Player: um só não gasta o lugar de todos. */
+const MAXIMO_DO_PLAYER = 100;
 /** No formulário, "nenhum": o time em vez de um jogador, sem prazo, sem anexo. */
 const NENHUM = '-';
 /** Como o time aparece no registro. */
@@ -95,13 +97,14 @@ function limparTexto(texto: string): string {
 }
 
 /** O que se escreve na janela de criar e editar. O nome do jogador é o da planilha, que o servidor não lê para conferir. */
-type Escrito = Pick<Goal, 'jogador' | 'privado' | 'lado' | 'texto' | 'prazo'> & { anexo: string | null };
+type Escrito = Pick<Goal, 'jogador' | 'lado' | 'texto' | 'prazo'> & { anexo: string | null; /** null = não veio: página aberta antes de o campo existir. */ privado: boolean | null };
+const NAO_VEIO = '?';
 
 async function lerEscrito(c: Contexto): Promise<Escrito> {
-  const campos = await lerCampos(c, { jogador: MAXIMO_DO_JOGADOR * 2, privado: 3, lado: 10, texto: MAXIMO_DO_GOAL * 4, prazo: 10, anexo: 40 });
+  const campos = await lerCampos(c, { jogador: MAXIMO_DO_JOGADOR * 2, privado: 3, lado: 10, texto: MAXIMO_DO_GOAL * 4, prazo: 10, anexo: 40 }, { privado: NAO_VEIO });
   if (campos.prazo !== NENHUM && !ehDia(campos.prazo)) throw new Recusa('campo_invalido', { campo: 'prazo' });
   const jogador = campos.jogador === NENHUM ? null : limparJogador(campos.jogador);
-  const privado = daLista(['sim', 'nao'], campos.privado, 'privado') === 'sim';
+  const privado = campos.privado === NAO_VEIO ? null : daLista(['sim', 'nao'], campos.privado, 'privado') === 'sim';
   // o do time é de todos: não há de quem esconder
   if (privado && jogador === null) throw new Recusa('campo_invalido', { campo: 'privado' });
   return {
@@ -120,12 +123,14 @@ function exigirQueVeja(b: Banco, quem: Pessoa, { jogador }: Escrito): void {
 }
 
 export async function criarGoal(b: Banco, c: Contexto): Promise<Response> {
-  const novo = await lerEscrito(c);
+  const escrito = await lerEscrito(c);
+  const novo = { ...escrito, privado: escrito.privado ?? false };
   const id = sortear(12);
   const goal = b.transacao(() => {
     const quem = exigirGoals(b, c);
     exigirQueVeja(b, quem, novo);
-    if (b.um<{ n: number }>('SELECT COUNT(*) AS n FROM goals')!.n >= MAXIMO_DE_GOALS) throw new Recusa('sem_espaco');
+    const { n, dele } = b.um<{ n: number; dele: number }>('SELECT COUNT(*) AS n, COUNT(CASE WHEN dono = ? THEN 1 END) AS dele FROM goals', quem.id)!;
+    if (n >= MAXIMO_DE_GOALS || (dele >= MAXIMO_DO_PLAYER && !daComissao(quem.papel))) throw new Recusa('goals_demais');
     b.rodar(
       "INSERT INTO goals (id, jogador, privado, lado, texto, prazo, progresso, criado_em, criado_por, dono) VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?)",
       id, novo.jogador, Number(novo.privado), novo.lado, novo.texto, novo.prazo, b.agora(), quem.nome, quem.id,
@@ -140,10 +145,11 @@ export async function criarGoal(b: Banco, c: Contexto): Promise<Response> {
 
 /** O mesmo anexo continua, outro entra no lugar, "-" tira. O progresso não passa por aqui. */
 export async function mudarGoal(b: Banco, c: Contexto, id: string): Promise<Response> {
-  const novo = await lerEscrito(c);
+  const escrito = await lerEscrito(c);
   const { goal, saem } = b.transacao(() => {
     const quem = exigirGoals(b, c);
     const antes = acharParaMexer(b, quem, id);
+    const novo = { ...escrito, privado: escrito.privado ?? (antes.privado && escrito.jogador !== null) };
     exigirQueVeja(b, quem, novo);
     const outroAnexo = novo.anexo !== (antes.anexo?.id ?? null);
     if (!outroAnexo && (['jogador', 'privado', 'lado', 'texto', 'prazo'] as const).every((campo) => novo[campo] === antes[campo])) return { goal: antes, saem: [] };

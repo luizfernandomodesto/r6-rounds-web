@@ -161,9 +161,11 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
   // o jogador trocado sozinho não é trabalho perdido
   const mudou = texto !== comeco.texto || data !== comeco.data || mudouAnexo || (goal !== null && (!mesmoJogador(jogador, comeco.jogador) || privado !== comeco.privado || lado !== comeco.lado || semPrazo !== comeco.semPrazo));
 
-  /** O que está escrito agora, para quem lê depois de esperar. */
   const doTime = jogador === NENHUM;
-  const valores = { jogador, privado: privado && !doTime ? 'sim' : 'nao', lado, texto: texto.trim(), prazo: semPrazo ? NENHUM : iso };
+  // a caixinha em que ninguém tocou não vai: se outra pessoa mudou o "privado" enquanto a janela estava aberta, vale o que ela marcou
+  const doPrivado = goal !== null && privado === goal.privado ? null : { privado: privado && !doTime ? 'sim' : 'nao' };
+  /** O que está escrito agora, para quem lê depois de esperar. */
+  const valores = { jogador, ...doPrivado, lado, texto: texto.trim(), prazo: semPrazo ? NENHUM : iso };
   const agora = useRef({ valores, incompleto: semTexto || semData, fase });
   useLayoutEffect(() => {
     agora.current = { valores, incompleto: semTexto || semData, fase };

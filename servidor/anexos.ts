@@ -1,5 +1,5 @@
 import type { Pessoa } from '../shared/contrato';
-import { MAXIMO_DO_ANEXO, MAXIMO_DO_NOME_DO_ANEXO, type RespostaDoAnexo, type TipoDeAnexo } from '../shared/goals';
+import { daComissao, MAXIMO_DO_ANEXO, MAXIMO_DO_NOME_DO_ANEXO, type RespostaDoAnexo, type TipoDeAnexo } from '../shared/goals';
 import type { Banco } from './banco';
 import { sortear } from './cripto';
 import { disposicao, lerFaixa } from './entrega';
@@ -17,6 +17,8 @@ const PEDACO = 4 * MB;
 const MAIOR_ANEXO = Math.max(...Object.values(MAXIMO_DO_ANEXO));
 /** O plano grátis dá 5 GB para a conta inteira. */
 const MAXIMO_SOMADO = 4 * 1024 * MB;
+/** De cada Player: um só não gasta o lugar de todos. */
+const MAXIMO_DO_PLAYER = 1024 * MB;
 /** Envios que ainda não viraram goal, por pessoa: começar mais um joga fora o mais velho. */
 const MAXIMO_DE_SOLTOS = 3;
 
@@ -61,8 +63,9 @@ export async function comecarEnvio(b: Banco, c: Contexto): Promise<Response> {
       .map((l) => l.id);
     for (const velho of velhos) b.rodar('UPDATE anexos SET saindo = 1 WHERE id = ?', velho);
     // o que ficou marcado de outra vez e ainda não saiu continua ocupando espaço: conta
-    const ocupado = b.todos<{ id: string; tamanho: number }>('SELECT id, tamanho FROM anexos').reduce((soma, l) => soma + (velhos.includes(l.id) ? 0 : l.tamanho), 0);
-    if (ocupado + tamanho > MAXIMO_SOMADO) throw new Recusa('sem_espaco');
+    const guardados = b.todos<{ id: string; dono: string; tamanho: number }>('SELECT id, dono, tamanho FROM anexos').filter((l) => !velhos.includes(l.id));
+    const somar = (linhas: typeof guardados) => linhas.reduce((soma, l) => soma + l.tamanho, tamanho);
+    if (somar(guardados) > MAXIMO_SOMADO || (!daComissao(quem.papel) && somar(guardados.filter((l) => l.dono === quem.id)) > MAXIMO_DO_PLAYER)) throw new Recusa('sem_espaco');
     b.rodar('INSERT INTO anexos (id, dono, nome, tamanho, criado_em) VALUES (?, ?, ?, ?, ?)', id, quem.id, nome, tamanho, b.agora());
     return velhos;
   });

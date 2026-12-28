@@ -217,7 +217,7 @@ describe('os títulos', () => {
     const { nomesDaVisao, quadradosQueSairam } = await import('../telas/src/textos/visao');
     const { ehItem, telaDo } = await import('../shared/visao');
     const sairam = Object.keys(quadradosQueSairam);
-    expect(sairam).toEqual(expect.arrayContaining(['mapas.jogadores', 'geral.jogadores', 'inicio.vods']));
+    expect(sairam).toEqual(expect.arrayContaining(['mapas.jogadores', 'geral.jogadores', 'inicio.vods', 'goals.outros']));
     expect(sairam.filter(ehItem)).toEqual([]);
     expect(sairam.filter((q) => !nomesDaVisao[telaDo(q as Parameters<typeof telaDo>[0])])).toEqual([]);
     expect(Object.values(quadradosQueSairam).flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);

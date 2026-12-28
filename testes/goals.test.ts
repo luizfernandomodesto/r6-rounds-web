@@ -136,7 +136,7 @@ describe('os goals', () => {
   it('cada campo é conferido, e recusado não grava nada', async () => {
     const ruins: [string, unknown[]][] = [
       ['jogador', ['', '   ', 'x'.repeat(61), 7, null, undefined]],
-      ['privado', ['', 'true', 'SIM', true, 1, null, undefined]],
+      ['privado', ['', 'true', 'SIM', true, 1, null]],
       ['lado', ['', 'ataque', 'ATK', '__proto__', null]],
       ['texto', ['', ' \n\t ', '\u200b\u200d', '\u0000', 'x'.repeat(MAXIMO_DO_GOAL + 1), 'x'.repeat(2000), ['a'], undefined]],
       ['prazo', ['', '2031-02-29', '2031-13-01', '04/09/31', '1999-01-01', '2031-4-9', 'amanha', null]],
@@ -291,6 +291,15 @@ describe('os goals', () => {
     expect((await listar(coach)).map((g) => g.mexe)).toEqual([true]);
   });
 
+  it('uma página aberta antes de o "privado" existir cria para todos e não muda o que já era privado', async () => {
+    const velho = { jogador: 'Pipoca', lado: 'atk', texto: 'da página velha', prazo: '-', anexo: '-' };
+    expect((await coach.post<RespostaDoGoal>('/api/goals', velho)).corpo.goal).toMatchObject({ privado: false });
+    const { id } = await criado(coach, { privado: 'sim' });
+    const mudar = async (mais: object) => (await coach.post<RespostaDoGoal>(`/api/goals/${id}`, { ...velho, ...mais })).corpo.goal;
+    expect(await mudar({ jogador: 'Trovao' })).toMatchObject({ jogador: 'Trovao', privado: true, texto: 'da página velha' });
+    expect(await mudar({ jogador: '-' })).toMatchObject({ jogador: null, privado: false });
+  });
+
   it('o jogador é o mesmo com a planilha em maiúsculas ou não', async () => {
     for (const jogador of ['Pipoca', 'PIPOCA', 'pipoca', 'Pipocas']) await criado(coach, { jogador, privado: 'sim', texto: `para ${jogador}` });
     expect(await textos(jogadora)).toEqual(['para pipoca', 'para PIPOCA', 'para Pipoca']);
@@ -334,9 +343,25 @@ describe('os goals', () => {
   it('há um teto de goals', async () => {
     await s.sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 499) INSERT INTO goals (id, lado, texto, progresso, criado_em, criado_por) SELECT 'g' || i, 'atk', 'x', 'novo', i, 'x' FROM n");
     const ultimo = await criado(coach);
-    expect(resumo(await criar(coach))).toBe('507 sem_espaco');
+    expect(resumo(await criar(coach))).toBe('507 goals_demais');
     await coach.post(`/api/goals/${ultimo.id}/apagar`);
     expect(resumo(await criar(coach))).toBe('201');
+  });
+
+  it('um Player sozinho não gasta o lugar de todos: 100 goals e 1 GB de anexos por conta', async () => {
+    for (const quem of [jogadora, coach]) await s.sql("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100) INSERT INTO goals (id, lado, texto, progresso, criado_em, criado_por, dono) SELECT ? || i, 'atk', 'x', 'novo', i, 'x', ? FROM n", quem.id, quem.id);
+    expect(resumo(await criar(jogadora))).toBe('507 goals_demais');
+    expect(resumo(await criar(coach))).toBe('201');
+    await jogadora.post(`/api/goals/${jogadora.id}1/apagar`);
+    expect(resumo(await criar(jogadora))).toBe('201');
+
+    // o que já está em goals conta; o dos outros, não
+    const guardar = (quem: Pessoa) => s.sql("INSERT INTO anexos (id, goal_id, dono, nome, tamanho, chegou, criado_em) VALUES (?, ?, ?, 'a', ?, 0, 1)", `a${quem.id}`, `${quem.id}2`, quem.id, 1024 * MB - 50);
+    for (const quem of [jogadora, coach]) await guardar(quem);
+    expect(resumo(await comecarEnvio(jogadora, 'a.png', 51))).toBe('507 sem_espaco');
+    expect(resumo(await comecarEnvio(jogadora, 'a.png', 50))).toBe('201');
+    expect(resumo(await comecarEnvio(coach, 'a.png', 51))).toBe('201');
+    await s.sql('DELETE FROM anexos');
   });
 });
 

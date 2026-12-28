@@ -269,6 +269,7 @@ export const CODIGOS_DE_ERRO = {
   tipo_de_arquivo: 415,
   envio_incompleto: 409,
   sem_espaco: 507,
+  goals_demais: 507,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 

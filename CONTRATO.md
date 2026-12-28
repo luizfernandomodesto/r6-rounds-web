@@ -88,20 +88,21 @@ resposta, diz se é o caso da conta que pediu.
 | Rota | Corpo | Certo | Erros próprios |
 | --- | --- | --- | --- |
 | `GET /api/goals` | | `{goals: [...]}`, só os que esta conta vê, do mais novo ao mais velho | |
-| `POST /api/goals` | `{jogador, privado, lado, texto, prazo, anexo}` | `201 {goal}`; nasce com o progresso `novo` | `sem_espaco` (500 goals), `envio_incompleto` |
+| `POST /api/goals` | `{jogador, privado, lado, texto, prazo, anexo}` | `201 {goal}`; nasce com o progresso `novo` | `goals_demais` (500 somados; 100 de cada Player), `envio_incompleto` |
 | `POST /api/goals/:id` | os mesmos campos, todos | `{goal}` | `envio_incompleto` |
 | `POST /api/goals/:id/progresso` | `{progresso}`: `novo`, `andando` ou `feito` | `{goal}`; `feitoEm` é a hora em que ficou feito | |
 | `POST /api/goals/:id/apagar` | | `{ok}`: apaga também o anexo | |
-| `POST /api/goals/anexos` | `{nome, tamanho}` (`tamanho` em bytes, como texto) | `201 {id, pedaco}` | `grande_demais`, `sem_espaco` (4 GB somados) |
+| `POST /api/goals/anexos` | `{nome, tamanho}` (`tamanho` em bytes, como texto) | `201 {id, pedaco}` | `grande_demais`, `sem_espaco` (4 GB somados; 1 GB de cada Player) |
 | `POST /api/goals/anexos/:id/pedacos/:n` | os bytes do pedaço `n`, a partir de 0 | `{ok}` | `tipo_de_arquivo`, `grande_demais`, `envio_incompleto` |
 | `POST /api/goals/anexos/:id/apagar` | | `{ok}`: desiste de um envio que ainda não está em goal nenhum | |
 | `GET /api/goals/anexos/:id` | | o arquivo | |
 
 - Formulário não aceita texto vazio: "nenhum" se escreve `-`. `jogador`: o nome do título das colunas ou `-` (o time
-  todo). `privado`: `sim` ou `nao`. `lado`: `ambos`, `atk` ou `def`. `prazo`: `AAAA-MM-DD` ou `-`. `anexo`: o id de um envio inteiro ou `-`.
+  todo). `privado`: `sim` ou `nao` (sem ele, uma página de antes de o campo existir: o novo é de todos, e o
+  que já existia fica como estava). `lado`: `ambos`, `atk` ou `def`. `prazo`: `AAAA-MM-DD` ou `-`. `anexo`: o id de um envio inteiro ou `-`.
 - O servidor limpa o texto (espaços juntos, uma quebra de linha por vez) e devolve o goal como ficou: mostrar o da
   resposta. O máximo é `MAXIMO_DO_GOAL`, contado como o `length` do JavaScript.
-- Ao mudar: o mesmo `anexo` continua, outro entra no lugar e `-` tira. O que sai é apagado na hora e não volta. O
+- Ao mudar: `privado` só vai quando a caixinha mudou, para não desfazer o que outra pessoa marcou com a janela aberta. O mesmo `anexo` continua, outro entra no lugar e `-` tira. O que sai é apagado na hora e não volta. O
   progresso não passa por aqui.
 - Goal **privado** só sai do servidor (lista e anexo) para Staff, administradores, o próprio jogador (o ligado à conta) e quem criou.
   O do time nunca é privado: `campo_invalido` com `campo: "privado"`.

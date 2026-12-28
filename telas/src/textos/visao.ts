@@ -123,4 +123,5 @@ export const quadradosQueSairam: Readonly<Record<string, Texto>> = {
   'mapas.stratsJogadores': porStrat,
   'mapas.jogadores': comum.jogadores,
   'geral.jogadores': comum.jogadores,
+  'goals.outros': { en: 'Goals Of Other Players', pt: 'Goals Dos Outros Jogadores' },
 };

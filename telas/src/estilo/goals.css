@@ -152,6 +152,8 @@
 .gl-form-alto h2 { margin: 0; font-family: var(--num); font-size: 24px; letter-spacing: -.025em; }
 .gl-form-alto button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--suave); }
 .gl-form-meio { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 18px; padding: 4px 24px 20px; }
+/* quem vai ver o goal privado aparece inteiro, em duas linhas se preciso */
+.gl-form-meio > .cx-item .cx-nome { white-space: normal; overflow-wrap: anywhere; }
 .gl-form-pe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--linha); }
 .gl-form-pe .erro { flex: 1 0 100%; flex-wrap: nowrap; }
 .gl-form-pe .botao { min-width: 112px; }

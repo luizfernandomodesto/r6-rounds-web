@@ -39,12 +39,17 @@ const semFoco = (): boolean => {
 
 const cartaoDe = ({ id }: Goal): HTMLElement | null => document.querySelector(`[data-goal="${id}"]`);
 
-/** O botão que recebe o foco quando o cartão sai do lugar: o do cartão vizinho ou, sem nenhum, o "+" do bloco. */
+/** O botão que recebe o foco quando o cartão sai do lugar: o do cartão mais perto que tenha um (nem todos são de mexer) ou, sem nenhum, o "+" do bloco. */
 function perto(goal: Goal, botao: string): () => HTMLElement | null {
   const cartao = cartaoDe(goal);
   const bloco = cartao?.closest('section');
-  const vizinho = cartao?.nextElementSibling ?? cartao?.previousElementSibling;
-  return () => (vizinho?.isConnected ? vizinho.querySelector<HTMLElement>(botao) : null) ?? bloco?.querySelector<HTMLElement>('.gl-mais') ?? null;
+  const irmaos = [...(cartao?.parentElement?.children ?? [])];
+  const aqui = cartao ? irmaos.indexOf(cartao) : 0;
+  const vizinhos = [...irmaos.slice(aqui + 1), ...irmaos.slice(0, aqui).reverse()];
+  return () => {
+    const vizinho = vizinhos.find((v) => v.isConnected && v.querySelector(botao) !== null);
+    return vizinho?.querySelector<HTMLElement>(botao) ?? bloco?.querySelector<HTMLElement>('.gl-mais') ?? null;
+  };
 }
 
 export function Goals() {
@@ -66,7 +71,10 @@ export function Goals() {
   useEffect(() => {
     const achar = depois.current;
     depois.current = null;
-    if (achar && semFoco()) (achar() ?? document.querySelector<HTMLElement>('.gl-criar'))?.focus();
+    if (!achar || !semFoco()) return;
+    const alvo = achar() ?? document.querySelector<HTMLElement>('.gl-criar');
+    // os botões de criar podem estar bem mais acima: a página não pula até eles
+    alvo?.focus({ preventScroll: alvo.matches('.gl-mais, .gl-criar') });
   });
 
   const comTime = ve('goals.time');

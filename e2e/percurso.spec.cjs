@@ -4154,7 +4154,7 @@ test('goals: ao fechar uma janela, o foco volta para o botão que a abriu ou par
   const marca = usuario('foco');
   const login = await chefe.criar(usuario('goals.foco'), 'staff');
   // o mais novo fica em cima
-  for (const n of ['tres', 'dois', 'um']) await chefe.pedir('/api/goals', { jogador: 'Cometa', lado: 'ambos', texto: `${marca} ${n}`, prazo: '-', anexo: '-' });
+  for (const n of ['tres', 'dois', 'um']) await chefe.pedir('/api/goals', { jogador: 'Cometa', privado: 'nao', lado: 'ambos', texto: `${marca} ${n}`, prazo: '-', anexo: '-' });
   await abrirGoals(page, login);
   const janela = janelaDoGoal(page);
   const cometa = blocoDe(page, 'Cometa');
@@ -4468,7 +4468,9 @@ test('goals: o Player lê os dos outros sem mexer; os filtros de jogador e de la
   await page.goto('/goals?gpara=Marmota&glado=atk');
   await expect(blocos.locator('h2')).toHaveText(['Marmota']);
   await expect(blocoDe(page, 'Marmota')).toContainText('No goals');
+  if (celular()) await page.getByRole('button', { name: /^Filters/ }).click();
   await page.getByRole('button', { name: 'Clear Filters' }).filter({ visible: true }).first().click();
+  if (celular()) await page.getByRole('button', { name: 'Show Results' }).click();
   await expect(page).toHaveURL(/\/goals$/);
   await expect(blocos).toHaveCount(6);
   expect(erros).toEqual([]);
@@ -4615,6 +4617,17 @@ test('goals: o Player cria o dele; o privado só aparece para Staff, administrad
     await expect(secreto.locator('.gl-privado')).toHaveCount(0);
     await comoOutra(outro, (p) => expect(cartao(p, `${marca} secreto`)).toBeVisible());
 
+    // outra pessoa marca como privado com a janela aberta: salvar só o texto não desfaz
+    await secreto.getByRole('button', { name: 'Edit Goal' }).click();
+    await expect(caixinha).not.toBeChecked();
+    const { goals } = await chefe.pedir('/api/goals');
+    await chefe.pedir(`/api/goals/${goals.find((g) => g.texto === `${marca} secreto`).id}`, { jogador: 'Trovao', privado: 'sim', lado: 'ambos', texto: `${marca} secreto`, prazo: '-', anexo: '-' });
+    await preencherGoal(page, { texto: `${marca} secreto, corrigido` });
+    await janela.getByRole('button', { name: 'Save' }).click();
+    await expect(janela).toHaveCount(0);
+    await expect(secreto).toContainText('corrigido');
+    await expect(secreto.locator('.gl-privado')).toHaveCount(1);
+
     // quem criou troca o progresso e apaga
     await secreto.getByRole('combobox', { name: 'Progress' }).selectOption('In Progress');
     await page.reload();
@@ -4622,6 +4635,23 @@ test('goals: o Player cria o dele; o privado só aparece para Staff, administrad
     await secreto.getByRole('button', { name: 'Delete Goal' }).click();
     await page.locator('dialog.janela[open]').getByRole('button', { name: 'Delete Goal' }).click();
     await expect(secreto).toHaveCount(0);
+
+    // os goals dos outros não têm botões: o foco pula para o próximo que é dele e, sem nenhum, para o "+", com a página parada
+    const corpo = (n) => ({ jogador: 'Zebrinha', privado: 'nao', lado: 'ambos', texto: `${marca} ${n}`, prazo: '-', anexo: '-' });
+    for (const n of ['A', 'B', 'C', 'D']) {
+      if ('AC'.includes(n)) await chefe.pedir('/api/goals', corpo(n));
+      else expect(await page.evaluate((c) => fetch('/api/goals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c) }).then((r) => r.status), corpo(n))).toBe(201);
+    }
+    await page.reload();
+    const progresso = (n) => blocoDe(page, 'Zebrinha').getByRole('combobox', { name: `Progress: ${marca} ${n}`, exact: true });
+    await progresso('D').focus();
+    await progresso('D').selectOption('Done');
+    await expect(progresso('B')).toBeFocused();
+    await page.evaluate(() => window.scrollBy(0, 120));
+    const rolagem = await page.evaluate(() => window.scrollY);
+    await progresso('B').selectOption('Done');
+    await expect(blocoDe(page, 'Zebrinha').getByRole('button', { name: 'New Goal: Zebrinha' })).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - rolagem)).toBeLessThan(60);
   } finally {
     await apagarGoals(marca);
   }
