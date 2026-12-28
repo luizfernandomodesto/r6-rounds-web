@@ -76,7 +76,7 @@ describe('os goals', () => {
   it('todos criam; mudar e apagar, só Staff, administradores e quem criou; sem entrar, nada', async () => {
     const goal = await criado(coach);
     const { id, criadoEm } = goal;
-    expect(goal).toEqual({ id, jogador: 'Pipoca', privado: false, lado: 'atk', texto: FEITO.texto, prazo: '2031-04-09', progresso: 'novo', anexo: null, criadoEm, criadoPor: 'Beto Coach', feitoEm: null, mexe: true });
+    expect(goal).toEqual({ id, jogador: 'Pipoca', privado: false, lado: 'atk', texto: FEITO.texto, prazo: '2031-04-09', progresso: 'novo', anexo: null, criadoEm, criadoPor: 'Beto Coach', criadorPlayer: null, feitoEm: null, mexe: true });
     expect(id).toMatch(/^[\w-]{16}$/);
     expect(Math.abs(criadoEm - (await s.agora()))).toBeLessThan(60_000);
     const doTime = await criado(chefe, { jogador: '-', lado: 'ambos', prazo: '-', texto: 'Falar menos no fim do round' });
@@ -262,6 +262,20 @@ describe('os goals', () => {
     expect(await ve(jogadora)).toEqual(['dele dela', 200, 200]);
     expect(await ve(trovao)).toEqual(['dele', 404, 200]);
     expect(await ve(semJogador)).toEqual(['', 404, 404]);
+    // e cada um que vê sabe quem mais vê: o Player que criou, pelo jogador da conta ou, sem jogador, pelo nome dela
+    for (const a of [chefe, coach, jogadora]) expect((await listar(a)).map((g) => [g.texto, g.criadorPlayer])).toEqual([['dele', 'Pipoca'], ['dela', null]]);
+    expect((await listar(trovao))[0]).toMatchObject({ texto: 'dele', criadorPlayer: 'Pipoca' });
+    const passagem = await s.pessoa(chefe, 'passagem');
+    const dela = await criado(passagem, { privado: 'sim' });
+    const criador = async () => (await listar(chefe)).find((g) => g.id === dela.id)!.criadorPlayer;
+    const mudar = (acao: string) => chefe.post(`/api/admin/usuarios/${passagem.id}/${acao}`);
+    expect([dela.criadorPlayer, await criador()]).toEqual([dela.criadoPor, dela.criadoPor]);
+    // a Staff já está dita, e a conta bloqueada ou removida não entra mais
+    for (const [acao, fica] of [['staff', null], ['player', dela.criadoPor], ['bloquear', null], ['desbloquear', dela.criadoPor], ['remover', null]] as const) {
+      await mudar(acao);
+      expect([acao, await criador()]).toEqual([acao, fica]);
+    }
+    await chefe.post(`/api/goals/${dela.id}/apagar`);
     // só ler: quem recebeu vê e não mexe, e para quem não vê é como se não existisse
     expect((await listar(jogadora)).map((g) => [g.texto, g.privado, g.mexe])).toEqual([['dele', true, true], ['dela', true, false]]);
     expect((await listar(trovao)).map((g) => [g.texto, g.mexe])).toEqual([['dele', false]]);

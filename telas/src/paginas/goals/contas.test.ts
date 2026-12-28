@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Goal } from '../../../../shared/goals';
-import { abertos, atrasados, cartoesPorLinha, comecoDoTexto, diaDeHoje, diasQueFaltam, feitos, goalsDoInicio, ladoQueCobre, medidasQueCabem, montarQuadro, noPrazo, pedacosDoTexto, placarDosGoals, quantoFalta, tamanhoEmPalavras, valeNoLado } from './contas';
+import { abertos, atrasados, cartoesPorLinha, comecoDoTexto, diaDeHoje, diasQueFaltam, feitos, goalsDoInicio, ladoQueCobre, medidasQueCabem, montarQuadro, nomeDePlayer, noPrazo, pedacosDoTexto, placarDosGoals, quantoFalta, quemVePrivado, tamanhoEmPalavras, valeNoLado } from './contas';
 import { nomeDoAnexo } from './envio';
 
 let feitoAgora = 0;
@@ -15,6 +15,7 @@ const goal = (muda: Partial<Goal> = {}): Goal => ({
   anexo: null,
   criadoEm: feitoAgora,
   criadoPor: 'Chefe',
+  criadorPlayer: null,
   feitoEm: null,
   mexe: true,
   ...muda,
@@ -52,6 +53,21 @@ describe('o prazo', () => {
     expect(quantoFalta({ prazo: '2020-01-01', progresso: 'feito' }, HOJE)).toBeNull();
     const lista = [goal({ prazo: '2031-02-01' }), goal({ prazo: '2031-02-01', progresso: 'feito' }), goal({ prazo: HOJE }), goal()];
     expect(atrasados(lista, HOJE)).toEqual([lista[0]]);
+  });
+});
+
+describe('quem vê o goal privado', () => {
+  it('a Staff, o jogador e o Player que criou para ele, cada um uma vez', () => {
+    expect(quemVePrivado('Trovao', null)).toEqual(['Staff', 'Trovao']);
+    expect(quemVePrivado('Trovao', 'Zebrinha')).toEqual(['Staff', 'Trovao', 'Zebrinha']);
+    expect(quemVePrivado('Trovao', 'TROVAO')).toEqual(['Staff', 'Trovao']);
+  });
+
+  it('quem está criando é dito pelo jogador da conta ou, sem jogador, pelo nome dela; Staff já está dita', () => {
+    expect(nomeDePlayer({ papel: 'player', jogador: 'Zebrinha', nome: 'Bia' })).toBe('Zebrinha');
+    expect(nomeDePlayer({ papel: 'player', jogador: null, nome: 'Bia' })).toBe('Bia');
+    expect(nomeDePlayer({ papel: 'staff', jogador: null, nome: 'Bia' })).toBeNull();
+    expect(nomeDePlayer({ papel: 'admin', jogador: 'Zebrinha', nome: 'Bia' })).toBeNull();
   });
 });
 

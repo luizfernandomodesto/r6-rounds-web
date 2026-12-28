@@ -105,6 +105,7 @@ resposta, diz se é o caso da conta que pediu.
 - Ao mudar: `privado` só vai quando a caixinha mudou, para não desfazer o que outra pessoa marcou com a janela aberta. O mesmo `anexo` continua, outro entra no lugar e `-` tira. O que sai é apagado na hora e não volta. O
   progresso não passa por aqui.
 - Goal **privado** só sai do servidor (lista e anexo) para Staff, administradores, o próprio jogador (o ligado à conta) e quem criou.
+  `criadorPlayer` diz quem criou, se é um Player (o jogador da conta ou o nome dela): a tela usa para dizer quem vê, pelo nome.
   O do time nunca é privado: `campo_invalido` com `campo: "privado"`.
 - Goal que a conta não vê é igual ao que não existe: `404 nao_existe` (também quando outra pessoa acabou de apagar:
   recarregar a lista). Criar um que ela não veria, ou passar um para um jogador que ela não vê: `campo_invalido` com

@@ -1,5 +1,6 @@
 /** As contas da tela dos goals: o prazo, a ordem, de quem é cada um e o texto com link. Nada daqui desenha. */
-import { type Goal, type LadoDoGoal, mesmoJogador, type TipoDeAnexo } from '../../../../shared/goals';
+import type { Pessoa } from '../../../../shared/contrato';
+import { daComissao, type Goal, type LadoDoGoal, mesmoJogador, type TipoDeAnexo } from '../../../../shared/goals';
 import type { Lado } from '../../../../shared/painel/src/index.ts';
 import { marcadasEm } from '../../componentes/marcadas';
 
@@ -55,6 +56,12 @@ export function goalsDoInicio(goals: readonly Goal[], soDe: string | null, hoje:
   const dela = abertos(soDe === null ? goals : goals.filter((g) => g.jogador === null || mesmoJogador(g.jogador, soDe)));
   return { lista: noPrazo(dela, hoje), atrasados: atrasados(dela, hoje).length };
 }
+
+/** Como uma conta aparece em "quem vê": o jogador dela ou, sem jogador, o nome. null = Staff e administradores, que já estão ditos em "Staff". */
+export const nomeDePlayer = ({ papel, jogador, nome }: Pick<Pessoa, 'papel' | 'jogador' | 'nome'>): string | null => (daComissao(papel) ? null : (jogador ?? nome));
+
+/** Quem vê um goal privado: a Staff, o jogador e o Player que criou, se não é ele mesmo. */
+export const quemVePrivado = (jogador: string, criadorPlayer: string | null): string[] => ['Staff', jogador, ...(criadorPlayer && !mesmoJogador(criadorPlayer, jogador) ? [criadorPlayer] : [])];
 
 /** O lado filtrado. Um goal dos dois lados vale nos dois. */
 export const valeNoLado = (doGoal: LadoDoGoal, filtro: Lado | ''): boolean => filtro === '' || doGoal === 'ambos' || doGoal === filtro;

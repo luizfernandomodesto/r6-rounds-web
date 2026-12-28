@@ -29,6 +29,7 @@ interface LinhaDoGoal extends Record<string, string | number | null> {
   criado_por: string;
   /** A conta que criou; null = goal de antes de ela ser guardada, quando só Staff e administradores criavam. */
   dono: string | null;
+  criador_player: string | null;
   feito_em: number | null;
   anexo: string | null;
   tipo: Anexo['tipo'] | null;
@@ -36,7 +37,9 @@ interface LinhaDoGoal extends Record<string, string | number | null> {
   tamanho: number | null;
 }
 
-const LER = `SELECT g.*, a.id AS anexo, a.tipo, a.nome, a.tamanho FROM goals g LEFT JOIN anexos a ON a.goal_id = g.id`;
+const LER = `SELECT g.*, a.id AS anexo, a.tipo, a.nome, a.tamanho, COALESCE(u.jogador, u.nome) AS criador_player
+  FROM goals g LEFT JOIN anexos a ON a.goal_id = g.id
+  LEFT JOIN usuarios u ON u.id = g.dono AND u.estado = 'aceito' AND u.papel = 'usuario' AND u.funcao = 'player'`;
 
 const deQuemE = (l: LinhaDoGoal): DeQuemE => ({ jogador: l.jogador, privado: l.privado === 1, dono: l.dono });
 
@@ -51,6 +54,7 @@ const montar = (l: LinhaDoGoal, quem: Pessoa): Goal => ({
   anexo: l.anexo === null ? null : { id: l.anexo, tipo: l.tipo!, nome: l.nome!, tamanho: l.tamanho! },
   criadoEm: l.criado_em,
   criadoPor: l.criado_por,
+  criadorPlayer: l.criador_player,
   feitoEm: l.feito_em,
   mexe: daComissao(quem.papel) || l.dono === quem.id,
 });

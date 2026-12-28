@@ -4569,14 +4569,29 @@ test('goals: o Player cria o dele; o privado só aparece para Staff, administrad
     await expect(janela.getByRole('radio', { name: 'Team' })).toBeChecked();
     await expect(caixinha).toHaveCount(0);
     await preencherGoal(page, { para: 'Trovao', texto: `${marca} secreto`, prazo: null });
-    await expect(caixinha).toHaveAccessibleName('Private (Only Staff And Trovao)');
+    // a frase diz pelo nome todos os que vão ver, e quem cria é um deles
+    await expect(caixinha).toHaveAccessibleName('Private (Only Staff, Trovao And Zebrinha Can See)');
+    await preencherGoal(page, { para: 'Zebrinha' });
+    await expect(caixinha).toHaveAccessibleName('Private (Only Staff And Zebrinha Can See)');
+    await preencherGoal(page, { para: 'Trovao' });
     await expect(caixinha).not.toBeChecked();
     await preencherGoal(page, { privado: true });
+    // com nomes compridos a frase quebra, e a caixa cresce com ela
+    const sobraNaCaixa = await janela.locator('.gl-form-meio > .cx-item').evaluate((e) => {
+      const nome = e.querySelector('.cx-nome');
+      const antes = nome.textContent;
+      nome.textContent = 'Private (Only Staff, Trovao And Zebrinha Can See) '.repeat(4);
+      const [caixa, texto] = [e, nome].map((x) => x.getBoundingClientRect());
+      nome.textContent = antes;
+      return Math.min(texto.top - caixa.top, caixa.bottom - texto.bottom);
+    });
+    expect(sobraNaCaixa).toBeGreaterThanOrEqual(6);
     await semSobraNaLargura(page);
     await janela.getByRole('button', { name: 'Create Goal' }).click();
     await expect(janela).toHaveCount(0);
     const secreto = cartao(blocoDe(page, 'Trovao'), `${marca} secreto`);
     await expect(secreto.locator('.gl-privado')).toHaveText('Private');
+    await expect(secreto.locator('.gl-privado')).toHaveAttribute('title', 'Private (Only Staff, Trovao And Zebrinha Can See)');
     await expect(secreto.locator('.gl-acoes')).toHaveCount(1);
 
     // e um do time, criado pelo "+" do bloco, que todos veem
@@ -4596,11 +4611,16 @@ test('goals: o Player cria o dele; o privado só aparece para Staff, administrad
       }),
       comoOutra(doJogador, async (p) => {
         await expect(cartao(p, `${marca} secreto`)).toBeVisible();
+        await expect(cartao(p, `${marca} secreto`).locator('.gl-privado')).toHaveAttribute('title', 'Private (Only Staff, Trovao And Zebrinha Can See)');
         await expect(cartao(p, `${marca} secreto`).locator('.gl-acoes, select')).toHaveCount(0);
       }),
       comoOutra(staff, async (p) => {
         await expect(cartao(p, `${marca} secreto`)).toBeVisible();
         await expect(cartao(p, `${marca} secreto`).locator('.gl-acoes')).toHaveCount(1);
+        await cartao(p, `${marca} secreto`).getByRole('button', { name: 'Edit Goal' }).click();
+        await expect(janelaDoGoal(p).getByRole('checkbox', { name: /^Private/ })).toHaveAccessibleName('Private (Only Staff, Trovao And Zebrinha Can See)');
+        await preencherGoal(p, { para: 'Zebrinha' });
+        await expect(janelaDoGoal(p).getByRole('checkbox', { name: /^Private/ })).toHaveAccessibleName('Private (Only Staff And Zebrinha Can See)');
       }),
     ]);
 
@@ -4735,7 +4755,7 @@ test('Home: o Player vê os goals dele e os do time, o Staff os de todos; o praz
     await expect(quadro).toContainText('1 overdue');
     await expect(nomes).toHaveText(celular() ? ['Team', 'Team', 'ZEBRINHA'] : ['Team', 'Team', 'ZEBRINHA', 'Zebrinha']);
     await expect(quadro.locator('.gl-falta').nth(1)).toHaveText('Tomorrow');
-    if (!celular()) await expect(quadro.locator('.hg-lista li').last().locator('.gl-cadeado')).toHaveAttribute('title', 'Private (Only Staff And Zebrinha)');
+    if (!celular()) await expect(quadro.locator('.hg-lista li').last().locator('.gl-cadeado')).toHaveAttribute('title', 'Private (Only Staff And Zebrinha Can See)');
     await expect(quadro.locator('.hg-lista li').first().locator('.gl-cadeado')).toHaveCount(0);
     await semSobraNaLargura(page);
     // sem nada aberto para esta conta: o quadro diz, e os quatro de baixo continuam na mesma linha, terminando juntos

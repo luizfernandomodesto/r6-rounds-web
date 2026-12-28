@@ -12,13 +12,14 @@ import { Seg } from '../../componentes/Seg';
 import { comoErro, type ErroDaApi, pedir, textoDoErro } from '../../nucleo/api';
 import { lerDataDigitada, mostrarData } from '../../nucleo/datas';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useEu } from '../../nucleo/sessao';
 import { useVoltarFecha } from '../../nucleo/useVoltarFecha';
 import { comum } from '../../textos/comum';
 import { filtros as F } from '../../textos/filtros';
 import { goals as T } from '../../textos/goals';
 import { CampoDoAnexo } from './CampoDoAnexo';
-import { palavrasDoPrazo } from './Cartao';
-import { quantoFalta } from './contas';
+import { palavrasDoPrazo, privadoPara } from './Cartao';
+import { nomeDePlayer, quantoFalta } from './contas';
 import type { Escrito } from './rascunho';
 import { useAnexo } from './useAnexo';
 
@@ -119,6 +120,7 @@ function CampoDoPrazo({ texto, iso, desligado, errado, descricao, aoMudar, aoSai
 
 export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSalvar, aoErrar, aoFechar, aoPerder }: Props) {
   const t = useT();
+  const { pessoa } = useEu();
   const { lingua } = useLingua();
   const janela = useRef<HTMLDialogElement>(null);
   const primeiro = comTime ? NENHUM : (jogadores[0]?.nome ?? NENHUM);
@@ -333,7 +335,7 @@ export function Formulario({ goal, para, jogadores, comTime, hoje, escrito, aoSa
         </div>
         <div className="gl-form-meio">
           <ParaQuem jogadores={jogadores} comTime={comTime} valor={jogador} aoMudar={setJogador} />
-          {!doTime && <Caixinha marcada={privado} texto={t(T.privadoPara, { nome: jogador })} imagem={<IconeCadeado />} aoMudar={() => setPrivado((p) => !p)} />}
+          {!doTime && <Caixinha marcada={privado} texto={t(...privadoPara(jogador, id && goal ? goal.criadorPlayer : nomeDePlayer(pessoa)))} imagem={<IconeCadeado />} aoMudar={() => setPrivado((p) => !p)} />}
           <div className="campo">
             <span className="rot">{t(T.lado)}</span>
             <Seg

@@ -36,6 +36,8 @@ export interface Goal {
   criadoEm: number;
   /** O nome de quem criou, na época. */
   criadoPor: string;
+  /** Quem criou, quando é um Player: vê o privado mesmo que ele seja para outro. O jogador da conta ou, sem jogador, o nome dela. null = Staff, administrador ou conta que já não entra. */
+  criadorPlayer: string | null;
   /** Quando ficou "feito"; null = ainda não. */
   feitoEm: number | null;
   /** A conta que recebeu este goal pode mudar, apagar e trocar o progresso dele: Staff, administradores e quem criou. */

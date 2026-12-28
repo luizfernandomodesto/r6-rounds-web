@@ -56,7 +56,7 @@ export const goals = {
 
   para: { en: 'For', pt: 'Para' },
   privado: { en: 'Private', pt: 'Privado' },
-  privadoPara: { en: 'Private (Only Staff And {nome})', pt: 'Privado (Só Staff E {nome})' },
+  privadoPara: { en: 'Private (Only {nomes} And {ultimo} Can See)', pt: 'Privado (Só {nomes} E {ultimo} Podem Ver)' },
   lado: { en: 'Side', pt: 'Lado' },
   texto: { en: 'Goal', pt: 'Goal' },
   faltam: { en: '{n} left', pt: 'Restam {n}' },

@@ -8,7 +8,7 @@ import { mostrarData } from '../../nucleo/datas';
 import { useT } from '../../nucleo/lingua';
 import { goals as T, nomesDoProgresso } from '../../textos/goals';
 import type { Texto, Valores } from '../../textos/tipos';
-import { comecoDoTexto, type Falta, pedacosDoTexto, quantoFalta, tamanhoEmPalavras } from './contas';
+import { comecoDoTexto, type Falta, pedacosDoTexto, quantoFalta, quemVePrivado, tamanhoEmPalavras } from './contas';
 import { enderecoDoAnexo } from './envio';
 
 export interface AcoesDoGoal {
@@ -126,12 +126,18 @@ function PeDoProgresso({ goal, nome, aoMudar }: { goal: Goal; nome: string; aoMu
   );
 }
 
+/** "Private (Only Staff, Trovao And Zebrinha Can See)": quem vê o goal privado, pelo nome. */
+export function privadoPara(jogador: string, criadorPlayer: string | null): [Texto, Valores] {
+  const nomes = quemVePrivado(jogador, criadorPlayer);
+  return [T.privadoPara, { nomes: nomes.slice(0, -1).join(', '), ultimo: nomes.at(-1)! }];
+}
+
 /** O goal privado: o cadeado e, onde cabe, a palavra. Quem mais vê é dito ao passar o mouse. */
 export function Privado({ goal, soCadeado = false }: { goal: Goal; soCadeado?: boolean }) {
   const t = useT();
   if (!goal.privado || goal.jogador === null) return null;
   return (
-    <span className={soCadeado ? 'gl-cadeado' : 'gl-privado'} title={t(T.privadoPara, { nome: goal.jogador })}>
+    <span className={soCadeado ? 'gl-cadeado' : 'gl-privado'} title={t(...privadoPara(goal.jogador, goal.criadorPlayer))}>
       <IconeCadeado />
       <span className={classes(soCadeado && 'so-leitor')}>{t(T.privado)}</span>
     </span>
