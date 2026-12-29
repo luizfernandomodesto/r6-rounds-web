@@ -3,9 +3,8 @@
  *
  * Os rounds de um bomb são as mesmas linhas da Bomb Stats (`painelBombStats`), para somar igual ao número grande.
  */
-import { CATALOGO, mapasConhecidos } from '../catalogo.ts';
 import { passa } from '../filtros.ts';
-import type { Dados, FiltroBase, Lado, MapaJogado, Opcoes, Round } from '../tipos.ts';
+import type { Dados, FiltroBase, Lado, MapaJogado, Round } from '../tipos.ts';
 
 export interface RoundsDoBomb {
   lado: Lado;
@@ -15,20 +14,15 @@ export interface RoundsDoBomb {
   rounds: Round[];
 }
 
-/**
- * Os rounds de cada bomb e lado do mapa. Só os bombs com pelo menos um round. Como o painel, deixa de
- * fora os bombs que a planilha não conta (o painel diz quantos são em `naoContados`).
- */
-export function roundsDosBombs(dados: Dados, mapa: string, filtro: FiltroBase = {}, opcoes: Opcoes = {}): RoundsDoBomb[] {
+/** Os rounds de cada bomb e lado do mapa. Só os bombs com pelo menos um round. */
+export function roundsDosBombs(dados: Dados, mapa: string, filtro: FiltroBase = {}): RoundsDoBomb[] {
   const nome = mapa.toLowerCase();
   const ok = passa(filtro);
-  const doCatalogo = mapasConhecidos(dados, opcoes.catalogo ?? CATALOGO).find((m) => m.nome.toLowerCase() === nome);
-  const perde = new Set(((opcoes.igualPlanilha ?? true) && doCatalogo?.bombsQueAPlanilhaPerde?.map((b) => b.toLowerCase())) || []);
   const posicoes = dados.rounds
     .map((_, i) => i)
     .filter((i) => {
       const r = dados.rounds[i]!;
-      return r.mapa.toLowerCase() === nome && r.lado !== null && r.bomb !== '' && !perde.has(r.bomb.toLowerCase()) && ok(r);
+      return r.mapa.toLowerCase() === nome && r.lado !== null && r.bomb !== '' && ok(r);
     })
     .sort((a, b) => (dados.rounds[a]!.dia ?? 0) - (dados.rounds[b]!.dia ?? 0) || a - b);
   const lista = new Map<string, RoundsDoBomb>();

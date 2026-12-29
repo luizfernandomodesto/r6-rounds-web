@@ -194,7 +194,5 @@ export interface MapaDoCatalogo {
   bombs: string[];
   /** Ordem dos bombs na aba Bomb Stats, quando é outra. */
   ordemNoBombStats?: string[];
-  /** Bombs que a aba Bomb Stats não conta porque o rótulo dela está escrito diferente. */
-  bombsQueAPlanilhaPerde?: string[];
 }
 export type Catalogo = readonly MapaDoCatalogo[];

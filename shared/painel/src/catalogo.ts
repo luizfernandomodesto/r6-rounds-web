@@ -12,14 +12,12 @@ function mapa(nome: string, bombs: string[], mais: Partial<MapaDoCatalogo> = {})
     ...mais,
     bombs: bombs.map(chave),
     ...(mais.ordemNoBombStats ? { ordemNoBombStats: mais.ordemNoBombStats.map(chave) } : {}),
-    ...(mais.bombsQueAPlanilhaPerde ? { bombsQueAPlanilhaPerde: mais.bombsQueAPlanilhaPerde.map(chave) } : {}),
   };
 }
 
 export const CATALOGO: Catalogo = [
   mapa('Bank', ['Basement', 'Open Area', 'Tellers', 'CEO']),
-  // Na aba Bomb Stats o rótulo está "Custom" e nos rounds é "Customs": lá ele dá sempre 0.
-  mapa('Border', ['Bathroom', 'Vents', 'Customs', 'Armory'], { bombsQueAPlanilhaPerde: ['Customs'] }),
+  mapa('Border', ['Bathroom', 'Vents', 'Customs', 'Armory']),
   mapa('Chalet', ['Garage', 'Bar', 'Dining', 'Master']),
   mapa('Club', ['Church', 'Bar', 'Gym', 'CCTV']),
   mapa('Consulate', ['Garage', 'Piano', 'Tellers', 'CEO'], { naHomepage: false }),

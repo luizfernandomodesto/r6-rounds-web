@@ -125,10 +125,11 @@ describe('Bomb Stats', () => {
     // O mapa sem tier não entra no resumo.
     expect(b?.resumo).toEqual({ scrims: 1, wins: 1, losses: 0, draws: 0, rounds: { total: 5, atk: 2, def: 3 } });
   });
-  it('o Customs da Border: 0 como na planilha, ou o certo', () => {
-    expect(mapa('Border')?.atk.find((l) => l.nome === 'Customs')).toMatchObject({ rounds: 0, l: 0, naoContados: 1 });
-    expect(mapa('Border')?.resumo.rounds.total).toBe(0);
-    expect(mapa('Border', semIgual)?.atk.find((l) => l.nome === 'Customs')).toMatchObject({ rounds: 1, l: 1 });
+  it('o Customs da Border conta (na planilha o rótulo já foi "Custom", e dava 0)', () => {
+    for (const o of [{}, semIgual]) {
+      expect(mapa('Border', o)?.atk.find((l) => l.nome === 'Customs')).toMatchObject({ rounds: 1, l: 1 });
+      expect(mapa('Border', o)?.resumo.rounds.total).toBe(1);
+    }
   });
   it('a Villa sai na ordem da aba Bomb Stats', () => {
     expect(mapa('Villa')?.def.map((l) => l.nome)).toEqual(['Basement', 'Kitchen', 'Trophy', 'Maps']);

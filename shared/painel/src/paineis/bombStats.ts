@@ -23,8 +23,6 @@ export interface LinhaDeBomb {
   roundsComTrocas: number;
   jogadores: JogadorENumeros[];
   geral: NumerosDoJogador;
-  /** Rounds que existem mas que a planilha não conta nesta linha (rótulo escrito diferente lá). */
-  naoContados?: number;
 }
 
 export interface MapaNoBombStats {
@@ -82,9 +80,8 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
   }
 
   const vazia = new Contagem(dados);
-  const linha = (lado: Lado, bomb: string, perdida: boolean): LinhaDeBomb => {
-    const real = contas.get(`${lado}|${bomb.toLowerCase()}`) ?? vazia;
-    const c = perdida ? vazia : real;
+  const linha = (lado: Lado, bomb: string): LinhaDeBomb => {
+    const c = contas.get(`${lado}|${bomb.toLowerCase()}`) ?? vazia;
     return {
       bomb,
       nome: bombCurto(bomb),
@@ -97,16 +94,14 @@ export function painelBombStats(dados: Dados, filtro: FiltroBase = {}, opcoes: O
       roundsComTrocas: c.comTrocas,
       jogadores: c.jogadores(),
       geral: c.geral(),
-      ...(perdida ? { naoContados: real.rounds } : {}),
     };
   };
 
   return {
     mapas: catalogo.map((m): MapaNoBombStats => {
-      const perde = new Set((igual && m.bombsQueAPlanilhaPerde) || []);
       const bombs = m.ordemNoBombStats ?? m.bombs;
-      const def = bombs.map((b) => linha('def', b, perde.has(b)));
-      const atk = bombs.map((b) => linha('atk', b, perde.has(b)));
+      const def = bombs.map((b) => linha('def', b));
+      const atk = bombs.map((b) => linha('atk', b));
       const s = porMapa.get(m.nome.toLowerCase()) ?? { scrims: 0, W: 0, L: 0, T: 0 };
       const soma = (ls: LinhaDeBomb[]): number => ls.reduce((a, l) => a + l.rounds, 0);
       return {

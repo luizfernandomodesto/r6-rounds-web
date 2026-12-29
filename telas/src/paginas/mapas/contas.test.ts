@@ -66,11 +66,12 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
         conta[l[C.wl] === 'W' ? 'w' : 'l']++;
         porBomb.set(k, conta);
       }
-      // os bombs que a própria planilha deixa de fora da conta não concorrem
-      const naTela = new Set(c.bombs.flatMap((b) => [b.atk, b.def]).filter((x) => x.linha.rounds > 0).map((x) => `${x.lado}|${x.linha.bomb}`));
+      // todo bomb jogado está na lista, com os rounds dele
+      const naTela = c.bombs.flatMap((b) => [b.atk, b.def]).filter((x) => x.linha.rounds > 0);
+      expect(new Map(naTela.map((x) => [`${x.lado}|${x.linha.bomb}`, { w: x.linha.w, l: x.linha.l }]))).toEqual(porBomb);
       // cada lado tem o seu melhor e o seu pior: a defesa não disputa com o ataque
       for (const lado of ['atk', 'def'] as const) {
-        const candidatos = [...porBomb].filter(([k, x]) => k.startsWith(`${lado}|`) && naTela.has(k) && x.w + x.l >= MINIMO_DE_ROUNDS_DO_BOMB);
+        const candidatos = [...porBomb].filter(([k, x]) => k.startsWith(`${lado}|`) && x.w + x.l >= MINIMO_DE_ROUNDS_DO_BOMB);
         const partes = candidatos.map(([, x]) => x.w / (x.w + x.l));
         const { melhor, pior } = c.destaques[lado];
         if (!candidatos.length) {
@@ -95,6 +96,17 @@ describe.each(FILTROS)('tela do mapa: %s', (_nome, filtro, entra) => {
       }
     }
     expect(comDestaque).toBeGreaterThan(0);
+  });
+
+  it('o Customs da Border aparece com os rounds dele nos dois lados, sozinho e junto dos outros mapas', () => {
+    for (const mapas of [['Border'], MAPAS]) {
+      const customs = contasDe(filtro, ...mapas).bombs.find((b) => b.bomb === '(Border) Customs')!;
+      for (const lado of ['atk', 'def'] as const) {
+        const naMao = linhas.filter((l) => l[C.bomb] === '(Border) Customs' && l[C.lado] === (lado === 'atk' ? 'Attack' : 'Defense') && entra(l[C.tier]!, l[C.data]!));
+        if (!filtro.tiers) expect(naMao.length).toBeGreaterThan(0);
+        expect([customs[lado].linha.rounds, customs[lado].rounds.length]).toEqual([naMao.length, naMao.length]);
+      }
+    }
   });
 
   it('o winrate com OPK e com OPD conta só os rounds deste mapa, em cada lado', () => {
@@ -244,14 +256,12 @@ describe('a lista de bombs de cada lado', () => {
   const sentidos = ['descending', 'ascending'] as const;
   const lados = ['atk', 'def'] as const;
 
-  it.each(lados)('de vários mapas (%s), só os que têm round neste lado; de um mapa, todos dele; o que a planilha deixa zerado, nunca', (lado) => {
+  it.each(lados)('de vários mapas (%s), só os que têm round neste lado; de um mapa, todos dele', (lado) => {
     const deUm = bombs.filter((b) => b.mapa === bombs[0]!.mapa);
     const comRound = bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0);
     expect(comRound.length).toBeLessThan(bombs.length);
     expect(bombsDaLista(bombs, lado, false)).toEqual(comRound);
     expect(bombsDaLista(deUm, lado, true)).toEqual(deUm.map((b) => b[lado]));
-    const zerado = { ...deUm[0]!, [lado]: { ...deUm[0]![lado], linha: { ...deUm[0]![lado].linha, rounds: 0, naoContados: 2 } } };
-    for (const um of [true, false]) expect(bombsDaLista([zerado], lado, um)).toEqual([]);
   });
 
   it.each(lados)('pelo winrate (%s): nos dois sentidos, quem não tem round com W ou L fica no fim, e no empate o mais jogado vem antes', (lado) => {

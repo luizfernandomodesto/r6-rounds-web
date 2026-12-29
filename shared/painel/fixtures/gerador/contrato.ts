@@ -139,8 +139,6 @@ planilha até nos poucos pontos em que ela conta errado; desligado, conta o cert
 
 - **Homepage:** round cujo nome do time tem um espaço ou tab sobrando entra nos primeiros duelos do adversário; 0% de vitória
   mostra 100% de derrota (a planilha mostra 0%).
-- **Bomb Stats:** o bomb "Customs" da Border é contado (na planilha dá sempre 0). Com o padrão ligado, a linha traz
-  \`naoContados\`: quantos rounds existem e ficaram de fora.
 
 Para a conta de \`%\` sobre rounds ainda sem W/L há um campo a mais: \`winPct\` é o da planilha (divide por todos) e
 \`winPctDecididos\` divide só pelos que já têm W ou L.

@@ -101,9 +101,9 @@ export const decididos = (linha: LinhaDeBomb): number => linha.w + linha.l;
 /** Rounds do bomb nas contas, no ataque e na defesa. */
 export const roundsDoBomb = (b: BombNosDoisLados): number => b.atk.linha.rounds + b.def.linha.rounds;
 
-/** Os bombs da lista de um lado. O que a planilha deixa zerado não aparece; de vários mapas, o que não tem nenhum round neste lado só faria volume. */
+/** Os bombs da lista de um lado. De um mapa, todos; de vários, o que não tem nenhum round neste lado só faria volume. */
 export function bombsDaLista(bombs: readonly BombNosDoisLados[], lado: Lado, um: boolean): BombDoLado[] {
-  return bombs.map((b) => b[lado]).filter((b) => b.linha.rounds > 0 || (um && !b.linha.naoContados));
+  return bombs.map((b) => b[lado]).filter((b) => um || b.linha.rounds > 0);
 }
 
 /** As setas de cada lista de bombs (pedido do analista). Com um mapa só, a do mapa não teria o que ordenar. */

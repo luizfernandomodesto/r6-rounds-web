@@ -48,9 +48,9 @@ export interface MapaFraco {
 
 const taxaDoBomb = ({ w, l, winPctDecididos }: LinhaDeBomb): Taxa => ({ w, n: w + l, valor: winPctDecididos });
 
-/** `mapas`: os da Home, com o winrate de cada lado. Contam todos os bombs, também o que a conta da planilha perde pelo nome. */
+/** `mapas`: os da Home, com o winrate de cada lado. */
 export function mapasATrabalhar(dados: Dados, filtro: FiltroBase, mapas: readonly MapaNaLista[]): MapaFraco[] {
-  const dosBombs = new Map(painelBombStats(dados, filtro, { igualPlanilha: false }).mapas.map((m) => [m.mapa.toLowerCase(), m]));
+  const dosBombs = new Map(painelBombStats(dados, filtro).mapas.map((m) => [m.mapa.toLowerCase(), m]));
   const fracos = mapas.flatMap((m): MapaFraco[] => {
     const painel = dosBombs.get(m.mapa.toLowerCase());
     const lados = LADOS.flatMap((lado): LadoFraco[] => {

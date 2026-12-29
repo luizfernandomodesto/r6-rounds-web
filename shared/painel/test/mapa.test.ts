@@ -42,8 +42,6 @@ describe.each(FILTROS)('mapa: %s', (_nome, filtro, entra) => {
           expect([mapa, lado, linha.bomb, meus.filter((x) => x === 'W').length, meus.filter((x) => x === 'L').length, meus.length]).toEqual([
             mapa, lado, linha.bomb, linha.w, linha.l, linha.rounds,
           ]);
-          // a planilha não conta um ou outro bomb (o painel avisa em naoContados): aqui também não
-          if (linha.naoContados !== undefined) continue;
           const naMao = linhasDosRounds.filter(
             (l) => l[C.bomb] === linha.bomb && l[C.lado] === (lado === 'atk' ? 'Attack' : 'Defense') && entra(l[C.tier]!, l[C.data]!),
           );
