@@ -2,8 +2,11 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import type { Remessa, RespostaSituacaoDosDados, SituacaoDaPlanilha } from '../../../shared/contrato';
 import { anexarOponentes } from '../../../shared/painel/src/analises/index.ts';
 import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
+import type { RespostaLogos } from '../../../shared/times';
+import type { Enviadas } from '../componentes/times';
 import { buscar, comoErro, type ErroDaApi, pedir } from './api';
 import { PERGUNTAR_A_CADA } from './atualizado';
+import { ComLogos } from './logos';
 import { useEndereco } from './rota';
 import { useEu, useSessao } from './sessao';
 
@@ -59,10 +62,32 @@ async function carregar(): Promise<EstadoDosDados | null> {
   }
 }
 
+interface LogosBaixadas {
+  versao: string;
+  enviadas: Enviadas;
+}
+
+/** null = não veio: a tela segue com as que já tem, e a próxima pergunta tenta de novo. */
+async function baixarLogos(): Promise<LogosBaixadas | null> {
+  try {
+    const { versao, logos } = await pedir<RespostaLogos>('/api/logos');
+    return { versao, enviadas: new Map(Object.entries(logos)) };
+  } catch {
+    return null;
+  }
+}
+const SEM_LOGOS: LogosBaixadas = { versao: '', enviadas: new Map() };
+
 export function ComDados({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoDosDados>({ fase: 'carregando' });
   const [vez, setVez] = useState(0);
   const versaoNaTela = useRef<string | null>(null);
+  const [logos, setLogos] = useState(SEM_LOGOS);
+  const versaoDasLogos = useRef<string | null>(null);
+  const porLogos = useCallback((novas: LogosBaixadas) => {
+    versaoDasLogos.current = novas.versao;
+    setLogos(novas);
+  }, []);
   const perguntarJa = useRef<() => void>(() => undefined);
   const { caminho, busca } = useEndereco();
   const telaAnterior = useRef(caminho + busca);
@@ -75,15 +100,17 @@ export function ComDados({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let vale = true;
-    void carregar().then((novo) => {
+    // as logos entram junto com os números: a que vem com o site não aparece antes da enviada
+    void Promise.all([carregar(), baixarLogos()]).then(([novo, novas]) => {
       if (!vale || !novo) return;
+      if (novas) porLogos(novas);
       versaoNaTela.current = novo.fase === 'pronto' ? novo.versao : null;
       setEstado(novo);
     });
     return () => {
       vale = false;
     };
-  }, [vez]);
+  }, [vez, porLogos]);
 
   // Com a aba à vista, pergunta de tempos em tempos se a planilha mandou algo novo. É também o que faz quem foi
   // removido cair sem precisar clicar em nada.
@@ -100,6 +127,12 @@ export function ComDados({ children }: { children: ReactNode }) {
         // os dados dele saírem; o que apareceu só entra depois que os dados dele chegarem.
         const mudou = situacao.escondidos.join() !== naTela.current.join();
         if (mudou) esconder([...new Set([...situacao.escondidos, ...naTela.current])]);
+        // (sem a versão delas na resposta: o site voltou para antes de as logos existirem)
+        if (situacao.logos !== undefined && situacao.logos !== versaoDasLogos.current) {
+          const novas = await baixarLogos();
+          if (!vale) return;
+          if (novas) porLogos(novas);
+        }
         if (situacao.versao !== null && situacao.versao !== versaoNaTela.current) {
           const novo = await carregar();
           // se a busca nova falhar, os números que já estão na tela continuam
@@ -133,7 +166,7 @@ export function ComDados({ children }: { children: ReactNode }) {
       window.clearInterval(relogio);
       document.removeEventListener('visibilitychange', aoVoltar);
     };
-  }, [atualizar, esconder]);
+  }, [atualizar, esconder, porLogos]);
 
   // Cada troca de tela ou de filtro também pergunta: quem foi removido ou bloqueado cai no próximo toque, sem esperar.
   useEffect(() => {
@@ -147,7 +180,17 @@ export function ComDados({ children }: { children: ReactNode }) {
     setVez((n) => n + 1);
   }, []);
   const valor = useMemo(() => ({ estado, tentarDeNovo }), [estado, tentarDeNovo]);
-  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+  const recarregarLogos = useCallback(async () => {
+    const novas = await baixarLogos();
+    if (novas) porLogos(novas);
+    return novas?.enviadas ?? null;
+  }, [porLogos]);
+  const valorDasLogos = useMemo(() => ({ enviadas: logos.enviadas, recarregar: recarregarLogos }), [logos, recarregarLogos]);
+  return (
+    <ComLogos value={valorDasLogos}>
+      <Contexto.Provider value={valor}>{children}</Contexto.Provider>
+    </ComLogos>
+  );
 }
 
 export function useDados(): Valor {

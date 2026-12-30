@@ -48,6 +48,8 @@ export const ERROS: Record<CodigoDeErro, Texto> = {
   envio_incompleto: { pt: 'Arquivo não chegou inteiro. Enviar de novo.', en: 'The file did not arrive complete. Upload it again.' },
   sem_espaco: { pt: 'Espaço dos anexos cheio. Apagar goals antigos com vídeo.', en: 'Attachment storage full. Delete old goals with videos.' },
   so_olhar: { pt: 'Só visualização. Voltar para Administrador para fazer mudanças.', en: 'View only. Switch back to Administrator to make changes.' },
+  imagem_invalida: { pt: 'Imagem não aceita. Usar PNG, JPG, WebP ou SVG.', en: 'Image not accepted. Use PNG, JPG, WebP or SVG.' },
+  logos_cheias: { pt: 'Espaço das logos cheio. Apagar times que não são mais usados.', en: 'Logo storage full. Delete teams no longer in use.' },
   goals_demais: { pt: 'Limite de goals atingido. Apagar os antigos.', en: 'Goal limit reached. Delete old goals.' },
 };
 
@@ -94,4 +96,10 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   criou_goal: { pt: '{quem} criou um goal para {alvo}', en: '{quem} created a goal for {alvo}' },
   mudou_goal: { pt: '{quem} mudou um goal de {alvo}', en: '{quem} changed a goal of {alvo}' },
   apagou_goal: { pt: '{quem} apagou um goal de {alvo}', en: '{quem} deleted a goal of {alvo}' },
+  // {alvo} = o time (o modo, ou o nome de antes, vem depois)
+  trocou_logo: { pt: '{quem} trocou a logo de {alvo}', en: '{quem} changed the logo of {alvo}' },
+  tirou_logo: { pt: '{quem} tirou a logo de {alvo}', en: '{quem} removed the logo of {alvo}' },
+  mudou_logo_de_time: { pt: '{quem} passou para {alvo} a logo de outro nome', en: '{quem} moved to {alvo} the logo of another name' },
+  adicionou_time: { pt: '{quem} adicionou o time {alvo}', en: '{quem} added the team {alvo}' },
+  apagou_time: { pt: '{quem} apagou o time {alvo} da lista de logos', en: '{quem} deleted the team {alvo} from the logo list' },
 };

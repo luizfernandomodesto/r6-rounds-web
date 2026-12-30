@@ -116,6 +116,13 @@
   /* a imagem ou o vídeo de um goal, grande: o fundo atrás e o botão em cima dele */
   --p-atras-do-visor: rgba(6, 8, 16, .97);
   --p-no-visor: rgba(255, 255, 255, .16);
+  /* os quadros das logos em People: cada um com o cartão do modo dele, seja qual for o que está na tela */
+  --p-modo-claro: #FFFFFF;
+  --p-modo-claro-t: #101729;
+  --p-modo-claro-linha: #CBD2E1;
+  --p-modo-escuro: #171C2D;
+  --p-modo-escuro-t: #E9ECF5;
+  --p-modo-escuro-linha: #3A4363;
   /* os blocos cheios do ataque e da defesa */
   --bloco-atk: linear-gradient(162deg, #FF7D40 0%, #FF671F 100%);
   --bloco-atk-t: #2A0E00;

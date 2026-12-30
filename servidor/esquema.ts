@@ -235,4 +235,30 @@ export const PASSOS: readonly string[] = [
   -- o quadro First Duels saiu da tela de um jogador
   DELETE FROM escondidos WHERE item = 'jogadores.aberturas';
   `,
+  `
+  -- As logos dos times enviadas em People (logos.ts). chave = o time (shared/times.ts); nome = como estava na planilha. Com uma só, ela
+  -- vale para os dois modos. id muda a cada imagem. Só tabelas novas: uma versão do site de antes disto continua funcionando com o banco
+  CREATE TABLE logos (
+    chave    TEXT NOT NULL,
+    modo     TEXT NOT NULL CHECK (modo IN ('claro', 'escuro')),
+    nome     TEXT NOT NULL,
+    id       TEXT NOT NULL,
+    tipo     TEXT NOT NULL CHECK (tipo IN ('image/webp', 'image/png')),
+    conteudo BLOB NOT NULL,
+    PRIMARY KEY (chave, modo)
+  );
+  -- os times escritos à mão, que a planilha ainda não tem
+  CREATE TABLE times (chave TEXT PRIMARY KEY, nome TEXT NOT NULL);
+  -- O registro das logos. Fica à parte porque a tela de antes disto quebra ao ler um tipo de evento que não conhece: se o site voltar
+  -- para aquela versão, People continua abrindo. Os ids são da mesma fila da tabela "registro" (Banco.anotar)
+  CREATE TABLE registro_a_parte (
+    id      INTEGER PRIMARY KEY,
+    quando  INTEGER NOT NULL,
+    tipo    TEXT NOT NULL,
+    quem    TEXT,
+    alvo    TEXT,
+    pais    TEXT,
+    detalhe TEXT
+  );
+  `,
 ];

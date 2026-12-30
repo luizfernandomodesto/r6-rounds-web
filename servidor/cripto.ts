@@ -4,11 +4,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 // Os tipos da Cloudflare chamam o Buffer de "any"; aqui ele ganha tipo de novo, e o resto do servidor usa estas funções.
 interface FabricaDeBuffer {
   from(texto: string, formato: 'base64url'): Uint8Array;
-  from(bytes: Uint8Array): { toString(formato: 'base64url'): string };
+  from(bytes: Uint8Array): { toString(formato: 'base64url' | 'base64'): string };
 }
 const Fabrica = (buffer as unknown as { Buffer: FabricaDeBuffer }).Buffer;
 
 export const paraTexto = (bytes: Uint8Array): string => Fabrica.from(bytes).toString('base64url');
+/** Para um endereço "data:", que não aceita o de cima. */
+export const emBase64 = (bytes: Uint8Array): string => Fabrica.from(bytes).toString('base64');
 export const deTexto = (texto: string): Uint8Array => new Uint8Array(Fabrica.from(texto, 'base64url'));
 
 export function juntar(pedacos: Uint8Array[]): Uint8Array<ArrayBuffer> {

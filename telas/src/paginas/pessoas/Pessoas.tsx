@@ -1,16 +1,19 @@
 /**
- * Quem entra no site (aceitar, bloquear, remover, ligar a um jogador), os dados que a planilha manda e o registro do
- * que aconteceu. Só administrador chega aqui, e o servidor confere de novo em cada pedido.
+ * Quem entra no site (aceitar, bloquear, remover, ligar a um jogador), os dados que a planilha manda, o registro do
+ * que aconteceu e as logos dos times. Só administrador chega aqui, e o servidor confere de novo em cada pedido.
  */
 import { useCallback, useState } from 'react';
+import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { useT } from '../../nucleo/lingua';
 import { Link } from '../../nucleo/rota';
+import { logos as L } from '../../textos/logos';
 import { pessoas as T } from '../../textos/pessoas';
 import { visao as V } from '../../textos/visao';
 import { Contas } from './Contas';
 import { DadosDaPlanilha } from './DadosDaPlanilha';
+import { irAsLogos, LogosDosTimes } from './logos/LogosDosTimes';
 import { Registro } from './Registro';
 
 export function Pessoas() {
@@ -23,9 +26,13 @@ export function Pessoas() {
       <Cabeca
         titulo={t(T.titulo)}
         lado={
-          <Link className="botao suave" para={CAMINHOS.visao}>
-            {t(V.titulo)}
-          </Link>
+          <>
+            {/* a página é comprida, e as logos ficam no fim dela */}
+            <Botao onClick={irAsLogos}>{t(L.titulo)}</Botao>
+            <Link className="botao suave" para={CAMINHOS.visao}>
+              {t(V.titulo)}
+            </Link>
+          </>
         }
       />
       <div className="pe-grade">
@@ -37,6 +44,7 @@ export function Pessoas() {
           <Registro key={mudancas} />
         </div>
       </div>
+      <LogosDosTimes aoMudar={mudou} />
     </>
   );
 }

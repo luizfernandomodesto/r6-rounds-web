@@ -4,6 +4,7 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
+import { acertarChaves } from '../servidor/chaves';
 import { PAPEL, PASSOS } from '../servidor/esquema';
 import { estaAVista, type Item } from '../shared/visao';
 
@@ -20,6 +21,7 @@ const PASSO_DO_OPK_NO_RANKING = 13;
 const PASSO_DO_QUE_TRABALHAR = 14;
 const PASSO_DO_GOAL_PRIVADO = 15;
 const PASSO_SEM_DUELOS = 16;
+const PASSO_DAS_LOGOS = 18;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -303,5 +305,38 @@ describe('o passo que tira a tela Duels', () => {
     const depois = escondidosDepois(PASSO_SEM_DUELOS);
     const ficam: [string, string][] = [['player', 'geral.duelos'], ['player', 'jogadores.duelosDoTime'], ['staff', 'jogadores.mapaDeDuelos'], ['staff', 'mapas.duelos']];
     expect(depois([['player', 'duelos'], ['player', 'duelos.lista'], ['staff', 'duelos.numeros'], ...ficam])).toEqual(ficam.map((x) => x.join(' ')));
+  });
+});
+
+describe('o passo das logos', () => {
+  it('só cria tabelas: nada do que já existe muda, e a versão anterior do site continua servindo', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DAS_LOGOS)) b.exec(passo);
+    b.exec("INSERT INTO registro (quando, tipo, quem) VALUES (1, 'entrou', 'x')");
+    const oQueHa = () => b.prepare("SELECT name, sql FROM sqlite_master WHERE name NOT IN ('logos', 'times', 'registro_a_parte') AND tbl_name NOT IN ('logos', 'times') ORDER BY name").all();
+    const antes = oQueHa();
+    b.exec(PASSOS[PASSO_DAS_LOGOS]!);
+    expect(oQueHa()).toEqual(antes);
+    expect(b.prepare('SELECT tipo FROM registro').all().map((l) => ({ ...l }))).toEqual([{ tipo: 'entrou' }]);
+    // as colunas das duas tabelas do registro são as mesmas, na mesma ordem: uma linha passa inteira de uma para a outra
+    const colunas = (tabela: string) => b.prepare(`SELECT name FROM pragma_table_info('${tabela}')`).all().map((l) => l['name']);
+    expect(colunas('registro_a_parte')).toEqual(colunas('registro'));
+  });
+});
+
+describe('a chave do time que muda com um apelido novo', () => {
+  it('ao ligar, a logo guardada vai para a chave de agora; se já há outra lá, as duas ficam', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS) b.exec(passo);
+    const por = (chave: string, nome: string) => b.prepare("INSERT INTO logos VALUES (?, 'claro', ?, 'x', 'image/png', x'00')").run(chave, nome);
+    por('nomedeantes', 'Araras FC');
+    por('ospandas', 'Os Pandas');
+    por('pandas', 'Os Pandas');
+    const banco = {
+      todos: (sql: string) => b.prepare(sql).all(),
+      rodar: (sql: string, ...v: string[]) => void b.prepare(sql).run(...v),
+    };
+    acertarChaves(banco);
+    expect(b.prepare('SELECT chave FROM logos ORDER BY chave').all().map((l) => l['chave'])).toEqual(['ararasfc', 'ospandas', 'pandas']);
   });
 });

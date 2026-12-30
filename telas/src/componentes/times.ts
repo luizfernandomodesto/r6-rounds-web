@@ -1,3 +1,4 @@
+import { chavesDaLogo, type LogoEnviada, NOMES_DOS_TIMES } from '../../../shared/times';
 import type { Tema } from '../nucleo/tema';
 
 /** Os outros times da NAL, com o nome que a planilha usa e a logo em telas/public/times ("Packer" joga a liga como For Fun). */
@@ -16,42 +17,12 @@ export const TIMES_DA_LIGA: readonly { nome: string; logo: string }[] = [
 /** O escudo que o Rainbow Six dá aos times pouco conhecidos. */
 export const LOGO_GENERICA = '/times/generica.webp';
 
-/** Cada logo e os nomes que levam a ela, sem espaço, ponto nem maiúscula. */
-const NOMES: Readonly<Record<string, readonly string[]>> = {
-  m80: ['m80'],
-  ssg: ['ssg', 'spacestation', 'spacestationgaming'],
-  sr: ['shopify', 'shopifyrebellion', 'sr'],
-  wc: ['wildcard', 'wc', 'wildcardgaming'],
-  c9: ['cloud9', 'c9'],
-  '5f': ['fivefears', '5f', '5fears'],
-  dz: ['darkzero', 'dz', 'darkzeroesports'],
-  packer: ['packer', 'forfun', 'forfunesports', '4fun'],
-  ol: ['outlast', 'ol', 'outlastgaming'],
-  cag: ['cyclops', 'cag', 'cagosaka', 'cyclopsathletegaming'],
-  weibo: ['weibo', 'weibogaming', 'wbg'],
-  fearx: ['fearx', 'bnkfearx'],
-  falcons: ['falcons', 'teamfalcons'],
-  faze: ['faze', 'fazeclan'],
-  g2: ['g2', 'g2esports'],
-  liquid: ['liquid', 'teamliquid', 'tl'],
-  los: ['los'],
-  vp: ['virtuspro', 'vp'],
-  scarz: ['scarz'],
-  secret: ['secret', 'teamsecret'],
-  aelix: ['aelix'],
-  arial: ['arialarise', 'arial', 'aa'],
-  jj: ['jj', 'jjandco', 'jjnco', 'jjco'],
-  hkm: ['hakikimori', 'hkm'],
-  sesh: ['sesh', 'teamsesh'],
-};
-const LOGOS: ReadonlyMap<string, string> = new Map(Object.entries(NOMES).flatMap(([arquivo, nomes]) => nomes.map((n) => [n, `/times/${arquivo}.webp`] as const)));
+const LOGOS: ReadonlyMap<string, string> = new Map(Object.keys(NOMES_DOS_TIMES).map((time) => [time, `/times/${time}.webp`]));
 
-/** A logo do time pelo nome da planilha; o time de base usa a do principal ("DarkZero AC"). null = time sem logo conhecida. */
+/** A logo que vem com o site, pelo nome da planilha; o time de base usa a do principal ("DarkZero AC"). null = time sem logo conhecida. */
 export function logoDoTime(nome: string): string | null {
-  const palavras = nome.trim().toLowerCase().split(/\s+/);
-  const junto = (p: readonly string[]) => p.join('').replace(/[^a-z0-9]/g, '');
-  const base = /^(ac|acad|academy)$/.test(palavras.at(-1)!) ? palavras.slice(0, -1) : palavras;
-  return LOGOS.get(junto(palavras)) ?? LOGOS.get(junto(base)) ?? null;
+  for (const chave of chavesDaLogo(nome)) if (LOGOS.has(chave)) return LOGOS.get(chave)!;
+  return null;
 }
 
 export const ARQUIVOS_DE_TIME: readonly string[] = [...new Set(LOGOS.values()), LOGO_GENERICA];
@@ -60,3 +31,25 @@ export const ARQUIVOS_DE_TIME: readonly string[] = [...new Set(LOGOS.values()), 
 export const COM_VERSAO_ESCURA: ReadonlySet<string> = new Set(['5f', 'aelix', 'cag', 'dz', 'faze', 'fearx', 'g2', 'liquid', 'ol', 'scarz', 'secret', 'sr', 'wc'].map((n) => `/times/${n}.webp`));
 
 export const logoNoTema = (logo: string, tema: Tema): string => (tema === 'escuro' && COM_VERSAO_ESCURA.has(logo) ? logo.replace('.webp', '-escuro.webp') : logo);
+
+/** As enviadas em People que esta conta vê, pela chave do time (nucleo/logos.ts). */
+export type Enviadas = ReadonlyMap<string, LogoEnviada>;
+
+/** Para o fundo claro e para o escuro; `generica`: o time não tem logo nenhuma e fica com o escudo do jogo. */
+export interface LogoNosDoisModos {
+  claro: string;
+  escuro: string;
+  generica: boolean;
+}
+
+/** A logo de um time: a enviada (com uma só, vale para os dois modos), a que vem com o site ou o escudo do jogo. É a única regra de escolha do site. */
+export function logoCompleta(nome: string, enviadas: Enviadas): LogoNosDoisModos {
+  for (const chave of chavesDaLogo(nome)) {
+    const { claro, escuro } = enviadas.get(chave) ?? {};
+    const uma = claro ?? escuro;
+    if (uma) return { claro: uma, escuro: escuro ?? uma, generica: false };
+  }
+  const doSite = logoDoTime(nome);
+  const logo = doSite ?? LOGO_GENERICA;
+  return { claro: logo, escuro: logoNoTema(logo, 'escuro'), generica: doSite === null };
+}

@@ -7,6 +7,7 @@ import type { Banco } from './banco';
 import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
+import { adicionarTime, apagarTime, guardarLogo, lerLogos, listarTimes, moverLogo, tirarLogo } from './logos';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
@@ -47,6 +48,7 @@ export function criarRotas(b: Banco) {
   app.get('/api/dados', (c) => lerDados(b, c));
   app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
   app.get('/api/agenda', (c) => lerAgenda(b, c));
+  app.get('/api/logos', (c) => lerLogos(b, c));
 
   // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
   app.use('/api/goals/*', async (c: Contexto, next) => {
@@ -95,6 +97,12 @@ export function criarRotas(b: Banco) {
   app.get('/api/admin/visao', (c) => c.json(lerVisao(b)));
   app.post('/api/admin/visao/esconder', (c) => mudarVisao(b, c, true));
   app.post('/api/admin/visao/mostrar', (c) => mudarVisao(b, c, false));
+  app.get('/api/admin/times', (c) => c.json(listarTimes(b)));
+  app.post('/api/admin/times', (c) => adicionarTime(b, c));
+  app.post('/api/admin/times/:chave/apagar', (c) => apagarTime(b, c, c.req.param('chave')));
+  app.post('/api/admin/times/:chave/passar', (c) => moverLogo(b, c, c.req.param('chave')));
+  app.post('/api/admin/times/:chave/logo/:modo', (c) => guardarLogo(b, c, c.req.param('chave'), c.req.param('modo')));
+  app.post('/api/admin/times/:chave/logo/:modo/tirar', (c) => tirarLogo(b, c, c.req.param('chave'), c.req.param('modo')));
   app.get('/api/admin/dados', (c) => c.json(painelDosDados(b)));
   app.post('/api/admin/dados/chave', (c) => gerarChaveDeEnvio(b, c));
   app.post('/api/admin/dados/:id/usar', (c) => decidirSegurada(b, c, idDe(c), true));

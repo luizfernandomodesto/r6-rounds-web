@@ -12,12 +12,14 @@ interface Props {
   fechar?: string;
   /** true = botão vermelho (remover, bloquear). */
   perigo?: boolean;
+  /** O botão de confirmar fica parado (salvando, ou falta algo). */
+  parada?: boolean;
   aoConfirmar: () => void;
   aoFechar: () => void;
 }
 
 /** Janela de confirmação: um <dialog> de verdade (prende o foco, fecha com Esc). */
-export function Janela({ aberta, titulo, children, confirmar, fechar, perigo, aoConfirmar, aoFechar }: Props) {
+export function Janela({ aberta, titulo, children, confirmar, fechar, perigo, parada = false, aoConfirmar, aoFechar }: Props) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -42,7 +44,7 @@ export function Janela({ aberta, titulo, children, confirmar, fechar, perigo, ao
       {children && <div className="janela-texto">{children}</div>}
       <div className="janela-acoes">
         <Botao onClick={aoFechar}>{fechar ?? t(comum.cancelar)}</Botao>
-        <Botao variante={perigo ? 'perigo' : 'primario'} onClick={aoConfirmar}>
+        <Botao variante={perigo ? 'perigo' : 'primario'} disabled={parada} onClick={aoConfirmar}>
           {confirmar}
         </Botao>
       </div>

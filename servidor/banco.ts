@@ -2,13 +2,16 @@ import { DurableObject } from 'cloudflare:workers';
 import type { TipoDeEvento } from '../shared/contrato';
 import type { Ambiente } from './ambiente';
 import { apagarArquivos, marcarEsquecidos } from './anexos';
+import { acertarChaves } from './chaves';
 import { PASSOS } from './esquema';
 import { criarRotas } from './rotas';
 import { DIA } from './tempo';
 
-const GUARDA_DO_REGISTRO = { dias: 365, linhas: 5000, deGoals: 1000 };
+const GUARDA_DO_REGISTRO = { dias: 365, linhas: 5000, deGoals: 1000, aParte: 1000 };
 /** Cada clique no progresso de um goal é uma linha: elas são contadas à parte, para não empurrar para fora quem entrou e quem foi bloqueado. */
 const DE_GOALS = "('criou_goal', 'mudou_goal', 'apagou_goal')";
+/** Os que vão para a tabela "registro_a_parte" (o motivo está em esquema.ts). */
+const A_PARTE: ReadonlySet<TipoDeEvento> = new Set<TipoDeEvento>(['trocou_logo', 'tirou_logo', 'mudou_logo_de_time', 'adicionou_time', 'apagou_time']);
 
 type Valor = string | number | ArrayBuffer | null;
 type LinhaDoBanco = Record<string, Valor>;
@@ -28,6 +31,7 @@ export class Banco extends DurableObject<Ambiente> {
     this.rotas = criarRotas(this);
     void ctx.blockConcurrencyWhile(async () => {
       this.atualizarEsquema();
+      acertarChaves(this);
       if ((await ctx.storage.getAlarm()) === null) await ctx.storage.setAlarm(this.agora() + DIA);
     });
   }
@@ -78,15 +82,19 @@ export class Banco extends DurableObject<Ambiente> {
 
   /** Uma linha no registro que o administrador vê. Nunca recebe senha, código nem o que alguém digitou errado. */
   anotar(tipo: TipoDeEvento, dados: { quem?: string; alvo?: string; pais?: string | null; detalhe?: Record<string, string | number> } = {}): void {
-    this.rodar(
-      'INSERT INTO registro (quando, tipo, quem, alvo, pais, detalhe) VALUES (?, ?, ?, ?, ?, ?)',
+    const { id } = this.um<{ id: number }>(
+      'INSERT INTO registro (quando, tipo, quem, alvo, pais, detalhe) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
       this.agora(),
       tipo,
       dados.quem ?? null,
       dados.alvo ?? null,
       dados.pais ?? null,
       dados.detalhe ? JSON.stringify(dados.detalhe) : null,
-    );
+    )!;
+    if (!A_PARTE.has(tipo)) return;
+    // o id vem da fila do registro (que nunca repete um): é o que mantém a ordem quando as duas tabelas são lidas juntas
+    this.rodar('INSERT INTO registro_a_parte SELECT * FROM registro WHERE id = ?', id);
+    this.rodar('DELETE FROM registro WHERE id = ?', id);
   }
 
   // ---- manutenção
@@ -115,6 +123,8 @@ export class Banco extends DurableObject<Ambiente> {
       for (const [quais, linhas] of [[`NOT IN ${DE_GOALS}`, GUARDA_DO_REGISTRO.linhas], [`IN ${DE_GOALS}`, GUARDA_DO_REGISTRO.deGoals]] as const) {
         this.rodar(`DELETE FROM registro WHERE tipo ${quais} AND id <= (SELECT id FROM registro WHERE tipo ${quais} ORDER BY id DESC LIMIT 1 OFFSET ?)`, linhas);
       }
+      this.rodar('DELETE FROM registro_a_parte WHERE quando < ?', agora - GUARDA_DO_REGISTRO.dias * DIA);
+      this.rodar('DELETE FROM registro_a_parte WHERE id <= (SELECT id FROM registro_a_parte ORDER BY id DESC LIMIT 1 OFFSET ?)', GUARDA_DO_REGISTRO.aParte);
     });
   }
 }

@@ -9,6 +9,7 @@ import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
 import { diaEHora } from '../../nucleo/atualizado';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { usePedido } from '../../nucleo/usePedido';
+import { logos as L } from '../../textos/logos';
 import { pessoas as T } from '../../textos/pessoas';
 import { preencher } from '../../textos/tipos';
 import { nomesDaVisao, quadradosQueSairam, visao as V } from '../../textos/visao';
@@ -24,7 +25,8 @@ export function Registro() {
   const [antigas, setAntigas] = useState<RespostaRegistro>({ eventos: [], proximo: null });
   const [mostrar, setMostrar] = useState(NO_COMECO);
   const [erroDasAntigas, setErro] = useState<ErroDaApi | null>(null);
-  const eventos = resposta ? [...resposta.eventos, ...antigas.eventos] : null;
+  // um tipo que esta versão da tela não conhece (o site acabou de mudar) fica de fora, em vez de derrubar a página
+  const eventos = resposta ? [...resposta.eventos, ...antigas.eventos].filter((e) => Object.hasOwn(EVENTOS, e.tipo)) : null;
   const proximo = antigas.eventos.length ? antigas.proximo : (resposta?.proximo ?? null);
   const erro = erroDaPrimeira ?? erroDasAntigas;
 
@@ -46,8 +48,10 @@ export function Registro() {
       const nome = t(titulo);
       return t(T.comItem, { texto: base, item: TELAS.has(item as Tela) ? nome : t(V.dentroDaTela, { tela: t(nomesDaVisao[telaDo(item as Quadrado)]), quadrado: nome }) });
     }
-    const jogador = e.detalhe?.jogador;
-    return jogador === undefined ? base : t(T.comJogador, { texto: base, jogador });
+    const { jogador, modo, de } = e.detalhe ?? {};
+    if (modo !== undefined) return t(T.comItem, { texto: base, item: t(modo === 'escuro' ? L.escuro : L.claro) });
+    const mais = jogador ?? de;
+    return mais === undefined ? base : t(T.comJogador, { texto: base, jogador: mais });
   };
 
   if (!eventos) return erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />;

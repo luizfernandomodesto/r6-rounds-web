@@ -89,6 +89,11 @@ describe('os tokens dos dois temas', () => {
     expect([COR_DA_BARRA.claro, COR_DA_BARRA.escuro]).toEqual([CLARO.fundo, ESCURO.fundo]);
   });
 
+  it('os quadros das logos em People têm o cartão e a letra do modo de cada um', () => {
+    expect([CLARO['p-modo-claro'], CLARO['p-modo-claro-t']]).toEqual([CLARO.card, CLARO.tinta]);
+    expect([CLARO['p-modo-escuro'], CLARO['p-modo-escuro-t']]).toEqual([ESCURO.card, ESCURO.tinta]);
+  });
+
   it('nem preto puro nem cinza morto no fundo, e cada camada mais clara que a de baixo', () => {
     const camadas = ['fundo', 'painel', 'card', 'suave', 'por-cima', 'dica'].map((n) => cores(ESCURO, n)[0]!);
     const luzes = camadas.map((c) => luz(c.slice(0, 3) as Rgb));

@@ -50,8 +50,9 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste; o mesmo `Clear-Site-Data` |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
 | `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
-| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos, agendaAte, planilha?: {contato, segurada, descartada}}` |
+| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos, agendaAte, logos, planilha?: {contato, segurada, descartada}}` |
 | `GET /api/agenda` | | `{agenda: {eventos, de, ate, recebidaEm}}`, ou `{agenda: null}` se ela nunca chegou. Erro: `404 nao_existe` para quem não vê `inicio.agenda` |
+| `GET /api/logos` | | `{versao, logos: {<chave>: {claro?, escuro?}}}`: as logos de time enviadas em People que esta conta vê (abaixo) |
 
 `pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
 administrador (abaixo) só ele abre. O tipo escolhido no pedido é só um pedido: o administrador vê e muda.
@@ -62,7 +63,7 @@ administrador ainda não ligou). A tela de jogador abre nele; se o nome não exi
 ### O administrador vendo como Player ou Staff
 
 Com o cabeçalho `X-Ver-Como: player` (ou `staff`), um **administrador** recebe em `GET /api/eu`, `/api/dados`, `/api/dados/situacao`,
-`/api/agenda` e `/api/goals` o mesmo que uma conta daquele tipo, sem jogador ligado e sem goals próprios (os privados não aparecem para
+`/api/logos`, `/api/agenda` e `/api/goals` o mesmo que uma conta daquele tipo, sem jogador ligado e sem goals próprios (os privados não aparecem para
 Player). `GET /api/eu` vem com `vendo: true` e `pessoa.papel` é o escolhido; sem `admin` e sem `dono`. Todo `POST` em `/api/goals`
 responde `403 so_olhar`: nesse modo nada é gravado. O resto (sair, trocar a senha, `/api/admin`) não muda, porque a sessão continua
 sendo a dele. De qualquer outra conta, ou com outro valor, o cabeçalho é ignorado: ninguém ganha nada mandando ele.
@@ -161,6 +162,18 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 - A Home pede ao abrir, a cada 2 minutos com a aba à vista e ao voltar a ela. `agendaAte`, de `GET /api/dados/situacao`, diz antes se há
   agenda, para o quadro não aparecer e sumir. Ela não muda a `versao` dos dados. O texto é de fora do site: nunca entra como HTML.
 
+### As logos dos times
+
+As que vêm com o site são arquivos (`telas/public/times`); as enviadas em People ficam no banco e ganham delas. `<chave>` é o time:
+`chaveDoTime(nome)`, de `shared/times.ts`, a mesma regra dos dois lados (maiúscula, espaço, sigla e apelido). A imagem vem dentro da
+resposta, como `data:`: não há endereço por imagem, nada fica no cache do navegador, e a lista toda vai num pedido só (no máximo 1,5 MB
+de imagens somadas; uma costuma ter 6 KB). Com um modo só, a imagem vale para os dois; quem escolhe é `logoCompleta` (`times.ts`).
+
+- **Quem não pode saber o adversário não descobre por aqui**: Player e Staff só recebem as logos dos times que estão nas colunas de nome
+  que `GET /api/dados` manda para eles. Time adicionado à mão que ainda não está na planilha só o administrador recebe.
+- `versao` só depende das que a conta vê ('' = nenhuma) e vem também em `logos`, de `GET /api/dados/situacao`: se for outra, a tela pede a
+  lista de novo. Muda a cada imagem salva, mesmo igual à de antes.
+
 ## Administrador (os outros recebem `403 so_administrador`)
 
 | Rota | Corpo | Certo |
@@ -170,10 +183,16 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 | `POST /api/admin/usuarios/:id/jogador` | `{jogador}` (1 a 60 letras) | `{ok}`: liga a conta a um jogador |
 | `POST /api/admin/usuarios/:id/link-de-senha` | | `201 {caminho, expiraEm}` |
 | `POST /api/admin/pedidos/apagar` | | `{ok, apagados}`: apaga todos os que esperam e zera o limite de cadastros do dia |
-| `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho; um ano, até 1000 eventos de goals e 5000 dos outros, para um não empurrar o outro para fora |
+| `GET /api/admin/registro?antes=<id>` | | `{eventos, proximo}`, 100 por vez, do mais novo ao mais velho; um ano, até 1000 eventos de goals, 1000 de logos e 5000 dos outros, para um não empurrar o outro para fora |
 | `GET /api/admin/visao` | | `{escondidos: {player, staff}}`: o que cada função não vê |
 | `POST /api/admin/visao/esconder` | `{papel, item}` | o mesmo de `GET /api/admin/visao`, já com a mudança |
 | `POST /api/admin/visao/mostrar` | `{papel, item}` | o mesmo |
+| `GET /api/admin/times` | | `{times: [{chave, nome, nosDados, adicionado}]}`: os da planilha, os escritos à mão e os que só têm a logo guardada (os dois `false`: o nome mudou na planilha) |
+| `POST /api/admin/times` | `{nome}` (até 40 letras) | `201 {chave}`; o que já existe, com qualquer jeito de escrever, só devolve a chave. Erro: `logos_cheias` (100 à mão) |
+| `POST /api/admin/times/:chave/logo/:modo` | os bytes da imagem (`application/octet-stream`); `modo`: `claro` ou `escuro` | `{ok}`. Erros: `imagem_invalida`, `grande_demais` (64 KB), `logos_cheias` (1,5 MB somados) |
+| `POST /api/admin/times/:chave/logo/:modo/tirar` | | `{ok}` |
+| `POST /api/admin/times/:chave/passar` | `{para}` (a chave de outro time, sem logo enviada) | `{ok}`: o time mudou de nome na planilha, e a logo vai junto |
+| `POST /api/admin/times/:chave/apagar` | | `{ok}`: só o que não está na planilha; as logos dele saem também |
 | `GET /api/admin/dados` | | `{atual, segurada, descartada, anteriores, conferidaEm, ultimaRecusa, chave}` |
 | `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
 | `POST /api/admin/dados/:id/usar` | | `{ok}`: a segurada passa a valer |
@@ -211,6 +230,10 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
     sido colada duas vezes), não é perda.
   - A cada contato da planilha a segurada é conferida de novo: acabou o motivo, entra sozinha (`dados_entraram_sozinhos` no
     registro); a planilha voltou a ter o que está no ar, a segurada some.
+- **Imagem de logo**: WebP ou PNG parado, até 144 x 108, conferido pelos bytes (`servidor/imagem.ts`). O navegador é que abre o arquivo
+  escolhido (PNG, JPG, WebP ou SVG), apara, encolhe e converte; SVG nunca chega ao servidor.
+- Os eventos das logos (`trocou_logo` e os outros) ficam na tabela `registro_a_parte`: a tela de versões anteriores a isto quebra com um
+  tipo que não conhece, e assim dá para voltar o site sem perder People. `GET /api/admin/registro` junta as duas.
 - `ultimaRecusa` diz por que a planilha não conseguiu mandar (por exemplo, `coluna_faltando` com `tabela` e `colunas`).
 
 ### O que cada função vê

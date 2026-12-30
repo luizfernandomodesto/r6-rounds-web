@@ -223,7 +223,9 @@ const POR_PAGINA = 100;
 
 export function lerRegistro(b: Banco, antes: number | null): RespostaRegistro {
   const linhas = b.todos<{ id: number; quando: number; tipo: TipoDeEvento; quem: string | null; alvo: string | null; pais: string | null; detalhe: string | null }>(
-    'SELECT id, quando, tipo, quem, alvo, pais, detalhe FROM registro WHERE id < ? ORDER BY id DESC LIMIT ?',
+    `SELECT * FROM (SELECT * FROM registro WHERE id < ?1 ORDER BY id DESC LIMIT ?2)
+     UNION ALL SELECT * FROM (SELECT * FROM registro_a_parte WHERE id < ?1 ORDER BY id DESC LIMIT ?2)
+     ORDER BY id DESC LIMIT ?2`,
     antes ?? Number.MAX_SAFE_INTEGER,
     POR_PAGINA,
   );

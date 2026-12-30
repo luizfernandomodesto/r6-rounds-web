@@ -66,6 +66,8 @@ export interface RespostaSituacaoDosDados {
   escondidos: Item[];
   /** Até que dia vai a agenda do time ("2031-01-20"); null = nunca chegou, ou a conta não a vê. A Home só guarda o lugar dela quando existe. */
   agendaAte: string | null;
+  /** A versão das logos enviadas que esta conta vê (shared/times.ts): se for outra, a tela pede a lista de novo. '' = nenhuma. */
+  logos: string;
 }
 
 /** O que cada tipo de conta não vê. */
@@ -200,6 +202,11 @@ export const TIPOS_DE_EVENTO = [
   'criou_goal',
   'mudou_goal',
   'apagou_goal',
+  'trocou_logo',
+  'tirou_logo',
+  'mudou_logo_de_time',
+  'adicionou_time',
+  'apagou_time',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 
@@ -291,6 +298,9 @@ export const CODIGOS_DE_ERRO = {
   sem_espaco: 507,
   goals_demais: 507,
   so_olhar: 403,
+  // das logos dos times
+  imagem_invalida: 415,
+  logos_cheias: 507,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 

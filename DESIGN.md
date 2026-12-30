@@ -78,7 +78,7 @@ abas abertas.
 - **Papel.** Imprimir sai sempre no claro: os tokens do escuro ficam dentro de `@media screen`, e `nucleo/tema.ts` põe o claro
   (as logos e os ícones) enquanto o navegador monta as folhas.
 - **Logos.** A de tinta escura tem a versão `-escuro` (a mesma logo com a tinta clara), em `COM_VERSAO_ESCURA` (`times.ts`); a do
-  time também. Foto de pessoa e de mapa não muda.
+  time também. Foto de pessoa e de mapa não muda. A enviada em People ganha da que vem com o site; com uma só, ela vale nos dois modos.
 
 **Cor nova** é sempre token em `tokens.css`, com o valor dos dois temas: fundo, texto e desenho são tokens separados quando a mesma
 cor não serve para os três. `telas/src/estilo/cores.test.ts` reprova: cor solta fora de `tokens.css` (as exceções, quase todas em
@@ -100,6 +100,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
+| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 5, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
@@ -250,6 +251,14 @@ diante é computador (menu no topo, grade, tudo aberto).
   avisos da leitura só para o dono do site, versões anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
   mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
   confirmação.
+  **Team Logos**, no fim (o botão no alto da página leva até lá): um cartão por time da planilha, mais os de "Add Team", com um quadro para
+  Light Mode e outro para Dark Mode, cada um sobre o cartão daquele modo de verdade (`--p-modo-*`), seja qual for o que está na tela. Em
+  cima, os que estão fora da planilha com uma logo guardada (o nome mudou: "Move Logo" passa para o novo), depois os sem logo, com a conta no título.
+  O quadro é um botão, e também recebe o arquivo arrastado; diz de onde vem a imagem (enviada, igual à do outro modo, do site, do time
+  principal). Escolhida a imagem, a janela mostra os dois modos, grande e do tamanho do site, e só o Save grava. Fundo de uma cor só em volta
+  da logo: avisa e oferece "Remove Background", desligado de início; sai só o que está ligado à beirada, para o branco de dentro ficar.
+  Undo desfaz a última mudança do time enquanto a página está aberta e ninguém trocou de novo. Quem ganha a logo não muda de lugar na lista até a
+  próxima visita.
 - **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
   "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado
   de fora) escondida, os de dentro ficam apagados e a escolha deles fica guardada. O bonequinho marca o que tem dados por

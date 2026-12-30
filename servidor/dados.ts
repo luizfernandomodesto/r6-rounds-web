@@ -4,6 +4,7 @@ import { agendaAte } from './agenda';
 import type { Banco } from './banco';
 import { type Contagem, conferirRemessa, contarTabelas, encolheu, REGRA_DA_CONTAGEM } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
+import { versaoDasLogos } from './logos';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { DIA, MINUTO } from './tempo';
@@ -36,6 +37,12 @@ const acharPorEstado = (b: Banco, estado: 'atual' | 'segurada' | 'descartada'): 
 /** O que foi guardado, comprimido como veio. */
 const conteudoDe = (b: Banco, id: number): Uint8Array =>
   juntar(b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', id).map((p) => new Uint8Array(p.conteudo)));
+
+/** A que está no ar, para quem precisa ler algo dela; abrir custa, então só quando a versão é outra. */
+export function remessaNoAr(b: Banco): { versao: string; abrir: () => Remessa } | null {
+  const atual = acharPorEstado(b, 'atual');
+  return atual && { versao: atual.versao, abrir: () => JSON.parse(gunzipSync(conteudoDe(b, atual.id)).toString('utf8')) as Remessa };
+}
 
 /** A contagem de uma remessa guardada, no jeito de contar de hoje. Contada de outro jeito, é refeita do conteúdo, uma vez só. */
 function contagemDe(b: Banco, l: LinhaDaRemessa): Contagem {
@@ -273,6 +280,7 @@ export function situacaoDosDados(b: Banco, c: Contexto): Response {
     conferidaEm: numero(b.lerAjuste('conferida_em')),
     escondidos: escondidosDe(b, papel),
     agendaAte: agendaAte(b, papel),
+    logos: versaoDasLogos(b, papel),
     ...(papel === 'admin' && {
       planilha: { contato: numero(b.lerAjuste('ultimo_contato')), segurada: acharPorEstado(b, 'segurada') !== null, descartada: b.lerAjuste('na_descartada') !== null },
     }),
