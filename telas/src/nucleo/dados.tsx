@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Remessa, RespostaSituacaoDosDados } from '../../../shared/contrato';
+import type { Remessa, RespostaSituacaoDosDados, SituacaoDaPlanilha } from '../../../shared/contrato';
 import { anexarOponentes } from '../../../shared/painel/src/analises/index.ts';
 import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
 import { buscar, comoErro, type ErroDaApi, pedir } from './api';
@@ -15,7 +15,7 @@ export type EstadoDosDados =
   | { fase: 'carregando' }
   | { fase: 'vazio' }
   | { fase: 'erro'; erro: ErroDaApi }
-  | ({ fase: 'pronto'; conferidaEm: number | null; agendaAte: string | null } & Baixado);
+  | ({ fase: 'pronto'; conferidaEm: number | null; agendaAte: string | null; planilha?: SituacaoDaPlanilha | undefined } & Baixado);
 
 interface Valor {
   estado: EstadoDosDados;
@@ -51,7 +51,7 @@ type Pronto = Extract<EstadoDosDados, { fase: 'pronto' }>;
 async function carregar(): Promise<EstadoDosDados | null> {
   try {
     const [baixado, situacao] = await Promise.all([baixar(), pedir<RespostaSituacaoDosDados>('/api/dados/situacao')]);
-    return { fase: 'pronto', ...baixado, conferidaEm: situacao.conferidaEm, agendaAte: situacao.agendaAte };
+    return { fase: 'pronto', ...baixado, conferidaEm: situacao.conferidaEm, agendaAte: situacao.agendaAte, planilha: situacao.planilha };
   } catch (erro) {
     const e = comoErro(erro);
     if (e.codigo === 'sem_sessao') return null;
@@ -109,8 +109,13 @@ export function ComDados({ children }: { children: ReactNode }) {
           if (mudou) await atualizar();
         } else {
           if (mudou) await atualizar();
-          const { conferidaEm, agendaAte } = situacao;
-          setEstado((atual): EstadoDosDados => (atual.fase === 'pronto' && (atual.conferidaEm !== conferidaEm || atual.agendaAte !== agendaAte) ? ({ ...atual, conferidaEm, agendaAte } satisfies Pronto) : atual));
+          const { conferidaEm, agendaAte, planilha } = situacao;
+          setEstado((atual): EstadoDosDados => {
+            if (atual.fase !== 'pronto') return atual;
+            const igual =
+              atual.conferidaEm === conferidaEm && atual.agendaAte === agendaAte && atual.planilha?.contato === planilha?.contato && atual.planilha?.segurada === planilha?.segurada;
+            return igual ? atual : ({ ...atual, conferidaEm, agendaAte, planilha } satisfies Pronto);
+          });
         }
       } catch {
         // sem rede agora: os números que estão na tela continuam; na próxima volta tenta de novo

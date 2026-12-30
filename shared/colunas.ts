@@ -42,6 +42,22 @@ export const OBRIGATORIAS: Record<NomeDaTabela, readonly Coluna[]> = {
   eventos: [c('Date'), c('Team'), c('Map'), c('Round'), c('Player'), c('Event')],
 };
 
+/** O que faz de uma linha uma linha da tabela: com um destes em branco, é sujeira ou uma linha pronta para depois. São nomes de OBRIGATORIAS. */
+const CHAVES: Record<NomeDaTabela, readonly string[]> = {
+  mapas: ['DAY', 'TEAM', 'MAP'],
+  rounds: ['Date', 'Map'],
+  eventos: ['Date', 'Player', 'Event'],
+};
+
+/** Em que posição está cada coluna de CHAVES. */
+export function colunasChave(tabela: NomeDaTabela, titulos: readonly string[]): number[] {
+  const chaves = titulos.map(chaveDoTitulo);
+  return OBRIGATORIAS[tabela]
+    .filter((coluna) => CHAVES[tabela].includes(coluna.nome))
+    .map((coluna) => chaves.findIndex(coluna.serve))
+    .filter((i) => i >= 0);
+}
+
 /** Se faltar, o site avisa o administrador e segue. */
 export const OPCIONAIS: Record<NomeDaTabela, readonly Coluna[]> = {
   mapas: [c('Tier'), c('RESULT'), c('VOD LINK')],

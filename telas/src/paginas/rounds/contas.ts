@@ -2,6 +2,8 @@
  * O que as telas de Rounds mostram: quais rounds entram, os números da faixa e como um round é
  * endereçado no link. Só escolhe e conta; as regras de cada linha são as do motor (shared/painel).
  */
+import { chaveDoTitulo } from '../../../../shared/colunas';
+import type { TabelaCrua } from '../../../../shared/contrato';
 import { comMenosRounds, jogosDeMapa, roundsDaAnalise } from '../../../../shared/painel/src/analises/index.ts';
 import { type Dados, diaISO, type Lado, type Resultado, type Round } from '../../../../shared/painel/src/index.ts';
 import { marcadasEm } from '../../componentes/marcadas';
@@ -203,4 +205,21 @@ export function vizinhos(dados: Dados, i: number): { anterior: number | null; pr
   if (!jogo) return { anterior: null, proximo: null };
   const k = jogo.rounds.indexOf(i);
   return { anterior: jogo.rounds[k - 1] ?? null, proximo: jogo.rounds[k + 1] ?? null };
+}
+
+/** A aba crua: títulos e linhas com o número delas na planilha, sem as colunas vazias e sem as linhas ainda por jogar (só o número do round e as caixinhas desmarcadas) nem as que só têm um valor solto. Mais novas primeiro. */
+export function lerCrua(tabela: TabelaCrua, escolhidas?: ReadonlySet<number>) {
+  const [titulos = [], ...resto] = tabela.linhas;
+  const usadas = titulos.map((titulo, c) => titulo.trim() !== '' || resto.some((l) => (l[c] ?? '').trim() !== ''));
+  const colunas = usadas.flatMap((u, c) => (u ? [c] : []));
+  const doNumero = titulos.findIndex((titulo) => /^round(number)?$/.test(chaveDoTitulo(titulo)));
+  const escrita = (v: string, c: number) => c !== doNumero && !/^(false)?$/i.test(v.trim());
+  const linhas: { linha: number; celulas: string[] }[] = [];
+  for (let k = resto.length - 1; k >= 0; k--) {
+    const linha = tabela.primeiraLinha + 1 + k;
+    const l = resto[k]!;
+    if ((escolhidas && !escolhidas.has(linha)) || l.filter(escrita).length < 2) continue;
+    linhas.push({ linha, celulas: colunas.map((c) => l[c] ?? '') });
+  }
+  return { titulos: colunas.map((c) => titulos[c]!.replace(/\s+/g, ' ').trim()), linhas };
 }

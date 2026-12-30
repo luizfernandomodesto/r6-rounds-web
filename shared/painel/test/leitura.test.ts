@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gerar } from '../fixtures/gerador/gerador.ts';
-import { lerPlanilha, qualAba, roundsDeCadaMapa, type Dados } from '../src/index.ts';
+import { lerPlanilha, qualAba, roundsDeCadaMapa, type Dados, type Tabela } from '../src/index.ts';
 import { homepage, ler, linha, TITULOS } from './apoio.ts';
 
 const semAvisos = (d: Dados): unknown => ({ ...d, avisos: null });
@@ -92,6 +92,20 @@ describe('o que é estranho vira aviso, nunca erro', () => {
     const d = lerPlanilha(abas);
     expect(d.rounds).toHaveLength(36);
     expect(d.avisos).toEqual([]);
+  });
+  it('valor solto embaixo da tabela não vira round, mapa nem evento, e não muda nenhum número', () => {
+    const { abas } = gerar({ semente: 7, mapas: 3, esquisitices: false });
+    const solta = (coluna: number, valor: string): string[] => Array.from({ length: 12 }, (_, i) => (i === coluna ? valor : ''));
+    const comSolta = (aba: Tabela): Tabela => [...aba, ...Array.from({ length: 12 }, (_, c) => solta(c, '4711'))];
+    const sujas = { ...abas, '(Scrim) Homepage': comSolta(abas['(Scrim) Homepage']), 'Kill Timings': [...abas['Kill Timings'], solta(0, '4711')] };
+    expect(lerPlanilha(sujas)).toEqual(lerPlanilha(abas));
+    // só o time, só o dia ou só o mapa
+    const d = ler([{}, ...[{ time: '4711' }, { dia: '01/05/26' }, { mapa: '4711' }].map((so) => ({ time: '', tier: '', mapa: '', bomb: '', lado: '', dia: '', ...so }))]);
+    expect(d.rounds.map((r) => r.linha)).toEqual([2]);
+    expect(d.avisos).toEqual([]);
+    // com mais alguma coisa escrita é um round incompleto: continua aparecendo, com o aviso
+    expect(ler([{ time: '', dia: '', mapa: '' }]).rounds).toHaveLength(1);
+    expect(ler([{ mapa: 'Not in the VOD', time: '', tier: '', bomb: '', lado: '', dia: '' }]).rounds).toHaveLength(1);
   });
   it('tudo vira JSON e volta igual', () => {
     const d = lerPlanilha(gerar({ semente: 8, mapas: 12, comRelogio: 1 }).abas);

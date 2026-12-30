@@ -1,9 +1,12 @@
-/** Quando a planilha mandou pela última vez (todos veem) e o aviso de envio parado (só o administrador). */
+/** Quando a planilha mandou pela última vez (todos veem) e o aviso de que algo não está entrando (só o administrador). */
 import { useEffect, useState } from 'react';
 import { formatarDia } from '../../../../shared/painel/src/index.ts';
 import { Aviso } from '../../componentes/Estados';
-import { diaEHora, diaNaLingua, planilhaParou } from '../../nucleo/atualizado';
+import { avisoDaPlanilha, diaEHora, diaNaLingua, planilhaParou } from '../../nucleo/atualizado';
+import { useDados } from '../../nucleo/dados';
+import { DADOS_DA_PLANILHA } from '../../nucleo/destinos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { Link } from '../../nucleo/rota';
 import { useVeAvisos } from '../../nucleo/sessao';
 import { comum } from '../../textos/comum';
 import { inicio as I } from '../../textos/inicio';
@@ -52,9 +55,18 @@ export function EnvioParado({ conferidaEm }: { conferidaEm: number | null }) {
   const { lingua } = useLingua();
   const agora = useAgora();
   const veAvisos = useVeAvisos();
-  if (!veAvisos || !planilhaParou(conferidaEm, agora)) return null;
-  const { dia, hora } = diaEHora(conferidaEm!);
-  return <Aviso>{t(comum.planilhaParou, { dia: diaNaLingua(dia, lingua), hora })}</Aviso>;
+  const { estado } = useDados();
+  const aviso = veAvisos ? avisoDaPlanilha(estado.fase === 'pronto' ? estado.planilha : undefined, conferidaEm, agora) : null;
+  if (!aviso) return null;
+  const ver = (
+    <Link className="link" para={DADOS_DA_PLANILHA}>
+      {t(aviso.tipo === 'segurada' ? comum.decidirNaPlanilha : comum.verDadosDaPlanilha)}
+    </Link>
+  );
+  if (aviso.tipo === 'segurada') return <Aviso>{t(comum.planilhaMenor)} {ver}</Aviso>;
+  const { dia, hora } = diaEHora(aviso.desde);
+  const quando = { dia: diaNaLingua(dia, lingua), hora };
+  return aviso.tipo === 'sem_contato' ? <Aviso>{t(comum.planilhaParou, quando)}</Aviso> : <Aviso>{t(comum.planilhaSemEntrar, quando)} {ver}</Aviso>;
 }
 
 interface PropsDoRodape {

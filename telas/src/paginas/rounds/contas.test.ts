@@ -15,6 +15,7 @@ import {
   enderecoDosRoundsDaStrat,
   faixaDosRounds,
   jaSaoOsRoundsDaStrat,
+  lerCrua,
   NA_FAIXA,
   parametrosDoRound,
   roundsDosFiltros,
@@ -174,5 +175,19 @@ describe('o endereço de um round', () => {
       expect([dados.rounds[j]!.mapa, dados.rounds[j]!.dia, dados.rounds[j]!.adversario]).toEqual([r.mapa, r.dia, r.adversario]);
     }
     if (anterior !== null) expect(vizinhos(dados, anterior).proximo).toBe(i);
+  });
+});
+
+describe('a aba crua', () => {
+  it('valor solto e linha pronta para depois não aparecem; o resto, sim, com o número da planilha', () => {
+    const { rounds, eventos } = remessa.tabelas;
+    for (const tabela of [rounds, eventos]) {
+      const limpa = lerCrua(tabela);
+      expect(limpa.linhas.length).toBeGreaterThan(300);
+      const suja = { ...tabela, linhas: [...tabela.linhas, ['4711'], ['', '', '', '3'], ['', '', '', '', '', '', '4711']] };
+      expect(lerCrua(suja)).toEqual(limpa);
+    }
+    expect(lerCrua(rounds).linhas.at(-1)!.linha).toBe(2);
+    expect(lerCrua(rounds).linhas).toHaveLength(360);
   });
 });

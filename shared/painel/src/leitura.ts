@@ -178,6 +178,9 @@ function nomeDoTime(c: Celula): { adversario: string; adversarioNaCelula?: strin
   return bom === cru ? { adversario: bom } : { adversario: bom, adversarioNaCelula: cru };
 }
 
+/** Dia, time e mapa: com só um deles, e mais nada escrito, a linha é sujeira (um valor colado embaixo da tabela por engano). */
+const quasePerdida = (...chaves: string[]): boolean => chaves.filter((x) => x !== '').length <= 1;
+
 const SITUACOES = new Set(['not in the vod', 'not played']);
 
 function anotarDia(col: Coletor, aba: NomeDaAba, c: Celula, dia: number | null, linha: number): void {
@@ -325,9 +328,9 @@ function lerRounds(tabela: Tabela, primeira: number, catalogo: Catalogo, col: Co
     const mortes = colunas.map((x) => caixinha(de(l, x.died)));
     const objetivos = colunas.map((x) => caixinha(de(l, x.objetivo)));
     const umContraX = colunas.map((x) => caixinha(de(l, x.umContraX)));
-    // Bloco em branco, só com o número do round e as caixinhas prontas: não é um round.
+    // Bloco em branco, só com o número do round e as caixinhas prontas, ou um valor solto: não é um round.
     const vazio =
-      time.adversario === '' && mapaCru === '' && bombCrua === '' && strat === '' && wl === '' && dueloTxt === '' &&
+      quasePerdida(limpo(de(l, c.dia)), time.adversario, mapaCru) && situacao(mapaCru) === 'normal' && bombCrua === '' && strat === '' && wl === '' && dueloTxt === '' &&
       duelista === '' && ladoTxt === '' && kills.every((k) => k === null) &&
       [mortes, objetivos, umContraX].every((v) => v.every((x) => x === 0));
     if (vazio) continue;
@@ -436,7 +439,7 @@ function lerMapas(tabela: Tabela, primeira: number, catalogo: Catalogo, col: Col
     const mapaCru = texto(de(l, c.mapa));
     const atk = lerPlacar(de(l, c.atk));
     const def = lerPlacar(de(l, c.def));
-    if (time.adversario === '' && mapaCru === '' && !atk && !def) continue;
+    if (quasePerdida(limpo(de(l, c.dia)), time.adversario, mapaCru) && !atk && !def) continue;
     const mapa = mapaCerto(mapaCru);
     const dia = lerDia(de(l, c.dia));
     const t = tier(de(l, c.tier));

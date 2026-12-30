@@ -1,9 +1,9 @@
-import { type AvisoDaRemessa, FORMATO_DA_REMESSA, type NomeDaTabela, type RespostaDeErro, TABELAS } from '../shared/contrato';
-import { ehColunaDeKills, ehColunaDeMortes, chaveDoTitulo, faltando, linkSeguro, OBRIGATORIAS, OPCIONAIS } from '../shared/colunas';
+import { type AvisoDaRemessa, FORMATO_DA_REMESSA, type NomeDaTabela, type Remessa, type RespostaDeErro, TABELAS } from '../shared/contrato';
+import { ehColunaDeKills, ehColunaDeMortes, chaveDoTitulo, colunasChave, faltando, linkSeguro, OBRIGATORIAS, OPCIONAIS } from '../shared/colunas';
 
 const MAXIMO = { linhas: 200_000, colunas: 200, letras: 5_000, primeiraLinha: 100_000 };
 
-/** Quantas linhas e quantas células preenchidas (sem contar a dos títulos). */
+/** Quantas linhas de verdade e quantas células preenchidas nelas (sem contar a dos títulos). */
 export type Contagem = Record<NomeDaTabela, { linhas: number; celulas: number }>;
 
 export type Conferida =
@@ -51,7 +51,7 @@ export function conferirRemessa(dado: unknown): Conferida {
     }
     if (colunas.length) return { certa: false, recusa: { erro: 'coluna_faltando', tabela: nome, colunas } };
 
-    contagem[nome] = contar(linhas);
+    contagem[nome] = contar(nome, linhas);
     if (contagem[nome].linhas === 0) {
       if (nome !== 'eventos') return { certa: false, recusa: { erro: 'vazia', tabela: nome } };
       avisos.push({ codigo: 'tabela_vazia', tabela: nome });
@@ -70,17 +70,30 @@ function ehTabela(linhas: unknown): linhas is string[][] {
   );
 }
 
-function contar(linhas: string[][]): { linhas: number; celulas: number } {
+/**
+ * Só conta a linha que tem todas as colunas-chave escritas (`colunasChave`): um valor solto embaixo da tabela, colado por engano, não
+ * faz ela parecer maior. Mudou o que se conta aqui: subir `REGRA_DA_CONTAGEM`.
+ */
+function contar(nome: NomeDaTabela, linhas: string[][]): { linhas: number; celulas: number } {
+  const chaves = colunasChave(nome, linhas[0] ?? []);
   let cheias = 0;
   let celulas = 0;
+  if (chaves.length === 0) return { linhas: 0, celulas: 0 };
   for (let i = 1; i < linhas.length; i++) {
-    let nesta = 0;
-    for (const celula of linhas[i]!) if (celula !== '' && celula !== 'FALSE' && celula !== 'FALSO') nesta++;
-    if (nesta) cheias++;
-    celulas += nesta;
+    const linha = linhas[i]!;
+    if (!chaves.every((c) => (linha[c] ?? '').trim() !== '')) continue;
+    cheias++;
+    for (const celula of linha) if (celula !== '' && celula !== 'FALSE' && celula !== 'FALSO') celulas++;
   }
   return { linhas: cheias, celulas };
 }
+
+/** O jeito de contar de hoje. Fica escrito junto de cada contagem guardada: a que foi feita de outro jeito é refeita antes de comparar. */
+export const REGRA_DA_CONTAGEM = 2;
+
+export const contarTabelas = (tabelas: Remessa['tabelas']): Contagem => ({
+  mapas: contar('mapas', tabelas.mapas.linhas), rounds: contar('rounds', tabelas.rounds.linhas), eventos: contar('eventos', tabelas.eventos.linhas),
+});
 
 /** O que está estranho mas não impede de mostrar os números. */
 function olhar(tabela: NomeDaTabela, titulos: string[], linhas: string[][]): AvisoDaRemessa[] {
@@ -117,4 +130,21 @@ export function encolheu(antes: Contagem, agora: Contagem): AvisoDaRemessa[] {
     if (n.celulas < a.celulas * SOBROU_POUCO) return [{ codigo: 'menos_celulas', tabela, antes: a.celulas, agora: n.celulas }];
     return [];
   });
+}
+
+/** Quantas das últimas antes da que está no ar precisam concordar que a estranha é ela. */
+const TESTEMUNHAS = 2;
+
+/**
+ * A nova é bem menor que a que está no ar, mas quem está fora do tamanho é a que está no ar (cresceu de uma vez, por engano)? Só se,
+ * para pelo menos duas das `ultimas` (as que vieram logo antes dela), a nova tem o tamanho normal em todas as tabelas e a que está no
+ * ar é grande demais em cada tabela que encolheu. Dado apagado de verdade não passa: as últimas também são maiores que a nova.
+ */
+export function estranhaEADoAr(noAr: Contagem, nova: Contagem, ultimas: readonly Contagem[]): boolean {
+  const encolhidas = encolheu(noAr, nova).map((a) => a.tabela);
+  const concordam = ultimas.filter((ultima) => {
+    const maiores = encolheu(noAr, ultima).map((a) => a.tabela);
+    return encolheu(ultima, nova).length === 0 && encolhidas.every((tabela) => maiores.includes(tabela));
+  });
+  return concordam.length >= TESTEMUNHAS;
 }

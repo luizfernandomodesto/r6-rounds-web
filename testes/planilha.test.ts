@@ -5,28 +5,10 @@ import { inventar } from '../ferramentas/inventar.ts';
 import type { EnvioDaAgenda, RespostaDaAgenda } from '../shared/agenda';
 import { chaveDoTitulo, OBRIGATORIAS } from '../shared/colunas';
 import { CODIGOS_DE_ERRO, type Remessa, type RespostaChaveDeEnvio, TABELAS } from '../shared/contrato';
-import { type EventoDoGoogle, type Folha, Google, type Pedido } from './google';
+import { COLUNA_DO_VOD, type EventoDoGoogle, type Folha, Google, HOJE, type Pedido, planilha } from './google';
 import { type Aparelho, type Servidor, subir } from './servidor';
 
-const HOJE = { mapas: '(Scrim) Homepage', rounds: 'Round Data', eventos: 'Kill Timings' };
 const SENHA_DA_PLANILHA = 'a'.repeat(43);
-const COLUNA_DO_VOD = 37;
-
-/** A planilha como ela é: painéis em cima da tabela da Homepage, "Link" com o endereço por trás, linhas prontas sobrando. */
-function planilha(r: Remessa, nomes = HOJE): Record<string, Folha> {
-  const paineis: Folha = Array.from({ length: 49 }, (_, i) => (i % 3 ? ['', 'painel', `${i}%`] : []));
-  const homepage: Folha = r.tabelas.mapas.linhas.map((linha, i) => [
-    ...linha.map((v, j) => (i && j === COLUNA_DO_VOD ? { texto: 'Link', links: [v] } : v)),
-    ...(i ? ['', '', 'apoio', 'sem titulo'] : []),
-  ]);
-  const sobra = Array.from({ length: 30 }, () => [...Array<string>(40).fill(''), 'FALSE', '', 'FALSE']);
-  return {
-    'Outra aba': [['segredo que não é do site']],
-    [nomes.mapas]: [...paineis, ...homepage, ...sobra],
-    [nomes.rounds]: [...r.tabelas.rounds.linhas, ...sobra.map(() => ['', ''])],
-    [nomes.eventos]: r.tabelas.eventos.linhas,
-  };
-}
 const semSobra = (l: string[]): string[] => l.slice(0, l.findLastIndex((v) => v !== '') + 1);
 const enxuta = (r: Remessa): Remessa => ({
   formato: 1,

@@ -1,3 +1,4 @@
+import type { SituacaoDaPlanilha } from '../../../shared/contrato';
 import type { Lingua } from '../textos/tipos';
 
 /** Depois de quanto tempo sem notícia da planilha o site avisa (ela fala a cada 10 minutos). */
@@ -8,6 +9,19 @@ export const PERGUNTAR_A_CADA = 2 * 60 * 1000;
 
 export function planilhaParou(conferidaEm: number | null, agora: number): boolean {
   return conferidaEm !== null && agora - conferidaEm > PARADA_DEPOIS_DE;
+}
+
+/**
+ * O que o administrador precisa saber sobre a planilha, do mais urgente ao menos: ela mandou dados bem menores, que esperam a decisão
+ * (na hora); ela parou de falar com o site; ou ela fala, e faz tempo que nada do que ela manda entra. null = tudo certo.
+ */
+export type AvisoDaPlanilha = { tipo: 'segurada' } | { tipo: 'sem_contato' | 'sem_entrar'; desde: number };
+
+export function avisoDaPlanilha(planilha: SituacaoDaPlanilha | undefined, conferidaEm: number | null, agora: number): AvisoDaPlanilha | null {
+  if (planilha?.segurada) return { tipo: 'segurada' };
+  const contato = planilha?.contato ?? conferidaEm;
+  if (planilhaParou(contato, agora)) return { tipo: 'sem_contato', desde: contato! };
+  return planilhaParou(conferidaEm, agora) ? { tipo: 'sem_entrar', desde: conferidaEm! } : null;
 }
 
 const dois = (n: number): string => String(n).padStart(2, '0');

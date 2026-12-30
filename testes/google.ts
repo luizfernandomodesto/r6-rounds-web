@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { gzipSync } from 'node:zlib';
+import type { Remessa } from '../shared/contrato';
 
 export interface Celula {
   texto: string;
@@ -301,4 +302,24 @@ export class Google {
       },
     });
   }
+}
+
+/** O nome de hoje de cada aba. */
+export const HOJE = { mapas: '(Scrim) Homepage', rounds: 'Round Data', eventos: 'Kill Timings' };
+export const COLUNA_DO_VOD = 37;
+
+/** A planilha como ela é: painéis em cima da tabela da Homepage, "Link" com o endereço por trás, linhas prontas sobrando. */
+export function planilha(r: Remessa, nomes = HOJE): Record<string, Folha> {
+  const paineis: Folha = Array.from({ length: 49 }, (_, i) => (i % 3 ? ['', 'painel', `${i}%`] : []));
+  const homepage: Folha = r.tabelas.mapas.linhas.map((linha, i) => [
+    ...linha.map((v, j) => (i && j === COLUNA_DO_VOD ? { texto: 'Link', links: [v] } : v)),
+    ...(i ? ['', '', 'apoio', 'sem titulo'] : []),
+  ]);
+  const sobra = Array.from({ length: 30 }, () => [...Array<string>(40).fill(''), 'FALSE', '', 'FALSE']);
+  return {
+    'Outra aba': [['segredo que não é do site']],
+    [nomes.mapas]: [...paineis, ...homepage, ...sobra],
+    [nomes.rounds]: [...r.tabelas.rounds.linhas, ...sobra.map(() => ['', ''])],
+    [nomes.eventos]: r.tabelas.eventos.linhas,
+  };
 }

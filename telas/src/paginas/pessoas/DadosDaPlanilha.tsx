@@ -1,5 +1,5 @@
 /** O que a planilha mandou: quando, quantas linhas, os avisos, a remessa em espera e a senha dela. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AvisoDaRemessa, NomeDaTabela, RespostaAdminDados, RespostaChaveDeEnvio, ResumoDaRemessa } from '../../../../shared/contrato';
 import { ERROS } from '../../../../shared/mensagens';
 import { Botao } from '../../componentes/Botao';
@@ -8,6 +8,7 @@ import { Janela } from '../../componentes/Janela';
 import { comoErro, type ErroDaApi, pedir } from '../../nucleo/api';
 import { diaEHora } from '../../nucleo/atualizado';
 import { useDados } from '../../nucleo/dados';
+import { ANCORA_DOS_DADOS } from '../../nucleo/destinos';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { usePedido } from '../../nucleo/usePedido';
 import { comum } from '../../textos/comum';
@@ -32,6 +33,13 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
   useEffect(() => {
     if (mudancas) recarregar();
   }, [mudancas, recarregar]);
+
+  // quem veio pelo aviso do alto cai direto aqui: no celular este quadro fica embaixo do das contas
+  const quadro = useRef<HTMLElement>(null);
+  const chegou = resposta !== null;
+  useEffect(() => {
+    if (chegou && window.location.hash === ANCORA_DOS_DADOS) quadro.current?.scrollIntoView();
+  }, [chegou]);
 
   const mandar = async (caminho: string, depois?: (veio: unknown) => void) => {
     setOcupado(true);
@@ -84,7 +92,7 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
   const voltar = (id: number) => void mandar(`/api/admin/dados/${id}/voltar`, tentarDeNovo);
 
   return (
-    <section className="cartao pe-dados">
+    <section className="cartao pe-dados" ref={quadro}>
       <div className="cab">
         <h2>{t(T.dados)}</h2>
       </div>

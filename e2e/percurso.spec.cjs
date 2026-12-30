@@ -3221,6 +3221,47 @@ test('o aviso de planilha parada: mês/dia em inglês, dia/mês em português, i
   expect(erros).toEqual([]);
 });
 
+test('dados bem menores em espera: o aviso aparece na hora, não diz que a planilha parou, e leva aonde se decide', async ({ page, browser }) => {
+  const erros = vigiar(page);
+  const mudar = (p, mudanca) =>
+    p.route('**/api/dados/situacao', async (rota) => {
+      const resposta = await rota.fetch();
+      await rota.fulfill({ response: resposta, json: mudanca(await resposta.json()) });
+    });
+  await mudar(page, (veio) => ({ ...veio, planilha: { ...veio.planilha, segurada: true } }));
+  await page.goto('/');
+  await entrar(page, 'chefe');
+  await expect(page.locator('.g-home')).toBeVisible();
+  const aviso = page.locator('main .aviso');
+  await expect(aviso).toContainText('The sheet sent much less data than before.');
+  await expect(aviso).not.toContainText('No sheet update since');
+  await semSobraNaLargura(page);
+  await page.getByRole('button', { name: 'BR', exact: true }).click();
+  await expect(aviso).toContainText('A planilha mandou bem menos dados que antes.');
+  await semSobraNaLargura(page);
+  await aviso.getByRole('link', { name: 'Ver E Decidir' }).click();
+  await expect(page).toHaveURL(/\/people#sheet-data$/);
+  await expect(page.locator('.pe-dados .pe-chave')).toBeVisible();
+  await expect(page.locator('.pe-dados h2').first()).toBeInViewport();
+
+  // ela fala com o site e nada do que manda entra há horas: também não é "sem envio"
+  await page.unrouteAll();
+  await mudar(page, (veio) => ({ ...veio, conferidaEm: veio.conferidaEm - 3 * 60 * 60 * 1000 }));
+  await page.goto('/strats');
+  await expect(aviso).toContainText('A planilha está em contato, mas nenhum dado dela foi aceito desde');
+  await semSobraNaLargura(page);
+
+  // quem não é administrador não vê nada disto
+  const outra = await browser.newPage();
+  await outra.goto('/');
+  await entrar(outra, 'ana');
+  await expect(outra.locator('.g-home')).toBeVisible();
+  expect(await outra.evaluate(() => fetch('/api/dados/situacao').then((r) => r.json()))).not.toHaveProperty('planilha');
+  await expect(outra.locator('main .aviso')).toHaveCount(0);
+  await outra.close();
+  expect(erros).toEqual([]);
+});
+
 // pedido do analista (28/12): "não quero que aparece pra ninguem, só pra mim em algum lugar escondido na aba people"
 test('os avisos da planilha só aparecem em People, fechados e só para o dono do site; a data da última atualização, para todos', async ({ page, browser }) => {
   const erros = vigiar(page);

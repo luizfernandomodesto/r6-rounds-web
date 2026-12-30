@@ -84,6 +84,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   dados_segurados: { pt: 'A planilha veio bem menor: esperando o administrador', en: 'The sheet came much smaller: waiting for the administrator' },
   dados_recusados: { pt: 'Um envio da planilha foi recusado', en: 'A sheet update was refused' },
   dados_liberados: { pt: '{quem} aceitou os dados menores', en: '{quem} accepted the smaller data' },
+  dados_entraram_sozinhos: { pt: 'Os dados da planilha em espera entraram sozinhos: tinham o tamanho normal', en: 'The sheet data on hold went live on its own: its size was normal' },
   dados_descartados: { pt: '{quem} descartou os dados menores', en: '{quem} discarded the smaller data' },
   dados_voltaram: { pt: '{quem} voltou para uma versão anterior dos dados', en: '{quem} went back to an earlier version of the data' },
   // (o nome da tela ou do quadrado vem depois, na língua de quem lê)

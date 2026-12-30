@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { preencher, lacunas } from '../textos/tipos';
 import { ErroDaApi, textoDoErro } from './api';
-import { diaEHora, diaNaLingua, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
+import { avisoDaPlanilha, diaEHora, diaNaLingua, PARADA_DEPOIS_DE, planilhaParou } from './atualizado';
 import { arrumarLogin, problemaDoLogin, problemaDoNome } from './cadastro';
 import { lerDataDigitada, mostrarData } from './datas';
 import { TELAS } from '../../../shared/visao';
@@ -63,6 +63,22 @@ describe('quando os dados foram atualizados', () => {
     expect(planilhaParou(null, agora)).toBe(false);
     expect(planilhaParou(agora - PARADA_DEPOIS_DE, agora)).toBe(false);
     expect(planilhaParou(agora - PARADA_DEPOIS_DE - 1, agora)).toBe(true);
+  });
+
+  it('o aviso do alto diz a verdade: segurada na hora, sem contato só sem contato', () => {
+    const agora = 1_900_000_000_000;
+    const minutos = (n: number) => agora - n * 60_000;
+    const aviso = (conferida: number, contato: number, segurada = false) => avisoDaPlanilha({ contato: minutos(contato), segurada }, minutos(conferida), agora);
+    expect(aviso(5, 5)).toBeNull();
+    expect(aviso(5, 1, true)).toEqual({ tipo: 'segurada' });
+    expect(aviso(300, 5, true)).toEqual({ tipo: 'segurada' });
+    // ela fala, e nada do que manda entra (recusada, descartada): não é "sem contato"
+    expect(aviso(300, 5)).toEqual({ tipo: 'sem_entrar', desde: minutos(300) });
+    expect(aviso(300, 90)).toEqual({ tipo: 'sem_contato', desde: minutos(90) });
+    // o administrador acabou de decidir, mas a planilha não fala há tempo
+    expect(aviso(1, 90)).toEqual({ tipo: 'sem_contato', desde: minutos(90) });
+    expect(avisoDaPlanilha(undefined, null, agora)).toBeNull();
+    expect(avisoDaPlanilha(undefined, minutos(61), agora)).toEqual({ tipo: 'sem_contato', desde: minutos(61) });
   });
 
   it('mostra o dia como a planilha (mm/dd/yy) e a hora com dois dígitos', () => {

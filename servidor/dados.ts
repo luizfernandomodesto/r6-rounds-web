@@ -1,8 +1,8 @@
 import { gunzipSync } from 'node:zlib';
-import type { AvisoDaRemessa, NomeDaTabela, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaDeErro, RespostaDoEnvio, RespostaSituacaoDosDados, ResumoDaRemessa } from '../shared/contrato';
+import type { AvisoDaRemessa, NomeDaTabela, Remessa, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaDeErro, RespostaDoEnvio, RespostaSituacaoDosDados, ResumoDaRemessa } from '../shared/contrato';
 import { agendaAte } from './agenda';
 import type { Banco } from './banco';
-import { type Contagem, conferirRemessa, encolheu } from './conferir-remessa';
+import { type Contagem, conferirRemessa, contarTabelas, encolheu, estranhaEADoAr, REGRA_DA_CONTAGEM } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
@@ -32,6 +32,34 @@ interface LinhaDaRemessa extends Record<string, string | number> {
 const COLUNAS = 'id, estado, versao, enviada_em, recebida_em, tamanho, tamanho_aberto, contagem, avisos';
 const acharPorEstado = (b: Banco, estado: 'atual' | 'segurada' | 'descartada'): LinhaDaRemessa | null =>
   b.um<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = ?`, estado);
+
+/** O que foi guardado, comprimido como veio. */
+const conteudoDe = (b: Banco, id: number): Uint8Array =>
+  juntar(b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', id).map((p) => new Uint8Array(p.conteudo)));
+
+/** A contagem de uma remessa guardada, no jeito de contar de hoje. Contada de outro jeito, é refeita do conteúdo, uma vez só. */
+function contagemDe(b: Banco, l: LinhaDaRemessa): Contagem {
+  const guardada = JSON.parse(l.contagem) as Contagem & { regra?: number };
+  if (guardada.regra === REGRA_DA_CONTAGEM) return guardada;
+  const { tabelas } = JSON.parse(gunzipSync(conteudoDe(b, l.id)).toString('utf8')) as Remessa;
+  const contagem = contarTabelas(tabelas);
+  b.rodar('UPDATE remessas SET contagem = ? WHERE id = ?', escreverContagem(contagem), l.id);
+  return contagem;
+}
+const escreverContagem = (contagem: Contagem): string => JSON.stringify({ ...contagem, regra: REGRA_DA_CONTAGEM });
+
+/**
+ * O que encolheu demais em relação à que está no ar; vazio = pode entrar. Se as que vieram antes mostram que a estranha é a que está no
+ * ar, também pode. (Só as de antes dela: depois de o administrador voltar para uma versão, as mais novas são as que ele não quis.)
+ */
+function oQueEncolheu(b: Banco, atual: LinhaDaRemessa | null, nova: Contagem): AvisoDaRemessa[] {
+  if (!atual) return [];
+  const noAr = contagemDe(b, atual);
+  const menores = encolheu(noAr, nova);
+  if (!menores.length) return [];
+  const ultimas = b.todos<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = 'anterior' AND id < ? ORDER BY id DESC LIMIT 3`, atual.id);
+  return estranhaEADoAr(noAr, nova, ultimas.map((l) => contagemDe(b, l))) ? [] : menores;
+}
 
 // ---------------------------------------------------------------- o que chega da planilha
 
@@ -76,16 +104,50 @@ export async function conferirEnvio(b: Banco, c: Contexto): Promise<Response> {
     versao = null;
   }
   if (typeof versao !== 'string' || !/^[0-9a-f]{64}$/.test(versao)) throw new Recusa('formato');
-  const achada = b.um<{ estado: 'atual' | 'segurada' | 'descartada' }>("SELECT estado FROM remessas WHERE versao = ? AND estado <> 'anterior'", versao);
+  const achada = b.um<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE versao = ? AND estado <> 'anterior'`, versao);
   b.gravarAjuste('ultimo_contato', String(b.agora()));
-  if (achada?.estado === 'atual') confirmarAtual(b);
-  const resposta: RespostaDaConferencia = achada ? { precisa: false, situacao: achada.estado } : { precisa: true, situacao: 'diferente' };
+  let situacao = (achada?.estado ?? 'diferente') as RespostaDaConferencia['situacao'];
+  if (achada && situacao === 'segurada' && reavaliar(b, achada)) situacao = 'atual';
+  else if (situacao === 'atual') continuaIgual(b);
+  const resposta: RespostaDaConferencia = { precisa: situacao === 'diferente', situacao };
   return c.json(resposta);
 }
 
 function confirmarAtual(b: Banco): void {
   b.gravarAjuste('conferida_em', String(b.agora()));
   b.gravarAjuste('ultima_recusa', null);
+}
+
+/** A planilha está com o que está no ar. Se havia uma menor esperando a decisão, ela já não é o que a planilha tem. */
+function continuaIgual(b: Banco): void {
+  b.rodar("DELETE FROM remessas WHERE estado = 'segurada'");
+  confirmarAtual(b);
+}
+
+/**
+ * A planilha continua com a que foi segurada. O motivo pode ter acabado (a contagem mudou de jeito, ou a estranha é a que está no ar):
+ * aí ela entra sozinha. A planilha não manda o conteúdo de novo, então tem que ser aqui.
+ */
+function reavaliar(b: Banco, segurada: LinhaDaRemessa): boolean {
+  return b.transacao(() => {
+    const contagem = contagemDe(b, segurada);
+    const menores = oQueEncolheu(b, acharPorEstado(b, 'atual'), contagem);
+    const outros = (JSON.parse(segurada.avisos) as AvisoDaRemessa[]).filter((a) => a.codigo !== 'menos_linhas' && a.codigo !== 'menos_celulas');
+    const avisos = JSON.stringify([...menores, ...outros]);
+    if (avisos !== segurada.avisos) b.rodar('UPDATE remessas SET avisos = ? WHERE id = ?', avisos, segurada.id);
+    if (menores.length) return false;
+    porNoAr(b, segurada.id);
+    b.anotar('dados_entraram_sozinhos', { detalhe: soLinhas(contagem) });
+    return true;
+  });
+}
+
+/** A segurada passa a valer. */
+function porNoAr(b: Banco, id: number): void {
+  b.rodar("UPDATE remessas SET estado = 'anterior' WHERE estado = 'atual'");
+  b.rodar("UPDATE remessas SET estado = 'atual' WHERE id = ?", id);
+  apagarVelhas(b);
+  confirmarAtual(b);
 }
 
 /** A remessa inteira: as três tabelas de uma vez, comprimidas. Ou entra tudo, ou nada muda. */
@@ -112,6 +174,20 @@ export async function receberEnvio(b: Banco, c: Contexto): Promise<Response> {
   }
 }
 
+/** À parte, para o conteúdo aberto sair da memória antes de comparar: a comparação pode ter que abrir as guardadas, uma por vez. */
+function abrirEConferir(aberto: Uint8Array): { contagem: Contagem; avisos: AvisoDaRemessa[] } {
+  let dado: unknown;
+  try {
+    dado = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(aberto));
+  } catch {
+    throw new Recusa('formato');
+  }
+  const conferida = conferirRemessa(dado);
+  if (conferida.certa) return conferida;
+  const { erro, ...mais } = conferida.recusa;
+  throw new Recusa(erro, mais);
+}
+
 /** Sem "await": abre, confere, compara e grava de uma vez. */
 function guardarRemessa(b: Banco, corpo: Uint8Array, enviadaEm: number): RespostaDoEnvio {
   let aberto: Buffer;
@@ -123,24 +199,14 @@ function guardarRemessa(b: Banco, corpo: Uint8Array, enviadaEm: number): Respost
   const versao = sha256(aberto).toString('hex');
   const atual = acharPorEstado(b, 'atual');
   if (atual?.versao === versao) {
-    confirmarAtual(b);
+    continuaIgual(b);
     return { situacao: 'sem_mudanca', linhas: soLinhas(JSON.parse(atual.contagem) as Contagem) };
   }
   if (atual && enviadaEm < atual.enviada_em) throw new Recusa('velha');
 
-  let dado: unknown;
-  try {
-    dado = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(aberto));
-  } catch {
-    throw new Recusa('formato');
-  }
-  const conferida = conferirRemessa(dado);
-  if (!conferida.certa) {
-    const { erro, ...mais } = conferida.recusa;
-    throw new Recusa(erro, mais);
-  }
+  const conferida = abrirEConferir(aberto);
   const { contagem } = conferida;
-  const menores = atual ? encolheu(JSON.parse(atual.contagem) as Contagem, contagem) : [];
+  const menores = oQueEncolheu(b, atual, contagem);
   const avisos = [...menores, ...conferida.avisos];
   const remessa = { versao, enviadaEm, corpo, tamanhoAberto: aberto.byteLength, contagem, avisos };
 
@@ -175,7 +241,7 @@ function gravar(
   const { id } = b.um<{ id: number }>(
     `INSERT INTO remessas (estado, versao, enviada_em, recebida_em, tamanho, tamanho_aberto, contagem, avisos)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
-    estado, r.versao, r.enviadaEm, b.agora(), r.corpo.byteLength, r.tamanhoAberto, JSON.stringify(r.contagem), JSON.stringify(r.avisos),
+    estado, r.versao, r.enviadaEm, b.agora(), r.corpo.byteLength, r.tamanhoAberto, escreverContagem(r.contagem), JSON.stringify(r.avisos),
   )!;
   for (let i = 0; i * PEDACO < r.corpo.byteLength; i++) {
     const pedaco = r.corpo.slice(i * PEDACO, (i + 1) * PEDACO);
@@ -209,6 +275,7 @@ export function situacaoDosDados(b: Banco, c: Contexto): Response {
     conferidaEm: numero(b.lerAjuste('conferida_em')),
     escondidos: escondidosDe(b, papel),
     agendaAte: agendaAte(b, papel),
+    ...(papel === 'admin' && { planilha: { contato: numero(b.lerAjuste('ultimo_contato')), segurada: acharPorEstado(b, 'segurada') !== null } }),
   };
   return c.json(resposta);
 }
@@ -229,10 +296,7 @@ export function lerDados(b: Banco, c: Contexto): Response {
   const pedidas = (c.req.header('If-None-Match') ?? '').split(',').map((v) => v.trim().replace(/^W\//, ''));
   if (pedidas.includes(`"${versao}"`)) return new Response(null, { status: 304, headers: cabecalhos });
 
-  const inteira = (): Uint8Array => {
-    const pedacos = b.todos<{ conteudo: ArrayBuffer }>('SELECT conteudo FROM pedacos WHERE remessa_id = ? ORDER BY ordem', atual.id);
-    return juntar(pedacos.map((p) => new Uint8Array(p.conteudo)));
-  };
+  const inteira = (): Uint8Array => conteudoDe(b, atual.id);
   const corpo = corte ? cortada(atual.versao, corte, inteira) : inteira();
   cabecalhos.set('Content-Type', 'application/json; charset=utf-8');
   cabecalhos.set('Content-Encoding', 'gzip');
@@ -284,10 +348,7 @@ export function decidirSegurada(b: Banco, c: Contexto, id: number, usar: boolean
     const quem = exigirAdministrador(b, c).pessoa;
     if (acharPorEstado(b, 'segurada')?.id !== id) throw new Recusa('estado_errado');
     if (usar) {
-      b.rodar("UPDATE remessas SET estado = 'anterior' WHERE estado = 'atual'");
-      b.rodar("UPDATE remessas SET estado = 'atual' WHERE id = ?", id);
-      apagarVelhas(b);
-      confirmarAtual(b);
+      porNoAr(b, id);
     } else {
       descartar(b, id);
     }

@@ -46,6 +46,11 @@ export interface RespostaEu {
   admin?: { esperando: number; remessaSegurada: boolean };
 }
 
+export interface SituacaoDaPlanilha {
+  contato: number | null;
+  segurada: boolean;
+}
+
 export interface RespostaSituacaoDosDados {
   /** Muda quando os dados mudam; null = ainda não chegou nada da planilha. */
   versao: string | null;
@@ -53,6 +58,8 @@ export interface RespostaSituacaoDosDados {
   recebidaEm: number | null;
   /** A última vez que a planilha disse "continua tudo igual" (ou mandou algo novo). */
   conferidaEm: number | null;
+  /** Só para administrador: a última vez que a planilha falou com o site, com ou sem mudança, e se há dados bem menores esperando a decisão. */
+  planilha?: SituacaoDaPlanilha;
   /** O mesmo de `RespostaEu`: se for diferente do que está na tela, o administrador mudou o que esta conta vê. */
   escondidos: Item[];
   /** Até que dia vai a agenda do time ("2031-01-20"); null = nunca chegou, ou a conta não a vê. A Home só guarda o lugar dela quando existe. */
@@ -183,6 +190,7 @@ export const TIPOS_DE_EVENTO = [
   'dados_segurados',
   'dados_recusados',
   'dados_liberados',
+  'dados_entraram_sozinhos',
   'dados_descartados',
   'dados_voltaram',
   'escondeu',

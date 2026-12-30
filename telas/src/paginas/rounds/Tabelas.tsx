@@ -4,7 +4,6 @@
  */
 import { type ReactNode, type RefObject, useMemo } from 'react';
 import { chaveDoTitulo, linkSeguro } from '../../../../shared/colunas';
-import type { TabelaCrua } from '../../../../shared/contrato';
 import { eventosPorRound } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker } from '../../../../shared/painel/src/index.ts';
 import { AvatarDoJogador } from '../../componentes/Avatar';
@@ -25,7 +24,7 @@ import { rounds as T } from '../../textos/rounds';
 import { EnvioParado, Rodape, Selo } from '../comuns/Atualizado';
 import type { PaginaDeDados } from '../inicio/Inicio';
 import { useAdversarios, useFiltrosDeRounds } from './Comum';
-import { comResultado, dosBombs, roundsDosFiltros } from './contas';
+import { comResultado, dosBombs, lerCrua, roundsDosFiltros } from './contas';
 import { SEM, Ver } from './Linhas';
 import { useLinhasDaLista } from './memoria';
 import { StratComSeta } from './StratComSeta';
@@ -181,23 +180,6 @@ function celulasCruas(titulos: readonly string[], valores: readonly string[], jo
     const url = linkSeguro(valor);
     return url ? <Ver url={url} rotulo={url} /> : valor;
   });
-}
-
-/** A aba crua: títulos e linhas com o número delas na planilha, sem as colunas vazias e sem as linhas ainda por jogar (só o número do round e as caixinhas desmarcadas). Mais novas primeiro. */
-function lerCrua(tabela: TabelaCrua, escolhidas?: ReadonlySet<number>) {
-  const [titulos = [], ...resto] = tabela.linhas;
-  const usadas = titulos.map((titulo, c) => titulo.trim() !== '' || resto.some((l) => (l[c] ?? '').trim() !== ''));
-  const colunas = usadas.flatMap((u, c) => (u ? [c] : []));
-  const doNumero = titulos.findIndex((titulo) => /^round(number)?$/.test(chaveDoTitulo(titulo)));
-  const escrita = (v: string, c: number) => c !== doNumero && !/^(false)?$/i.test(v.trim());
-  const linhas: { linha: number; celulas: string[] }[] = [];
-  for (let k = resto.length - 1; k >= 0; k--) {
-    const linha = tabela.primeiraLinha + 1 + k;
-    const l = resto[k]!;
-    if ((escolhidas && !escolhidas.has(linha)) || !l.some(escrita)) continue;
-    linhas.push({ linha, celulas: colunas.map((c) => l[c] ?? '') });
-  }
-  return { titulos: colunas.map((c) => titulos[c]!.replace(/\s+/g, ' ').trim()), linhas };
 }
 
 /** Uma tabela larga que rola de lado dentro do cartão. */

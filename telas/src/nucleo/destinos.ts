@@ -22,6 +22,10 @@ export const CAMINHOS = {
   instalar: '/instalar',
 } as const;
 
+/** O quadro dos dados da planilha, em People: é lá que se decide sobre os que ficaram em espera. */
+export const ANCORA_DOS_DADOS = '#sheet-data';
+export const DADOS_DA_PLANILHA = `${CAMINHOS.pessoas}${ANCORA_DOS_DADOS}`;
+
 export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
