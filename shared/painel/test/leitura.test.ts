@@ -99,13 +99,31 @@ describe('o que é estranho vira aviso, nunca erro', () => {
     const comSolta = (aba: Tabela): Tabela => [...aba, ...Array.from({ length: 12 }, (_, c) => solta(c, '4711'))];
     const sujas = { ...abas, '(Scrim) Homepage': comSolta(abas['(Scrim) Homepage']), 'Kill Timings': [...abas['Kill Timings'], solta(0, '4711')] };
     expect(lerPlanilha(sujas)).toEqual(lerPlanilha(abas));
-    // só o time, só o dia ou só o mapa
-    const d = ler([{}, ...[{ time: '4711' }, { dia: '01/05/26' }, { mapa: '4711' }].map((so) => ({ time: '', tier: '', mapa: '', bomb: '', lado: '', dia: '', ...so }))]);
-    expect(d.rounds.map((r) => r.linha)).toEqual([2]);
-    expect(d.avisos).toEqual([]);
+    // o mesmo em Round Data, em cada coluna que há
+    const limpa = lerPlanilha(abas);
+    const dosRounds = abas['Dados das Taticas'];
+    const largura = Math.max(...dosRounds.map((l) => l.length));
+    expect(largura).toBeGreaterThan(40);
+    for (let c = 0; c < largura; c++) {
+      const solto = Array.from({ length: largura }, (_, i) => (i === c ? '4711' : 'FALSE'));
+      expect(lerPlanilha({ ...abas, 'Dados das Taticas': [...dosRounds, solto] }), `coluna ${c}`).toEqual(limpa);
+    }
     // com mais alguma coisa escrita é um round incompleto: continua aparecendo, com o aviso
     expect(ler([{ time: '', dia: '', mapa: '' }]).rounds).toHaveLength(1);
     expect(ler([{ mapa: 'Not in the VOD', time: '', tier: '', bomb: '', lado: '', dia: '' }]).rounds).toHaveLength(1);
+    const soTime = { mapa: '', tier: '', bomb: '', lado: '', dia: '' };
+    expect(ler([{ ...soTime, url: 'https://youtu.be/exemplo' }]).rounds).toHaveLength(1);
+    expect(ler([soTime]).rounds).toEqual([]);
+  });
+  it('mapa só com o time ou só com o mapa, mas com link, resultado ou tier, continua aparecendo', () => {
+    const { abas } = gerar({ semente: 7, mapas: 3, esquisitices: false });
+    const cabeca = homepage([])[1]!;
+    const mais = (celulas: Record<string, string>) => lerPlanilha({ ...abas, '(Scrim) Homepage': [...homepage([{}]), cabeca.map((t) => celulas[String(t).trim()] ?? '')] }).mapas.slice(1);
+    const link = 'https://www.youtube.com/watch?v=exemplo';
+    expect(mais({ TEAM: 'Timeco', 'VOD LINK': link })).toMatchObject([{ adversario: 'Timeco', link }]);
+    expect(mais({ MAP: 'Bank', 'VOD LINK': link, RESULT: '7x5', Tier: '1' })).toMatchObject([{ mapa: 'Bank', link }]);
+    expect(mais({ TEAM: 'Timeco', Tier: '1' })).toHaveLength(1);
+    for (const coluna of ['DAY', 'TEAM', 'MAP', 'ATK', 'DEF', 'RESULT', 'VOD LINK']) expect(mais({ [coluna]: '4711' }), coluna).toEqual([]);
   });
   it('tudo vira JSON e volta igual', () => {
     const d = lerPlanilha(gerar({ semente: 8, mapas: 12, comRelogio: 1 }).abas);

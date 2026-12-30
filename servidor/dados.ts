@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib';
 import type { AvisoDaRemessa, NomeDaTabela, Remessa, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaDeErro, RespostaDoEnvio, RespostaSituacaoDosDados, ResumoDaRemessa } from '../shared/contrato';
 import { agendaAte } from './agenda';
 import type { Banco } from './banco';
-import { type Contagem, conferirRemessa, contarTabelas, encolheu, estranhaEADoAr, REGRA_DA_CONTAGEM } from './conferir-remessa';
+import { type Contagem, conferirRemessa, contarTabelas, encolheu, REGRA_DA_CONTAGEM } from './conferir-remessa';
 import { chaveDe, hmac, iguais, juntar, sha256, sortear } from './cripto';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
@@ -49,17 +49,10 @@ function contagemDe(b: Banco, l: LinhaDaRemessa): Contagem {
 const escreverContagem = (contagem: Contagem): string => JSON.stringify({ ...contagem, regra: REGRA_DA_CONTAGEM });
 
 /**
- * O que encolheu demais em relação à que está no ar; vazio = pode entrar. Se as que vieram antes mostram que a estranha é a que está no
- * ar, também pode. (Só as de antes dela: depois de o administrador voltar para uma versão, as mais novas são as que ele não quis.)
+ * O que encolheu demais em relação à que está no ar; vazio = pode entrar. O tamanho das anteriores não serve de desculpa: um lote novo
+ * seguido da aba apagada também volta ao tamanho de antes. O que veio por engano já não conta (`contar`).
  */
-function oQueEncolheu(b: Banco, atual: LinhaDaRemessa | null, nova: Contagem): AvisoDaRemessa[] {
-  if (!atual) return [];
-  const noAr = contagemDe(b, atual);
-  const menores = encolheu(noAr, nova);
-  if (!menores.length) return [];
-  const ultimas = b.todos<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = 'anterior' AND id < ? ORDER BY id DESC LIMIT 3`, atual.id);
-  return estranhaEADoAr(noAr, nova, ultimas.map((l) => contagemDe(b, l))) ? [] : menores;
-}
+const oQueEncolheu = (b: Banco, atual: LinhaDaRemessa | null, nova: Contagem): AvisoDaRemessa[] => (atual ? encolheu(contagemDe(b, atual), nova) : []);
 
 // ---------------------------------------------------------------- o que chega da planilha
 
@@ -109,11 +102,16 @@ export async function conferirEnvio(b: Banco, c: Contexto): Promise<Response> {
   let situacao = (achada?.estado ?? 'diferente') as RespostaDaConferencia['situacao'];
   if (achada && situacao === 'segurada' && reavaliar(b, achada)) situacao = 'atual';
   else if (situacao === 'atual') continuaIgual(b);
+  naDescartada(b, situacao === 'descartada');
   const resposta: RespostaDaConferencia = { precisa: situacao === 'diferente', situacao };
   return c.json(resposta);
 }
 
+/** A planilha está parada numa versão que o administrador já não quis: nada novo entra até ela mudar, e não é um problema a avisar. */
+const naDescartada = (b: Banco, sim: boolean): void => b.gravarAjuste('na_descartada', sim ? '1' : null);
+
 function confirmarAtual(b: Banco): void {
+  naDescartada(b, false);
   b.gravarAjuste('conferida_em', String(b.agora()));
   b.gravarAjuste('ultima_recusa', null);
 }
@@ -125,8 +123,8 @@ function continuaIgual(b: Banco): void {
 }
 
 /**
- * A planilha continua com a que foi segurada. O motivo pode ter acabado (a contagem mudou de jeito, ou a estranha é a que está no ar):
- * aí ela entra sozinha. A planilha não manda o conteúdo de novo, então tem que ser aqui.
+ * A planilha continua com a que foi segurada. O motivo pode ter acabado (a contagem mudou de jeito, e o que havia a mais na que está no
+ * ar era sujeira): aí ela entra sozinha. A planilha não manda o conteúdo de novo, então tem que ser aqui.
  */
 function reavaliar(b: Banco, segurada: LinhaDaRemessa): boolean {
   return b.transacao(() => {
@@ -174,7 +172,7 @@ export async function receberEnvio(b: Banco, c: Contexto): Promise<Response> {
   }
 }
 
-/** À parte, para o conteúdo aberto sair da memória antes de comparar: a comparação pode ter que abrir as guardadas, uma por vez. */
+/** À parte, para o conteúdo aberto sair da memória antes de comparar: a comparação pode ter que abrir a que está no ar. */
 function abrirEConferir(aberto: Uint8Array): { contagem: Contagem; avisos: AvisoDaRemessa[] } {
   let dado: unknown;
   try {
@@ -275,7 +273,9 @@ export function situacaoDosDados(b: Banco, c: Contexto): Response {
     conferidaEm: numero(b.lerAjuste('conferida_em')),
     escondidos: escondidosDe(b, papel),
     agendaAte: agendaAte(b, papel),
-    ...(papel === 'admin' && { planilha: { contato: numero(b.lerAjuste('ultimo_contato')), segurada: acharPorEstado(b, 'segurada') !== null } }),
+    ...(papel === 'admin' && {
+      planilha: { contato: numero(b.lerAjuste('ultimo_contato')), segurada: acharPorEstado(b, 'segurada') !== null, descartada: b.lerAjuste('na_descartada') !== null },
+    }),
   };
   return c.json(resposta);
 }
@@ -320,6 +320,7 @@ export function painelDosDados(b: Banco): RespostaAdminDados {
   return {
     atual: resumir(acharPorEstado(b, 'atual')),
     segurada: resumir(acharPorEstado(b, 'segurada')),
+    descartada: b.lerAjuste('na_descartada') !== null,
     anteriores: b.todos<LinhaDaRemessa>(`SELECT ${COLUNAS} FROM remessas WHERE estado = 'anterior' ORDER BY id DESC`).map((l) => resumir(l)!),
     conferidaEm: numero(b.lerAjuste('ultimo_contato')),
     ultimaRecusa: recusa ? (JSON.parse(recusa) as RespostaAdminDados['ultimaRecusa']) : null,
@@ -362,6 +363,7 @@ function descartar(b: Banco, id: number): void {
   b.rodar("DELETE FROM remessas WHERE estado = 'descartada' AND id <> ?", id);
   b.rodar("UPDATE remessas SET estado = 'descartada' WHERE id = ?", id);
   b.rodar('DELETE FROM pedacos WHERE remessa_id = ?', id);
+  naDescartada(b, true);
 }
 
 /** Volta para uma versão anterior. A que estava no ar é descartada: só entra de novo se a planilha mudar. */

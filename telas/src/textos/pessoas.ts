@@ -67,6 +67,7 @@ export const pessoas = {
   linhasDoEstranho: { en: 'Rows: {linhas}', pt: 'Linhas: {linhas}' },
   segurada: { en: 'Smaller Data On Hold', pt: 'Dados Menores Em Espera' },
   seguradaTexto: { en: 'Much less data than before. Previous version still shown.', pt: 'Bem menos dados que antes. A versão anterior continua no ar.' },
+  aindaNaDescartada: { en: 'The sheet still has the discarded version. New data goes live when the sheet changes.', pt: 'A planilha ainda está com a versão descartada. Os dados novos entram quando ela mudar.' },
   usar: { en: 'Use New Data', pt: 'Usar Os Dados Novos' },
   descartar: { en: 'Discard', pt: 'Descartar' },
   usarTitulo: { en: 'Use The Smaller Data', pt: 'Usar Os Dados Menores' },

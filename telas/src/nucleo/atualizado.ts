@@ -13,7 +13,8 @@ export function planilhaParou(conferidaEm: number | null, agora: number): boolea
 
 /**
  * O que o administrador precisa saber sobre a planilha, do mais urgente ao menos: ela mandou dados bem menores, que esperam a decisão
- * (na hora); ela parou de falar com o site; ou ela fala, e faz tempo que nada do que ela manda entra. null = tudo certo.
+ * (na hora); ela parou de falar com o site; ou ela fala, e faz tempo que nada do que ela manda entra
+ * (menos quando foi um administrador que não quis: `descartada`). null = tudo certo.
  */
 export type AvisoDaPlanilha = { tipo: 'segurada' } | { tipo: 'sem_contato' | 'sem_entrar'; desde: number };
 
@@ -21,7 +22,7 @@ export function avisoDaPlanilha(planilha: SituacaoDaPlanilha | undefined, confer
   if (planilha?.segurada) return { tipo: 'segurada' };
   const contato = planilha?.contato ?? conferidaEm;
   if (planilhaParou(contato, agora)) return { tipo: 'sem_contato', desde: contato! };
-  return planilhaParou(conferidaEm, agora) ? { tipo: 'sem_entrar', desde: conferidaEm! } : null;
+  return !planilha?.descartada && planilhaParou(conferidaEm, agora) ? { tipo: 'sem_entrar', desde: conferidaEm! } : null;
 }
 
 const dois = (n: number): string => String(n).padStart(2, '0');

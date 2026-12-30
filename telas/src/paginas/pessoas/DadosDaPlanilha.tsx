@@ -38,14 +38,27 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
   const quadro = useRef<HTMLElement>(null);
   const chegou = resposta !== null;
   useEffect(() => {
-    if (chegou && window.location.hash === ANCORA_DOS_DADOS) quadro.current?.scrollIntoView();
+    if (!chegou || window.location.hash !== ANCORA_DOS_DADOS) return;
+    const ir = () => quadro.current?.scrollIntoView();
+    ir();
+    // a lista das contas pode chegar depois e empurrar o quadro: volta a ele, até a pessoa mexer na página
+    const vigia = new ResizeObserver(ir);
+    vigia.observe(document.body);
+    const parar = new AbortController();
+    const largar = () => {
+      vigia.disconnect();
+      parar.abort();
+    };
+    for (const gesto of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(gesto, largar, { signal: parar.signal, passive: true });
+    return largar;
   }, [chegou]);
 
   const mandar = async (caminho: string, depois?: (veio: unknown) => void) => {
     setOcupado(true);
     setFalha(null);
     try {
-      depois?.(await pedir(caminho, { corpo: {} }));
+      const veio = await pedir(caminho, { corpo: {} });
+      depois?.(veio);
     } catch (e) {
       setFalha(comoErro(e));
     }
@@ -56,7 +69,7 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
   const gerar = () => void mandar('/api/admin/dados/chave', (veio) => setChaveNova((veio as RespostaChaveDeEnvio).chave));
 
   if (!resposta) return erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />;
-  const { atual, segurada, anteriores, conferidaEm, ultimaRecusa, chave } = resposta;
+  const { atual, segurada, descartada, anteriores, conferidaEm, ultimaRecusa, chave } = resposta;
 
   const linhasDe = (r: ResumoDaRemessa) => (
     <ul className="pe-linhas">
@@ -129,12 +142,14 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
             <Botao variante="primario" disabled={ocupado} onClick={() => setConfirmar({ tipo: 'usar', id: segurada.id })}>
               {t(T.usar)}
             </Botao>
-            <Botao disabled={ocupado} onClick={() => void mandar(`/api/admin/dados/${segurada.id}/descartar`)}>
+            <Botao disabled={ocupado} onClick={() => void mandar(`/api/admin/dados/${segurada.id}/descartar`, tentarDeNovo)}>
               {t(T.descartar)}
             </Botao>
           </div>
         </div>
       )}
+
+      {descartada && !segurada && <p>{t(T.aindaNaDescartada)}</p>}
 
       <AvisosDaPlanilha />
 

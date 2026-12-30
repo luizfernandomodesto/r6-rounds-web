@@ -49,6 +49,8 @@ export interface RespostaEu {
 export interface SituacaoDaPlanilha {
   contato: number | null;
   segurada: boolean;
+  /** Ela continua com uma versão que o administrador descartou (ou da qual voltou): nada entra até ela mudar, por decisão dele. */
+  descartada: boolean;
 }
 
 export interface RespostaSituacaoDosDados {
@@ -58,7 +60,7 @@ export interface RespostaSituacaoDosDados {
   recebidaEm: number | null;
   /** A última vez que a planilha disse "continua tudo igual" (ou mandou algo novo). */
   conferidaEm: number | null;
-  /** Só para administrador: a última vez que a planilha falou com o site, com ou sem mudança, e se há dados bem menores esperando a decisão. */
+  /** Só para administrador: a última vez que a planilha falou com o site, com ou sem mudança, e se o que ela tem espera a decisão ou já foi descartado. */
   planilha?: SituacaoDaPlanilha;
   /** O mesmo de `RespostaEu`: se for diferente do que está na tela, o administrador mudou o que esta conta vê. */
   escondidos: Item[];
@@ -224,6 +226,8 @@ export interface RespostaAdminDados {
   atual: ResumoDaRemessa | null;
   /** Chegou muito menor que a atual e espera a decisão do administrador. */
   segurada: ResumoDaRemessa | null;
+  /** O mesmo de `SituacaoDaPlanilha`. */
+  descartada: boolean;
   anteriores: ResumoDaRemessa[];
   /** A última vez que a planilha falou com o site, com ou sem mudança. */
   conferidaEm: number | null;

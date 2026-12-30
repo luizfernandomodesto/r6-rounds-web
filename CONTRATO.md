@@ -50,7 +50,7 @@ Para quem faz as telas. Os tipos estão em `shared/contrato.ts`, os textos de er
 | `POST /api/sair-de-todos` | | `{ok}`: cai em todos os aparelhos, inclusive neste; o mesmo `Clear-Site-Data` |
 | `POST /api/minha-senha` | `{atual, nova}` | `{ok}`: os outros aparelhos caem, este continua. Erro: `senha_atual_errada` |
 | `GET /api/dados` | | a remessa (abaixo), sem o que esta conta não vê. Erro: `404 sem_dados` |
-| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos, agendaAte, planilha?: {contato, segurada}}` |
+| `GET /api/dados/situacao` | | `{versao, recebidaEm, conferidaEm, escondidos, agendaAte, planilha?: {contato, segurada, descartada}}` |
 | `GET /api/agenda` | | `{agenda: {eventos, de, ate, recebidaEm}}`, ou `{agenda: null}` se ela nunca chegou. Erro: `404 nao_existe` para quem não vê `inicio.agenda` |
 
 `pessoa.papel` é `player`, `staff` (coach, analista, manager) ou `admin`. Player e staff veem as mesmas telas; o que é do
@@ -85,7 +85,8 @@ sendo a dele. De qualquer outra conta, ou com outro valor, o cabeçalho é ignor
   "Atualizado em" com `conferidaEm`.
 - `planilha` só vem para administrador, e é dela que sai o aviso do alto das telas: `segurada` = chegaram dados bem menores, que
   esperam a decisão (na hora, com o link para People); `contato` (a última vez que a planilha falou com o site, com ou sem mudança)
-  há mais de 1 hora = a planilha parou; contato recente e `conferidaEm` há mais de 1 hora = ela fala, e nada do que manda entra.
+  há mais de 1 hora = a planilha parou; contato recente e `conferidaEm` há mais de 1 hora = ela fala, e nada do que manda entra, menos
+  com `descartada` (ela continua com a versão que um administrador descartou, ou da qual voltou): aí só o quadro em People diz.
 - Links (`Round URL`, `VOD LINK`, `Link`) só viram link na tela depois de passar por `linkSeguro()` (`shared/colunas.ts`),
   com `target="_blank" rel="noopener noreferrer"`. Texto da planilha nunca entra como HTML.
 - Não guarde os dados em `localStorage` nem parecido: quem for removido não pode continuar com eles no aparelho.
@@ -173,10 +174,10 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 | `GET /api/admin/visao` | | `{escondidos: {player, staff}}`: o que cada função não vê |
 | `POST /api/admin/visao/esconder` | `{papel, item}` | o mesmo de `GET /api/admin/visao`, já com a mudança |
 | `POST /api/admin/visao/mostrar` | `{papel, item}` | o mesmo |
-| `GET /api/admin/dados` | | `{atual, segurada, anteriores, conferidaEm, ultimaRecusa, chave}` |
+| `GET /api/admin/dados` | | `{atual, segurada, descartada, anteriores, conferidaEm, ultimaRecusa, chave}` |
 | `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
 | `POST /api/admin/dados/:id/usar` | | `{ok}`: a segurada passa a valer |
-| `POST /api/admin/dados/:id/descartar` | | `{ok}`: a segurada é jogada fora |
+| `POST /api/admin/dados/:id/descartar` | | `{ok}`: a segurada é jogada fora; `descartada` fica `true` enquanto a planilha continuar com ela |
 | `POST /api/admin/dados/:id/voltar` | | `{ok}`: volta para uma das anteriores, até a planilha mudar de novo |
 
 | Ação | Quem pode receber | O que faz |
@@ -206,8 +207,8 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 - `chave` é a senha da planilha: **aparece uma vez só**. Gerar outra desliga a anterior; se `chave.existe`, avise antes.
 - `segurada`: chegou uma remessa muito menor que a que está no ar (mais de 20% a menos). O site segue com a boa. Mostre os
   `avisos` (`antes` e `agora`) e os dois botões: usar mesmo assim, ou descartar.
-  - Só conta a linha com as colunas-chave escritas (`colunasChave`, em `shared/colunas.ts`), e as células só dessas linhas.
-  - Se duas das três últimas antes da que está no ar têm o tamanho da nova, a estranha é a que está no ar: a nova entra sozinha.
+  - Só conta a linha com as colunas-chave escritas (`colunasChave`, em `shared/colunas.ts`), e as células só dessas linhas. Se só somem linhas repetidas igualzinhas (a tabela tinha
+    sido colada duas vezes), não é perda.
   - A cada contato da planilha a segurada é conferida de novo: acabou o motivo, entra sozinha (`dados_entraram_sozinhos` no
     registro); a planilha voltou a ter o que está no ar, a segurada some.
 - `ultimaRecusa` diz por que a planilha não conseguiu mandar (por exemplo, `coluna_faltando` com `tabela` e `colunas`).

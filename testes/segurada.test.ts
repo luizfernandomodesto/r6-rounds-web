@@ -2,8 +2,8 @@ import { gunzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { versaoDe } from '../ferramentas/assinar.ts';
 import { inventar } from '../ferramentas/inventar.ts';
-import type { AvisoDaRemessa, Remessa, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaRegistro, RespostaSituacaoDosDados } from '../shared/contrato';
-import { type Contagem, contarTabelas, estranhaEADoAr } from '../servidor/conferir-remessa';
+import type { AvisoDaRemessa, NomeDaTabela, Remessa, RespostaAdminDados, RespostaChaveDeEnvio, RespostaDaConferencia, RespostaRegistro, RespostaSituacaoDosDados } from '../shared/contrato';
+import { contarTabelas, encolheu } from '../servidor/conferir-remessa';
 import { type Folha, Google, HOJE, type Pedido, planilha } from './google';
 import { type Aparelho, DIA, HORA, MINUTO, type Planilha, type Servidor, subir } from './servidor';
 
@@ -38,7 +38,7 @@ const emDobro = (r: Remessa): Remessa => {
 };
 
 /** Como o site contava até 30/12: qualquer linha com uma célula escrita. */
-function contarComoAntes(r: Remessa): Contagem {
+function contarComoAntes(r: Remessa): Record<NomeDaTabela, { linhas: number; celulas: number }> {
   const contar = (linhas: string[][]) => {
     const cheias = linhas.slice(1).map((l) => l.filter((c) => c !== '' && c !== 'FALSE' && c !== 'FALSO').length);
     return { linhas: cheias.filter(Boolean).length, celulas: cheias.reduce((soma, n) => soma + n, 0) };
@@ -169,8 +169,7 @@ describe('o que entra sozinho e o que espera', () => {
     p = await s.planilha(chefe);
   });
 
-  it('a que está no ar tem a tabela colada em dobro, com todas as colunas: a normal entra', async () => {
-    for (let i = 0; i < 3; i++) await mandar(vez(i));
+  it('a que está no ar tem a tabela colada em dobro, com todas as colunas: a normal entra, sem depender das anteriores', async () => {
     expect((await mandar(emDobro(vez(3)))).situacao).toBe('gravada');
     expect((await painel()).atual!.linhas.mapas).toBe(80);
     expect((await mandar(vez(4))).situacao).toBe('gravada');
@@ -185,10 +184,51 @@ describe('o que entra sozinho e o que espera', () => {
     expect(await noAr()).toBe(versaoDe(texto(vez(4))));
   });
 
-  it('em dobro desde a primeira vez: ninguém diz qual é a normal, e o administrador decide', async () => {
-    await mandar(emDobro(inteira));
-    expect((await mandar(vez(1))).erro).toBe('muito_menor');
-    expect(await conferir(vez(1))).toEqual({ precisa: false, situacao: 'segurada' });
+  // o tamanho das anteriores não serve de prova: nestes quatro a menor tem o tamanho que a planilha tinha antes
+  const semEventos = (r: Remessa): Remessa => {
+    r.tabelas.eventos.linhas.length = 1;
+    return r;
+  };
+  it('a aba preenchida de uma vez e depois apagada: segurada, e a completa continua no ar e guardada', async () => {
+    for (let i = 0; i < 3; i++) await mandar(semEventos(vez(i)));
+    await mandar(vez(3));
+    for (let i = 4; i < 8; i++) {
+      await s.andar(HORA);
+      expect((await mandar(semEventos(vez(i)))).erro).toBe('muito_menor');
+      expect(await conferir(semEventos(vez(i)))).toEqual({ precisa: false, situacao: 'segurada' });
+    }
+    expect(await noAr()).toBe(versaoDe(texto(vez(3))));
+    expect(await registro()).toContain('dados_segurados');
+  });
+
+  it('um lote de uma vez, e depois linhas antigas apagadas: segurada', async () => {
+    for (let i = 0; i < 3; i++) await mandar(cortar(vez(i), 0.76));
+    expect((await mandar(vez(3))).situacao).toBe('gravada');
+    const nova = vez(4);
+    for (const t of Object.values(nova.tabelas)) t.linhas.splice(1, Math.floor((t.linhas.length - 1) * 0.38));
+    expect((await mandar(nova)).erro).toBe('muito_menor');
+  });
+
+  it('o administrador voltou para a completa: a menor não entra de novo sozinha', async () => {
+    for (let i = 0; i < 3; i++) await mandar(cortar(vez(i), 0.7));
+    await mandar(vez(3));
+    await mandar(cortar(vez(4), 0.7));
+    expect((await chefe.post(`/api/admin/dados/${(await painel()).segurada!.id}/usar`)).status).toBe(200);
+    const { id } = (await painel()).anteriores.find((a) => a.linhas.mapas === 40)!;
+    expect((await chefe.post(`/api/admin/dados/${id}/voltar`)).status).toBe(200);
+    expect((await mandar(cortar(vez(5), 0.7))).erro).toBe('muito_menor');
+    expect((await painel()).atual!.id).toBe(id);
+  });
+
+  it('voltou para uma versão de dias atrás, com as de antes dela menores: a cortada é segurada', async () => {
+    for (const quanto of [0.45, 0.58, 0.75, 1]) {
+      await mandar(cortar(vez(1), quanto));
+      await s.andar(DIA);
+    }
+    for (let i = 2; i < 6; i++) await mandar(vez(i));
+    const { id } = (await painel()).anteriores.filter((a) => a.linhas.mapas === 40).at(-1)!;
+    expect((await chefe.post(`/api/admin/dados/${id}/voltar`)).status).toBe(200);
+    expect((await mandar(cortar(vez(9), 0.61))).erro).toBe('muito_menor');
   });
 
   it('aba apagada de verdade continua segurada, conferida quantas vezes for, também com as contagens antigas', async () => {
@@ -266,6 +306,37 @@ describe('o que entra sozinho e o que espera', () => {
     expect(await situacao(chefe, { 'X-Ver-Como': 'staff' })).not.toHaveProperty('planilha');
   });
 
+  it('descartada ou trocada por uma anterior: a situação diz que foi decisão do administrador, até a planilha mudar', async () => {
+    const descartada = async () => {
+      const daPlanilha = (await situacao()).planilha!;
+      expect((await painel()).descartada).toBe(daPlanilha.descartada);
+      return daPlanilha.descartada;
+    };
+    await mandar(vez(0));
+    await mandar(vez(1));
+    const pouca = cortar(vez(2), 0.5);
+    await mandar(pouca);
+    expect(await descartada()).toBe(false);
+    await chefe.post(`/api/admin/dados/${(await painel()).segurada!.id}/descartar`);
+    expect(await descartada()).toBe(true);
+    await s.andar(3 * HORA);
+    expect(await conferir(pouca)).toEqual({ precisa: false, situacao: 'descartada' });
+    expect(await descartada()).toBe(true);
+    // ela mudou para algo que o site não aceita: já não é a descartada
+    const torta = vez(3);
+    torta.tabelas.mapas.linhas.length = 1;
+    await conferir(torta);
+    expect((await mandar(torta)).erro).toBe('vazia');
+    expect(await descartada()).toBe(false);
+    await mandar(vez(4));
+    expect(await descartada()).toBe(false);
+    await chefe.post(`/api/admin/dados/${(await painel()).anteriores[0]!.id}/voltar`);
+    expect(await conferir(vez(4))).toEqual({ precisa: false, situacao: 'descartada' });
+    expect(await descartada()).toBe(true);
+    await mandar(vez(5));
+    expect(await descartada()).toBe(false);
+  });
+
   it('a contagem antiga é refeita uma vez só, e a de hoje diz de que jeito foi feita', async () => {
     await mandar(vez(0));
     await mandar(vez(1));
@@ -278,30 +349,30 @@ describe('o que entra sozinho e o que espera', () => {
 });
 
 describe('a conta, sozinha', () => {
-  const com = (mapas: number, rounds = 1000): Contagem => ({ mapas: { linhas: mapas, celulas: mapas * 30 }, rounds: { linhas: rounds, celulas: rounds * 30 }, eventos: { linhas: 0, celulas: 0 } });
-
   it('só conta a linha com as colunas-chave, e só as células dela', () => {
     const limpa = contarTabelas(inteira.tabelas);
     expect({ mapas: limpa.mapas.linhas, rounds: limpa.rounds.linhas, eventos: limpa.eventos.linhas }).toEqual(LINHAS);
-    expect(limpa).toEqual(contarComoAntes(inteira));
+    expect(limpa).toMatchObject(contarComoAntes(inteira));
     const suja = comSujeira(inteira);
     suja.tabelas.rounds.linhas.push(['4100'], ['', '', '', '1'], ['  ', '', '', '', '', '', '', '', '', '', '', 'Lair']);
     suja.tabelas.eventos.linhas.push(['4100'], ['', '', '', '', '', '', '', '', 'Kill']);
     expect(contarTabelas(suja.tabelas)).toEqual(limpa);
   });
 
-  it('a estranha é a do ar só quando duas das últimas concordam', () => {
-    expect(estranhaEADoAr(com(855), com(431), [com(431), com(430), com(429)])).toBe(true);
-    expect(estranhaEADoAr(com(855), com(431), [com(855), com(430), com(429)])).toBe(true);
-    expect(estranhaEADoAr(com(855), com(431), [com(855), com(855), com(429)])).toBe(false);
-    expect(estranhaEADoAr(com(855), com(431), [com(431)])).toBe(false);
-    expect(estranhaEADoAr(com(855), com(431), [])).toBe(false);
-  });
-
-  it('dado apagado não passa por ter tido esse tamanho há dias, nem com a tabela crescendo', () => {
-    expect(estranhaEADoAr(com(431), com(300), [com(430), com(429), com(428)])).toBe(false);
-    expect(estranhaEADoAr(com(431), com(330), [com(420), com(400), com(330)])).toBe(false);
-    // encolheram duas tabelas, e as últimas só explicam uma
-    expect(estranhaEADoAr(com(855), com(431, 500), [com(431), com(430), com(429)])).toBe(false);
+  it('a linha repetida igualzinha não faz falta; a que tem uma célula diferente é outra', () => {
+    const limpa = contarTabelas(inteira.tabelas);
+    expect(contarTabelas(emDobro(inteira).tabelas)).toEqual({ ...limpa, mapas: { linhas: 80, celulas: 2 * limpa.mapas.celulas, diferentes: limpa.mapas.diferentes } });
+    const quase = structuredClone(inteira);
+    quase.tabelas.rounds.linhas.push([...quase.tabelas.rounds.linhas[1]!]);
+    expect(contarTabelas(quase.tabelas).rounds).toMatchObject({ linhas: LINHAS.rounds + 1, diferentes: limpa.rounds.diferentes });
+    quase.tabelas.rounds.linhas.at(-1)![14] = 'Outro Plano';
+    expect(contarTabelas(quase.tabelas).rounds.diferentes.linhas).toBe(LINHAS.rounds + 1);
+    // em dobro no ar: a normal pode, a metade dela não, nem a que perdeu metade das células
+    const dobro = contarTabelas(emDobro(inteira).tabelas);
+    expect(encolheu(dobro, limpa)).toEqual([]);
+    expect(encolheu(dobro, contarTabelas(cortar(structuredClone(inteira), 0.5).tabelas)).map((a) => a.tabela)).toEqual(['mapas', 'rounds', 'eventos']);
+    const rala = structuredClone(inteira);
+    for (const l of rala.tabelas.mapas.linhas.slice(1)) l.fill('', 5);
+    expect(encolheu(dobro, contarTabelas(rala.tabelas))).toMatchObject([{ codigo: 'menos_celulas', tabela: 'mapas' }]);
   });
 });

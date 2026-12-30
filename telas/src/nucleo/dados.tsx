@@ -113,7 +113,8 @@ export function ComDados({ children }: { children: ReactNode }) {
           setEstado((atual): EstadoDosDados => {
             if (atual.fase !== 'pronto') return atual;
             const igual =
-              atual.conferidaEm === conferidaEm && atual.agendaAte === agendaAte && atual.planilha?.contato === planilha?.contato && atual.planilha?.segurada === planilha?.segurada;
+              atual.conferidaEm === conferidaEm && atual.agendaAte === agendaAte && atual.planilha?.contato === planilha?.contato &&
+              atual.planilha?.segurada === planilha?.segurada && atual.planilha?.descartada === planilha?.descartada;
             return igual ? atual : ({ ...atual, conferidaEm, agendaAte, planilha } satisfies Pronto);
           });
         }

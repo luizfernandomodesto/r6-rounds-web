@@ -4,6 +4,8 @@
  * administrador ver como Staff ou Player, sair; e a pessoa removida cair sozinha. Gente e treinos inventados (ferramentas/popular.ts).
  */
 const { test, expect } = require('playwright/test');
+const { gzipSync } = require('node:zlib');
+const { assinar } = require('../ferramentas/assinar.ts');
 const { pdf } = require('../ferramentas/goals.ts');
 const { comoChefe, SENHA, SITE } = require('./servidor.cjs');
 
@@ -3211,8 +3213,8 @@ test('o aviso de planilha parada: mês/dia em inglês, dia/mês em português, i
   await page.goto('/');
   await entrar(page, 'chefe');
   await expect(page.locator('.g-home')).toBeVisible();
-  const { conferidaEm } = await page.evaluate(() => fetch('/api/dados/situacao').then((r) => r.json()));
-  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(conferidaEm);
+  const { contato } = (await page.evaluate(() => fetch('/api/dados/situacao').then((r) => r.json()))).planilha;
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hourCycle: 'h23', year: '2-digit', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(contato);
   const { month, day, year, hour, minute } = Object.fromEntries(partes.map((x) => [x.type, x.value]));
   await expect(page.getByText(`No sheet update since ${month}/${day}/${year} ${hour}:${minute}`)).toBeVisible();
   await page.getByRole('button', { name: 'BR', exact: true }).click();
@@ -3246,7 +3248,7 @@ test('dados bem menores em espera: o aviso aparece na hora, não diz que a plani
 
   // ela fala com o site e nada do que manda entra há horas: também não é "sem envio"
   await page.unrouteAll();
-  await mudar(page, (veio) => ({ ...veio, conferidaEm: veio.conferidaEm - 3 * 60 * 60 * 1000 }));
+  await mudar(page, (veio) => ({ ...veio, conferidaEm: veio.conferidaEm - 3 * 60 * 60 * 1000, planilha: { contato: Date.now(), segurada: false, descartada: false } }));
   await page.goto('/strats');
   await expect(aviso).toContainText('A planilha está em contato, mas nenhum dado dela foi aceito desde');
   await semSobraNaLargura(page);
@@ -3260,6 +3262,72 @@ test('dados bem menores em espera: o aviso aparece na hora, não diz que a plani
   await expect(outra.locator('main .aviso')).toHaveCount(0);
   await outra.close();
   expect(erros).toEqual([]);
+});
+
+test('dados bem menores em espera: descartar vai até o servidor, o aviso some e o quadro diz que a planilha continua com eles', async ({ page }) => {
+  const erros = vigiar(page);
+  // a planilha perde metade das linhas de verdade
+  const chefe = await comoChefe();
+  const { chave } = await chefe.pedir('/api/admin/dados/chave', {});
+  const metade = await chefe.pedir('/api/dados');
+  for (const { linhas } of Object.values(metade.tabelas)) linhas.length = Math.ceil(linhas.length / 2);
+  metade.tabelas.rounds.linhas[1][14] = usuario('metade');
+  const corpo = gzipSync(JSON.stringify(metade));
+  expect((await fetch(`${SITE}/api/envio`, { method: 'POST', headers: assinar(chave, '/api/envio', corpo), body: corpo })).status).toBe(409);
+
+  await page.goto('/');
+  await entrar(page, 'chefe');
+  await page.locator('main .aviso').getByRole('link', { name: 'Review And Decide' }).click();
+  const espera = page.locator('.pe-segurada');
+  await expect(espera).toBeVisible();
+  const ida = page.waitForRequest((r) => r.method() === 'POST' && /\/api\/admin\/dados\/\d+\/descartar$/.test(r.url()));
+  await espera.getByRole('button', { name: 'Discard', exact: true }).click();
+  expect((await (await ida).response()).status()).toBe(200);
+  await expect(espera).toHaveCount(0);
+  await expect(page.locator('.pe-dados')).toContainText('The sheet still has the discarded version.');
+  await semSobraNaLargura(page);
+
+  // horas depois, com a planilha ainda nela: foi decisão do administrador, e o alto das telas não reclama
+  await page.route('**/api/dados/situacao', async (rota) => {
+    const resposta = await rota.fetch();
+    const veio = await resposta.json();
+    expect(veio.planilha).toMatchObject({ segurada: false, descartada: true });
+    await rota.fulfill({ response: resposta, json: { ...veio, conferidaEm: veio.conferidaEm - 3 * 60 * 60 * 1000 } });
+  });
+  await page.goto('/');
+  await expect(page.locator('.g-home')).toBeVisible();
+  await expect(page.locator('.atual.velho')).toBeAttached();
+  await expect(page.locator('main .aviso')).toHaveCount(0);
+  expect(erros).toEqual([]);
+});
+
+test('o link do aviso continua no quadro dos dados quando a lista das contas chega depois, até a pessoa mexer na página', async ({ page }) => {
+  test.skip(!celular(), 'só no celular o quadro fica embaixo das contas');
+  // há navegador que não segura a rolagem sozinho quando algo cresce em cima
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.overflowAnchor = 'none')));
+  let soltar;
+  const presa = new Promise((r) => (soltar = r));
+  await page.route('**/api/admin/usuarios', async (rota) => {
+    await presa;
+    await rota.continue();
+  });
+  await page.goto('/people#sheet-data');
+  await entrar(page, 'chefe');
+  await expect(page.locator('.pe-chave')).toBeVisible();
+  const quadro = page.locator('.pe-dados');
+  const topo = () => quadro.evaluate((q) => Math.round(q.getBoundingClientRect().top));
+  await expect.poll(topo).toBeLessThan(150);
+  soltar();
+  await expect(page.locator('.pe-coluna').first().locator('li').first()).toBeAttached();
+  await expect.poll(topo).toBeLessThan(150);
+  expect(await topo()).toBeGreaterThanOrEqual(0);
+
+  // depois que a pessoa mexe, a página é dela
+  await page.locator('.pe-dados h2').first().tap();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.evaluate(() => (document.querySelector('.pe-coluna').style.paddingTop = '300px'));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 // pedido do analista (28/12): "não quero que aparece pra ninguem, só pra mim em algum lugar escondido na aba people"

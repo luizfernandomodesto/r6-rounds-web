@@ -3,8 +3,13 @@ import { ehColunaDeKills, ehColunaDeMortes, chaveDoTitulo, colunasChave, faltand
 
 const MAXIMO = { linhas: 200_000, colunas: 200, letras: 5_000, primeiraLinha: 100_000 };
 
-/** Quantas linhas de verdade e quantas células preenchidas nelas (sem contar a dos títulos). */
-export type Contagem = Record<NomeDaTabela, { linhas: number; celulas: number }>;
+/** Quantas linhas de verdade (sem contar a dos títulos) e quantas células preenchidas nelas. */
+interface Tamanho {
+  linhas: number;
+  celulas: number;
+}
+/** `diferentes`: o mesmo, com cada linha repetida igualzinha contada uma vez só. */
+export type Contagem = Record<NomeDaTabela, Tamanho & { diferentes: Tamanho }>;
 
 export type Conferida =
   | { certa: true; contagem: Contagem; avisos: AvisoDaRemessa[] }
@@ -40,7 +45,7 @@ export function conferirRemessa(dado: unknown): Conferida {
     const titulos = linhas[0] ?? [];
     if (titulos.length === 0 && nome === 'eventos') {
       // a aba dos horários é a mais nova: a planilha pode não ter
-      contagem[nome] = { linhas: 0, celulas: 0 };
+      contagem[nome] = contar(nome, []);
       avisos.push({ codigo: 'tabela_vazia', tabela: nome });
       continue;
     }
@@ -74,18 +79,24 @@ function ehTabela(linhas: unknown): linhas is string[][] {
  * Só conta a linha que tem todas as colunas-chave escritas (`colunasChave`): um valor solto embaixo da tabela, colado por engano, não
  * faz ela parecer maior. Mudou o que se conta aqui: subir `REGRA_DA_CONTAGEM`.
  */
-function contar(nome: NomeDaTabela, linhas: string[][]): { linhas: number; celulas: number } {
+function contar(nome: NomeDaTabela, linhas: string[][]): Contagem[NomeDaTabela] {
   const chaves = colunasChave(nome, linhas[0] ?? []);
-  let cheias = 0;
-  let celulas = 0;
-  if (chaves.length === 0) return { linhas: 0, celulas: 0 };
+  const todas: Tamanho = { linhas: 0, celulas: 0 };
+  const diferentes: Tamanho = { linhas: 0, celulas: 0 };
+  const vistas = new Set<string>();
+  if (chaves.length === 0) return { ...todas, diferentes };
   for (let i = 1; i < linhas.length; i++) {
     const linha = linhas[i]!;
     if (!chaves.every((c) => (linha[c] ?? '').trim() !== '')) continue;
-    cheias++;
+    let celulas = 0;
     for (const celula of linha) if (celula !== '' && celula !== 'FALSE' && celula !== 'FALSO') celulas++;
+    todas.linhas++;
+    todas.celulas += celulas;
+    if (vistas.add(linha.join('\t')).size === diferentes.linhas) continue;
+    diferentes.linhas++;
+    diferentes.celulas += celulas;
   }
-  return { linhas: cheias, celulas };
+  return { ...todas, diferentes };
 }
 
 /** O jeito de contar de hoje. Fica escrito junto de cada contagem guardada: a que foi feita de outro jeito é refeita antes de comparar. */
@@ -120,31 +131,18 @@ function olhar(tabela: NomeDaTabela, titulos: string[], linhas: string[][]): Avi
 const LINHAS_PARA_DESCONFIAR = 20;
 const SOBROU_POUCO = 0.8;
 
-/** Compara com a que está no ar: alguém apagou a aba, ou um filtro escondeu metade? */
+/**
+ * Compara com a que está no ar: alguém apagou a aba, ou um filtro escondeu metade? Só é perda se também faltam linhas diferentes: a tabela
+ * que foi colada duas vezes por engano pode voltar ao tamanho dela.
+ */
 export function encolheu(antes: Contagem, agora: Contagem): AvisoDaRemessa[] {
   return TABELAS.flatMap((tabela): AvisoDaRemessa[] => {
     const a = antes[tabela];
     const n = agora[tabela];
+    const caiu = (o: keyof Tamanho) => n[o] < a[o] * SOBROU_POUCO && n.diferentes[o] < a.diferentes[o] * SOBROU_POUCO;
     if (a.linhas < LINHAS_PARA_DESCONFIAR) return [];
-    if (n.linhas < a.linhas * SOBROU_POUCO) return [{ codigo: 'menos_linhas', tabela, antes: a.linhas, agora: n.linhas }];
-    if (n.celulas < a.celulas * SOBROU_POUCO) return [{ codigo: 'menos_celulas', tabela, antes: a.celulas, agora: n.celulas }];
+    if (caiu('linhas')) return [{ codigo: 'menos_linhas', tabela, antes: a.linhas, agora: n.linhas }];
+    if (caiu('celulas')) return [{ codigo: 'menos_celulas', tabela, antes: a.celulas, agora: n.celulas }];
     return [];
   });
-}
-
-/** Quantas das últimas antes da que está no ar precisam concordar que a estranha é ela. */
-const TESTEMUNHAS = 2;
-
-/**
- * A nova é bem menor que a que está no ar, mas quem está fora do tamanho é a que está no ar (cresceu de uma vez, por engano)? Só se,
- * para pelo menos duas das `ultimas` (as que vieram logo antes dela), a nova tem o tamanho normal em todas as tabelas e a que está no
- * ar é grande demais em cada tabela que encolheu. Dado apagado de verdade não passa: as últimas também são maiores que a nova.
- */
-export function estranhaEADoAr(noAr: Contagem, nova: Contagem, ultimas: readonly Contagem[]): boolean {
-  const encolhidas = encolheu(noAr, nova).map((a) => a.tabela);
-  const concordam = ultimas.filter((ultima) => {
-    const maiores = encolheu(noAr, ultima).map((a) => a.tabela);
-    return encolheu(ultima, nova).length === 0 && encolhidas.every((tabela) => maiores.includes(tabela));
-  });
-  return concordam.length >= TESTEMUNHAS;
 }

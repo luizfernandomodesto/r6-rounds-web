@@ -68,13 +68,17 @@ describe('quando os dados foram atualizados', () => {
   it('o aviso do alto diz a verdade: segurada na hora, sem contato só sem contato', () => {
     const agora = 1_900_000_000_000;
     const minutos = (n: number) => agora - n * 60_000;
-    const aviso = (conferida: number, contato: number, segurada = false) => avisoDaPlanilha({ contato: minutos(contato), segurada }, minutos(conferida), agora);
+    const aviso = (conferida: number, contato: number, segurada = false, descartada = false) => avisoDaPlanilha({ contato: minutos(contato), segurada, descartada }, minutos(conferida), agora);
     expect(aviso(5, 5)).toBeNull();
     expect(aviso(5, 1, true)).toEqual({ tipo: 'segurada' });
     expect(aviso(300, 5, true)).toEqual({ tipo: 'segurada' });
-    // ela fala, e nada do que manda entra (recusada, descartada): não é "sem contato"
+    // ela fala, e nada do que manda entra (recusada): não é "sem contato"
     expect(aviso(300, 5)).toEqual({ tipo: 'sem_entrar', desde: minutos(300) });
     expect(aviso(300, 90)).toEqual({ tipo: 'sem_contato', desde: minutos(90) });
+    // a que ele mesmo descartou não é um problema a avisar; ela parar de falar é
+    expect(aviso(300, 5, false, true)).toBeNull();
+    expect(aviso(300, 90, false, true)).toEqual({ tipo: 'sem_contato', desde: minutos(90) });
+    expect(aviso(300, 5, true, true)).toEqual({ tipo: 'segurada' });
     // o administrador acabou de decidir, mas a planilha não fala há tempo
     expect(aviso(1, 90)).toEqual({ tipo: 'sem_contato', desde: minutos(90) });
     expect(avisoDaPlanilha(undefined, null, agora)).toBeNull();

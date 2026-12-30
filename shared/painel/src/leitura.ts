@@ -178,8 +178,8 @@ function nomeDoTime(c: Celula): { adversario: string; adversarioNaCelula?: strin
   return bom === cru ? { adversario: bom } : { adversario: bom, adversarioNaCelula: cru };
 }
 
-/** Dia, time e mapa: com só um deles, e mais nada escrito, a linha é sujeira (um valor colado embaixo da tabela por engano). */
-const quasePerdida = (...chaves: string[]): boolean => chaves.filter((x) => x !== '').length <= 1;
+/** Uma célula escrita e mais nada, fora o número do round e as caixinhas desmarcadas: é sujeira (um valor colado embaixo da tabela por engano). */
+const umValorSo = (l: Linha, doNumero = -1): boolean => l.filter((celula, i) => i !== doNumero && !/^(false|falso)?$/i.test(limpo(celula))).length <= 1;
 
 const SITUACOES = new Set(['not in the vod', 'not played']);
 
@@ -329,13 +329,13 @@ function lerRounds(tabela: Tabela, primeira: number, catalogo: Catalogo, col: Co
     const objetivos = colunas.map((x) => caixinha(de(l, x.objetivo)));
     const umContraX = colunas.map((x) => caixinha(de(l, x.umContraX)));
     // Bloco em branco, só com o número do round e as caixinhas prontas, ou um valor solto: não é um round.
-    const vazio =
-      quasePerdida(limpo(de(l, c.dia)), time.adversario, mapaCru) && situacao(mapaCru) === 'normal' && bombCrua === '' && strat === '' && wl === '' && dueloTxt === '' &&
+    const emBranco =
+      time.adversario === '' && mapaCru === '' && bombCrua === '' && strat === '' && wl === '' && dueloTxt === '' &&
       duelista === '' && ladoTxt === '' && kills.every((k) => k === null) &&
       [mortes, objetivos, umContraX].every((v) => v.every((x) => x === 0));
-    if (vazio) continue;
-
     const sit = situacao(mapaCru);
+    if (emBranco || (sit === 'normal' && umValorSo(l, c.numero))) continue;
+
     const mapa = mapaCerto(mapaCru);
     const bomb = bombCerta(bombCrua);
     const dia = lerDia(de(l, c.dia));
@@ -439,7 +439,7 @@ function lerMapas(tabela: Tabela, primeira: number, catalogo: Catalogo, col: Col
     const mapaCru = texto(de(l, c.mapa));
     const atk = lerPlacar(de(l, c.atk));
     const def = lerPlacar(de(l, c.def));
-    if (quasePerdida(limpo(de(l, c.dia)), time.adversario, mapaCru) && !atk && !def) continue;
+    if ((time.adversario === '' && mapaCru === '' && !atk && !def) || umValorSo(l)) continue;
     const mapa = mapaCerto(mapaCru);
     const dia = lerDia(de(l, c.dia));
     const t = tier(de(l, c.tier));

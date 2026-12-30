@@ -39,8 +39,8 @@ export const comum = {
   atualizado: { en: 'Updated {dia}', pt: 'Atualizado em {dia}' },
   atualizadoAs: { en: 'Updated {dia} {hora}', pt: 'Atualizado em {dia} às {hora}' },
   planilhaMenor: {
-    en: 'The sheet sent much less data than before. It is on hold until an administrator decides, and the previous version stays.',
-    pt: 'A planilha mandou bem menos dados que antes. Eles esperam a decisão de um administrador, e a versão anterior continua no ar.',
+    en: 'The sheet sent much less data than before. The new data is on hold until an administrator decides, and the previous version stays live.',
+    pt: 'A planilha mandou bem menos dados que antes. Os dados novos esperam a decisão de um administrador, e a versão anterior continua no ar.',
   },
   decidirNaPlanilha: { en: 'Review And Decide', pt: 'Ver E Decidir' },
   planilhaSemEntrar: { en: 'The sheet is in contact, but none of its data was accepted since {dia} {hora}.', pt: 'A planilha está em contato, mas nenhum dado dela foi aceito desde {dia} às {hora}.' },
