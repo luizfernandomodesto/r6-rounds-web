@@ -44,8 +44,12 @@ const GRUPOS: readonly Grupo[] = ['foraDaPlanilha', 'semLogo', 'comLogo'];
 export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { enviadas, recarregar: recarregarLogos } = useLogos();
-  const { resposta, erro, recarregar } = usePedido<RespostaTimes>('/api/admin/times');
+  const { enviadas, prontas, falha: falhaDasLogos, recarregar: recarregarLogos } = useLogos();
+  const pedidoDosTimes = usePedido<RespostaTimes>('/api/admin/times');
+  // sem as logos ainda, todo time pareceria sem logo: a lista espera as duas respostas
+  const resposta = prontas ? pedidoDosTimes.resposta : null;
+  const erro = pedidoDosTimes.erro ?? (prontas ? null : falhaDasLogos);
+  const { recarregar } = pedidoDosTimes;
   const [busca, setBusca] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [recados, setRecados] = useState<ReadonlyMap<string, UltimoRecado>>(new Map());
@@ -55,7 +59,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const [novo, setNovo] = useState<string | null>(null);
   /** Em que parte da lista cada time apareceu: quem acabou de ganhar a logo não foge do lugar enquanto a página está aberta. */
   const [lugares, setLugares] = useState<ReadonlyMap<string, Grupo>>(new Map());
-  /** Para onde vai o foco quando a lista voltar: o time recém-adicionado, ou o quadro cujo botão (Remover, Desfazer) sumiu. */
+  /** Para onde vai o foco quando a tela voltar: o time recém-adicionado, ou o quadro em que se mexeu (ele fica desligado enquanto trabalha, e perde o foco). */
   const focar = useRef<{ chave: string; modo: ModoDaLogo; novo: boolean } | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const alvo = useRef<{ time: TimeNaLista; modo: ModoDaLogo } | null>(null);
@@ -75,7 +79,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const achados = busca.trim() === '' ? times : times.filter((x) => x.nome.toLowerCase().includes(busca.trim().toLowerCase()) || x.chave === procurado);
 
   useEffect(() => {
-    if (ocupado || !focar.current) return;
+    if (ocupado || escolhida || !focar.current) return;
     const { chave, modo, novo: chegou } = focar.current;
     const linha = [...(lista.current?.querySelectorAll<HTMLElement>('.lg-time') ?? [])].find((x) => x.dataset['time'] === chave);
     // (o recém-adicionado ainda pode não ter chegado na lista)
@@ -84,7 +88,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
     if (chegou) linha.scrollIntoView({ block: 'center' });
     else if (document.activeElement !== document.body) return;
     linha.querySelector<HTMLElement>(`.lg-quadro.${modo} .lg-caixa`)?.focus({ preventScroll: true });
-  }, [ocupado, times]);
+  }, [ocupado, escolhida, times]);
 
   const dizer = (chave: string, recado: UltimoRecado | null) =>
     setRecados((antes) => {
@@ -116,12 +120,12 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const por = async (time: TimeNaLista, modo: ModoDaLogo, imagem: string | null): Promise<void> => {
     const antes = enviadas.get(time.chave)?.[modo] ?? null;
     const caminho = rota(time.chave, `logo/${modo}`);
+    focar.current = { chave: time.chave, modo, novo: false };
     const ficaram = await mandar(
       () => (imagem === null ? pedir(`${caminho}/tirar`, { corpo: {} }) : pedir(caminho, { binario: emBytes(imagem) })),
       (e) => dizer(time.chave, { tipo: 'erro', texto: textoDoErro(e, lingua) }),
     );
     if (ficaram === false) return;
-    focar.current = { chave: time.chave, modo, novo: false };
     dizer(time.chave, { tipo: 'feito', mudanca: { modo, antes, agora: ficaram?.get(time.chave)?.[modo] ?? null } });
   };
 
@@ -130,6 +134,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
     if (!arquivo) return;
     if (arquivos.length > 1) return dizer(time.chave, { tipo: 'erro', texto: t(T.umaPorVez) });
     setOcupado(true);
+    focar.current = { chave: time.chave, modo, novo: false };
     dizer(time.chave, { tipo: 'abrindo', texto: t(T.abrindo) });
     try {
       setEscolhida({ time, modo, pronta: await preparar(arquivo) });
@@ -173,6 +178,11 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
     focar.current = { chave, modo: 'claro', novo: true };
   };
 
+  const tentarDeNovo = (): void => {
+    recarregar();
+    if (!prontas) void recarregarLogos();
+  };
+
   const nomeServe = novo !== null && chaveDoTime(novo) !== '' && novo.trim().length <= MAXIMO_DO_NOME_DO_TIME;
   const livres = times.filter((x) => x.nosDados && !enviadas.has(x.chave));
 
@@ -206,7 +216,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
         </Botao>
       </div>
       {falha && <Erro erro={falha} />}
-      {erro ? <Erro erro={erro} aoTentar={recarregar} /> : !resposta && <Carregando />}
+      {erro ? <Erro erro={erro} aoTentar={tentarDeNovo} /> : !resposta && <Carregando />}
       <input
         type="file"
         ref={entrada}
@@ -224,10 +234,22 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
         {GRUPOS.map((grupo) => {
           const daqui = achados.filter((x) => lugarDe(x) === grupo);
           if (daqui.length === 0) return null;
+          // quem ganhou ou perdeu a logo agora continua no lugar, e o título diz isso
+          const certos = daqui.filter((x) => grupoDe(x) === grupo).length;
+          const mudaram = daqui.length - certos;
           return (
             <div key={grupo} className="lg-grupo">
               <h3>
-                {t(T[grupo])} <span className="pe-conta">{grupo === 'semLogo' ? daqui.filter((x) => logoCompleta(x.nome, enviadas).generica).length : daqui.length}</span>
+                {certos > 0 && (
+                  <>
+                    {t(T[grupo])} <span className="pe-conta">{certos}</span>
+                  </>
+                )}
+                {mudaram > 0 && (
+                  <>
+                    {t(grupo === 'semLogo' ? T.postasAgora : T.tiradasAgora)} <span className="pe-conta">{mudaram}</span>
+                  </>
+                )}
               </h3>
               <ul className="lg-lista">
                 {daqui.map((time) => (

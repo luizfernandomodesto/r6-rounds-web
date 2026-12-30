@@ -66,13 +66,13 @@ function Quadro({ time, modo, acoes, ocupado }: { time: TimeNaLista; modo: ModoD
   const daqui = enviada?.[modo] !== undefined;
   const estado = daqui
     ? t(T.enviada)
-    : enviada
-      ? t(modo === 'claro' ? T.igualAoEscuro : T.igualAoClaro)
-      : vazio
-        ? t(T.umaBasta)
-        : logo.claro.startsWith('data:')
-          ? t(T.doPrincipal)
-          : t(T.doSite);
+    : vazio
+      ? t(T.umaBasta)
+      : !logo[modo].startsWith('data:')
+        ? t(T.doSite)
+        : enviada
+          ? t(modo === 'claro' ? T.igualAoEscuro : T.igualAoClaro)
+          : t(T.doPrincipal);
   const acao = t(daqui ? T.trocar : T.por);
   const nomeDoModo = t(NOME_DO_MODO[modo]);
   return (

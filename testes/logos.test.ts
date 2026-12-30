@@ -6,7 +6,7 @@ import type { Remessa, RespostaRegistro, RespostaSituacaoDosDados } from '../sha
 import { chaveDoTime, chavesDaLogo, type ModoDaLogo, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes } from '../shared/times';
 import { type Item, TELAS } from '../shared/visao';
 import { conferirImagem } from '../servidor/imagem';
-import { pedaco, png, pngPesado, vp8l, webp } from './apoio/imagens';
+import { pedaco, png, pngPesado, vp8, vp8l, webp } from './apoio/imagens';
 import { type Aparelho, type Planilha, type Servidor, subir } from './servidor';
 
 const ITENS: readonly Item[] = [...TELAS].flatMap(([tela, quadrados]) => [tela, ...quadrados]);
@@ -34,7 +34,13 @@ describe('a imagem conferida pelos bytes', () => {
     // a câmera, o texto e a animação saem
     const sujo = png({ extra: [pedaco('eXIf', Buffer.from('onde a foto foi tirada')), pedaco('tEXt', Buffer.from('quem fez')), pedaco('acTL', Buffer.alloc(8))] });
     expect(conferirImagem(sujo)!.bytes).toEqual(limpo);
-    expect(conferirImagem(webp(['VP8L', vp8l(144, 108)]))?.tipo).toBe('image/webp');
+    const semPerda = webp(['VP8L', vp8l(144, 108)]);
+    expect(conferirImagem(semPerda)).toEqual({ tipo: 'image/webp', bytes: semPerda });
+    expect(conferirImagem(webp(['VP8 ', vp8(144, 108, { primeira: 8, pontos: 20 })]))?.tipo).toBe('image/webp');
+    // o perfil de cor sai, com o aviso dele, e o resto fica igual
+    const tela = (perfil: number) => Buffer.from([0x10 | perfil, 0, 0, 0, 143, 0, 0, 107, 0, 0]);
+    const comPerfil = webp(['VP8X', tela(0x20)], ['ICCP', Buffer.from('<script>1</script>')], ['VP8L', vp8l(144, 108)]);
+    expect(conferirImagem(comPerfil)!.bytes).toEqual(webp(['VP8X', tela(0)], ['VP8L', vp8l(144, 108)]));
     // as que já vêm com o site são todas aceitas
     const daCasa = new Uint8Array(readFileSync(new URL('../telas/public/times/generica.webp', import.meta.url)));
     expect(conferirImagem(daCasa)?.tipo).toBe('image/webp');
@@ -57,6 +63,9 @@ describe('a imagem conferida pelos bytes', () => {
       'WebP com dados da câmera': webp(['VP8L', vp8l(9, 9)], ['EXIF', Buffer.from('x')]),
       'WebP sem imagem': webp(['ICCP', Buffer.alloc(4)]),
       'WebP com a tela de outro tamanho': webp(['VP8X', tela], ['VP8L', vp8l(9, 9)]),
+      'WebP só com o cabeçalho': webp(['VP8L', vp8l(144, 108, 4)]),
+      'WebP com perda sem os pontos': webp(['VP8 ', vp8(144, 108, { primeira: 8, pontos: 8 })]),
+      'WebP com perda e a primeira parte vazia': webp(['VP8 ', vp8(144, 108, { primeira: 0, pontos: 20 })]),
       'WebP cortado': webp(['VP8L', vp8l(9, 9)]).slice(0, -2),
     };
     for (const [nome, bytes] of Object.entries(ruins)) expect(conferirImagem(bytes), nome).toBeNull();
@@ -190,6 +199,16 @@ describe('as logos no servidor', () => {
     expect(await logosDe(chefe, { 'X-Ver-Como': 'player' })).toEqual({ versao: '', logos: {} });
   });
 
+  it('a logo do time principal chega a quem vê só o time de base, e a mais ninguém', async () => {
+    await planilha.mandar(trocarNome('Araras FC', 'Novato AC'));
+    for (const nome of ['Novato', 'Outro']) await chefe.post('/api/admin/times', { nome });
+    await enviar(chefe, 'novato', 'claro');
+    await enviar(chefe, 'outro', 'claro');
+    expect((await logosDe(jogadora)).logos).toEqual({ novato: { claro: emData(VERMELHA) } });
+    for (const item of ITENS) await chefe.post('/api/admin/visao/esconder', { papel: 'player', item });
+    expect(await logosDe(jogadora)).toEqual({ versao: '', logos: {} });
+  });
+
   it('com qualquer tela à vista sozinha, só vem logo de time que está nos dados daquela conta', async () => {
     for (const { chave } of await times()) await enviar(chefe, chave, 'claro');
     for (const item of ITENS) await chefe.post('/api/admin/visao/esconder', { papel: 'player', item });
@@ -197,7 +216,7 @@ describe('as logos no servidor', () => {
     for (const item of ITENS) {
       await chefe.post('/api/admin/visao/mostrar', { papel: 'player', item });
       const { tabelas } = (await (await jogadora.cru('GET', '/api/dados')).json()) as Remessa;
-      const aVista = new Set(Object.values(tabelas).flatMap((t) => t.linhas.flat()).map(chaveDoTime));
+      const aVista = new Set(Object.values(tabelas).flatMap((t) => t.linhas.flat()).flatMap(chavesDaLogo));
       const chaves = Object.keys((await logosDe(jogadora)).logos);
       expect(chaves.filter((c) => !aVista.has(c)), item).toEqual([]);
       if (chaves.length) comNome++;

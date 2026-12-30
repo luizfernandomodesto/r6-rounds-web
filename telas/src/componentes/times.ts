@@ -19,12 +19,6 @@ export const LOGO_GENERICA = '/times/generica.webp';
 
 const LOGOS: ReadonlyMap<string, string> = new Map(Object.keys(NOMES_DOS_TIMES).map((time) => [time, `/times/${time}.webp`]));
 
-/** A logo que vem com o site, pelo nome da planilha; o time de base usa a do principal ("DarkZero AC"). null = time sem logo conhecida. */
-export function logoDoTime(nome: string): string | null {
-  for (const chave of chavesDaLogo(nome)) if (LOGOS.has(chave)) return LOGOS.get(chave)!;
-  return null;
-}
-
 export const ARQUIVOS_DE_TIME: readonly string[] = [...new Set(LOGOS.values()), LOGO_GENERICA];
 
 /** As logos com tinta escura, que sumiriam no fundo escuro: têm outra versão (nome-escuro.webp). As outras servem nos dois. */
@@ -42,14 +36,17 @@ export interface LogoNosDoisModos {
   generica: boolean;
 }
 
-/** A logo de um time: a enviada (com uma só, vale para os dois modos), a que vem com o site ou o escudo do jogo. É a única regra de escolha do site. */
+/**
+ * A logo de um time, a única regra de escolha do site. Em cada modo: a enviada para ele; sem ela, a que vem com o site; sem nenhuma das
+ * duas, a enviada do outro modo. O time de base sem nada usa a do principal, e quem não tem logo nenhuma fica com o escudo do jogo.
+ */
 export function logoCompleta(nome: string, enviadas: Enviadas): LogoNosDoisModos {
   for (const chave of chavesDaLogo(nome)) {
     const { claro, escuro } = enviadas.get(chave) ?? {};
-    const uma = claro ?? escuro;
-    if (uma) return { claro: uma, escuro: escuro ?? uma, generica: false };
+    const doSite = LOGOS.get(chave);
+    const noClaro = claro ?? doSite ?? escuro;
+    const noEscuro = escuro ?? (doSite && logoNoTema(doSite, 'escuro')) ?? claro;
+    if (noClaro && noEscuro) return { claro: noClaro, escuro: noEscuro, generica: false };
   }
-  const doSite = logoDoTime(nome);
-  const logo = doSite ?? LOGO_GENERICA;
-  return { claro: logo, escuro: logoNoTema(logo, 'escuro'), generica: doSite === null };
+  return { claro: LOGO_GENERICA, escuro: LOGO_GENERICA, generica: true };
 }

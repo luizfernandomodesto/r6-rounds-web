@@ -43,9 +43,18 @@ export function webp(...pedacos: [string, Uint8Array][]): Uint8Array {
   tamanho.writeUInt32LE(corpo.length);
   return new Uint8Array(Buffer.concat([Buffer.from('RIFF'), tamanho, corpo]));
 }
-export const vp8l = (largura: number, altura: number): Uint8Array => {
-  const b = Buffer.alloc(9);
+/** O cabeçalho de cada tipo de imagem do WebP, e `pontos` bytes depois dele. */
+export const vp8l = (largura: number, altura: number, pontos = 12): Uint8Array => {
+  const b = Buffer.alloc(5 + pontos);
   b[0] = 0x2f;
   b.writeUInt32LE(((largura - 1) | ((altura - 1) << 14)) >>> 0, 1);
+  return new Uint8Array(b);
+};
+export const vp8 = (largura: number, altura: number, { primeira, pontos }: { primeira: number; pontos: number }): Uint8Array => {
+  const b = Buffer.alloc(10 + pontos);
+  b.writeUIntLE((primeira << 5) | 0x10, 0, 3);
+  b.writeUIntLE(0x2a019d, 3, 3);
+  b.writeUInt16LE(largura, 6);
+  b.writeUInt16LE(altura, 8);
   return new Uint8Array(b);
 };

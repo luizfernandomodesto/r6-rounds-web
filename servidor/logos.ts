@@ -1,6 +1,6 @@
 import type { Papel, Remessa, TabelaCrua } from '../shared/contrato';
 import { chaveDoTitulo } from '../shared/colunas';
-import { chaveDoTime, type LogoEnviada, MAXIMO_DA_LOGO, MAXIMO_DO_NOME_DO_TIME, type ModoDaLogo, MODOS_DA_LOGO, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes, type TimeNaLista } from '../shared/times';
+import { chaveDoTime, chavesDaLogo, type LogoEnviada, MAXIMO_DA_LOGO, MAXIMO_DO_NOME_DO_TIME, type ModoDaLogo, MODOS_DA_LOGO, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes, type TimeNaLista } from '../shared/times';
 import type { Banco } from './banco';
 import { emBase64, sha256, sortear } from './cripto';
 import { remessaNoAr } from './dados';
@@ -58,7 +58,10 @@ function nomesDaPlanilha(b: Banco): NomesDaPlanilha {
   return lidos;
 }
 
-/** As chaves dos times que esta conta encontra nos dados dela; null = todos, para o administrador. */
+/**
+ * As chaves dos times que esta conta encontra nos dados dela, e a do principal de um time de base: é a logo dele que aparece quando o de
+ * base não tem uma (chavesDaLogo), e o nome já diz de quem é. null = todos, para o administrador.
+ */
 function timesAVista(b: Banco, papel: Papel): ReadonlySet<string> | null {
   if (papel === 'admin') return null;
   const corte = corteDe(b, papel);
@@ -68,7 +71,7 @@ function timesAVista(b: Banco, papel: Papel): ReadonlySet<string> | null {
     ...(!corte || corte.partes.has('rounds') ? [rounds] : []),
     ...(!corte || corte.partes.has('eventos') ? [eventos] : []),
   ];
-  return new Set(vao.flatMap((nomes) => Object.keys(nomes)).map(chaveDoTime));
+  return new Set(vao.flatMap((nomes) => Object.keys(nomes)).flatMap(chavesDaLogo));
 }
 
 // ---------------------------------------------------------------- o que as pessoas leem

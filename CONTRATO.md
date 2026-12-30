@@ -167,10 +167,12 @@ Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agend
 As que vêm com o site são arquivos (`telas/public/times`); as enviadas em People ficam no banco e ganham delas. `<chave>` é o time:
 `chaveDoTime(nome)`, de `shared/times.ts`, a mesma regra dos dois lados (maiúscula, espaço, sigla e apelido). A imagem vem dentro da
 resposta, como `data:`: não há endereço por imagem, nada fica no cache do navegador, e a lista toda vai num pedido só (no máximo 1,5 MB
-de imagens somadas; uma costuma ter 6 KB). Com um modo só, a imagem vale para os dois; quem escolhe é `logoCompleta` (`times.ts`).
+de imagens somadas; uma costuma ter 6 KB). No modo sem imagem enviada fica a do site; se o time não tem uma, a
+enviada vale para os dois. Quem escolhe é `logoCompleta` (`times.ts`).
 
 - **Quem não pode saber o adversário não descobre por aqui**: Player e Staff só recebem as logos dos times que estão nas colunas de nome
-  que `GET /api/dados` manda para eles. Time adicionado à mão que ainda não está na planilha só o administrador recebe.
+  que `GET /api/dados` manda para eles, e a do principal quando a coluna tem o time de base ("Araras AC" usa a
+  logo de "Araras"). Time adicionado à mão que ainda não está na planilha só o administrador recebe.
 - `versao` só depende das que a conta vê ('' = nenhuma) e vem também em `logos`, de `GET /api/dados/situacao`: se for outra, a tela pede a
   lista de novo. Muda a cada imagem salva, mesmo igual à de antes.
 

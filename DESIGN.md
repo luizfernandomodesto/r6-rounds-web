@@ -78,7 +78,8 @@ abas abertas.
 - **Papel.** Imprimir sai sempre no claro: os tokens do escuro ficam dentro de `@media screen`, e `nucleo/tema.ts` põe o claro
   (as logos e os ícones) enquanto o navegador monta as folhas.
 - **Logos.** A de tinta escura tem a versão `-escuro` (a mesma logo com a tinta clara), em `COM_VERSAO_ESCURA` (`times.ts`); a do
-  time também. Foto de pessoa e de mapa não muda. A enviada em People ganha da que vem com o site; com uma só, ela vale nos dois modos.
+  time também. Foto de pessoa e de mapa não muda. A enviada em People ganha da que vem com o
+  site, no modo dela; num time sem logo do site, uma só vale nos dois modos.
 
 **Cor nova** é sempre token em `tokens.css`, com o valor dos dois temas: fundo, texto e desenho são tokens separados quando a mesma
 cor não serve para os três. `telas/src/estilo/cores.test.ts` reprova: cor solta fora de `tokens.css` (as exceções, quase todas em
@@ -256,9 +257,10 @@ diante é computador (menu no topo, grade, tudo aberto).
   cima, os que estão fora da planilha com uma logo guardada (o nome mudou: "Move Logo" passa para o novo), depois os sem logo, com a conta no título.
   O quadro é um botão, e também recebe o arquivo arrastado; diz de onde vem a imagem (enviada, igual à do outro modo, do site, do time
   principal). Escolhida a imagem, a janela mostra os dois modos, grande e do tamanho do site, e só o Save grava. Fundo de uma cor só em volta
-  da logo: avisa e oferece "Remove Background", desligado de início; sai só o que está ligado à beirada, para o branco de dentro ficar.
+  da logo: avisa e oferece "Remove Background", desligado de início; sai só o que está ligado à beirada, para o branco de dentro ficar. Chapa
+  com sobra transparente em volta ou cantos redondos só conta se for branca ou preta: a de outra cor é da logo.
   Undo desfaz a última mudança do time enquanto a página está aberta e ninguém trocou de novo. Quem ganha a logo não muda de lugar na lista até a
-  próxima visita.
+  próxima visita, e o título da parte conta esses como "Added Now". A lista só aparece depois que as logos chegam.
 - **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
   "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado
   de fora) escondida, os de dentro ficam apagados e a escolha deles fica guardada. O bonequinho marca o que tem dados por

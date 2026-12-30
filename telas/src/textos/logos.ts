@@ -3,7 +3,7 @@ import type { Texto } from './tipos';
 /** Textos das logos dos times, em People (só administrador). */
 export const logos = {
   titulo: { en: 'Team Logos', pt: 'Logos Dos Times' },
-  explicacao: { en: 'One image is enough: it is used in both modes. PNG, JPG, WebP or SVG.', pt: 'Uma imagem basta: ela vale nos dois modos. PNG, JPG, WebP ou SVG.' },
+  explicacao: { en: 'For a team without logo, one image is enough: it is used in both modes. PNG, JPG, WebP or SVG.', pt: 'Para um time sem logo, uma imagem basta: ela vale nos dois modos. PNG, JPG, WebP ou SVG.' },
   semLogoConta: { en: 'Without logo: {n}', pt: 'Sem logo: {n}' },
   todosTem: { en: 'All teams have a logo', pt: 'Todos os times têm logo' },
   buscar: { en: 'Search team', pt: 'Buscar time' },
@@ -11,6 +11,9 @@ export const logos = {
   foraDaPlanilha: { en: 'Not In The Sheet Anymore', pt: 'Fora Da Planilha' },
   semLogo: { en: 'Without Logo', pt: 'Sem Logo' },
   comLogo: { en: 'With Logo', pt: 'Com Logo' },
+  /** Os que mudaram nesta visita e continuam no lugar de antes. */
+  postasAgora: { en: 'Added Now', pt: 'Colocadas Agora' },
+  tiradasAgora: { en: 'Removed Now', pt: 'Removidas Agora' },
 
   // os quadros
   claro: { en: 'Light Mode', pt: 'Modo Claro' },
@@ -39,6 +42,7 @@ export const logos = {
   noSite: { en: 'Size on the site', pt: 'Tamanho no site' },
   salvar: { en: 'Save', pt: 'Salvar' },
   nosDois: { en: 'Used in both modes until the other one is added.', pt: 'Vale nos dois modos até a outra ser colocada.' },
+  outroDoSite: { en: '{modo} keeps the logo that comes with the site until another one is added.', pt: 'O {modo} continua com a logo que vem com o site até outra ser colocada.' },
   temFundo: { en: 'The image has a solid background around the logo.', pt: 'A imagem tem um fundo de uma cor só em volta da logo.' },
   tirarFundo: { en: 'Remove Background', pt: 'Tirar O Fundo' },
   pequena: { en: 'Small image: it can look blurry.', pt: 'Imagem pequena: pode ficar borrada.' },

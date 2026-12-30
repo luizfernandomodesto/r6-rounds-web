@@ -4,7 +4,7 @@ import { anexarOponentes } from '../../../shared/painel/src/analises/index.ts';
 import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
 import type { RespostaLogos } from '../../../shared/times';
 import type { Enviadas } from '../componentes/times';
-import { buscar, comoErro, type ErroDaApi, pedir } from './api';
+import { buscar, comoErro, ErroDaApi, pedir } from './api';
 import { PERGUNTAR_A_CADA } from './atualizado';
 import { ComLogos } from './logos';
 import { useEndereco } from './rota';
@@ -67,26 +67,26 @@ interface LogosBaixadas {
   enviadas: Enviadas;
 }
 
-/** null = não veio: a tela segue com as que já tem, e a próxima pergunta tenta de novo. */
-async function baixarLogos(): Promise<LogosBaixadas | null> {
+/** Com erro, a tela segue com as que já tem, e a próxima pergunta tenta de novo. */
+async function baixarLogos(): Promise<LogosBaixadas | ErroDaApi> {
   try {
     const { versao, logos } = await pedir<RespostaLogos>('/api/logos');
     return { versao, enviadas: new Map(Object.entries(logos)) };
-  } catch {
-    return null;
+  } catch (erro) {
+    return comoErro(erro);
   }
 }
-const SEM_LOGOS: LogosBaixadas = { versao: '', enviadas: new Map() };
 
 export function ComDados({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoDosDados>({ fase: 'carregando' });
   const [vez, setVez] = useState(0);
   const versaoNaTela = useRef<string | null>(null);
-  const [logos, setLogos] = useState(SEM_LOGOS);
+  const [logos, setLogos] = useState<{ enviadas: Enviadas; prontas: boolean; falha: ErroDaApi | null }>({ enviadas: new Map(), prontas: false, falha: null });
   const versaoDasLogos = useRef<string | null>(null);
-  const porLogos = useCallback((novas: LogosBaixadas) => {
+  const porLogos = useCallback((novas: LogosBaixadas | ErroDaApi) => {
+    if (novas instanceof ErroDaApi) return setLogos((antes) => ({ ...antes, falha: novas }));
     versaoDasLogos.current = novas.versao;
-    setLogos(novas);
+    setLogos({ enviadas: novas.enviadas, prontas: true, falha: null });
   }, []);
   const perguntarJa = useRef<() => void>(() => undefined);
   const { caminho, busca } = useEndereco();
@@ -103,7 +103,7 @@ export function ComDados({ children }: { children: ReactNode }) {
     // as logos entram junto com os números: a que vem com o site não aparece antes da enviada
     void Promise.all([carregar(), baixarLogos()]).then(([novo, novas]) => {
       if (!vale || !novo) return;
-      if (novas) porLogos(novas);
+      porLogos(novas);
       versaoNaTela.current = novo.fase === 'pronto' ? novo.versao : null;
       setEstado(novo);
     });
@@ -131,7 +131,7 @@ export function ComDados({ children }: { children: ReactNode }) {
         if (situacao.logos !== undefined && situacao.logos !== versaoDasLogos.current) {
           const novas = await baixarLogos();
           if (!vale) return;
-          if (novas) porLogos(novas);
+          porLogos(novas);
         }
         if (situacao.versao !== null && situacao.versao !== versaoNaTela.current) {
           const novo = await carregar();
@@ -182,10 +182,10 @@ export function ComDados({ children }: { children: ReactNode }) {
   const valor = useMemo(() => ({ estado, tentarDeNovo }), [estado, tentarDeNovo]);
   const recarregarLogos = useCallback(async () => {
     const novas = await baixarLogos();
-    if (novas) porLogos(novas);
-    return novas?.enviadas ?? null;
+    porLogos(novas);
+    return novas instanceof ErroDaApi ? null : novas.enviadas;
   }, [porLogos]);
-  const valorDasLogos = useMemo(() => ({ enviadas: logos.enviadas, recarregar: recarregarLogos }), [logos, recarregarLogos]);
+  const valorDasLogos = useMemo(() => ({ ...logos, recarregar: recarregarLogos }), [logos, recarregarLogos]);
   return (
     <ComLogos value={valorDasLogos}>
       <Contexto.Provider value={valor}>{children}</Contexto.Provider>

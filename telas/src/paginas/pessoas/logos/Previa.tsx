@@ -29,7 +29,7 @@ export function Previa({ escolhida, salvando, aoSalvar, aoFechar }: { escolhida:
   // como vai ficar, pela mesma regra que o site inteiro usa
   const depois = { ...enviadas.get(time.chave), [modo]: imagem };
   const logo = logoCompleta(time.nome, new Map(enviadas).set(time.chave, depois));
-  const outra = depois[modo === 'claro' ? 'escuro' : 'claro'];
+  const outro = modo === 'claro' ? 'escuro' : 'claro';
   return (
     <Janela aberta titulo={t(T.previa, { modo: t(NOME_DO_MODO[modo]), nome: time.nome })} confirmar={t(T.salvar)} parada={salvando} aoConfirmar={() => aoSalvar(escolhida, imagem)} aoFechar={aoFechar}>
       <div className="lg-previa">
@@ -45,7 +45,7 @@ export function Previa({ escolhida, salvando, aoSalvar, aoFechar }: { escolhida:
           </figure>
         ))}
       </div>
-      {!outra && <p className="nota">{t(T.nosDois)}</p>}
+      {!depois[outro] && <p className="nota">{logo[outro] === imagem ? t(T.nosDois) : t(T.outroDoSite, { modo: t(NOME_DO_MODO[outro]) })}</p>}
       {pronta.semFundo !== null && (
         <div className="lg-aviso">
           <p>

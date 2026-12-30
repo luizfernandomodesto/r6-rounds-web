@@ -2,9 +2,12 @@ import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { arteDoMapa } from './mapas';
 import { coresDosJogadores, fotoDoJogador } from './jogadores';
-import { ARQUIVOS_DE_TIME, COM_VERSAO_ESCURA, logoDoTime, logoNoTema, TIMES_DA_LIGA } from './times';
+import { ARQUIVOS_DE_TIME, COM_VERSAO_ESCURA, logoCompleta, logoNoTema, TIMES_DA_LIGA } from './times';
 
 const existe = (caminho: string) => existsSync(new URL(`../../public${caminho}`, import.meta.url));
+
+/** A logo sem nada enviado em People. */
+const doSite = (nome: string) => logoCompleta(nome, new Map());
 
 describe('as fotos', () => {
   it.each(['Atom', 'GMZ', 'gomez', ' Hotancold ', 'KASON', 'Spiritz'])('%s tem retrato e rosto pequeno', (nome) => {
@@ -22,7 +25,7 @@ describe('as fotos', () => {
 
   it('toda logo de time existe, e a do time da liga é a mesma na lista de VODs', () => {
     for (const logo of ARQUIVOS_DE_TIME) expect(existe(logo), logo).toBe(true);
-    for (const { nome, logo } of TIMES_DA_LIGA) expect(logoDoTime(nome)).toBe(logo);
+    for (const { nome, logo } of TIMES_DA_LIGA) expect(doSite(nome).claro).toBe(logo);
   });
 
   it('no escuro, a logo de tinta escura troca pela versão dela; as outras ficam', () => {
@@ -51,9 +54,9 @@ describe('as fotos', () => {
     ['JJ & Co', 'jj'],
     ['HKM', 'hkm'],
     ['SESH', 'sesh'],
-  ])('%s usa a logo %s', (nome, arquivo) => expect(logoDoTime(nome)).toBe(`/times/${arquivo}.webp`));
+  ])('%s usa a logo %s', (nome, arquivo) => expect(doSite(nome).claro).toBe(`/times/${arquivo}.webp`));
 
-  it.each(['', ' ', '-', 'Academy', 'Polvo Gaming', 'constructor', 'toString'])('"%s" não tem logo: fica o escudo do jogo', (nome) => expect(logoDoTime(nome)).toBeNull());
+  it.each(['', ' ', '-', 'Academy', 'Polvo Gaming', 'constructor', 'toString'])('"%s" não tem logo: fica o escudo do jogo', (nome) => expect(doSite(nome).generica).toBe(true));
 
   it('jogador sem foto fica com as iniciais', () => {
     expect(fotoDoJogador('Pipoca')).toBeNull();

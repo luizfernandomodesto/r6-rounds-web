@@ -22,8 +22,32 @@ describe('as contas nos pontos da imagem', () => {
   it('fundo chapado: beirada opaca de uma cor só', () => {
     const cores = { '.': BRANCO, '#': PRETO, ' ': NADA };
     expect(fundoChapado(desenho(['.....', '.###.', '.....'], cores))).toEqual([255, 255, 255]);
-    expect(fundoChapado(desenho(['     ', ' ### ', '     '], cores))).toBeNull();
+    expect(fundoChapado(desenho(['     ', ' # # ', '  #  '], cores))).toBeNull();
     expect(fundoChapado(desenho(['..###', '.####', '..###'], cores))).toBeNull();
+  });
+
+  it('chapa branca ou preta com sobra transparente em volta, ou com os cantos redondos, também é fundo', () => {
+    const cores = { '.': BRANCO, '#': PRETO, v: [214, 40, 57, 255] as Cor, ' ': NADA };
+    const margem = desenho(['         ', ' ....... ', ' ..vvv.. ', ' ..v.v.. ', ' ..vvv.. ', ' ....... ', '         '], cores);
+    expect(fundoChapado(margem)).toEqual([255, 255, 255]);
+    const limpo = opacidades(semFundo(margem, [255, 255, 255])!, 9);
+    expect(limpo[1]).toEqual(Array(9).fill(0));
+    expect(limpo[3]).toEqual([0, 0, 0, 255, 255, 255, 0, 0, 0]);
+
+    const cantos = desenho([' ..... ', '.......', '..vvv..', '..vvv..', '.......', ' ..... '], cores);
+    expect(opacidades(semFundo(cantos, fundoChapado(cantos)!)!, 7)[2]).toEqual([0, 0, 255, 255, 255, 0, 0]);
+    expect(fundoChapado(desenho([' ##### ', '##vvv##', '##vvv##', ' ##### '], cores))).toEqual([0, 0, 0]);
+  });
+
+  it('a chapa colorida recortada, o círculo e o desenho solto são a própria logo', () => {
+    const cores = { '.': BRANCO, v: [214, 40, 57, 255] as Cor, ' ': NADA };
+    expect(fundoChapado(desenho(['       ', ' vvvvv ', ' vv.vv ', ' vvvvv ', '       '], cores))).toBeNull();
+    expect(fundoChapado(desenho(['  ...  ', ' ..... ', '..vvv..', '..vvv..', ' ..... ', '  ...  ', '   .   '], cores))).toBeNull();
+    // o escudo: reto em cima, em ponta embaixo
+    expect(fundoChapado(desenho(['.......', '..vvv..', '..vvv..', ' ..v.. ', '  ...  ', '   .   '], cores))).toBeNull();
+    // uma logo branca que chega até a beirada: tirar o branco não deixaria nada
+    const branca = desenho(['.....', '.   .', '.....'], cores);
+    expect(semFundo(branca, fundoChapado(branca)!)).toBeNull();
   });
 
   it('tira só o fundo ligado à beirada: o branco de dentro do desenho fica', () => {

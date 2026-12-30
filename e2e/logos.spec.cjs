@@ -46,6 +46,8 @@ const salvar = async (page) => {
   await janela(page).getByRole('button', { name: 'Save' }).click();
   await expect(janela(page)).toHaveCount(0);
 };
+/** Cada parte da lista: o título com a conta, e os times. */
+const partes = (page) => page.locator('.lg-grupo').evaluateAll((g) => g.map((x) => [x.querySelector('h3').innerText.replace(/\s+/g, ' ').trim(), [...x.querySelectorAll('.lg-nome strong')].map((s) => s.innerText).sort().join()]));
 /** A cor de um ponto da imagem mostrada, em partes do tamanho dela. */
 const corEm = (img, x, y) =>
   img.evaluate(async (i, [px, py]) => {
@@ -144,6 +146,112 @@ test.describe('as logos dos times', () => {
     expect(Math.min(...meio.slice(2, 5))).toBeGreaterThan(235);
     await salvar(page);
     expect((await corEm(quadro(page, 'Os Pandas', 'claro').locator('img'), 0.1, 0.1))[2]).toBeGreaterThan(190);
+  });
+
+  test('fundo branco com sobra transparente em volta também avisa e sai', async ({ page }) => {
+    await entrar(page, 'chefe', '/people');
+    const chapa = png({ largura: 400, altura: 300, pintar: (x, y) => (x < 40 || x >= 360 || y < 30 || y >= 270 ? NADA : x > 120 && x < 280 && y > 90 && y < 210 ? VERMELHO : BRANCO) });
+    await escolher(page, 'Os Pandas', 'escuro', arquivo(Buffer.from(chapa)));
+    await expect(janela(page)).toContainText('solid background');
+    const grande = janela(page).locator('.lg-fundo.escuro .lg-grande');
+    expect((await corEm(grande, 0.1, 0.1)).slice(2)).toEqual(BRANCO);
+    await janela(page).getByRole('checkbox', { name: 'Remove Background' }).click();
+    // a chapa saiu inteira: a beirada agora é o vermelho do desenho
+    await expect.poll(async () => (await corEm(grande, 0.1, 0.1))[3]).toBeLessThan(90);
+    expect((await corEm(grande, 0.1, 0.1))[2]).toBeGreaterThan(190);
+  });
+
+  test('só a do modo escuro num time com logo do site: a do modo claro continua', async ({ page }) => {
+    await entrar(page, 'chefe', '/people');
+    const claro = quadro(page, 'Cloud9', 'claro').locator('img');
+    const daCasa = await claro.getAttribute('src');
+    expect(daCasa).toMatch(/^\/times\//);
+    await escolher(page, 'Cloud9', 'escuro', arquivo(quadrado(BRANCO)));
+    await expect(janela(page)).toContainText('Light Mode keeps the logo that comes with the site');
+    await expect(janela(page)).not.toContainText('Used in both modes');
+    await expect(janela(page).locator('.lg-fundo.claro .lg-grande')).toHaveAttribute('src', daCasa);
+    await salvar(page);
+    await expect(quadro(page, 'Cloud9', 'escuro')).toContainText('Added here');
+    await expect(quadro(page, 'Cloud9', 'claro')).toContainText('Comes with the site');
+    await expect(claro).toHaveAttribute('src', daCasa);
+  });
+
+  test('a lista espera as logos: quem já tem não abre como sem logo, e o título conta quem ganhou agora', async ({ page }) => {
+    const chefe = await comoChefe();
+    const { times } = await chefe.pedir('/api/admin/times');
+    const semNada = ['Araras FC', 'Capivaras', 'Os Pandas', 'Polvo Gaming'];
+    await entrar(page, 'chefe', '/people');
+    const semLogo = async () => (await partes(page))[0];
+    await page.locator('.lg-time').first().waitFor();
+    expect(await semLogo()).toEqual(['Without Logo 4', semNada.join()]);
+
+    for (const nome of semNada.slice(0, 3)) {
+      await escolher(page, nome, 'claro', arquivo(quadrado(AZUL)));
+      await salvar(page);
+      await expect(quadro(page, nome, 'claro')).toContainText('Added here');
+    }
+    // ninguém fugiu do lugar
+    expect(await semLogo()).toEqual(['Without Logo 1 Added Now 3', semNada.join()]);
+    await escolher(page, 'Polvo Gaming', 'claro', arquivo(quadrado(AZUL)));
+    await salvar(page);
+    await expect(page.locator('.lg-faltam')).toHaveText('All teams have a logo');
+    expect(await semLogo()).toEqual(['Added Now 4', semNada.join()]);
+
+    // as logos chegam bem depois da lista de times
+    let soltar;
+    const espera = new Promise((pronto) => (soltar = pronto));
+    await page.route('**/api/logos', async (r) => {
+      await espera;
+      await r.continue();
+    });
+    const lista = page.waitForResponse('**/api/admin/times');
+    await page.reload({ waitUntil: 'commit' });
+    await (await lista).finished();
+    await expect(page.getByRole('heading', { name: 'Team Logos' })).toHaveCount(1);
+    await expect(page.locator('.lg .carregando')).toHaveCount(1);
+    await expect(page.locator('.lg-time, .lg-faltam')).toHaveCount(0);
+    soltar();
+    await expect(page.locator('.lg-time')).toHaveCount(times.length);
+    expect(await partes(page)).toEqual([[`With Logo ${times.length}`, times.map((t) => t.nome).sort().join()]]);
+
+    // e se não chegarem, avisa e dá para tentar de novo
+    await page.unroute('**/api/logos');
+    await page.route('**/api/logos', (r) => r.abort());
+    await page.reload();
+    await page.locator('.lg [role="alert"]').waitFor();
+    await expect(page.locator('.lg-time')).toHaveCount(0);
+    await page.unroute('**/api/logos');
+    await page.locator('.lg [role="alert"]').getByRole('button').click();
+    await expect(page.locator('.lg-time')).toHaveCount(times.length);
+  });
+
+  test('pelo teclado, cancelar, recusar e falhar devolvem o foco ao quadro', async ({ page }) => {
+    await entrar(page, 'chefe', '/people');
+    const caixa = quadro(page, 'Capivaras', 'escuro').locator('.lg-caixa');
+    const abrir = async (oQue) => {
+      await caixa.focus();
+      const pedido = page.waitForEvent('filechooser');
+      await page.keyboard.press('Enter');
+      await (await pedido).setFiles(oQue);
+    };
+    await abrir(arquivo(quadrado(AZUL)));
+    await expect(janela(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(janela(page)).toHaveCount(0);
+    await expect(caixa).toBeFocused();
+
+    await abrir(arquivo(Buffer.from('um texto')));
+    await expect(time(page, 'Capivaras').getByRole('alert')).toContainText('File not accepted');
+    await expect(caixa).toBeFocused();
+
+    await page.route('**/logo/escuro', (r) => r.abort());
+    await abrir(arquivo(quadrado(AZUL)));
+    await janela(page).getByRole('button', { name: 'Save' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(time(page, 'Capivaras').getByRole('alert')).toContainText('No connection');
+    await expect(janela(page)).toHaveCount(0);
+    await expect(caixa).toBeFocused();
+    await page.unroute('**/logo/escuro');
   });
 
   test('SVG vira imagem no navegador, sem rodar nada; arquivo errado avisa e não muda nada', async ({ page }) => {

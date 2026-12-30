@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Enviadas } from '../componentes/times';
+import type { ErroDaApi } from './api';
 
 /**
  * As logos enviadas em People, que `ComDados` baixa junto com os números e mantém em dia. Como os números, só na memória. Quem desenha
@@ -7,6 +8,10 @@ import type { Enviadas } from '../componentes/times';
  */
 interface Logos {
   enviadas: Enviadas;
+  /** Já chegaram uma vez: antes disso, `enviadas` vazio não quer dizer que nenhum time tem. */
+  prontas: boolean;
+  /** Por que não vieram da última vez. */
+  falha: ErroDaApi | null;
   /** Depois de trocar uma: devolve as novas, já na tela; null = não deu para baixar. */
   recarregar: () => Promise<Enviadas | null>;
 }
