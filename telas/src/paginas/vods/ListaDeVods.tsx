@@ -3,7 +3,7 @@ import { linkSeguro } from '../../../../shared/colunas';
 import { type BansDaMetade, type Dados, formatarDia, type MapaJogado, type Placar as Metade } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { classes } from '../../componentes/classes';
-import { IconeBusca, IconeChevron, IconeFechar, IconePlay, IconeSeta } from '../../componentes/Icones';
+import { IconeBusca, IconeChevron, IconeFechar, IconeOlho, IconePlay, IconeSeta } from '../../componentes/Icones';
 import { LogoDoTime } from '../../componentes/LogoDoTime';
 import { Miniatura } from '../../componentes/Miniatura';
 import { LogoDoOperador, Operador, useNomeDoBan } from '../../componentes/Operador';
@@ -13,9 +13,11 @@ import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { ehDeFora } from '../../nucleo/pool';
 import { enderecoDoScrim } from '../../nucleo/scrim';
+import { useEu } from '../../nucleo/sessao';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
 import { LinkDoVideo } from '../../video/LinkDoVideo';
+import { CardDoScrim } from './CardDoScrim';
 import { type ControleDeVods, ladoDosBans, TituloDaColuna, useTituloDaColuna } from './ColunaDeVod';
 import { FolhaDeVods, useResumoDaColuna } from './FolhaDeVods';
 import { TimesDaLiga } from './TimesDaLiga';
@@ -94,13 +96,14 @@ function BansDaLinha({ jogo, coluna, rounds }: { jogo: MapaJogado; coluna: Colun
 
 /**
  * Uma linha; o botão da direita abre o vídeo. Na tela larga ela mostra tudo, e um clique em qualquer lugar leva aos rounds. Onde os bans não
- * cabem (celular e janela estreita), tocar nela abre os bans e o atalho para os rounds.
+ * cabem (celular e janela estreita), tocar nela abre os bans e o atalho para os rounds. `comCard`: o olho ao lado do vídeo abre o card.
  */
-function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
+function UmVod({ jogo, rounds, comCard }: { jogo: MapaJogado; rounds: string | null; comCard: boolean }) {
   const t = useT();
   const nomeDe = useTeamDisplayName();
   const id = useId();
   const [aberto, setAberto] = useState(false);
+  const [card, setCard] = useState(false);
   const tituloDe = useTituloDaColuna();
   const { atk, def, resultado } = jogo;
   const mapa = jogo.mapa || t(V.semMapa);
@@ -173,7 +176,13 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
         ) : (
           <span className="vod-sem">{t(V.semVideo)}</span>
         )}
+        {comCard && (
+          <button type="button" className="vod-olho" title={t(V.verCard)} aria-label={t(V.cardDe, { mapa, dia })} onClick={() => setCard(true)}>
+            <IconeOlho />
+          </button>
+        )}
       </div>
+      {comCard && card && <CardDoScrim jogo={jogo} aoFechar={() => setCard(false)} />}
       <div className="vod-mais" id={id} hidden={!aberto}>
         {aberto && (
           <>
@@ -241,6 +250,8 @@ interface Props {
 export function ListaDeVods({ dados, lista }: Props) {
   const t = useT();
   const { busca } = useEndereco();
+  // só o administrador; em View As a função da conta é a que ele está vendo, e o olho some junto
+  const comCard = useEu().pessoa.papel === 'admin';
   const [escolha, mudar] = useEscolhaDeVods();
   const [quantos, setQuantos] = useState(POR_VEZ);
 
@@ -264,7 +275,7 @@ export function ListaDeVods({ dados, lista }: Props) {
   const { texto } = escolha;
 
   return (
-    <section className="cartao g-vods" aria-label={t(V.lista)}>
+    <section className={classes('cartao g-vods', comCard && 'com-olho')} aria-label={t(V.lista)}>
       <div className="vod-alto">
         <div className="vod-barra">
           <div className="vod-busca entrada">
@@ -315,7 +326,7 @@ export function ListaDeVods({ dados, lista }: Props) {
         <>
           <ol className="vod-lista">
             {achados.slice(0, quantos).map((j) => (
-              <UmVod key={j.linha} jogo={j} rounds={enderecoDoScrim(dados, busca, j)} />
+              <UmVod key={j.linha} jogo={j} rounds={enderecoDoScrim(dados, busca, j)} comCard={comCard} />
             ))}
           </ol>
           {achados.length > quantos && (

@@ -105,7 +105,9 @@ const SINAIS = /[!?]/;
 const TRAVESSAO = /\u2014| \u2013 /;
 
 /** Textos que podem fugir da regra, com o porquê. A lista tem que continuar curta, e cada item tem que ser preciso. */
-const EXCECOES: Readonly<Record<string, string>> = {};
+const EXCECOES: Readonly<Record<string, string>> = {
+  'vods.copiado': 'o aviso de imagem copiada foi pedido com a exclamação ("Copied!" / "Copiado!")',
+};
 
 export function foraDaRegra(texto: string, lingua: Lingua): string[] {
   const normal = texto.replaceAll('\u2019', "'").toLowerCase();

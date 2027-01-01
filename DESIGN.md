@@ -114,6 +114,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `AvatarDoJogador`, `Retrato`, `Avatar`, `AvatarDaConta` | Foto do jogador (pelo nome na planilha; sem foto, iniciais ou desenho). A conta de usuário mostra a foto do jogador ligado a ela; sem jogador, as iniciais. **Tudo o que é de um jogador leva a foto dele** (pedido do analista, 28/12), também no celular |
 | `Kd` | O K/D com as kills e as mortes na mesma coluna, "2.50 (10 / 4)" (pedido do analista, 28/12): kills e mortes nunca têm coluna própria ao lado dele |
 | `Tabela` | Primeira coluna fixa, tocar no título ordena |
+| `CardDoScrim` (`paginas/vods/`) | O card de um scrim, para copiar como imagem (só administrador). `card.ts` diz de quem é cada número; `desenho.ts` desenha, em `<canvas>`, a mesma imagem que aparece na janela e que se copia: 560 de largura, a 2x, sempre no escuro (`.sempre-escuro`, em `tokens.css`) |
 | `Botao`, `Janela` | Botão e janela de confirmação (também mostra, uma vez, o link de senha e a senha da planilha) |
 | `Estados` | Carregando, vazio, erro e aviso |
 
@@ -147,6 +148,11 @@ diante é computador (menu no topo, grade, tudo aberto).
   continuam no endereço, intactos para quando a pessoa volta. Com menos de 1280 px, as
   colunas de bans somem da linha e tudo isso fica em "Filter and sort". 30 linhas por vez, e os títulos das colunas ficam
   presos no alto da janela. O texto, a ordem e os filtros ficam no endereço (`q`, `ord`, `vdia`, `vadv`, `vmapa`, `vres`...; o período é `vdia=30d` ou `vdia=2031-01-05..2031-02-01`).
+  **O olho ao lado do Watch** (pedido do analista; só o administrador vê, e ele some em View As) abre o card daquele mapa: data por extenso, os
+  dois times com o placar e a seta do lado de quem ganhou, o mapa com as parciais, e os bans num quadro à parte. **Attack e Defense no card são
+  sempre os do próprio time**: o ataque do adversário é a nossa metade de defesa, nas parciais e nos bans (na tabela, as colunas são as nossas
+  metades). Copy Image copia o PNG; se o navegador não deixar, ele é baixado e um aviso diz isso. Os botões ficam fora da imagem. No celular, com o
+  olho, o dia desce uma linha.
 - **Maps** (`/maps`): o mapa se escolhe só no filtro de mapas, a mesma lista das outras telas (pedido do analista: uma faixa com os mapas em
   fila repetia o filtro, e saiu daqui e de Strats). Nenhum marcado, ou vários, é a tela que junta os mapas (`/maps/all`, abaixo); um marcado é a
   tela dele (`/maps?mapa=`); o endereço que não combina com os mapas dele se corrige sozinho. A lista continua aberta enquanto se

@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
 
+/** Os traços que o card de um scrim também desenha na imagem dele (paginas/vods/desenho.ts). */
+export const TRACO_DO_ATAQUE =
+  'M3.5 3.5h3.2L17 13.8M3.5 3.5v3.2L13.8 17M20.5 3.5h-3.2L14 6.8M20.5 3.5v3.2L17.2 10M10 14l-3.2 3.2M12.8 18.2l5.4-5.4M11.2 18.2 5.8 12.8M17 17l3.5 3.5M7 17l-3.5 3.5';
+export const TRACO_DA_DEFESA = 'M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6zM9 12l2.2 2.2 4.3-4.2';
+
 /** Os ícones do desenho: traço de 1,9 px, cantos redondos, na cor do texto. */
 function Ic({ children, classe = 'ic', traco = 1.9 }: { children: ReactNode; classe?: string; traco?: number }) {
   return (
@@ -112,13 +117,12 @@ export const IconeBusca = () => (
 );
 export const IconeAtaque = () => (
   <Ic>
-    <path d="M3.5 3.5h3.2L17 13.8M3.5 3.5v3.2L13.8 17M20.5 3.5h-3.2L14 6.8M20.5 3.5v3.2L17.2 10M10 14l-3.2 3.2M12.8 18.2l5.4-5.4M11.2 18.2 5.8 12.8M17 17l3.5 3.5M7 17l-3.5 3.5" />
+    <path d={TRACO_DO_ATAQUE} />
   </Ic>
 );
 export const IconeDefesa = () => (
   <Ic>
-    <path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" />
-    <path d="m9 12 2.2 2.2 4.3-4.2" />
+    <path d={TRACO_DA_DEFESA} />
   </Ic>
 );
 export const IconeAlvo = () => (

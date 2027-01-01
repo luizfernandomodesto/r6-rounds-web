@@ -177,9 +177,10 @@
 }
 
 /* O escuro: azul-carvão da família do índigo. Quanto mais por cima, mais claro (página, cartão, menu). Só na tela: o papel sai
-   sempre claro. O que não está aqui (o texto em cima da cor, o verde e o vermelho do bloco índigo) é igual nos dois. */
+   sempre claro. `.sempre-escuro` é uma peça que fica escura também no claro (o card de um scrim). O que não está aqui (o texto em cima da cor, o verde e o vermelho do bloco índigo) é igual nos dois. */
 @media screen {
-  :root[data-tema='escuro'] {
+  :root[data-tema='escuro'],
+  .sempre-escuro {
     color-scheme: dark;
     --fundo: #0E1220;
     --card: #171C2D;

@@ -14,7 +14,7 @@ const tokensDe = (seletor: string): Tokens => {
   return Object.fromEntries(lista.map((x) => [x.slice(2, x.indexOf(':')), x.slice(x.indexOf(':') + 1).trim()]));
 };
 const CLARO = tokensDe(':root');
-const SO_ESCURO = tokensDe(":root[data-tema='escuro']");
+const SO_ESCURO = tokensDe(":root[data-tema='escuro'], .sempre-escuro");
 const ESCURO: Tokens = { ...CLARO, ...SO_ESCURO };
 /** No menu da conta, na lista de escolher, na folha do celular e nas janelas. */
 const POR_CIMA: Tokens = { ...ESCURO, ...tokensDe("[data-tema='escuro'] :is(.conta-menu, .balao, .folha, .janela)") };

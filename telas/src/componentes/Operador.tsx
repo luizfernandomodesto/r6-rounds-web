@@ -15,18 +15,11 @@ export function useNomeDoBan(): (ban: string) => string {
   return (ban) => (SINAIS[ban] ? t(SINAIS[ban]) : ban.toUpperCase());
 }
 
-const Bloqueio = () => (
-  <>
-    <circle cx="12" cy="12" r="8.6" />
-    <path d="M6 18 18 6" />
-  </>
-);
-const Interrogacao = () => (
-  <>
-    <path d="M7.1 8.6C7.1 5.7 9.2 4 12.1 4c2.9 0 4.9 1.7 4.9 4.1 0 2.1-1.2 3.2-2.6 4.3-1.5 1.2-2.2 2-2.2 4" />
-    <path d="M12.2 18.2v3.4" />
-  </>
-);
+/** O desenho de cada sinal: um círculo cortado e uma interrogação. */
+export const TRACOS_DOS_SINAIS: Readonly<Record<string, string>> = {
+  '-': 'M3.4 12a8.6 8.6 0 1 0 17.2 0a8.6 8.6 0 1 0-17.2 0M6 18 18 6',
+  '?': 'M7.1 8.6C7.1 5.7 9.2 4 12.1 4c2.9 0 4.9 1.7 4.9 4.1 0 2.1-1.2 3.2-2.6 4.3-1.5 1.2-2.2 2-2.2 4M12.2 18.2v3.4',
+};
 
 /** A logo do operador; sigla que não tem logo fica com as letras. Decorativo: a sigla vem escrita ao lado, ou no `comDica`. */
 export function LogoDoOperador({ operador, lado, comDica = false }: { operador: string; lado: Lado; comDica?: boolean }) {
@@ -35,7 +28,9 @@ export function LogoDoOperador({ operador, lado, comDica = false }: { operador: 
   if (SINAIS[operador]) {
     return (
       <span className="op-logo op-sinal" title={dica} aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false">{operador === '?' ? <Interrogacao /> : <Bloqueio />}</svg>
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d={TRACOS_DOS_SINAIS[operador]} />
+        </svg>
       </span>
     );
   }
