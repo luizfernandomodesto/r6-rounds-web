@@ -982,7 +982,7 @@ html:has(.card-janela[open]) { overflow: hidden; }
   .vod-alto > .vod-barra { flex: 1 0 100%; }
   .vod-filtrar { display: inline-flex; }
   .vod-linha { grid-template-columns: 76px minmax(130px, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .5fr) minmax(66px, .6fr) minmax(70px, .6fr) minmax(104px, .7fr) 104px; }
-  .com-olho .vod-linha { grid-template-columns: 76px minmax(130px, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .5fr) minmax(66px, .6fr) minmax(70px, .6fr) minmax(104px, .7fr) 104px 40px; }
+  .com-olho .vod-linha { grid-template-columns: 76px minmax(126px, 1.3fr) 56px minmax(0, 1fr) minmax(44px, .5fr) minmax(66px, .6fr) minmax(70px, .6fr) minmax(94px, .7fr) 104px 40px; }
   .vod-adv { gap: 8px; }
   .vod-adv .time-logo { width: 32px; height: 28px; }
 }
