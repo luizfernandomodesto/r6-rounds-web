@@ -1,6 +1,6 @@
 /**
  * O Rating de um jogador: um número só para o desempenho, em que 1,00 é a média do competitivo. A conta e os pesos são os que o
- * analista passou (uma regressão sobre o Rating do AnalisesR6, com erro médio perto de 0,04).
+ * analista passou (uma regressão sobre o Rating de um site de estatísticas, com erro médio perto de 0,04).
  *
  * Tudo é por round com kills preenchidas. O primeiro duelo, o 1vX e o plant de um round sem kills não entram aqui: ali não se sabe
  * quem matou nem quem saiu vivo, e somar só esses mudaria a conta.
