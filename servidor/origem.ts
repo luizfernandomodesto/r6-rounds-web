@@ -1,5 +1,7 @@
-/** O que o script do Google manda: não vem de navegador e tem a própria assinatura. */
-const DA_PLANILHA: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conferir', '/api/envio/agenda']);
+import { ROTAS_DO_COLETOR } from '../shared/partidas';
+
+/** O que o script do Google e o coletor das partidas mandam: não vem de navegador e tem a própria assinatura. */
+const ASSINADAS: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conferir', '/api/envio/agenda', ...Object.values(ROTAS_DO_COLETOR)]);
 
 /**
  * Contra pedido forjado por outro site (CSRF): toda ação tem que dizer que saiu daqui. O navegador preenche o "Origin"
@@ -7,7 +9,7 @@ const DA_PLANILHA: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conf
  */
 export function veioDoSite(pedido: Request, url: URL): boolean {
   if (pedido.method === 'GET' || pedido.method === 'HEAD') return true;
-  if (DA_PLANILHA.has(url.pathname)) return !pedido.headers.has('Cookie');
+  if (ASSINADAS.has(url.pathname)) return !pedido.headers.has('Cookie');
   const deOnde = pedido.headers.get('Sec-Fetch-Site');
   return pedido.headers.get('Origin') === url.origin && (deOnde === null || deOnde === 'same-origin');
 }

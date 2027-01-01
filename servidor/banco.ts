@@ -11,7 +11,10 @@ const GUARDA_DO_REGISTRO = { dias: 365, linhas: 5000, deGoals: 1000, aParte: 100
 /** Cada clique no progresso de um goal é uma linha: elas são contadas à parte, para não empurrar para fora quem entrou e quem foi bloqueado. */
 const DE_GOALS = "('criou_goal', 'mudou_goal', 'apagou_goal')";
 /** Os que vão para a tabela "registro_a_parte" (o motivo está em esquema.ts). */
-const A_PARTE: ReadonlySet<TipoDeEvento> = new Set<TipoDeEvento>(['trocou_logo', 'tirou_logo', 'mudou_logo_de_time', 'adicionou_time', 'apagou_time', 'mudou_nome_de_time', 'restaurou_nome_de_time']);
+const A_PARTE: ReadonlySet<TipoDeEvento> = new Set<TipoDeEvento>([
+  'trocou_logo', 'tirou_logo', 'mudou_logo_de_time', 'adicionou_time', 'apagou_time', 'mudou_nome_de_time', 'restaurou_nome_de_time',
+  'gerou_chave_partidas', 'chave_partidas_desligada', 'mudou_filtro_partidas', 'pausou_partidas', 'retomou_partidas', 'releu_partidas', 'desfez_partidas', 'partidas_falharam', 'partidas_voltaram',
+]);
 
 type Valor = string | number | ArrayBuffer | null;
 type LinhaDoBanco = Record<string, Valor>;

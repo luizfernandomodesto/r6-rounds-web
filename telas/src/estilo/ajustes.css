@@ -711,12 +711,12 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .pe-aberto .escolha .escolha-bt { min-width: 200px; }
 .botao.pe-ruim { color: var(--ruim-t); }
 .pe-segredo { width: 100%; margin-top: 12px; height: 42px; padding: 0 12px; border: 1px solid var(--linha); border-radius: var(--r-bt); background: var(--suave); font-size: var(--t-p); }
-.pe-dados h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 4px; }
-.pe-dados > p + p { margin-top: 2px; }
+:is(.pe-dados, .pe-partidas) h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 4px; }
+:is(.pe-dados, .pe-partidas) > p + p { margin-top: 2px; }
 .pe-linhas { margin: 8px 0; font-weight: 600; }
-.pe-avisos, .pe-segurada, .pe-estranhos, .pe-anteriores, .pe-chave { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha-2); }
+.pe-avisos, .pe-segurada, .pe-estranhos, .pe-anteriores, .pe-chave, .po-parte { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha-2); }
 .pe-recusa { margin-top: 14px; }
-.pe-segurada .pe-botoes, .pe-chave .botao { margin-top: 10px; }
+.pe-segurada .pe-botoes, :is(.pe-chave, .po-parte) .botao { margin-top: 10px; }
 :is(.pe-estranhos, .pe-anteriores) summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .pe-estranhos li { padding: 6px 0; overflow-wrap: anywhere; }
 .pe-anteriores li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
@@ -1261,6 +1261,13 @@ html:has(.card-janela[open]) { overflow: hidden; }
 }
 @media (min-width: 1200px) and (max-width: 1239px) { .menu:lang(pt) a { padding: 0 10px; } }
 @media (min-width: 1366px) and (max-width: 1419px) { .menu a { padding: 0 13px; } }
+/* com o oitavo item (Official, que nasce só para administradores) os ícones saem até o monitor grande, e a faixa estreita aperta mais */
+@media (min-width: 900px) and (max-width: 1599px) { .menu:has(> :nth-child(8)) .ic-caixa { display: none; } }
+@media (min-width: 900px) and (max-width: 1099px) {
+  .menu:has(> :nth-child(8)) a, .menu:lang(pt):has(> :nth-child(8)) a { padding: 0 10px; }
+}
+@media (min-width: 900px) and (max-width: 999px) { .menu:has(> :nth-child(8)) a, .menu:lang(pt):has(> :nth-child(8)) a { padding: 0 7px; } }
+@media (min-width: 900px) and (max-width: 939px) { .menu:lang(pt):has(> :nth-child(8)) a { padding: 0 5px; } }
 /* o que ainda faltar sai do nome ao lado da foto, com reticências: ele está inteiro no menu da conta */
 @media (min-width: 1200px) {
   .direita, .conta-caixa, .conta, .conta-nome { min-width: 0; }
@@ -1437,4 +1444,54 @@ html:has(.card-janela[open]) { overflow: hidden; }
   .lg { margin-top: 12px; }
   .lg-barra .botao { flex: 1; }
   .lg-barra .adv-busca { max-width: none; flex: 1 1 100%; }
+}
+
+/* ---------------------------------------------------------------- partidas oficiais */
+.po-filtros { flex-wrap: wrap; gap: 8px; }
+.po-filtros .escolha, .po-filtros select { min-width: 0; max-width: 100%; }
+.po-sinc { flex-wrap: wrap; justify-content: space-between; margin-bottom: 14px; }
+.po-sinc p { flex: 1 1 200px; }
+.po-nota { margin-bottom: 14px; overflow-wrap: anywhere; }
+.cartao.po-lista { padding: 4px 20px; }
+.po-lista > li + li { border-top: 1px solid var(--linha-2); }
+.po-linha { display: flex; align-items: center; gap: 20px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; }
+.po-linha > .ic { color: var(--tinta-3); transition: transform .16s; }
+.po-linha[aria-expanded="true"] > .ic { transform: rotate(180deg); }
+.po-quando { flex: 1 1 0; min-width: 0; }
+.po-quando small { display: block; color: var(--tinta-3); font-size: var(--t-p); overflow-wrap: anywhere; }
+.po-jogo { flex: 1.4 1 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
+.po-time { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--tinta-2); }
+.po-time b { margin-left: auto; font-family: var(--num); font-size: 20px; }
+.po-time.ganhou { color: var(--tinta); font-weight: 700; }
+.po-time.ganhou b { color: var(--bom-t); }
+.po-nome { min-width: 0; overflow-wrap: anywhere; }
+.po-cru { display: block; color: var(--aviso-t); font-size: var(--t-p); font-weight: 600; }
+.po-dentro { padding: 4px 0 20px; }
+.po-dentro section + section { margin-top: 18px; }
+.po-dentro h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 8px; }
+.po-mapas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.po-mapas li { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: var(--r-in); background: var(--suave); font-weight: 600; }
+.po-mapas .thumb { width: 48px; height: 34px; border-radius: 8px; object-fit: cover; }
+.po-mapas b { font-family: var(--num); }
+.po-veto { display: flex; flex-wrap: wrap; gap: 8px; }
+.po-veto li { min-width: 104px; padding: 8px 12px; border-radius: var(--r-in); background: var(--suave); }
+.po-veto :is(small, strong, span) { display: block; }
+.po-veto :is(small, span) { color: var(--tinta-3); font-size: var(--t-p); }
+.po-veto .escolheu { background: var(--bom-s); }
+.po-veto .restou { background: var(--acao-suave); }
+.po-jogadores caption { text-align: left; font-weight: 700; padding: 6px 0; }
+.po-jogadores :is(th, td):first-child { padding-left: 0; }
+.rolagem:has(.po-jogadores) + .rolagem { margin-top: 14px; }
+.po-mais { margin-top: 14px; }
+.pe-partidas .pe-botoes { margin-top: 12px; }
+.po-filtro { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.po-filtro .botao { align-self: flex-start; }
+.po-filtro .seg { align-self: flex-start; }
+.po-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 899px) {
+  .cartao.po-lista { padding: 2px 14px; }
+  .po-linha { gap: 10px; }
+  .po-jogo { grid-template-columns: minmax(0, 1fr); }
+  .cabeca .po-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .po-filtros :is(.escolha, select) { width: 100%; }
 }

@@ -267,4 +267,41 @@ export const PASSOS: readonly string[] = [
   -- versão do site de antes disto continua funcionando com o banco
   CREATE TABLE nomes_dos_times (chave TEXT PRIMARY KEY, nome TEXT NOT NULL, exibido TEXT NOT NULL);
   `,
+  `
+  -- As partidas oficiais (partidas.ts), que não vêm da planilha. corpo = a partida inteira em JSON, já conferida; hash = o dela;
+  -- indice = o hash do que o índice da fonte dizia; marca = o que a fonte deu para perguntar "mudou?" (JSON). Só tabelas novas: uma
+  -- versão do site de antes disto continua funcionando com o banco
+  CREATE TABLE partidas (
+    id      TEXT PRIMARY KEY,
+    dia     TEXT NOT NULL,
+    corpo   TEXT NOT NULL,
+    hash    TEXT NOT NULL,
+    indice  TEXT NOT NULL,
+    marca   TEXT,
+    lida_em INTEGER NOT NULL
+  );
+  -- cada gravação, para poder desfazer a última
+  CREATE TABLE gravacoes_de_partidas (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    quando      INTEGER NOT NULL,
+    novas       INTEGER NOT NULL,
+    atualizadas INTEGER NOT NULL,
+    -- o tamanho que a fonte tinha antes dela (JSON)
+    regua       TEXT
+  );
+  -- o que cada gravação trocou. corpo NULL = a partida era nova
+  CREATE TABLE partidas_de_antes (
+    gravacao INTEGER NOT NULL REFERENCES gravacoes_de_partidas (id) ON DELETE CASCADE,
+    id       TEXT NOT NULL,
+    dia      TEXT,
+    corpo    TEXT,
+    hash     TEXT,
+    indice   TEXT,
+    marca    TEXT,
+    lida_em  INTEGER,
+    PRIMARY KEY (gravacao, id)
+  );
+  -- a tela nasce só para administradores: eles a mostram em Visibility quando quiserem
+  INSERT OR IGNORE INTO escondidos (papel, item) VALUES ('player', 'partidas'), ('staff', 'partidas');
+  `,
 ];

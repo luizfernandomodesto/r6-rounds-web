@@ -63,19 +63,24 @@ const oQueEncolheu = (b: Banco, atual: LinhaDaRemessa | null, nova: Contagem): A
 
 // ---------------------------------------------------------------- o que chega da planilha
 
-/** A senha da planilha sai do SEGREDO e de um sal guardado aqui: trocar o sal troca a senha, e o banco sozinho não a revela. */
-const chaveDeEnvio = (b: Banco, sal: string): string => hmac(chaveDe(b.ambiente.SEGREDO!, 'envio'), sal).toString('base64url');
+/** Quem manda dados assinados: o script da planilha e o coletor das partidas oficiais. Cada um tem a sua senha, e uma não abre as rotas do outro. */
+export type QuemEnvia = 'envio' | 'partidas';
+/** Os ajustes de cada senha: o sal, quando foi gerada e por quem. */
+export const ajustesDaChave = (de: QuemEnvia) => ({ sal: `chave_${de}_sal`, em: `chave_${de}_em`, autor: `chave_${de}_de` });
+
+/** A senha sai do SEGREDO e de um sal guardado aqui: trocar o sal troca a senha, e o banco sozinho não a revela. */
+const chaveDeEnvio = (b: Banco, sal: string, de: QuemEnvia): string => hmac(chaveDe(b.ambiente.SEGREDO!, de), sal).toString('base64url');
 
 /**
- * Confere quem mandou. A assinatura é o HMAC-SHA256, com a senha da planilha, de:
+ * Confere quem mandou. A assinatura é o HMAC-SHA256, com a senha de quem envia, de:
  *   "site-v1", o caminho, a hora, o número único e o SHA-256 do corpo, um por linha.
  * Assim ninguém no caminho muda o conteúdo, reaproveita o envio num outro endereço ou manda o mesmo de novo.
  */
-export async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): Promise<{ corpo: Uint8Array; enviadaEm: number }> {
+export async function exigirAssinatura(b: Banco, c: Contexto, maximo: number, de: QuemEnvia = 'envio'): Promise<{ corpo: Uint8Array; enviadaEm: number }> {
   const hora = c.req.header('X-Site-Hora') ?? '';
   const numero = c.req.header('X-Site-Numero') ?? '';
   const assinatura = c.req.header('X-Site-Assinatura') ?? '';
-  const sal = b.lerAjuste('chave_envio_sal');
+  const sal = b.lerAjuste(ajustesDaChave(de).sal);
   if (!/^\d{13}$/.test(hora) || !/^[\w-]{16,64}$/.test(numero) || !/^[0-9a-f]{64}$/.test(assinatura) || !sal) {
     // sem ler o corpo a conexão pode cair antes de a resposta chegar, e a planilha fica sem saber o motivo
     await descartarCorpo(c.req.raw);
@@ -83,7 +88,7 @@ export async function exigirAssinatura(b: Banco, c: Contexto, maximo: number): P
   }
   const corpo = await lerCorpo(c.req.raw, maximo);
   const texto = ['site-v1', new URL(c.req.url).pathname, hora, numero, sha256(corpo).toString('hex')].join('\n');
-  if (!iguais(assinatura, hmac(chaveDeEnvio(b, sal), texto).toString('hex'))) throw new Recusa('assinatura');
+  if (!iguais(assinatura, hmac(chaveDeEnvio(b, sal, de), texto).toString('hex'))) throw new Recusa('assinatura');
 
   const agora = b.agora();
   const enviadaEm = Number(hora);
@@ -336,18 +341,19 @@ export function painelDosDados(b: Banco): RespostaAdminDados {
   };
 }
 
-/** A senha que se cola na planilha. Gerar de novo desliga a anterior na hora. */
-export function gerarChaveDeEnvio(b: Banco, c: Contexto): Response {
+/** A senha que se cola na planilha, ou nos segredos do coletor. Gerar de novo desliga a anterior na hora. */
+export function gerarChaveDeEnvio(b: Banco, c: Contexto, de: QuemEnvia = 'envio'): Response {
+  const ajustes = ajustesDaChave(de);
   const sal = sortear();
   const criadaEm = b.agora();
   b.transacao(() => {
     const quem = exigirAdministrador(b, c).pessoa;
-    b.gravarAjuste('chave_envio_sal', sal);
-    b.gravarAjuste('chave_envio_em', String(criadaEm));
-    b.gravarAjuste('chave_envio_de', quem.id);
-    b.anotar('gerou_chave_envio', { quem: quem.nome, pais: pais(c) });
+    b.gravarAjuste(ajustes.sal, sal);
+    b.gravarAjuste(ajustes.em, String(criadaEm));
+    b.gravarAjuste(ajustes.autor, quem.id);
+    b.anotar(de === 'envio' ? 'gerou_chave_envio' : 'gerou_chave_partidas', { quem: quem.nome, pais: pais(c) });
   });
-  const resposta: RespostaChaveDeEnvio = { chave: chaveDeEnvio(b, sal), criadaEm };
+  const resposta: RespostaChaveDeEnvio = { chave: chaveDeEnvio(b, sal, de), criadaEm };
   return c.json(resposta, 201);
 }
 

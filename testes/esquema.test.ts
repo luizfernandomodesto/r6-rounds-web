@@ -23,6 +23,7 @@ const PASSO_DO_GOAL_PRIVADO = 15;
 const PASSO_SEM_DUELOS = 16;
 const PASSO_DAS_LOGOS = 18;
 const PASSO_DOS_NOMES = 19;
+const PASSO_DAS_PARTIDAS = 20;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -367,5 +368,23 @@ describe('o passo dos nomes de time', () => {
     b.exec("INSERT INTO nomes_dos_times VALUES ('forfun', 'For Fun', 'FF Team')");
     acertarChaves({ todos: (sql) => b.prepare(sql).all(), rodar: (sql, ...v) => void b.prepare(sql).run(...v) });
     expect(b.prepare('SELECT chave, exibido FROM nomes_dos_times').all().map((l) => ({ ...l }))).toEqual([{ chave: 'packer', exibido: 'FF Team' }]);
+  });
+
+  it('o passo das partidas oficiais só acrescenta, e as esconde de quem não é administrador', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DAS_PARTIDAS)) b.exec(passo);
+    incluir(b, 'chefe', 'aceito', 'admin', 1);
+    b.exec("INSERT INTO escondidos (papel, item) VALUES ('player', 'mapas')");
+    const esquema = () => b.prepare("SELECT type, name, sql FROM sqlite_master WHERE tbl_name NOT LIKE '%partidas%' ORDER BY name").all();
+    const antes = esquema();
+    b.exec(PASSOS[PASSO_DAS_PARTIDAS]!);
+    expect(esquema()).toEqual(antes);
+    expect(b.prepare('SELECT papel, item FROM escondidos ORDER BY papel, item').all().map((l) => ({ ...l }))).toEqual([
+      { papel: 'player', item: 'mapas' },
+      { papel: 'player', item: 'partidas' },
+      { papel: 'staff', item: 'partidas' },
+    ]);
+    expect(b.prepare('SELECT COUNT(*) AS n FROM partidas').get()).toMatchObject({ n: 0 });
+    expect(PASSOS[PASSO_DAS_PARTIDAS]!.match(/\b(ALTER|DROP|UPDATE|REPLACE)\b/g)).toBeNull();
   });
 });

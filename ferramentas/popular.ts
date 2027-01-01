@@ -9,6 +9,7 @@ import { inventarAgenda } from './agenda.ts';
 import { assinar } from './assinar.ts';
 import { type GoalInventado, inventarGoals } from './goals.ts';
 import { inventar } from './inventar.ts';
+import { trazerPartidas } from './trazer-partidas.ts';
 
 const SITE = process.argv[2] ?? 'http://127.0.0.1:8787';
 if (!['127.0.0.1', 'localhost'].includes(new URL(SITE).hostname)) {
@@ -85,7 +86,8 @@ if (instalado) {
   await enviar(chave, '/api/envio', gzipSync(JSON.stringify(inventar({ mapas: 90, folga: 2, estranhezas: true, inicio }))));
   await enviar(chave, '/api/envio/agenda', Buffer.from(JSON.stringify(inventarAgenda())));
   for (const goal of inventarGoals()) await criarGoal(goal);
-  console.log('Banco local pronto, com gente, treinos (90 mapas), goals e agenda inventados.');
+  await trazerPartidas(SITE, pedir);
+  console.log('Banco local pronto, com gente, treinos (90 mapas), goals, agenda e partidas oficiais inventados.');
 }
 console.log(`
   Senha de todos: ${SENHA}

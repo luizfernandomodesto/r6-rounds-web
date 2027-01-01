@@ -1,5 +1,6 @@
 import { type Estado, type EventoDoRegistro, MAXIMO_DO_JOGADOR, type Papel, type PapelDoPedido, type RespostaLinkDeSenha, type RespostaRegistro, type RespostaUsuarios, type TipoDeEvento, type UsuarioNaLista } from '../shared/contrato';
 import type { Banco } from './banco';
+import { ajustesDaChave } from './dados';
 import { VALIDADE_DO_LINK } from './contas';
 import { sha256, sortear } from './cripto';
 import { PAPEL } from './esquema';
@@ -25,11 +26,11 @@ export function listarUsuarios(b: Banco): RespostaUsuarios {
        FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
     b.agora(),
   );
-  const autorDaChave = b.lerAjuste('chave_envio_de');
+  const [autorDaChave, autorDaDasPartidas] = [b.lerAjuste(ajustesDaChave('envio').autor), b.lerAjuste(ajustesDaChave('partidas').autor)];
   const usuarios: UsuarioNaLista[] = linhas.map((l) => ({
     id: l.id, nome: l.nome, login: l.login, estado: l.estado, papel: l.papel, criadoEm: l.criado_em,
     decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes, jogador: l.jogador, dono: l.dono === 1,
-    fezAChave: l.id === autorDaChave,
+    fezAChave: l.id === autorDaChave, fezAChaveDasPartidas: l.id === autorDaDasPartidas,
   }));
   return { usuarios };
 }
@@ -49,9 +50,12 @@ function protegerDono(alvo: Alvo): void {
  */
 function desligarOQueCriou(b: Banco, alvo: Alvo, quem: string): void {
   b.rodar('DELETE FROM links_de_senha WHERE criado_por = ?', alvo.id);
-  if (b.lerAjuste('chave_envio_de') !== alvo.id) return;
-  for (const nome of ['chave_envio_sal', 'chave_envio_em', 'chave_envio_de']) b.gravarAjuste(nome, null);
-  b.anotar('chave_envio_desligada', { quem, alvo: alvo.nome });
+  for (const de of ['envio', 'partidas'] as const) {
+    const ajustes = ajustesDaChave(de);
+    if (b.lerAjuste(ajustes.autor) !== alvo.id) continue;
+    for (const nome of Object.values(ajustes)) b.gravarAjuste(nome, null);
+    b.anotar(de === 'envio' ? 'chave_envio_desligada' : 'chave_partidas_desligada', { quem, alvo: alvo.nome });
+  }
 }
 
 interface Acao {

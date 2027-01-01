@@ -11,6 +11,7 @@ export const comum = {
   vods: { en: 'VODs', pt: 'VODs' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   goals: { en: 'Goals', pt: 'Goals' },
+  partidas: { en: 'Official', pt: 'Oficiais' },
   idioma: { en: 'Language', pt: 'Idioma' },
   escurecer: { en: 'Dark Mode', pt: 'Modo Escuro' },
   clarear: { en: 'Light Mode', pt: 'Modo Claro' },

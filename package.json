@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node ferramentas/rodar.mjs",
     "build": "vite build",
+    "partidas": "node --no-warnings --env-file-if-exists=.env ferramentas/partidas.ts",
     "popular": "node --no-warnings ferramentas/popular.ts",
     "previa": "npm run build && wrangler dev --port 8787",
     "typecheck": "tsc -p tsconfig.servidor.json && tsc -p tsconfig.telas.json && tsc -p tsconfig.testes.json",
@@ -37,6 +38,7 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "zod": "^4.6.7"
   }
 }

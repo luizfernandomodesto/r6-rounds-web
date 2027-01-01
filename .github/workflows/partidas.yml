@@ -1,0 +1,43 @@
+# Traz as partidas oficiais da fonte para o site. O que coletar fica no site (People > Official Matches): este arquivo e os
+# registros dele são públicos, e por isso aqui só há contagens.
+name: partidas
+on:
+  schedule:
+    # a cada 6 horas, fora da hora cheia (quando o GitHub mais atrasa). Ao mudar, mudar também o intervalo no site: é o que diz se atrasou
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      ensaio:
+        description: Só conferir, sem gravar (dry-run)
+        type: boolean
+        default: false
+      aceitar_queda:
+        description: A fonte encolheu mesmo (virada de temporada), ou tem muitas partidas sem jogadores
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  # uma rodada de cada vez, e nunca cortada no meio
+  group: partidas
+  cancel-in-progress: false
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: sincronizar
+        env:
+          PARTIDAS_FONTE: ${{ secrets.PARTIDAS_FONTE }}
+          PARTIDAS_SITE: ${{ secrets.PARTIDAS_SITE }}
+          PARTIDAS_CHAVE: ${{ secrets.PARTIDAS_CHAVE }}
+          PARTIDAS_INVALIDAS_ACEITAS: ${{ vars.PARTIDAS_INVALIDAS_ACEITAS }}
+        run: npm run --silent partidas -- ${{ inputs.ensaio && '--dry-run' || '' }} ${{ inputs.aceitar_queda && '--aceitar-queda' || '' }}

@@ -5,6 +5,7 @@ import { inicio } from './inicio';
 import { jogadores } from './jogadores';
 import { mapas } from './mapas';
 import { operadores } from './operadores';
+import { partidas } from './partidas';
 import { rounds } from './rounds';
 import { strats } from './strats';
 import { tabelas } from './tabelas';
@@ -111,6 +112,11 @@ export const nomesDaVisao: Record<Item, Texto> = {
   goals: comum.goals,
   'goals.time': { en: 'Team Goals', pt: 'Goals Do Time' },
   'goals.jogadores': { en: 'Player Goals', pt: 'Goals Dos Jogadores' },
+
+  partidas: partidas.titulo,
+  'partidas.lista': partidas.lista,
+  'partidas.veto': partidas.veto,
+  'partidas.jogadores': partidas.jogadores,
 };
 
 /** Os quadrados que já saíram do site: o registro de atividade antigo ainda fala deles, e continua dizendo o quê. */

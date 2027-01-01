@@ -10,6 +10,7 @@ import { diaEHora } from '../../nucleo/atualizado';
 import { useDados } from '../../nucleo/dados';
 import { ANCORA_DOS_DADOS } from '../../nucleo/destinos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useIrAoQuadro } from '../../nucleo/useIrAoQuadro';
 import { usePedido } from '../../nucleo/usePedido';
 import { comum } from '../../textos/comum';
 import { pessoas as T } from '../../textos/pessoas';
@@ -36,22 +37,7 @@ export function DadosDaPlanilha({ aoMudar, mudancas }: { aoMudar: () => void; mu
 
   // quem veio pelo aviso do alto cai direto aqui: no celular este quadro fica embaixo do das contas
   const quadro = useRef<HTMLElement>(null);
-  const chegou = resposta !== null;
-  useEffect(() => {
-    if (!chegou || window.location.hash !== ANCORA_DOS_DADOS) return;
-    const ir = () => quadro.current?.scrollIntoView();
-    ir();
-    // a lista das contas pode chegar depois e empurrar o quadro: volta a ele, até a pessoa mexer na página
-    const vigia = new ResizeObserver(ir);
-    vigia.observe(document.body);
-    const parar = new AbortController();
-    const largar = () => {
-      vigia.disconnect();
-      parar.abort();
-    };
-    for (const gesto of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(gesto, largar, { signal: parar.signal, passive: true });
-    return largar;
-  }, [chegou]);
+  useIrAoQuadro(quadro, ANCORA_DOS_DADOS, resposta !== null);
 
   const mandar = async (caminho: string, depois?: (veio: unknown) => void) => {
     setOcupado(true);

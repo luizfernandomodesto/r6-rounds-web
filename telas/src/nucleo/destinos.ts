@@ -1,6 +1,6 @@
 import type { Tela } from '../../../shared/visao';
 
-/** Os endereços do site. Os sete destinos do menu e as telas que ficam dentro deles. */
+/** Os endereços do site. Os oito destinos do menu e as telas que ficam dentro deles. */
 export const CAMINHOS = {
   inicio: '/',
   vods: '/vods',
@@ -12,6 +12,7 @@ export const CAMINHOS = {
   round: '/rounds/round',
   tabelaDeRounds: '/rounds/table',
   goals: '/goals',
+  partidas: '/matches',
   pessoas: '/people',
   visao: '/visibility',
   conta: '/account',
@@ -26,7 +27,11 @@ export const CAMINHOS = {
 export const ANCORA_DOS_DADOS = '#sheet-data';
 export const DADOS_DA_PLANILHA = `${CAMINHOS.pessoas}${ANCORA_DOS_DADOS}`;
 
-export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals';
+/** O mesmo, das partidas oficiais. */
+export const ANCORA_DAS_PARTIDAS = '#official-matches';
+export const PARTIDAS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DAS_PARTIDAS}`;
+
+export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'partidas';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
@@ -40,10 +45,11 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   round: CAMINHOS.round,
   tabela: CAMINHOS.tabelaDeRounds,
   goals: CAMINHOS.goals,
+  partidas: CAMINHOS.partidas,
 };
 
 /**
- * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds) e, no fim, os goals. O nome
+ * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds), os goals e, no fim, as partidas oficiais. O nome
  * (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver.
  */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
@@ -54,6 +60,7 @@ export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'vods', telas: ['vods'] },
   { id: 'rounds', telas: ['rounds', 'tabela'] },
   { id: 'goals', telas: ['goals'] },
+  { id: 'partidas', telas: ['partidas'] },
 ];
 
 /** "/maps/" e "/maps" são a mesma página. */

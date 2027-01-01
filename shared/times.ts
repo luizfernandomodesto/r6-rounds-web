@@ -2,7 +2,7 @@
  * Os times adversários pelo nome da planilha. É uma regra só para as telas e para o servidor: "Cloud9", "cloud 9" e "C9" são o mesmo
  * time, e a logo enviada em People (servidor/logos.ts) fica presa a esta chave.
  */
-import { chaveDoTitulo } from './colunas';
+import { chaveDoTitulo } from './colunas.ts';
 
 /** Cada time com logo no site (o nome do arquivo em telas/public/times) e os nomes que levam a ele, sem espaço, ponto nem maiúscula. */
 export const NOMES_DOS_TIMES: Readonly<Record<string, readonly string[]>> = {

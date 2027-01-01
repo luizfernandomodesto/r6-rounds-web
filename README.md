@@ -109,6 +109,50 @@ atualização automática.
 faz](#colocar-no-ar-uma-vez-só-uns-20-minutos), no fim do passo 4). Publique o site antes de trocar o código; se trocar antes, a agenda
 espera e vai sozinha depois.
 
+## Partidas oficiais (sincronização automática)
+
+A tela **Official Matches** (Partidas Oficiais) traz de um site de estatísticas as partidas dos campeonatos e times que você escolher. Quem busca é o
+GitHub, a cada 6 horas, sem o seu computador. Só entram as novas e as que mudaram. No começo só administradores veem a tela: para liberar, use
+**Visibility**.
+
+**Ligar (uma vez só)**
+
+1. No site: **People > Official Matches**. Escreva os campeonatos, os times ou os dois, e salve. Essa lista fica só no banco do site: não aparece no GitHub.
+2. Ali mesmo, **Create Sync Key**. Copie: ela aparece uma vez só.
+3. No GitHub, neste repositório: **Settings > Secrets and variables > Actions > New repository secret**. Crie três:
+
+| Secret | O que colocar |
+| --- | --- |
+| `PARTIDAS_FONTE` | O endereço do site de estatísticas, com `https://` e sem nada depois do domínio. Se ele abre com `www.`, escreva com `www.` |
+| `PARTIDAS_SITE` | O endereço do seu site, do mesmo jeito |
+| `PARTIDAS_CHAVE` | A chave do passo 2 |
+
+4. No GitHub: **Actions > partidas > Run workflow**. Marque **ensaio** na primeira vez: ele confere tudo e não grava. Depois rode sem marcar.
+
+**No dia a dia**
+
+| O que você quer | Como |
+| --- | --- |
+| Conferir sem gravar (dry-run) | **Actions > partidas > Run workflow**, com **ensaio** marcado. O registro mostra quantas são novas, atualizadas, inalteradas e inválidas |
+| Rodar agora | O mesmo, sem marcar nada |
+| Ler tudo de novo | **People > Official Matches > Read All Again**. As próximas rodadas releem tudo, dentro do teto de páginas |
+| Desfazer a última atualização | **Undo Last Update**, no mesmo quadro. O que mudou volta e a sincronização **fica pausada**, para o erro não entrar de novo. Para voltar: **Resume Sync** |
+| Mudar de quanto em quanto tempo | O `cron` em `.github/workflows/partidas.yml` **e** o campo **Hours Between Syncs** no site, que só serve para avisar de atraso |
+| O site diz que a sincronização falhou | O motivo está no aviso, e o que já estava no site não mudou. **Recusou o acesso** (401 ou 403): o coletor para e não insiste; fale com o dono da fonte. **Mudou de formato**: o coletor precisa de ajuste. **Bem menos dados**: se for virada de temporada, rode uma vez com **aceitar_queda** |
+| O site diz que está atrasada | O GitHub desliga tarefas agendadas depois de 60 dias sem mudança no repositório. Ligue de novo em **Actions > partidas > Enable workflow** |
+| Uma página da fonte veio com defeito e para tudo | De propósito: nada entra pela metade. Para aceitar algumas de fora, crie em **Variables** a `PARTIDAS_INVALIDAS_ACEITAS` com o número |
+| Removeu o administrador que gerou a chave | Ela para de funcionar: gere outra e troque o Secret |
+
+O registro do GitHub é público: ali só saem contagens e códigos HTTP, nunca nomes, endereços ou a chave.
+
+**No computador:** copie `.env.example` para `.env` e preencha.
+
+```bash
+npm run partidas -- --dry-run              # confere sem gravar
+npm run partidas -- --dry-run --detalhes   # mostra também o que leu (só funciona fora do GitHub)
+npm run partidas                           # grava
+```
+
 ## Rodar no computador (para quem programa)
 
 Precisa do Node 22.19 ou mais novo.

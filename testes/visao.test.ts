@@ -35,14 +35,14 @@ describe('o que cada tipo de conta vê', () => {
     return () => s.parar();
   });
 
-  it('no começo, todos veem tudo; o escondido some só para o tipo escolhido, e o administrador vê sempre tudo', async () => {
-    expect((await chefe.get<RespostaVisao>('/api/admin/visao')).corpo).toEqual({ escondidos: { player: [], staff: [] } });
+  it('no começo, todos veem tudo menos as partidas oficiais, que nascem só para administradores; o escondido some só para o tipo escolhido, e o administrador vê sempre tudo', async () => {
+    expect((await chefe.get<RespostaVisao>('/api/admin/visao')).corpo).toEqual({ escondidos: { player: ['partidas'], staff: ['partidas'] } });
     for (const a of [chefe, jogadora, analista]) expect((await dadosDe(a)).remessa).toEqual(inteira);
 
     // o que usa kills e mortes de cada jogador
     const comKills: Item[] = ['jogadores', 'mapas', 'geral.bombsJogadores', 'geral.operadores', 'strats.jogadores', 'round', 'tabela'];
     for (const item of comKills) await esconder('player', item);
-    expect((await chefe.get<RespostaVisao>('/api/admin/visao')).corpo).toEqual({ escondidos: { player: [...comKills].sort(), staff: [] } });
+    expect((await chefe.get<RespostaVisao>('/api/admin/visao')).corpo).toEqual({ escondidos: { player: [...comKills, 'partidas'].sort(), staff: ['partidas'] } });
 
     const dela = (await dadosDe(jogadora)).remessa!;
     expect(dela).toEqual(semOs(...comKills));
@@ -53,8 +53,8 @@ describe('o que cada tipo de conta vê', () => {
     expect(dela.tabelas.eventos.linhas).toHaveLength(1);
     for (const a of [chefe, analista]) expect((await dadosDe(a)).remessa).toEqual(inteira);
 
-    expect((await jogadora.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual([...comKills].sort());
-    expect((await analista.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual([]);
+    expect((await jogadora.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual([...comKills, 'partidas'].sort());
+    expect((await analista.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual(['partidas']);
     expect((await chefe.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual([]);
 
     // quem muda de tipo passa a ver o do tipo novo, na hora
@@ -64,10 +64,10 @@ describe('o que cada tipo de conta vê', () => {
 
   it('a versão muda com o que se vê: a tela aberta percebe e a cópia antiga não serve', async () => {
     const antes = await situacaoDe(jogadora);
-    expect(antes).toMatchObject({ versao: versaoDe(JSON.stringify(inteira)), escondidos: [] });
+    expect(antes).toMatchObject({ versao: versaoDe(JSON.stringify(inteira)), escondidos: ['partidas'] });
     await esconder('player', 'tabela');
     const depois = await situacaoDe(jogadora);
-    expect(depois.escondidos).toEqual(['tabela']);
+    expect(depois.escondidos).toEqual(['partidas', 'tabela']);
     expect(depois.versao).not.toBe(antes.versao);
     expect(await dadosDe(jogadora, antes.versao!)).toMatchObject({ status: 200, versao: depois.versao, remessa: semOs('tabela') });
     expect((await dadosDe(jogadora, depois.versao!)).status).toBe(304);
@@ -112,12 +112,12 @@ describe('o que cada tipo de conta vê', () => {
       const r = await esconder(papel!, item!);
       expect([r.status, r.corpo.erro, r.corpo.campo]).toEqual([400, 'campo_invalido', campo]);
     }
-    expect(await s.sql('SELECT * FROM escondidos')).toEqual([]);
+    expect(await s.sql('SELECT item FROM escondidos')).toEqual([{ item: 'partidas' }, { item: 'partidas' }]);
   });
 
   it('fica no registro uma vez por mudança; repetir não muda nem anota', async () => {
     const r = await esconder('staff', 'mapas.bans');
-    expect([r.status, r.corpo]).toEqual([200, { escondidos: { player: [], staff: ['mapas.bans'] } }]);
+    expect([r.status, r.corpo]).toEqual([200, { escondidos: { player: ['partidas'], staff: ['mapas.bans', 'partidas'] } }]);
     await esconder('staff', 'mapas.bans');
     await mostrar('staff', 'mapas.bans');
     await mostrar('staff', 'mapas.bans');

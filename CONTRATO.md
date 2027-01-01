@@ -147,6 +147,34 @@ chegando (esse termina em `envio_incompleto`). Com o último pedaço o envio est
 (`304` se ela serve). Com `Range` vem um `206` de até 4 MB por vez, e o `<video>` pede o resto sozinho. A conferência é no
 começo do pedido: a conta bloqueada no meio de um download termina o que já descia (no máximo um arquivo) e não começa outro.
 
+### As partidas oficiais
+
+Vêm de um site de estatísticas, pelo coletor (`ferramentas/partidas.ts`), e não da planilha. Tipos e regras: `shared/partidas.ts`.
+
+| Rota | Corpo | Resposta | Erros próprios |
+| --- | --- | --- | --- |
+| `GET /api/partidas` | | `{partidas}`, da mais nova à mais velha, sem veto nem jogadores; para administradores também `naoMapeados` e `situacao` | `nao_achei` para quem não vê a tela |
+| `GET /api/partidas/:id` | | `{partida}`; `veto` e `jogadores` vêm `null` para quem não os vê | `nao_achei` |
+| `GET /api/admin/partidas` | | `{situacao, config, guardadas, semPartida, invalidas, ultima, relendo, chave}` | |
+| `POST /api/admin/partidas/config` | `{campeonatos, times, combinar, dias, pausa, teto, intervalo}`: listas com um nome por linha; `-` = vazio | o mesmo do `GET` | `campo_invalido` |
+| `POST /api/admin/partidas/pausar` | | o mesmo do `GET` | |
+| `POST /api/admin/partidas/retomar` | | o mesmo do `GET` | |
+| `POST /api/admin/partidas/reler` | | o mesmo do `GET`; as próximas rodadas leem todas de novo | |
+| `POST /api/admin/partidas/:id/desfazer` | | o mesmo do `GET`; desfaz a última gravação e **pausa** a sincronização | `estado_errado` se não é a última |
+| `POST /api/admin/partidas/chave` | | `{chave}`, uma vez só | |
+
+- Número que a fonte não tem é `null`, e a tela escreve um traço: nunca zero. Rounds por lado em cada mapa e bans de operador não existem na fonte.
+- O apelido do jogador e o nome do time são os da fonte, sem mexer. O time que não está em `shared/times.ts` nem na planilha vai em `naoMapeados`.
+- Só aparece o que está no filtro de agora: o que saiu dele continua guardado e volta se o filtro voltar.
+- `situacao.fase`: `sem_chave`, `sem_filtro`, `pausada` (por alguém, de propósito), `falhou`, `nunca`, `atrasada` (mais de dois intervalos e uma hora sem notícia),
+  `filtro_novo` (a lista mudou depois da última rodada), `carregando` (o teto de páginas deixou partidas para a próxima) ou `em_dia`.
+
+**O coletor** fala por três rotas assinadas como as da planilha, com uma chave só dele (a de uma não abre as da outra):
+`/api/envio/partidas/estado` (o filtro e o que já está guardado), `/api/envio/partidas` (em gzip: as lidas, as conferidas e o tamanho da fonte) e
+`/api/envio/partidas/falha`. A gravação é uma transação só e exige a `base` lida no estado: o envio feito antes de alguém desfazer ou
+mudar o filtro é recusado (`velha`), e o mesmo envio repetido recebe a mesma resposta, sem gravar de novo. Pausada, recusa (`estado_errado`). Fonte vazia ou mais de 10% menor, ou partida que perderia mapas, veto ou
+jogadores, não entra (`vazia`, `muito_menor`).
+
 ### A agenda
 
 Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agenda.ts`). O site só mostra.
@@ -263,7 +291,7 @@ O que está escondido não sai do servidor: em `GET /api/dados`, as colunas que 
 (`shared/corte.ts`). As linhas e os títulos ficam no lugar. A versão (`ETag`) muda junto, então a cópia que o navegador tinha não
 serve mais. Quadrado novo: pôr em `QUADRADOS` com tudo o que ele usa; se faltar algo, ele aparece vazio para quem não vê o resto.
 
-Os goals (`goals.*` e `inicio.goals`) e a agenda (`inicio.agenda`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
+Os goals (`goals.*` e `inicio.goals`), a agenda (`inicio.agenda`) e as partidas oficiais (`partidas.*`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
 recebe nem a lista de scrims.
 
 ## O envio da planilha (só o script do Google usa)

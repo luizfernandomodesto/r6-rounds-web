@@ -44,6 +44,7 @@ export const pessoas = {
   desconectarTitulo: { en: 'Sign Out {nome} Everywhere', pt: 'Desconectar {nome}' },
   desconectarTexto: { en: 'All devices are signed out. Sign-in stays allowed.', pt: 'Cai de todos os aparelhos. Pode entrar de novo.' },
   chaveVaiParar: { en: 'The sheet key created by this account stops working. A new key must go in the sheet script.', pt: 'A senha da planilha gerada por esta conta para de funcionar. É preciso gerar outra e colar no script da planilha.' },
+  chaveDasPartidasVaiParar: { en: 'The official matches key created by this account stops working. A new key must go in the GitHub secret.', pt: 'A chave das partidas oficiais gerada por esta conta para de funcionar. É preciso gerar outra e colar no Secret do GitHub.' },
   linkTitulo: { en: 'New Password Link For {nome}', pt: 'Link De Senha Nova Para {nome}' },
   linkTexto: { en: 'Works once, for one day. Shown only now.', pt: 'Vale uma vez, por um dia. Só aparece agora.' },
   copiar: { en: 'Copy', pt: 'Copiar' },

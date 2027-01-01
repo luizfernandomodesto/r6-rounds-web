@@ -95,7 +95,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 
 | Componente | Para que |
 | --- | --- |
-| `Moldura`, `Idioma`, `Tema`, `VerComo`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds, Goals: uma palavra cada, os números antes das listas e, no fim, o que se escreve no site; pedido do analista. São sete: em cada largura de 900 a 1420 px o menu aperta o que falta, no fim de `ajustes.css`, e na barra do celular cada item é tão largo quanto o nome), EN &#124; BR, claro / escuro, ver como (só administrador) e conta; barra de baixo no celular; título da tela |
+| `Moldura`, `Idioma`, `Tema`, `VerComo`, `Cabeca` | Topo com a logo da 100 Thieves e o nome do site (`Marca`; só do lado de dentro: entrada, cadastro, espera, título e ícone da aba não mostram de que time é), menu (Home, Maps, Strats, Players, VODs, Rounds, Goals, Official: uma palavra cada, os números antes das listas e, no fim, o que se escreve no site; pedido do analista. São sete para quem não vê Official: em cada largura de 900 a 1420 px o menu aperta o que falta, no fim de `ajustes.css`; com os oito, os ícones saem até 1600 px, e na barra do celular cada item é tão largo quanto o nome), EN &#124; BR, claro / escuro, ver como (só administrador) e conta; barra de baixo no celular; título da tela |
 | `Topo` | O alto de toda tela com filtros: é ele que diz onde eles ficam, e nenhuma página os põe em outro lugar (ver "O lugar dos filtros") |
 | `Filtros`, `EscolhaDeMapas`, `EscolhaDeTier`, `EscolhaDeVarios`, `Adversarios`, `Datas`, `Campo` | Um botão "Filters" no celular (folha) e quatro seletores no computador; mapas e tiers com caixinhas (`EscolhaDeTier`: nenhuma ou as três marcadas = "All Tiers"; `tiers=12` no endereço); adversários com busca, "Recent", A a Z e caixinhas (vários ao mesmo tempo); os bombs com caixinhas também (`EscolhaDeVarios`, pedido do analista): com um mapa, os dele; com vários, debaixo do nome e da foto de cada mapa (`bomb=(Bank) CEO,(Bank) Tellers` no endereço). Marcar um bomb não mexe nos mapas escolhidos, e a lista aberta não sai do lugar enquanto se marca |
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
@@ -252,10 +252,15 @@ diante é computador (menu no topo, grade, tudo aberto).
   meio, a entrada diz "Session ended." e o texto espera na volta (`paginas/goals/rascunho.ts`: só na memória da página, só para a mesma conta).
   Durante o envio, Cancel desiste do Create e continua na janela. Fechada, o foco volta para o botão que a abriu ou, se ele saiu da tela, para o
   vizinho; o aviso de erro fica embaixo da faixa presa no alto. Dois mexendo juntos: o goal que outra conta apagou avisa, e a lista se atualiza.
+- **Official Matches** (`/matches`; no menu, "Official"): as partidas oficiais, que também não vêm da planilha. Uma lista, da mais nova à mais velha,
+  30 por vez, com dois filtros (campeonato e time). A linha abre ali mesmo: os mapas com o placar, o veto em ordem (pick em verde, decider em índigo) e uma
+  tabela de jogadores por time. O que a fonte não tem aparece como "No data" ou um traço. Nasce só para administradores; em Visibility se
+  libera a tela e, dentro dela, a lista, o veto e os jogadores. Só o administrador vê a situação da sincronização, a etiqueta "Not Mapped" nos times que
+  o site não conhece e o link para o quadro de People. Pausada é um recado comum; atrasada e com falha são avisos.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
   remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, os
-  avisos da leitura só para o dono do site, versões anteriores e a senha da planilha) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
+  avisos da leitura só para o dono do site, versões anteriores e a senha da planilha), as partidas oficiais (situação, o que sincronizar, pausar, reler, desfazer e a chave) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
   mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
   confirmação.
   **Team Logos**, no fim (o botão no alto da página leva até lá): um cartão por time da planilha, mais os de "Add Team", com um quadro para

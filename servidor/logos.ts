@@ -4,6 +4,7 @@ import type { Banco } from './banco';
 import { emBase64, sha256, sortear } from './cripto';
 import { remessaNoAr } from './dados';
 import { conferirImagem } from './imagem';
+import { timesDasPartidas } from './partidas';
 import { type Contexto, lerCampos, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { corteDe } from './visao';
@@ -54,7 +55,7 @@ function nomesDaPlanilha(b: Banco): NomesDaPlanilha {
   return lidos;
 }
 
-/** Os nomes de time que esta conta encontra nos dados dela, como estão na planilha. null = todos, para o administrador. */
+/** Os nomes de time que esta conta encontra nos dados dela, como estão na planilha e nas partidas oficiais. null = todos, para o administrador. */
 function nomesAVista(b: Banco, papel: Papel): string[] | null {
   if (papel === 'admin') return null;
   const corte = corteDe(b, papel);
@@ -64,7 +65,7 @@ function nomesAVista(b: Banco, papel: Papel): string[] | null {
     ...(!corte || corte.partes.has('rounds') ? [rounds] : []),
     ...(!corte || corte.partes.has('eventos') ? [eventos] : []),
   ];
-  return vao.flatMap((nomes) => Object.keys(nomes));
+  return [...vao.flatMap((nomes) => Object.keys(nomes)), ...timesDasPartidas(b, papel)];
 }
 
 // ---------------------------------------------------------------- o que as pessoas leem
@@ -140,6 +141,9 @@ function todosOsTimes(b: Banco): Map<string, TimeNaLista> {
 }
 
 export const listarTimes = (b: Banco): RespostaTimes => ({ times: [...todosOsTimes(b).values()].sort((x, y) => x.nome.localeCompare(y.nome)) });
+
+/** As chaves de todos os times que o site conhece. */
+export const chavesDosTimes = (b: Banco): ReadonlySet<string> => new Set(todosOsTimes(b).keys());
 
 function acharTime(b: Banco, chave: string): TimeNaLista {
   const time = todosOsTimes(b).get(chave);
