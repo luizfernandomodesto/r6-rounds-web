@@ -58,11 +58,12 @@ const corEm = (img, x, y) =>
   }, [x, y]);
 const semSobraNaLargura = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-/** Cada teste começa sem logo enviada nem time à mão: o banco é um só para a rodada. */
+/** Cada teste começa sem logo enviada, nome trocado nem time à mão: o banco é um só para a rodada. */
 async function limpar() {
   const chefe = await comoChefe();
   const { times } = await chefe.pedir('/api/admin/times');
   for (const t of times) for (const modo of ['claro', 'escuro']) await chefe.pedir(`/api/admin/times/${encodeURIComponent(t.chave)}/logo/${modo}/tirar`, {});
+  for (const t of times) await chefe.pedir(`/api/admin/times/${encodeURIComponent(t.chave)}/nome/tirar`, {});
   for (const t of times) if (!t.nosDados && t.adicionado) await chefe.pedir(`/api/admin/times/${encodeURIComponent(t.chave)}/apagar`, {});
   return chefe;
 }
@@ -333,5 +334,156 @@ test.describe('as logos dos times', () => {
     await time(page, 'Tucanos').getByRole('button', { name: 'Delete Team' }).click();
     await janela(page).getByRole('button', { name: 'Delete Team' }).click();
     await expect(time(page, 'Tucanos')).toHaveCount(0);
+  });
+
+  test('trocar o nome exibido: lápis, Esc, colisão, o site inteiro, a busca pelos dois nomes, recarregar e restaurar', async ({ page, browser }) => {
+    const erros = vigiar(page);
+    const ana = await (await browser.newContext({ baseURL: SITE })).newPage();
+    await entrar(ana, 'ana', '/vods');
+    await expect(ana.getByText('Polvo Gaming').filter({ visible: true }).first()).toBeVisible();
+
+    await entrar(page, 'chefe', '/people');
+    const lapis = (nome) => time(page, nome).getByRole('button', { name: `Change the displayed name of ${nome}` });
+    const campo = page.getByLabel('Displayed name of Polvo Gaming');
+    await lapis('Polvo Gaming').click();
+    await expect(campo).toBeFocused();
+    await expect(campo).toHaveValue('Polvo Gaming');
+    await campo.fill('Outro');
+    await campo.press('Escape');
+    await expect(time(page, 'Polvo Gaming')).toBeVisible();
+    await expect(lapis('Polvo Gaming')).toBeFocused();
+
+    await lapis('Polvo Gaming').press('Enter');
+    await campo.fill('ARARAS fc');
+    await campo.press('Enter');
+    await expect(page.locator('.lg-topo [role="alert"]')).toHaveText('This name already belongs to another team: Araras FC.');
+    await expect(campo).toHaveValue('ARARAS fc');
+    await campo.fill('   ');
+    await campo.press('Enter');
+    await expect(page.locator('.lg-topo [role="alert"]')).toContainText('up to 40');
+    await campo.fill('For The Win');
+    await campo.press('Enter');
+    await expect(time(page, 'For The Win')).toContainText('Sheet: Polvo Gaming');
+    await expect(lapis('For The Win')).toBeFocused();
+    await expect(time(page, 'For The Win').getByRole('status')).toContainText('Name saved');
+    await expect(page.locator('.pe-registro, .pe-coluna').last()).toContainText('changed the displayed name of Polvo Gaming: For The Win');
+    const busca = page.getByRole('searchbox', { name: 'Search team' });
+    for (const texto of ['for the', 'polvo']) {
+      await busca.fill(texto);
+      await expect(page.locator('.lg-time')).toHaveCount(1);
+    }
+    // renomeado durante a busca: não some dela
+    await busca.fill('for the');
+    await lapis('For The Win').click();
+    await campo.fill('ARARAS fc');
+    await campo.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.lg-topo [role="alert"]')).toBeVisible();
+    await expect(campo).toBeFocused();
+    await campo.fill('Outro Nome');
+    await campo.press('Enter');
+    await expect(time(page, 'Outro Nome').getByRole('status')).toContainText('Name saved');
+    await lapis('Outro Nome').click();
+    await campo.fill('For The Win');
+    await campo.press('Enter');
+    await expect(time(page, 'For The Win')).toBeVisible();
+    await semSobraNaLargura(page);
+
+    // a outra pessoa vê sem recarregar, e a busca dela acha pelos dois nomes
+    for (const tela of ['Maps', 'VODs']) await ana.getByRole('navigation').getByRole('link', { name: tela, exact: true }).first().click();
+    await expect(ana.getByText('For The Win').filter({ visible: true }).first()).toBeVisible();
+    // as listas de escolher, abertas: o nome novo, achado pelos dois
+    if (!celular()) {
+      await ana.goto('/maps');
+      await ana.locator('.escolha-bt', { hasText: 'All Opponents' }).filter({ visible: true }).click();
+      for (const texto of ['', 'for the', 'polvo']) {
+        await ana.locator('.adv').getByRole('searchbox').fill(texto);
+        await expect(ana.locator('.adv').getByText('For The Win', { exact: true }).first()).toBeVisible();
+        await expect(ana.locator('.adv').getByText('Polvo Gaming')).toHaveCount(0);
+      }
+      expect(await ana.locator('.adv .cx-nome').allInnerTexts()).toEqual(['For The Win']);
+      await ana.goto('/vods');
+      await ana.locator('.ct-adv > button').click();
+      await expect(ana.locator('.col-lista').getByText('For The Win', { exact: true })).toBeVisible();
+      await expect(ana.locator('.col-lista').getByText('Polvo Gaming')).toHaveCount(0);
+    }
+    // a logo de um time da liga, no alto da VODs
+    const chefe = await comoChefe();
+    await chefe.pedir('/api/admin/times/m80/nome', { nome: 'Oitenta' });
+    await ana.goto('/vods');
+    await expect(ana.getByRole('button', { name: 'Oitenta', exact: true })).toHaveCount(1);
+    await expect(ana.getByRole('button', { name: 'M80', exact: true })).toHaveCount(0);
+    await chefe.pedir('/api/admin/times/m80/nome/tirar', {});
+
+    const TIME = 'adv=1&nome=Polvo%20Gaming';
+    /** As telas, e se com o filtro do time o nome tem que estar escrito nelas. */
+    const nasTelas = [
+      ...['/', '/maps', '/maps/all', '/strats', '/players', '/vods', '/rounds', '/goals'].map((c) => [c, false]),
+      ...[`/maps?${TIME}`, `/maps?${TIME}&mapa=Bank`, `/strats?${TIME}`, `/players?${TIME}`, `/players?${TIME}&jogador=Zebrinha`, '/vods?vadv=polvo%20gaming', `/rounds?${TIME}`].map((c) => [c, true]),
+      ...['tracker', 'rounds', 'eventos'].map((aba) => [`/rounds/table?${TIME}&aba=${aba}`, true]),
+    ];
+    for (const [caminho, tem] of nasTelas) {
+      await ana.goto(caminho);
+      await ana.locator('#conteudo h1').first().waitFor({ state: 'attached' });
+      await expect(ana.locator('.carregando')).toHaveCount(0);
+      const [cru, novo] = await ana.evaluate(() => {
+        const nos = [...document.body.querySelectorAll('*')].flatMap((e) => ['title', 'aria-label', 'alt', 'placeholder'].map((a) => e.getAttribute(a) ?? ''));
+        const textos = [document.title, ...document.body.innerText.split('\n'), ...nos];
+        // (o texto de um evento da agenda é o que alguém escreveu no Google Agenda: fica como está)
+        return [textos.filter((x) => x.includes('Polvo Gaming') && x !== 'Scrim vs Polvo Gaming'), textos.some((x) => x.includes('For The Win'))];
+      });
+      expect(cru, caminho).toEqual([]);
+      if (tem) expect(novo, caminho).toBe(true);
+    }
+    // um round aberto
+    await ana.goto(`/rounds?${TIME}`);
+    await ana.locator('a[href^="/rounds/round"]').first().click();
+    await expect(ana.locator('#conteudo')).toContainText('vs For The Win');
+    await expect(ana.locator('#conteudo')).not.toContainText('Polvo Gaming');
+    await ana.goto('/vods?vadv=polvo%20gaming');
+    await expect(ana.getByText('For The Win').filter({ visible: true }).first()).toBeVisible();
+    await ana.reload();
+    await expect(ana.getByText('For The Win').filter({ visible: true }).first()).toBeVisible();
+    await expect(ana.getByText('Polvo Gaming')).toHaveCount(0);
+    expect(new URL(ana.url()).searchParams.get('vadv')).toBe('polvo gaming');
+    await ana.goto('/people');
+    await expect(ana.locator('.lg-lapis')).toHaveCount(0);
+    await ana.context().close();
+
+    await busca.fill('');
+    await time(page, 'For The Win').getByRole('button', { name: 'Restore the sheet name: Polvo Gaming' }).click();
+    await expect(time(page, 'Polvo Gaming')).toBeVisible();
+    await expect(page.locator('.lg-original')).toHaveCount(0);
+    // só a recusa da colisão, que é de propósito
+    expect(erros).toEqual(Array(2).fill(expect.stringContaining('status of 409')));
+  });
+
+  test('passar a logo para um time que já tem nome exibido pergunta qual fica', async ({ page }) => {
+    const chefe = await limpar();
+    await chefe.pedir('/api/admin/times', { nome: 'Tucanos' });
+    await chefe.pedir('/api/admin/times/tucanos/nome', { nome: 'Tucanos Azuis' });
+    await chefe.pedir('/api/admin/times/capivaras/nome', { nome: 'Capivaras Reais' });
+    // como se a planilha tivesse tido os Tucanos e não tivesse mais: só esses oferecem passar
+    await page.route('**/api/admin/times', async (r) => {
+      const { times } = await chefe.pedir('/api/admin/times');
+      await r.fulfill({ json: { times: times.map((t) => ({ ...t, adicionado: false })) } });
+    });
+    await entrar(page, 'chefe', '/people');
+    const fora = time(page, 'Tucanos Azuis');
+    await expect(fora).toContainText('Sheet: Tucanos');
+    const pedirParaPassar = async () => {
+      await fora.getByRole('combobox').selectOption({ label: 'Capivaras Reais' });
+      await fora.getByRole('button', { name: 'Move Name' }).click();
+      await expect(janela(page)).toContainText('Capivaras already has a displayed name: Capivaras Reais');
+    };
+    await pedirParaPassar();
+    await janela(page).getByRole('button', { name: 'Cancel' }).click();
+    await expect(time(page, 'Capivaras Reais')).toBeVisible();
+    await expect(fora).toBeVisible();
+    await pedirParaPassar();
+    await janela(page).getByRole('checkbox', { name: 'Replace Capivaras Reais with Tucanos Azuis' }).click();
+    await janela(page).getByRole('button', { name: 'Move Name' }).click();
+    await expect(time(page, 'Tucanos Azuis')).toContainText('Sheet: Capivaras');
+    await expect(time(page, 'Capivaras Reais')).toHaveCount(0);
   });
 });

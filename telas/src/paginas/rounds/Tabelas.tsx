@@ -6,6 +6,7 @@ import { type ReactNode, type RefObject, useMemo } from 'react';
 import { chaveDoTitulo, linkSeguro } from '../../../../shared/colunas';
 import { eventosPorRound } from '../../../../shared/painel/src/analises/index.ts';
 import { bombCurto, type FiltroBase, formatarDia, painelRoundTracker } from '../../../../shared/painel/src/index.ts';
+import { colunaDoTime } from '../../../../shared/times';
 import { AvatarDoJogador } from '../../componentes/Avatar';
 import { Botao } from '../../componentes/Botao';
 import { IconeVolta } from '../../componentes/Icones';
@@ -15,6 +16,7 @@ import { Topo } from '../../componentes/Topo';
 import { CAMINHOS } from '../../nucleo/destinos';
 import { paraAsContas, semEscolhaDeTime, temFiltro } from '../../nucleo/filtros';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
 import { usePool } from '../../nucleo/usePool';
@@ -37,6 +39,7 @@ const VEZES = 2;
 
 export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { busca } = useEndereco();
   const { filtros } = useFiltrosComuns();
   const [abaPedida, mudarAba] = useFiltroDaPagina('aba');
@@ -128,7 +131,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
               chave: r.linha,
               celulas: [
                 formatarDia(r.dia),
-                r.adversario,
+                nomeDe(r.adversario),
                 r.numero ?? SEM,
                 r.mapa,
                 r.lado ? r.lado.toUpperCase() : SEM,
@@ -140,7 +143,7 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
             }))}
           />
         ) : (
-          <Grade caixa={caixa} titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: celulasCruas(cruas!.titulos, l.celulas, dados.jogadores.map((j) => j.nome)) }))} />
+          <Grade caixa={caixa} titulos={cruas!.titulos} linhas={cruas!.linhas.slice(0, quantas).map((l) => ({ chave: l.linha, celulas: celulasCruas(cruas!.titulos, l.celulas, dados.jogadores.map((j) => j.nome), nomeDe) }))} />
         )}
         {total > 0 && (
           <div className="pe-lista">
@@ -154,12 +157,14 @@ export function Tabelas({ dados, tabelas, conferidaEm }: PaginaDeDados) {
   );
 }
 
-/** Os links viram "Assistir"; personagem e jogador ganham a logo e a foto (pedido do analista); o resto aparece como está na planilha. */
-function celulasCruas(titulos: readonly string[], valores: readonly string[], jogadores: readonly string[]): ReactNode[] {
+/** Os links viram "Assistir"; personagem e jogador ganham a logo e a foto (pedido do analista); o time, o nome que o site mostra; o resto aparece como está na planilha. */
+function celulasCruas(titulos: readonly string[], valores: readonly string[], jogadores: readonly string[], nomeDe: (time: string) => string): ReactNode[] {
   const chaves = titulos.map(chaveDoTitulo);
+  const doTime = colunaDoTime(titulos);
   const daDefesa = /^def/i.test(valores[chaves.findIndex((c) => c === 'side' || c === 'lado')]?.trim() ?? '');
   const [lado, contra] = daDefesa ? (['def', 'atk'] as const) : (['atk', 'def'] as const);
   return valores.map((valor, i) => {
+    if (i === doTime) return nomeDe(valor);
     const chave = chaves[i]!;
     // "Ban 1 Enemy" é do lado em que estamos; "Ban 1 <time>", do outro; "<jogador> OP" é o que ele jogou
     const doJogador = /.op$/.test(chave);

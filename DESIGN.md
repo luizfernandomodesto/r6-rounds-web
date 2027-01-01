@@ -101,7 +101,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
-| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo |
+| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo. O nome ao lado é sempre o de `useTeamDisplayName`, nunca o da planilha direto |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 5, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
@@ -259,7 +259,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   principal). Escolhida a imagem, a janela mostra os dois modos, grande e do tamanho do site, e só o Save grava. Fundo de uma cor só em volta
   da logo: avisa e oferece "Remove Background", desligado de início; sai só o que está ligado à beirada, para o branco de dentro ficar. Chapa
   com sobra transparente em volta ou cantos redondos só conta se for branca ou preta: a de outra cor é da logo.
-  Undo desfaz a última mudança do time enquanto a página está aberta e ninguém trocou de novo. Quem ganha a logo não muda de lugar na lista até a
+  O lápis ao lado do nome troca o que o site mostra (Enter salva, Esc cancela); trocado, embaixo fica "Sheet: Packer" e Restore. Se "Move
+  Logo" leva a um time que já tem nome exibido, a janela pergunta qual fica.
+  Undo desfaz a última mudança da logo do time enquanto a página está aberta e ninguém trocou de novo. Quem ganha a logo não muda de lugar na lista até a
   próxima visita, e o título da parte conta esses como "Added Now". A lista só aparece depois que as logos chegam.
 - **Visibility** (`/visibility`, só administradores; também no menu da conta e no alto de People): um cartão por tela, com
   "Whole page" e os quadrados dela, e um interruptor para Player e outro para Staff. Vale na hora. Com a tela (ou o quadrado

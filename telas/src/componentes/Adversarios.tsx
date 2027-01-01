@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useT } from '../nucleo/lingua';
+import { nomesParaEscolher } from '../../../shared/times';
+import { useTeamDisplayName } from '../nucleo/logos';
 import { filtros as F } from '../textos/filtros';
 import { Caixinha } from './Caixinha';
 import { classes } from './classes';
@@ -23,20 +25,24 @@ interface Props {
 /** Busca, "Recentes" (os últimos com quem o time jogou) e "A a Z", com caixinhas: dá para marcar quantos quiser. */
 export function Adversarios({ todos, escolhidos, aoMudar, aoFechar }: Props) {
   const t = useT();
+  const exibido = useTeamDisplayName();
   const [busca, setBusca] = useState('');
   const procurado = busca.trim().toLowerCase();
   // um marcado que saiu da lista (por causa da data ou do mapa) continua nela, para poder ser desmarcado
   const foraDaLista = escolhidos.filter((e) => !todos.some((n) => mesmo(n, e)));
-  const emOrdem = [...todos, ...foraDaLista].sort((a, b) => a.localeCompare(b));
+  const nomes = nomesParaEscolher([...todos, ...foraDaLista], exibido);
+  const nomeDe = (nome: string): string => nomes.get(nome.toLowerCase()) ?? nome;
+  const emOrdem = [...todos, ...foraDaLista].sort((a, b) => nomeDe(a).localeCompare(nomeDe(b)));
   const item = (nome: string) => {
     const marcado = escolhidos.some((e) => mesmo(e, nome));
     return (
       <li key={nome}>
-        <Caixinha marcada={marcado} texto={nome} aoMudar={() => aoMudar(marcado ? escolhidos.filter((e) => !mesmo(e, nome)) : [...escolhidos, nome])} />
+        <Caixinha marcada={marcado} texto={nomeDe(nome)} aoMudar={() => aoMudar(marcado ? escolhidos.filter((e) => !mesmo(e, nome)) : [...escolhidos, nome])} />
       </li>
     );
   };
-  const achados = procurado ? emOrdem.filter((n) => n.toLowerCase().includes(procurado)) : [];
+  // pelo nome que aparece ou pelo da planilha
+  const achados = procurado ? emOrdem.filter((n) => [n, nomeDe(n)].some((x) => x.toLowerCase().includes(procurado))) : [];
   return (
     <div className="adv">
       <span className="entrada adv-busca">

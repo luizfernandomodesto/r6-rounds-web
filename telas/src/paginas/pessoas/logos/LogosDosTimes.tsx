@@ -6,13 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { chaveDoTime, MAXIMO_DO_NOME_DO_TIME, type ModoDaLogo, type RespostaTimeNovo, type RespostaTimes, type TimeNaLista } from '../../../../../shared/times';
 import { Botao } from '../../../componentes/Botao';
 import { Campo, Escolha } from '../../../componentes/Campo';
+import { Caixinha } from '../../../componentes/Caixinha';
 import { Carregando, Erro } from '../../../componentes/Estados';
 import { IconeBusca, IconeMais } from '../../../componentes/Icones';
 import { Janela } from '../../../componentes/Janela';
 import { logoCompleta } from '../../../componentes/times';
 import { comoErro, type ErroDaApi, pedir, textoDoErro } from '../../../nucleo/api';
 import { useLingua, useT } from '../../../nucleo/lingua';
-import { useLogos } from '../../../nucleo/logos';
+import { useLogos, useTeamDisplayName } from '../../../nucleo/logos';
 import { usePedido } from '../../../nucleo/usePedido';
 import { logos as T } from '../../../textos/logos';
 import { ACEITOS, emBytes, ImagemRecusada, preparar } from './imagem';
@@ -35,7 +36,15 @@ interface Mudanca {
   antes: string | null;
   agora: string | null;
 }
-type UltimoRecado = Exclude<Recado, { tipo: 'feito' }> | { tipo: 'feito'; mudanca: Mudanca };
+type UltimoRecado = Exclude<Recado, { tipo: 'feito' }> | { tipo: 'feito'; mudanca: Mudanca } | { tipo: 'nome'; texto: string };
+
+/** Os dois lados de um "Move Logo" em que os dois times têm nome exibido: a pessoa diz qual fica. */
+interface Disputa {
+  de: TimeNaLista;
+  para: TimeNaLista;
+  vai: string;
+  fica: string;
+}
 
 const NENHUM: readonly TimeNaLista[] = [];
 type Grupo = 'foraDaPlanilha' | 'semLogo' | 'comLogo';
@@ -44,21 +53,26 @@ const GRUPOS: readonly Grupo[] = ['foraDaPlanilha', 'semLogo', 'comLogo'];
 export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { enviadas, prontas, falha: falhaDasLogos, recarregar: recarregarLogos } = useLogos();
+  const nomeDe = useTeamDisplayName();
+  const { enviadas, nomes, prontas, falha: falhaDasLogos, recarregar: recarregarLogos } = useLogos();
   const pedidoDosTimes = usePedido<RespostaTimes>('/api/admin/times');
   // sem as logos ainda, todo time pareceria sem logo: a lista espera as duas respostas
   const resposta = prontas ? pedidoDosTimes.resposta : null;
   const erro = pedidoDosTimes.erro ?? (prontas ? null : falhaDasLogos);
   const { recarregar } = pedidoDosTimes;
   const [busca, setBusca] = useState('');
+  /** Os renomeados durante esta busca: continuam nela, mesmo que o nome novo não tenha o que foi buscado. */
+  const [renomeados, setRenomeados] = useState<ReadonlySet<string>>(new Set());
   const [ocupado, setOcupado] = useState(false);
   const [recados, setRecados] = useState<ReadonlyMap<string, UltimoRecado>>(new Map());
   const [falha, setFalha] = useState<ErroDaApi | null>(null);
   const [escolhida, setEscolhida] = useState<Escolhida | null>(null);
   const [apagar, setApagar] = useState<TimeNaLista | null>(null);
   const [novo, setNovo] = useState<string | null>(null);
-  /** Em que parte da lista cada time apareceu: quem acabou de ganhar a logo não foge do lugar enquanto a página está aberta. */
-  const [lugares, setLugares] = useState<ReadonlyMap<string, Grupo>>(new Map());
+  const [disputa, setDisputa] = useState<Disputa | null>(null);
+  const [trocarNome, setTrocarNome] = useState(false);
+  /** Em que parte da lista e com que nome cada time apareceu: quem acabou de ganhar a logo ou outro nome não foge do lugar enquanto a página está aberta. */
+  const [lugares, setLugares] = useState<ReadonlyMap<string, { grupo: Grupo; nome: string }>>(new Map());
   /** Para onde vai o foco quando a tela voltar: o time recém-adicionado, ou o quadro em que se mexeu (ele fica desligado enquanto trabalha, e perde o foco). */
   const focar = useRef<{ chave: string; modo: ModoDaLogo; novo: boolean } | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
@@ -68,15 +82,25 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   const times = resposta?.times ?? NENHUM;
   const grupoDe = (time: TimeNaLista): Grupo => (!time.nosDados && !time.adicionado ? 'foraDaPlanilha' : logoCompleta(time.nome, enviadas).generica ? 'semLogo' : 'comLogo');
   const novos = times.filter((x) => !lugares.has(x.chave));
-  if (novos.length) setLugares(new Map([...lugares, ...novos.map((x) => [x.chave, grupoDe(x)] as const)]));
+  if (novos.length) setLugares(new Map([...lugares, ...novos.map((x) => [x.chave, { grupo: grupoDe(x), nome: nomeDe(x.nome) }] as const)]));
   // o time que entra ou sai da planilha muda de parte na hora; ganhar ou perder a logo, só na próxima visita
   const lugarDe = (time: TimeNaLista): Grupo => {
-    const [agora, antes] = [grupoDe(time), lugares.get(time.chave)];
+    const [agora, antes] = [grupoDe(time), lugares.get(time.chave)?.grupo];
     return agora === 'foraDaPlanilha' || antes === undefined || antes === 'foraDaPlanilha' ? agora : antes;
   };
   const semLogo = times.filter((x) => grupoDe(x) === 'semLogo').length;
   const procurado = chaveDoTime(busca);
-  const achados = busca.trim() === '' ? times : times.filter((x) => x.nome.toLowerCase().includes(busca.trim().toLowerCase()) || x.chave === procurado);
+  const escrito = busca.trim().toLowerCase();
+  const ordem = (x: TimeNaLista): string => lugares.get(x.chave)?.nome ?? nomeDe(x.nome);
+  // pelo nome que aparece, pelo da planilha ou por um apelido
+  const achados = times
+    .filter((x) => escrito === '' || renomeados.has(x.chave) || [x.nome, nomeDe(x.nome)].some((n) => n.toLowerCase().includes(escrito)) || x.chave === procurado)
+    .sort((a, b) => ordem(a).localeCompare(ordem(b)));
+  /** O nome dado a um time que, depois, apareceu na planilha em outro. */
+  const repetido = (x: TimeNaLista): boolean => {
+    const exibido = nomes.get(x.chave);
+    return exibido !== undefined && times.some((y) => y.nosDados && y.chave !== x.chave && y.chave === chaveDoTime(exibido));
+  };
 
   useEffect(() => {
     if (ocupado || escolhida || !focar.current) return;
@@ -97,6 +121,11 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
       else depois.delete(chave);
       return depois;
     });
+
+  const buscar = (texto: string): void => {
+    setBusca(texto);
+    setRenomeados(new Set());
+  };
 
   /** Faz os pedidos e só então mostra o que ficou: a lista e as logos do site vêm juntas do servidor. false = falhou. */
   const mandar = async (fazer: () => Promise<unknown>, aoFalhar: (e: ErroDaApi) => void): Promise<Awaited<ReturnType<typeof recarregarLogos>> | false> => {
@@ -156,10 +185,32 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
       const recado = recados.get(time.chave);
       if (recado?.tipo === 'feito') void por(time, recado.mudanca.modo, recado.mudanca.antes);
     },
+    renomear: async (time, nome) => {
+      let motivo: string | null = null;
+      setRenomeados((antes) => new Set([...antes, time.chave]));
+      const caminho = rota(time.chave, 'nome');
+      const ficaram = await mandar(
+        () => (nome === null ? pedir(`${caminho}/tirar`, { corpo: {} }) : pedir(caminho, { corpo: { nome } })),
+        (e) => (motivo = textoDoErro(e, lingua)),
+      );
+      if (ficaram === false) return motivo;
+      dizer(time.chave, { tipo: 'nome', texto: t(nome === null || nome === time.nome ? T.nomeRestaurado : T.nomeSalvo) });
+      return null;
+    },
+  };
+  const passar = (de: TimeNaLista, para: string, nome?: { nome: 'trocar'; fica: string } | { nome: 'manter' }) =>
+    void mandar(() => pedir(rota(de.chave, 'passar'), { corpo: { para, ...nome } }), setFalha);
+  const pedirParaPassar = (de: TimeNaLista, chave: string): void => {
+    const para = times.find((x) => x.chave === chave);
+    const [vai, fica] = [nomes.get(de.chave), nomes.get(chave)];
+    if (!para || vai === undefined || fica === undefined || vai === fica) return passar(de, chave);
+    setTrocarNome(false);
+    setDisputa({ de, para, vai, fica });
   };
 
   const recadoDe = (time: TimeNaLista): Recado | undefined => {
     const recado = recados.get(time.chave);
+    if (recado?.tipo === 'nome') return { tipo: 'feito', texto: recado.texto, desfaz: false };
     if (recado?.tipo !== 'feito') return recado;
     const { modo, antes, agora } = recado.mudanca;
     // outra pessoa já trocou de novo: desfazer apagaria o que ela fez
@@ -184,7 +235,8 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
   };
 
   const nomeServe = novo !== null && chaveDoTime(novo) !== '' && novo.trim().length <= MAXIMO_DO_NOME_DO_TIME;
-  const livres = times.filter((x) => x.nosDados && !enviadas.has(x.chave));
+  const livresPara = (de: TimeNaLista): readonly TimeNaLista[] =>
+    times.filter((x) => x.nosDados && !(enviadas.has(de.chave) && enviadas.has(x.chave))).sort((a, b) => nomeDe(a.nome).localeCompare(nomeDe(b.nome)));
 
   return (
     <section
@@ -208,7 +260,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
       <div className="lg-barra">
         <span className="entrada adv-busca">
           <IconeBusca />
-          <input type="search" placeholder={t(T.buscar)} aria-label={t(T.buscar)} value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input type="search" placeholder={t(T.buscar)} aria-label={t(T.buscar)} value={busca} onChange={(e) => buscar(e.target.value)} />
         </span>
         <Botao disabled={ocupado || !resposta} onClick={() => setNovo(achados.length ? '' : busca.trim())}>
           <IconeMais />
@@ -253,10 +305,10 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
               </h3>
               <ul className="lg-lista">
                 {daqui.map((time) => (
-                  <UmTime key={time.chave} time={time} acoes={acoes} recado={recadoDe(time)} ocupado={ocupado}>
+                  <UmTime key={time.chave} time={time} acoes={acoes} recado={recadoDe(time)} repetido={repetido(time)} ocupado={ocupado}>
                     {!time.nosDados && (
                       <ForaDaPlanilha time={time} ocupado={ocupado} aoApagar={() => setApagar(time)}>
-                        {!time.adicionado && <PassarPara time={time} livres={livres} ocupado={ocupado} aoPassar={(para) => void mandar(() => pedir(rota(time.chave, 'passar'), { corpo: { para } }), setFalha)} />}
+                        {!time.adicionado && <PassarPara time={time} livres={livresPara(time)} soNome={!enviadas.has(time.chave)} ocupado={ocupado} aoPassar={(para) => pedirParaPassar(time, para)} />}
                       </ForaDaPlanilha>
                     )}
                   </UmTime>
@@ -287,7 +339,7 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
       </Janela>
       <Janela
         aberta={apagar !== null}
-        titulo={apagar ? t(T.apagarTitulo, { nome: apagar.nome }) : ''}
+        titulo={apagar ? t(T.apagarTitulo, { nome: nomeDe(apagar.nome) }) : ''}
         confirmar={t(T.apagar)}
         perigo
         aoConfirmar={() => {
@@ -299,25 +351,44 @@ export function LogosDosTimes({ aoMudar }: { aoMudar: () => void }) {
       >
         <p>{t(T.apagarTexto)}</p>
       </Janela>
+      <Janela
+        aberta={disputa !== null}
+        titulo={t(disputa && enviadas.has(disputa.de.chave) ? T.passar : T.passarNome)}
+        confirmar={t(disputa && enviadas.has(disputa.de.chave) ? T.passar : T.passarNome)}
+        aoConfirmar={() => {
+          if (!disputa) return;
+          setDisputa(null);
+          passar(disputa.de, disputa.para.chave, trocarNome ? { nome: 'trocar', fica: disputa.fica } : { nome: 'manter' });
+        }}
+        aoFechar={() => setDisputa(null)}
+      >
+        {disputa && (
+          <>
+            <p>{t(T.doisNomes, { para: disputa.para.nome, vai: disputa.vai, fica: disputa.fica })}</p>
+            <Caixinha marcada={trocarNome} texto={t(T.trocarPor, { vai: disputa.vai, fica: disputa.fica })} aoMudar={() => setTrocarNome((x) => !x)} />
+          </>
+        )}
+      </Janela>
     </section>
   );
 }
 
 /** O time mudou de nome na planilha: para qual nome a logo vai. */
-function PassarPara({ time, livres, ocupado, aoPassar }: { time: TimeNaLista; livres: readonly TimeNaLista[]; ocupado: boolean; aoPassar: (chave: string) => void }) {
+function PassarPara({ time, livres, soNome, ocupado, aoPassar }: { time: TimeNaLista; livres: readonly TimeNaLista[]; soNome: boolean; ocupado: boolean; aoPassar: (chave: string) => void }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const [para, setPara] = useState('');
   return (
     <>
       <Escolha
-        rotulo={`${t(T.nomeNovo)}: ${time.nome}`}
+        rotulo={`${t(T.nomeNovo)}: ${nomeDe(time.nome)}`}
         valor={para}
-        opcoes={[{ valor: '', nome: t(T.escolherTime) }, ...livres.map((x) => ({ valor: x.chave, nome: x.nome }))]}
+        opcoes={[{ valor: '', nome: t(T.escolherTime) }, ...livres.map((x) => ({ valor: x.chave, nome: nomeDe(x.nome) }))]}
         aoMudar={setPara}
         desligada={ocupado || livres.length === 0}
       />
       <Botao variante="primario" disabled={ocupado || para === ''} onClick={() => aoPassar(para)}>
-        {t(T.passar)}
+        {t(soNome ? T.passarNome : T.passar)}
       </Botao>
     </>
   );

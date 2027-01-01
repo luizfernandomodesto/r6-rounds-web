@@ -9,6 +9,7 @@ import { Miniatura } from '../../componentes/Miniatura';
 import { classes } from '../../componentes/classes';
 import { numero } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { jogadores as T } from '../../textos/jogadores';
 import type { ContasDoJogador } from './contas';
 import { doJogo, type JogoEscolhido } from './jogo';
@@ -25,6 +26,7 @@ const NO_GRAFICO = 12;
 /** Rating em cada um dos últimos mapas, com a miniatura do mapa em cada ponto e a média tracejada. */
 function GraficoDoRating({ jogos, media, escolhido, aoEscolher }: { jogos: readonly DesempenhoNoJogo[]; media: number } & Escolha) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { lingua } = useLingua();
   const id = `rt${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const { dica, abrir, fechar } = useDica();
@@ -68,7 +70,7 @@ function GraficoDoRating({ jogos, media, escolhido, aoEscolher }: { jogos: reado
           )}
         </svg>
         {jogos.map((j, i) => {
-          const texto = t(T.dicaDoMapa, { mapa: j.mapa, adv: j.adversario, dia: dias[i]!, r: numero(j.rating, 2, lingua), kd: numero(j.kd, 2, lingua), k: j.kills, m: j.mortes });
+          const texto = t(T.dicaDoMapa, { mapa: j.mapa, adv: nomeDe(j.adversario), dia: dias[i]!, r: numero(j.rating, 2, lingua), kd: numero(j.kd, 2, lingua), k: j.kills, m: j.mortes });
           return (
             <span
               key={`${j.dia}-${j.adversario}-${j.mapa}-${i}`}

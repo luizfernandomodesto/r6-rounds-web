@@ -3,6 +3,7 @@ import type { Dados, FiltroBase } from '../../../../shared/painel/src/index.ts';
 import { formatarDia } from '../../../../shared/painel/src/index.ts';
 import { TabelaDeNumeros } from '../../componentes/TabelaDeNumeros';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { rounds as R } from '../../textos/rounds';
@@ -25,6 +26,7 @@ interface Props {
 /** Dentro de uma strat: o botão que leva a Rounds só com os dela, os números de cada jogador e os últimos rounds, com o vídeo. */
 export function DetalheDaStrat({ dados, filtro, strat, abrir }: Props) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { busca } = useEndereco();
   const [tudo, setTudo] = useState(false);
   const { ve } = useVisao();
@@ -70,7 +72,7 @@ export function DetalheDaStrat({ dados, filtro, strat, abrir }: Props) {
                     <span className="linha-item">{t(R.roundCurto, { n })}</span>
                   )}
                   <span className="s-dia">{dia}</span>
-                  <span className="s-adv">{r.adversario && t(R.contra, { nome: r.adversario })}</span>
+                  <span className="s-adv">{r.adversario && t(R.contra, { nome: nomeDe(r.adversario) })}</span>
                   <Ver url={r.url} rotulo={t(R.assistirDeNovo, { mapa: r.mapa, n, dia })} />
                 </li>
               );

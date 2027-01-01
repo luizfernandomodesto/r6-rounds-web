@@ -13,6 +13,7 @@ import { IconeAnterior, IconePlay, IconeProximo, IconeVolta } from '../../compon
 import { Miniatura } from '../../componentes/Miniatura';
 import { Operador } from '../../componentes/Operador';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { cliqueDeDentro, useEndereco } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
@@ -28,6 +29,7 @@ import { StratComSeta } from './StratComSeta';
 
 export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { busca } = useEndereco();
   const i = useMemo(() => acharRound(dados, new URLSearchParams(busca)), [dados, busca]);
   const volta = enderecoDaLista(busca);
@@ -59,7 +61,7 @@ export function UmRound({ dados, conferidaEm }: PaginaDeDados) {
         titulo={t(T.tituloDoRound, { mapa: r.mapa, n: r.numero ?? '?' })}
         sub={
           <>
-            {formatarDia(r.dia)} {r.adversario && t(T.contra, { nome: r.adversario })}
+            {formatarDia(r.dia)} {r.adversario && t(T.contra, { nome: nomeDe(r.adversario) })}
           </>
         }
         lado={

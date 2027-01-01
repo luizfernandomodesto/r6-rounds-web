@@ -7,6 +7,7 @@ import { classes } from '../../componentes/classes';
 import { IconePlay } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { cliqueDeDentro } from '../../nucleo/rota';
 import { useVisao } from '../../nucleo/visao';
 import { inicio as I } from '../../textos/inicio';
@@ -87,10 +88,11 @@ function Mapa({ r, para, aoAbrir }: { r: Round; para: string; aoAbrir: (para: st
 
 function Quando({ dia, adversario }: { dia: number | null; adversario: string }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   return (
     <span className="c-data">
       <span className="d">{formatarDia(dia)}</span>
-      {adversario && <span className="adv">{t(T.contra, { nome: adversario })}</span>}
+      {adversario && <span className="adv">{t(T.contra, { nome: nomeDe(adversario) })}</span>}
     </span>
   );
 }

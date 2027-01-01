@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import type { Remessa, RespostaSituacaoDosDados, SituacaoDaPlanilha } from '../../../shared/contrato';
 import { anexarOponentes } from '../../../shared/painel/src/analises/index.ts';
 import { type Dados, lerPlanilha } from '../../../shared/painel/src/index.ts';
-import type { RespostaLogos } from '../../../shared/times';
+import type { NomesTrocados, RespostaLogos } from '../../../shared/times';
 import type { Enviadas } from '../componentes/times';
 import { buscar, comoErro, ErroDaApi, pedir } from './api';
 import { PERGUNTAR_A_CADA } from './atualizado';
@@ -65,13 +65,14 @@ async function carregar(): Promise<EstadoDosDados | null> {
 interface LogosBaixadas {
   versao: string;
   enviadas: Enviadas;
+  nomes: NomesTrocados;
 }
 
 /** Com erro, a tela segue com as que já tem, e a próxima pergunta tenta de novo. */
 async function baixarLogos(): Promise<LogosBaixadas | ErroDaApi> {
   try {
-    const { versao, logos } = await pedir<RespostaLogos>('/api/logos');
-    return { versao, enviadas: new Map(Object.entries(logos)) };
+    const { versao, logos, nomes = {} } = await pedir<RespostaLogos>('/api/logos');
+    return { versao, enviadas: new Map(Object.entries(logos)), nomes: new Map(Object.entries(nomes)) };
   } catch (erro) {
     return comoErro(erro);
   }
@@ -81,12 +82,12 @@ export function ComDados({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoDosDados>({ fase: 'carregando' });
   const [vez, setVez] = useState(0);
   const versaoNaTela = useRef<string | null>(null);
-  const [logos, setLogos] = useState<{ enviadas: Enviadas; prontas: boolean; falha: ErroDaApi | null }>({ enviadas: new Map(), prontas: false, falha: null });
+  const [logos, setLogos] = useState<{ enviadas: Enviadas; nomes: NomesTrocados; prontas: boolean; falha: ErroDaApi | null }>({ enviadas: new Map(), nomes: new Map(), prontas: false, falha: null });
   const versaoDasLogos = useRef<string | null>(null);
   const porLogos = useCallback((novas: LogosBaixadas | ErroDaApi) => {
     if (novas instanceof ErroDaApi) return setLogos((antes) => ({ ...antes, falha: novas }));
     versaoDasLogos.current = novas.versao;
-    setLogos({ enviadas: novas.enviadas, prontas: true, falha: null });
+    setLogos({ enviadas: novas.enviadas, nomes: novas.nomes, prontas: true, falha: null });
   }, []);
   const perguntarJa = useRef<() => void>(() => undefined);
   const { caminho, busca } = useEndereco();
@@ -100,7 +101,7 @@ export function ComDados({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let vale = true;
-    // as logos entram junto com os números: a que vem com o site não aparece antes da enviada
+    // as logos e os nomes entram junto com os números: os de antes não aparecem primeiro
     void Promise.all([carregar(), baixarLogos()]).then(([novo, novas]) => {
       if (!vale || !novo) return;
       porLogos(novas);

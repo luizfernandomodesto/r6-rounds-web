@@ -66,7 +66,7 @@ export interface RespostaSituacaoDosDados {
   escondidos: Item[];
   /** Até que dia vai a agenda do time ("2031-01-20"); null = nunca chegou, ou a conta não a vê. A Home só guarda o lugar dela quando existe. */
   agendaAte: string | null;
-  /** A versão das logos enviadas que esta conta vê (shared/times.ts): se for outra, a tela pede a lista de novo. '' = nenhuma. */
+  /** A versão das logos enviadas e dos nomes trocados que esta conta vê (shared/times.ts): se for outra, a tela pede a lista de novo. '' = nenhuma. */
   logos: string;
 }
 
@@ -207,6 +207,8 @@ export const TIPOS_DE_EVENTO = [
   'mudou_logo_de_time',
   'adicionou_time',
   'apagou_time',
+  'mudou_nome_de_time',
+  'restaurou_nome_de_time',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 
@@ -301,6 +303,8 @@ export const CODIGOS_DE_ERRO = {
   // das logos dos times
   imagem_invalida: 415,
   logos_cheias: 507,
+  nome_de_outro_time: 409,
+  ja_tem_nome: 409,
 } as const;
 export type CodigoDeErro = keyof typeof CODIGOS_DE_ERRO;
 
@@ -315,6 +319,8 @@ export interface RespostaDeErro {
   colunas?: string[];
   /** Em "muito_menor": o que encolheu. */
   avisos?: AvisoDaRemessa[];
+  /** Em "nome_de_outro_time": de qual (como está na planilha). */
+  time?: string;
 }
 
 /** O que a planilha recebe de volta. */

@@ -31,6 +31,8 @@ export function comoErro(erro: unknown): ErroDaApi {
 export function textoDoErro(erro: ErroDaApi, lingua: Lingua): string {
   if (erro.codigo === 'rede') return comum.semRede[lingua];
   const texto = ERROS[erro.codigo][lingua];
+  // "... de outro time." vira "... de outro time: Packer."
+  if (erro.mais.time) return texto.replace(/\.$/, `: ${erro.mais.time}.`);
   const espera = erro.mais.espera;
   if (erro.codigo !== 'muitas_tentativas' || espera === undefined) return texto;
   // "Muitas tentativas. Espere um pouco e tente de novo." vira a primeira frase mais o tempo que falta

@@ -50,6 +50,8 @@ export const ERROS: Record<CodigoDeErro, Texto> = {
   so_olhar: { pt: 'Só visualização. Voltar para Administrador para fazer mudanças.', en: 'View only. Switch back to Administrator to make changes.' },
   imagem_invalida: { pt: 'Imagem não aceita. Usar PNG, JPG, WebP ou SVG.', en: 'Image not accepted. Use PNG, JPG, WebP or SVG.' },
   logos_cheias: { pt: 'Espaço das logos cheio. Apagar times que não são mais usados.', en: 'Logo storage full. Delete teams no longer in use.' },
+  nome_de_outro_time: { pt: 'Este nome já é de outro time.', en: 'This name already belongs to another team.' },
+  ja_tem_nome: { pt: 'O time já tem um nome exibido. Recarregar a página.', en: 'The team already has a displayed name. Reload the page.' },
   goals_demais: { pt: 'Limite de goals atingido. Apagar os antigos.', en: 'Goal limit reached. Delete old goals.' },
 };
 
@@ -101,5 +103,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   tirou_logo: { pt: '{quem} tirou a logo de {alvo}', en: '{quem} removed the logo of {alvo}' },
   mudou_logo_de_time: { pt: '{quem} passou para {alvo} a logo de outro nome', en: '{quem} moved to {alvo} the logo of another name' },
   adicionou_time: { pt: '{quem} adicionou o time {alvo}', en: '{quem} added the team {alvo}' },
+  mudou_nome_de_time: { pt: '{quem} mudou o nome exibido de {alvo}', en: '{quem} changed the displayed name of {alvo}' },
+  restaurou_nome_de_time: { pt: '{quem} voltou {alvo} ao nome da planilha', en: '{quem} restored the sheet name of {alvo}' },
   apagou_time: { pt: '{quem} apagou o time {alvo} da lista de logos', en: '{quem} deleted the team {alvo} from the logo list' },
 };

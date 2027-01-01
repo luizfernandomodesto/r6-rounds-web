@@ -7,6 +7,7 @@ import { Miniatura } from '../../componentes/Miniatura';
 import { Par } from '../../componentes/Par';
 import { porCento } from '../../nucleo/formatos';
 import { useLingua, useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { enderecoDoScrim } from '../../nucleo/scrim';
 import { inicio as I } from '../../textos/inicio';
@@ -28,6 +29,7 @@ function emFileiras(mapas: readonly string[]): string[][] {
 /** Um scrim da lista: a linha toda abre os rounds dele. Sem dia ou sem mapa não há como achar os rounds, e ela fica sem link. */
 function Scrim({ jogo, para, comMapa }: { jogo: MapaJogado; para: string | null; comMapa: boolean }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { atk, def, resultado } = jogo;
   const linha = (
     <>
@@ -39,7 +41,7 @@ function Scrim({ jogo, para, comMapa }: { jogo: MapaJogado; para: string | null;
         <LogoDoTime time={jogo.adversario} />
       </span>
       <span className="m-adv">
-        <span>{jogo.adversario ? `vs ${jogo.adversario}` : t(I.semAdversario)}</span>
+        <span>{jogo.adversario ? `vs ${nomeDe(jogo.adversario)}` : t(I.semAdversario)}</span>
         {comMapa && <small>{jogo.mapa}</small>}
       </span>
       <span className="m-dia">{formatarDia(jogo.dia)}</span>

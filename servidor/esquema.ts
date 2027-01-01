@@ -261,4 +261,10 @@ export const PASSOS: readonly string[] = [
     detalhe TEXT
   );
   `,
+  `
+  -- O nome que o site mostra no lugar do da planilha (logos.ts). chave = o time (shared/times.ts); nome = como ele está na planilha, que
+  -- continua sendo o de tudo por dentro. Sem linha aqui, vale o da planilha. Só uma tabela nova: nada do que já existe muda, e uma
+  -- versão do site de antes disto continua funcionando com o banco
+  CREATE TABLE nomes_dos_times (chave TEXT PRIMARY KEY, nome TEXT NOT NULL, exibido TEXT NOT NULL);
+  `,
 ];

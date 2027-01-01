@@ -7,6 +7,7 @@ import { IconeAnterior, IconePlay, IconeProximo, IconeRaio } from '../../compone
 import { Miniatura } from '../../componentes/Miniatura';
 import { classes } from '../../componentes/classes';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { jogadores as T } from '../../textos/jogadores';
 import { inicio as I } from '../../textos/inicio';
 import { LinkDoVideo } from '../../video/LinkDoVideo';
@@ -165,6 +166,7 @@ export function MapaDeDuelos({ contas, jogo, aoLimparJogo }: { contas: ContasDoJ
 
 function Detalhe({ duelo: d, posicao, total, anterior, proximo }: { duelo: Duelo; posicao: number; total: number; anterior: () => void; proximo: () => void }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const kill = d.tipo === 'kill';
   const video = linkSeguro(d.url);
   const dif = (d.nos ?? 0) - (d.eles ?? 0);
@@ -193,7 +195,7 @@ function Detalhe({ duelo: d, posicao, total, anterior, proximo }: { duelo: Duelo
         <Miniatura mapa={d.mapa} tamanho="grande" />
         <span className="dm-titulo">
           <strong>{d.numero === null ? d.mapa : t(T.roundN, { mapa: d.mapa, n: d.numero })}</strong>
-          <small>{t(T.contra, { adv: d.adversario, dia: formatarDia(d.dia) })}</small>
+          <small>{t(T.contra, { adv: nomeDe(d.adversario), dia: formatarDia(d.dia) })}</small>
         </span>
       </div>
       <dl>

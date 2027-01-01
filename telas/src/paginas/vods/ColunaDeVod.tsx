@@ -140,7 +140,8 @@ export function EscolhaDaColuna({ coluna, controle, aoFechar }: { coluna: Coluna
     mudar({ filtros });
   };
   const procurado = simples(busca);
-  const casa = (o: OpcaoDaColuna): boolean => simples(nomeDaChave(coluna, o.chave)).includes(procurado);
+  // (a chave do adversário é o nome dele na planilha: acha pelos dois)
+  const casa = (o: OpcaoDaColuna): boolean => simples(nomeDaChave(coluna, o.chave)).includes(procurado) || (coluna === 'adv' && o.chave.includes(procurado));
   const quantas = opcoes.reduce((s, o) => s + 1 + o.filhos.length, 0);
   const achadas = procurado
     ? opcoes.flatMap((o) => {

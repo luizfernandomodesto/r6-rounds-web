@@ -22,6 +22,7 @@ const PASSO_DO_QUE_TRABALHAR = 14;
 const PASSO_DO_GOAL_PRIVADO = 15;
 const PASSO_SEM_DUELOS = 16;
 const PASSO_DAS_LOGOS = 18;
+const PASSO_DOS_NOMES = 19;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -338,5 +339,33 @@ describe('a chave do time que muda com um apelido novo', () => {
     };
     acertarChaves(banco);
     expect(b.prepare('SELECT chave FROM logos ORDER BY chave').all().map((l) => l['chave'])).toEqual(['ararasfc', 'ospandas', 'pandas']);
+  });
+});
+
+describe('o passo dos nomes de time', () => {
+  it('só cria uma tabela: tudo o que já existe, e o que está escrito nela, fica igual', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DOS_NOMES)) b.exec(passo);
+    incluir(b, 'chefe', 'aceito', 'admin', 1);
+    b.exec("INSERT INTO logos VALUES ('packer', 'claro', 'Packer', 'i', 'image/png', x'00'); INSERT INTO times VALUES ('novo', 'Novo'); INSERT INTO registro_a_parte (id, quando, tipo) VALUES (1, 2, 'trocou_logo'); INSERT INTO ajustes VALUES ('a', 'b')");
+    const esquema = () => b.prepare('SELECT type, name, sql FROM sqlite_master ORDER BY name').all();
+    const conteudo = (tabelas: readonly string[]) => tabelas.map((t) => [t, b.prepare(`SELECT * FROM "${t}"`).all()]);
+    const antes = esquema();
+    const tabelas = antes.filter((x) => x['type'] === 'table').map((x) => String(x['name']));
+    const dentro = conteudo(tabelas);
+    expect(tabelas.length).toBeGreaterThan(10);
+    b.exec(PASSOS[PASSO_DOS_NOMES]!);
+    expect(esquema().filter((x) => x['tbl_name'] !== 'nomes_dos_times' && !String(x['name']).includes('nomes_dos_times'))).toEqual(antes);
+    expect(conteudo(tabelas)).toEqual(dentro);
+    expect(b.prepare('SELECT * FROM nomes_dos_times').all()).toEqual([]);
+    expect(PASSOS[PASSO_DOS_NOMES]!.match(/\b(ALTER|DROP|DELETE|UPDATE|INSERT|REPLACE)\b/g)).toBeNull();
+  });
+
+  it('com um apelido novo em times.ts, o nome dado vai junto para a chave nova', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS) b.exec(passo);
+    b.exec("INSERT INTO nomes_dos_times VALUES ('forfun', 'For Fun', 'FF Team')");
+    acertarChaves({ todos: (sql) => b.prepare(sql).all(), rodar: (sql, ...v) => void b.prepare(sql).run(...v) });
+    expect(b.prepare('SELECT chave, exibido FROM nomes_dos_times').all().map((l) => ({ ...l }))).toEqual([{ chave: 'packer', exibido: 'FF Team' }]);
   });
 });

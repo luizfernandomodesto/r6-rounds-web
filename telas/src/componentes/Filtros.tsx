@@ -1,6 +1,8 @@
 import { type RefObject, useId, useRef, useState } from 'react';
 import type { FiltrosComuns } from '../nucleo/filtros';
 import { useT } from '../nucleo/lingua';
+import { nomesParaEscolher } from '../../../shared/times';
+import { useTeamDisplayName } from '../nucleo/logos';
 import { useFaixaPresa } from '../nucleo/useFaixaPresa';
 import { useFiltrosComuns } from '../nucleo/useFiltros';
 import { filtros as F } from '../textos/filtros';
@@ -61,6 +63,7 @@ export const quantosFiltros = (f: FiltrosComuns): number =>
 
 function useControles(adversarios: readonly string[], extras: readonly FiltroExtra[]) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { filtros: f, mudar, limpar } = useFiltrosComuns();
   const mapas = useMapasEmPalavras();
   const tier = useTiersEmPalavras(f.tiers);
@@ -74,7 +77,8 @@ function useControles(adversarios: readonly string[], extras: readonly FiltroExt
     else mudar({ periodo: v === '7' || v === '30' ? v : '', inicio: '', fim: '' });
   };
   const marcados = f.porAdversario ? f.adversarios : [];
-  const atual = marcados.length > NO_BOTAO ? t(F.nAdversarios, { n: marcados.length }) : marcados.join(', ');
+  const nomes = nomesParaEscolher([...adversarios, ...marcados], nomeDe);
+  const atual = marcados.length > NO_BOTAO ? t(F.nAdversarios, { n: marcados.length }) : marcados.map((m) => nomes.get(m.toLowerCase())).join(', ');
   // os de sempre e os da tela somem de uma vez só
   const limparTudo = () => {
     setQuerDatas(false);

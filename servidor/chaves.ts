@@ -6,9 +6,9 @@ interface Consultas {
   rodar: (sql: string, ...valores: string[]) => void;
 }
 
-/** Ao ligar: um apelido novo em shared/times.ts muda a chave do time, e a logo guardada (logos.ts) tem que ir junto. */
+/** Ao ligar: um apelido novo em shared/times.ts muda a chave do time, e a logo e o nome guardados (logos.ts) têm que ir junto. */
 export function acertarChaves(b: Consultas): void {
-  for (const tabela of ['logos', 'times']) {
+  for (const tabela of ['logos', 'times', 'nomes_dos_times']) {
     for (const { chave, nome } of b.todos(`SELECT DISTINCT chave, nome FROM ${tabela}`) as { chave: string; nome: string }[]) {
       const certa = chaveDoTime(nome);
       // (já há outra com a chave certa: a de antes fica na lista de People, como "fora da planilha")

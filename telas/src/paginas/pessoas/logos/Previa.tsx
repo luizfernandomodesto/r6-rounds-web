@@ -6,7 +6,7 @@ import { IconeAviso } from '../../../componentes/Icones';
 import { Janela } from '../../../componentes/Janela';
 import { logoCompleta } from '../../../componentes/times';
 import { useT } from '../../../nucleo/lingua';
-import { useLogos } from '../../../nucleo/logos';
+import { useLogos, useTeamDisplayName } from '../../../nucleo/logos';
 import { logos as T } from '../../../textos/logos';
 import type { ImagemPronta } from './imagem';
 import { NOME_DO_MODO } from './Quadros';
@@ -19,6 +19,7 @@ export interface Escolhida {
 
 export function Previa({ escolhida, salvando, aoSalvar, aoFechar }: { escolhida: Escolhida | null; salvando: boolean; aoSalvar: (e: Escolhida, imagem: string) => void; aoFechar: () => void }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { enviadas } = useLogos();
   /** A imagem de que o fundo foi tirado: outra escolha começa de novo, com o fundo como veio. */
   const [semFundoDe, setSemFundoDe] = useState<Escolhida | null>(null);
@@ -31,7 +32,7 @@ export function Previa({ escolhida, salvando, aoSalvar, aoFechar }: { escolhida:
   const logo = logoCompleta(time.nome, new Map(enviadas).set(time.chave, depois));
   const outro = modo === 'claro' ? 'escuro' : 'claro';
   return (
-    <Janela aberta titulo={t(T.previa, { modo: t(NOME_DO_MODO[modo]), nome: time.nome })} confirmar={t(T.salvar)} parada={salvando} aoConfirmar={() => aoSalvar(escolhida, imagem)} aoFechar={aoFechar}>
+    <Janela aberta titulo={t(T.previa, { modo: t(NOME_DO_MODO[modo]), nome: nomeDe(time.nome) })} confirmar={t(T.salvar)} parada={salvando} aoConfirmar={() => aoSalvar(escolhida, imagem)} aoFechar={aoFechar}>
       <div className="lg-previa">
         {MODOS_DA_LOGO.map((m) => (
           <figure key={m} className={`lg-fundo ${m}`}>
@@ -40,7 +41,7 @@ export function Previa({ escolhida, salvando, aoSalvar, aoFechar }: { escolhida:
             <small>{t(T.noSite)}</small>
             <span className="lg-no-site">
               <img className="time-logo" src={logo[m]} alt="" width={44} height={33} />
-              <b>{time.nome}</b>
+              <b>{nomeDe(time.nome)}</b>
             </span>
           </figure>
         ))}

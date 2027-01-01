@@ -1349,6 +1349,16 @@ a.vod-nome:focus-visible { outline: none; }
 .lg-time { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border: 1px solid var(--linha); border-radius: var(--r-in); }
 .lg-nome { display: flex; align-items: center; gap: 10px; min-height: 32px; }
 .lg-nome strong { min-width: 0; overflow-wrap: anywhere; }
+.lg-topo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lg-lapis { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin-left: -4px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--tinta-3); }
+.lg-lapis:hover { background: var(--suave-mouse); color: var(--tinta); }
+.lg-lapis .ic { width: 16px; height: 16px; }
+.lg-editar { flex: 1; min-width: 0; }
+.lg-editar .entrada input { height: 40px; padding: 0 10px; }
+.lg-editar .entrada button { display: grid; place-items: center; height: 40px; padding: 0 9px; }
+.lg-editar .entrada .ic { width: 18px; height: 18px; }
+.lg-original { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; color: var(--tinta-3); font-size: var(--t-p); overflow-wrap: anywhere; }
+.lg-original .link { min-height: 32px; font-size: var(--t-p); }
 .lg-quadros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lg-quadro { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-size: var(--t-p); }
 .lg-modo { font-weight: 700; color: var(--tinta-2); }

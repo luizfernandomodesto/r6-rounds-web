@@ -174,7 +174,20 @@ enviada vale para os dois. Quem escolhe é `logoCompleta` (`times.ts`).
   que `GET /api/dados` manda para eles, e a do principal quando a coluna tem o time de base ("Araras AC" usa a
   logo de "Araras"). Time adicionado à mão que ainda não está na planilha só o administrador recebe.
 - `versao` só depende das que a conta vê ('' = nenhuma) e vem também em `logos`, de `GET /api/dados/situacao`: se for outra, a tela pede a
-  lista de novo. Muda a cada imagem salva, mesmo igual à de antes.
+  lista de novo. Muda a cada imagem salva, mesmo igual à de antes, e a cada nome trocado.
+
+**O nome que o site mostra** vem na mesma resposta, em `nomes: {<chave>: "For Fun"}` (sem nenhum trocado, o campo não vem). O
+administrador troca em People; a planilha não muda, e o nome dela continua sendo o de tudo por dentro: contas, filtros, endereços
+(`?nome=Packer`), logos. Ele fica em `nomes_dos_times`, que a remessa da planilha nunca toca.
+
+- **Todo lugar que escreve o nome de um time usa `getTeamDisplayName`** (`shared/times.ts`; nas telas, `useTeamDisplayName`), e a busca
+  acha pelos dois. `testes/nome-cru.test.ts` reclama de quem escreve `.adversario` direto numa tela; o que chega em
+  outra variável, quem pega é o teste do navegador (`e2e/logos.spec.cjs`).
+- Player e Staff só recebem o nome dos times que estão nos dados deles; o do principal não vai por causa do time de base.
+- O site não deixa dar a um time o nome de outro: `nome_de_outro_time`, com `time` dizendo de qual. Vale o nome da planilha, qualquer apelido de
+  `NOMES_DOS_TIMES` e o que já foi dado a outro, sem olhar maiúscula, espaço nem ponto. Se depois a
+  planilha trouxer um time com um nome já dado, os dois aparecem iguais e People avisa. Numa lista de escolher, dois iguais levam o nome da
+  planilha junto (`nomesParaEscolher`).
 
 ## Administrador (os outros recebem `403 so_administrador`)
 
@@ -189,12 +202,14 @@ enviada vale para os dois. Quem escolhe é `logoCompleta` (`times.ts`).
 | `GET /api/admin/visao` | | `{escondidos: {player, staff}}`: o que cada função não vê |
 | `POST /api/admin/visao/esconder` | `{papel, item}` | o mesmo de `GET /api/admin/visao`, já com a mudança |
 | `POST /api/admin/visao/mostrar` | `{papel, item}` | o mesmo |
-| `GET /api/admin/times` | | `{times: [{chave, nome, nosDados, adicionado}]}`: os da planilha, os escritos à mão e os que só têm a logo guardada (os dois `false`: o nome mudou na planilha) |
-| `POST /api/admin/times` | `{nome}` (até 40 letras) | `201 {chave}`; o que já existe, com qualquer jeito de escrever, só devolve a chave. Erro: `logos_cheias` (100 à mão) |
+| `GET /api/admin/times` | | `{times: [{chave, nome, nosDados, adicionado}]}`: os da planilha, os escritos à mão e os que só têm a logo ou o nome guardado (os dois `false`: o nome mudou na planilha) |
+| `POST /api/admin/times` | `{nome}` (até 40 letras) | `201 {chave}`; o que já existe, com qualquer jeito de escrever, só devolve a chave. Erros: `logos_cheias` (100 à mão), `nome_de_outro_time` |
+| `POST /api/admin/times/:chave/nome` | `{nome}` (até 40 letras) | `{ok}`: o nome que o site mostra; o mesmo da planilha apaga o que havia. Erro: `nome_de_outro_time` |
+| `POST /api/admin/times/:chave/nome/tirar` | | `{ok}`: volta ao da planilha |
 | `POST /api/admin/times/:chave/logo/:modo` | os bytes da imagem (`application/octet-stream`); `modo`: `claro` ou `escuro` | `{ok}`. Erros: `imagem_invalida`, `grande_demais` (64 KB), `logos_cheias` (1,5 MB somados) |
 | `POST /api/admin/times/:chave/logo/:modo/tirar` | | `{ok}` |
-| `POST /api/admin/times/:chave/passar` | `{para}` (a chave de outro time, sem logo enviada) | `{ok}`: o time mudou de nome na planilha, e a logo vai junto |
-| `POST /api/admin/times/:chave/apagar` | | `{ok}`: só o que não está na planilha; as logos dele saem também |
+| `POST /api/admin/times/:chave/passar` | `{para, nome?, fica?}` (a chave de outro time, sem logo enviada; `nome`: `trocar`, com `fica` = o nome que vai sair, ou `manter`) | `{ok}`: o time mudou de nome na planilha, e a logo e o nome exibido vão junto. Erros: `ja_tem_nome` (os dois têm um e falta dizer qual fica, ou ele mudou enquanto isso), `nome_de_outro_time` (o nome que iria junto agora é de um time da planilha: restaurar antes) |
+| `POST /api/admin/times/:chave/apagar` | | `{ok}`: só o que não está na planilha; as logos e o nome exibido dele saem também |
 | `GET /api/admin/dados` | | `{atual, segurada, descartada, anteriores, conferidaEm, ultimaRecusa, chave}` |
 | `POST /api/admin/dados/chave` | | `201 {chave, criadaEm}` |
 | `POST /api/admin/dados/:id/usar` | | `{ok}`: a segurada passa a valer |

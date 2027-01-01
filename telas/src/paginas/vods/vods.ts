@@ -3,6 +3,7 @@
  * adversário e período) não valem aqui: quem filtra são as colunas.
  */
 import { type Dados, diaISO, type MapaJogado, type Placar, tabelaDeMapas } from '../../../../shared/painel/src/index.ts';
+import { nomesParaEscolher } from '../../../../shared/times';
 import { outrosNomesDoMapa } from '../../componentes/mapas';
 import type { Sentido } from '../../componentes/ordem';
 import { CAMINHOS } from '../../nucleo/destinos';
@@ -28,15 +29,15 @@ function diasEscritos(dia: number): string[] {
   return [`${mes}/${d}/${curto}`, `${mes}/${d}/${ano}`, `${m1}/${d1}/${curto}`, `${m1}/${d1}/${ano}`, iso];
 }
 
-/** Cada palavra digitada tem que aparecer no adversário, no mapa ou no começo da data. "vs" não conta. */
-export function casaComABusca(jogo: MapaJogado, texto: string): boolean {
+/** Cada palavra digitada tem que aparecer no adversário (o nome que o site mostra ou o da planilha), no mapa ou no começo da data. "vs" não conta. */
+export function casaComABusca(jogo: MapaJogado, texto: string, nomes?: NomesDasChaves): boolean {
   const palavras = simples(texto)
     .split(/\s+/)
     .filter((p) => p && p !== 'vs');
   if (!palavras.length) return true;
-  const nomes = simples([jogo.adversario, jogo.mapa, ...outrosNomesDoMapa(jogo.mapa)].join(' '));
+  const escrito = simples([jogo.adversario, nomeExibido(jogo, nomes), jogo.mapa, ...outrosNomesDoMapa(jogo.mapa)].join(' '));
   const dias = jogo.dia === null ? [] : diasEscritos(jogo.dia);
-  return palavras.every((p) => nomes.includes(p) || dias.some((d) => d.startsWith(p)));
+  return palavras.every((p) => escrito.includes(p) || dias.some((d) => d.startsWith(p)));
 }
 
 /** Com menos letras que isto, a palavra digitada ainda não é o nome de um mapa. */
@@ -166,21 +167,21 @@ function filtroDaColuna(coluna: ColunaDeVod, { filtros, texto }: EscolhaDeVods, 
 }
 
 /** O texto e as colunas juntos; `menos` = a coluna que não conta (a que está aberta mostra também o que ela mesma esconde). */
-function filtroDaEscolha(escolha: EscolhaDeVods, hoje: Date, menos?: ColunaDeVod): (j: MapaJogado) => boolean {
+function filtroDaEscolha(escolha: EscolhaDeVods, hoje: Date, nomes?: NomesDasChaves, menos?: ColunaDeVod): (j: MapaJogado) => boolean {
   const passam = COLUNAS.flatMap((c) => (c === menos ? [] : (filtroDaColuna(c, escolha, hoje) ?? [])));
-  return (j) => passam.every((passa) => passa(j)) && casaComABusca(j, escolha.texto);
+  return (j) => passam.every((passa) => passa(j)) && casaComABusca(j, escolha.texto, nomes);
 }
 
 const comparar = (a: number | string, b: number | string): number => (typeof a === 'string' || typeof b === 'string' ? String(a).localeCompare(String(b)) : a - b);
 
 /** Por que valor a coluna ordena; null = célula vazia, que fica sempre no fim. */
-function valorDaOrdem(coluna: ColunaDeVod, j: MapaJogado): number[] | string | null {
+function valorDaOrdem(coluna: ColunaDeVod, j: MapaJogado, nomes?: NomesDasChaves): number[] | string | null {
   const doPlacar = (p: Placar | null): number[] | null => (p ? [p.nos - p.eles, p.nos] : null);
   switch (coluna) {
     case 'data':
       return j.dia === null ? null : [j.dia];
     case 'adv':
-      return j.adversario || null;
+      return nomeExibido(j, nomes) || null;
     case 'mapa':
       return j.mapa || null;
     case 'tier':
@@ -197,10 +198,10 @@ function valorDaOrdem(coluna: ColunaDeVod, j: MapaJogado): number[] | string | n
 }
 
 /** Ordena pela coluna. O empate fica do mais novo para o mais antigo (a ordem em que a lista chega). */
-export function ordenarVods(lista: readonly MapaJogado[], { coluna, sentido }: Ordem): MapaJogado[] {
+export function ordenarVods(lista: readonly MapaJogado[], { coluna, sentido }: Ordem, nomes?: NomesDasChaves): MapaJogado[] {
   const s = sentido === 'ascending' ? 1 : -1;
   return lista
-    .map((j) => ({ j, v: valorDaOrdem(coluna, j) }))
+    .map((j) => ({ j, v: valorDaOrdem(coluna, j, nomes) }))
     .sort((a, b) => {
       if (a.v === null || b.v === null) return Number(a.v === null) - Number(b.v === null);
       if (typeof a.v === 'string' || typeof b.v === 'string') return s * comparar(String(a.v), String(b.v));
@@ -212,26 +213,31 @@ export function ordenarVods(lista: readonly MapaJogado[], { coluna, sentido }: O
 }
 
 /** A lista que a tela mostra: o texto, o que está marcado em cada coluna e a ordem. */
-export const buscarVods = (lista: readonly MapaJogado[], escolha: EscolhaDeVods, hoje: Date = new Date()): MapaJogado[] => ordenarVods(lista.filter(filtroDaEscolha(escolha, hoje)), escolha.ordem);
+export const buscarVods = (lista: readonly MapaJogado[], escolha: EscolhaDeVods, hoje: Date = new Date(), nomes?: NomesDasChaves): MapaJogado[] =>
+  ordenarVods(lista.filter(filtroDaEscolha(escolha, hoje, nomes)), escolha.ordem, nomes);
 
-/** Os nomes de adversário e de mapa como estão na planilha (as chaves são em minúsculas). */
+/** O nome que o site mostra de cada adversário e de cada mapa; a chave é o da planilha, em minúsculas. */
 export type NomesDasChaves = Readonly<Record<'adv' | 'mapa', ReadonlyMap<string, string>>>;
 
-export function nomesDasChaves(mapas: readonly MapaJogado[]): NomesDasChaves {
-  const adv = new Map<string, string>();
+export function nomesDasChaves(mapas: readonly MapaJogado[], nomeDe: (time: string) => string = (time) => time): NomesDasChaves {
+  const adv = nomesParaEscolher(
+    mapas.map((j) => j.adversario),
+    nomeDe,
+  );
   const mapa = new Map<string, string>();
   for (const j of mapas) {
-    if (!adv.has(j.adversario.toLowerCase())) adv.set(j.adversario.toLowerCase(), j.adversario);
     if (!mapa.has(j.mapa.toLowerCase())) mapa.set(j.mapa.toLowerCase(), j.mapa);
   }
   return { adv, mapa };
 }
 
+const nomeExibido = ({ adversario }: MapaJogado, nomes?: NomesDasChaves): string => nomes?.adv.get(adversario.toLowerCase()) ?? adversario;
+
 export const nomeDaChave = (nomes: NomesDasChaves, coluna: ColunaDeVod, chave: string): string => (coluna === 'adv' || coluna === 'mapa' ? (nomes[coluna].get(chave) ?? chave) : chave);
 
 export interface OpcaoDaColuna {
   chave: string;
-  /** Como está na planilha (o nome do adversário, do mapa); nas outras colunas a tela escreve a chave. */
+  /** O nome do adversário ou do mapa, como aparece; nas outras colunas a tela escreve a chave. */
   nome: string;
   /** Quantos scrims têm esta chave, contando os outros filtros. */
   n: number;
@@ -287,7 +293,7 @@ export function opcoesDaColuna(lista: readonly MapaJogado[], escolha: EscolhaDeV
     o.n += quanto;
     if (novo) pai.filhos.push(o);
   };
-  for (const j of lista.filter(filtroDaEscolha(escolha, hoje, coluna))) contar(chavesDe(coluna, j), 1);
+  for (const j of lista.filter(filtroDaEscolha(escolha, hoje, nomes, coluna))) contar(chavesDe(coluna, j), 1);
 
   // o período e "All Maps" têm o lugar deles, fora da lista
   const naLista = (c: string): boolean => !todas.has(c) && !(coluna === 'data' && periodoDaChave(c)) && !(coluna === 'mapa' && c === TODOS_OS_MAPAS);

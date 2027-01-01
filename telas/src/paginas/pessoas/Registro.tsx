@@ -48,9 +48,9 @@ export function Registro() {
       const nome = t(titulo);
       return t(T.comItem, { texto: base, item: TELAS.has(item as Tela) ? nome : t(V.dentroDaTela, { tela: t(nomesDaVisao[telaDo(item as Quadrado)]), quadrado: nome }) });
     }
-    const { jogador, modo, de } = e.detalhe ?? {};
+    const { jogador, modo, de, para } = e.detalhe ?? {};
     if (modo !== undefined) return t(T.comItem, { texto: base, item: t(modo === 'escuro' ? L.escuro : L.claro) });
-    const mais = jogador ?? de;
+    const mais = jogador ?? de ?? para;
     return mais === undefined ? base : t(T.comJogador, { texto: base, jogador: mais });
   };
 

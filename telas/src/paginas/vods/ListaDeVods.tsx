@@ -9,6 +9,7 @@ import { Miniatura } from '../../componentes/Miniatura';
 import { LogoDoOperador, Operador, useNomeDoBan } from '../../componentes/Operador';
 import { Placar } from '../../componentes/Par';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link, useEndereco } from '../../nucleo/rota';
 import { ehDeFora } from '../../nucleo/pool';
 import { enderecoDoScrim } from '../../nucleo/scrim';
@@ -97,6 +98,7 @@ function BansDaLinha({ jogo, coluna, rounds }: { jogo: MapaJogado; coluna: Colun
  */
 function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const tituloDe = useTituloDaColuna();
@@ -111,7 +113,7 @@ function UmVod({ jogo, rounds }: { jogo: MapaJogado; rounds: string | null }) {
         <span className="vod-dia">{dia}</span>
         <span className="vod-adv">
           <LogoDoTime time={jogo.adversario} />
-          <span>{jogo.adversario || semNome}</span>
+          <span>{nomeDe(jogo.adversario) || semNome}</span>
         </span>
         <Miniatura mapa={jogo.mapa} />
         <button type="button" className="vod-abre" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
@@ -245,9 +247,10 @@ export function ListaDeVods({ dados, lista }: Props) {
   const contagem = useRef<HTMLSpanElement>(null);
   const focarNaContagem = () => contagem.current?.focus({ preventScroll: true });
 
-  const nomes = useMemo(() => nomesDasChaves(lista), [lista]);
+  const nomeDe = useTeamDisplayName();
+  const nomes = useMemo(() => nomesDasChaves(lista, nomeDe), [lista, nomeDe]);
   const temDeFora = useMemo(() => lista.some((j) => ehDeFora(j.mapa)), [lista]);
-  const achados = useMemo(() => buscarVods(lista, escolha), [lista, escolha]);
+  const achados = useMemo(() => buscarVods(lista, escolha, undefined, nomes), [lista, escolha, nomes]);
   const controle: ControleDeVods = { lista, temDeFora, nomes, escolha, mudar };
   const temEscolha = COLUNAS.some((c) => escolha.filtros[c]?.length);
   // escolha nova: volta para o começo da lista

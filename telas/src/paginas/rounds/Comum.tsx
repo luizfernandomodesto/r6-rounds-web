@@ -13,6 +13,7 @@ import { CAMINHOS } from '../../nucleo/destinos';
 import { paraAsContas } from '../../nucleo/filtros';
 import { type ScrimEscolhido, scrimDoEndereco } from '../../nucleo/scrim';
 import { useT } from '../../nucleo/lingua';
+import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link, navegar, useEndereco } from '../../nucleo/rota';
 import { useFiltroDeLado } from '../../nucleo/useFiltroDeLado';
 import { useFiltroDaPagina, useFiltrosComuns } from '../../nucleo/useFiltros';
@@ -60,6 +61,7 @@ export function useFiltroDeBomb(dados: Dados): { bomb: string; mapa: string; ext
 /** Os filtros de lado, resultado, bomb e strat (no endereço), com as opções que existem nos dados. O de mapas é o de todas as telas. */
 export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'tracker'): { valores: FiltroDeRoundsDaTela; extras: FiltroExtra[]; scrim: ScrimEscolhido | null } {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { lado, extra: extraDoLado } = useFiltroDeLado();
   const [resPedido, mudarRes] = useFiltroDaPagina('res');
   const { bomb, extra: extraDoBomb, mapa } = useFiltroDeBomb(dados);
@@ -103,7 +105,7 @@ export function useFiltrosDeRounds(dados: Dados, tela: 'rounds' | 'tracker'): { 
       valor: scrim.dia,
       opcoes: [
         { valor: '', nome: t(T.todosOsScrims) },
-        { valor: scrim.dia, nome: t(T.scrimEscolhido, { adv: scrim.adversario || '?', dia: scrim.quando }) },
+        { valor: scrim.dia, nome: t(T.scrimEscolhido, { adv: nomeDe(scrim.adversario) || '?', dia: scrim.quando }) },
       ],
       aoMudar: mudarScrim,
     });

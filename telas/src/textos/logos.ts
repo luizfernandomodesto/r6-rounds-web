@@ -37,6 +37,18 @@ export const logos = {
   desfazer: { en: 'Undo', pt: 'Desfazer' },
   desfazerDe: { en: 'Undo the change to the logo of {nome}', pt: 'Desfazer a mudança na logo de {nome}' },
 
+  // o nome que o site mostra
+  mudarNome: { en: 'Change the displayed name of {nome}', pt: 'Mudar o nome exibido de {nome}' },
+  nomeExibido: { en: 'Displayed name of {nome}', pt: 'Nome exibido de {nome}' },
+  salvarNome: { en: 'Save Name', pt: 'Salvar Nome' },
+  cancelar: { en: 'Cancel', pt: 'Cancelar' },
+  naPlanilha: { en: 'Sheet: {nome}', pt: 'Planilha: {nome}' },
+  restaurar: { en: 'Restore', pt: 'Restaurar' },
+  restaurarDe: { en: 'Restore the sheet name: {nome}', pt: 'Restaurar o nome da planilha: {nome}' },
+  nomeSalvo: { en: 'Name saved', pt: 'Nome salvo' },
+  nomeRestaurado: { en: 'Sheet name restored', pt: 'Nome da planilha restaurado' },
+  nomeRepetido: { en: 'The sheet now has another team with this name.', pt: 'A planilha agora tem outro time com este nome.' },
+
   // a janela
   previa: { en: '{modo} Logo: {nome}', pt: 'Logo Do {modo}: {nome}' },
   noSite: { en: 'Size on the site', pt: 'Tamanho no site' },
@@ -62,9 +74,12 @@ export const logos = {
   adicionado: { en: 'Added by hand, not in the sheet yet', pt: 'Adicionado à mão, ainda fora da planilha' },
   apagar: { en: 'Delete Team', pt: 'Apagar Time' },
   apagarTitulo: { en: 'Delete {nome}', pt: 'Apagar {nome}' },
-  apagarTexto: { en: 'The team leaves this list, with the logos added for it.', pt: 'O time sai desta lista, com as logos colocadas para ele.' },
-  mudouDeNome: { en: 'The sheet has no team with this name now. If the name changed, the logo can go to the new one.', pt: 'A planilha não tem mais um time com este nome. Se o nome mudou, a logo pode ir para o novo.' },
+  apagarTexto: { en: 'The team leaves this list, with the logos and the displayed name added for it.', pt: 'O time sai desta lista, com as logos e o nome exibido colocados para ele.' },
+  mudouDeNome: { en: 'The sheet has no team with this name now. If the name changed, the logo and the displayed name can go to the new one.', pt: 'A planilha não tem mais um time com este nome. Se o nome mudou, a logo e o nome exibido podem ir para o novo.' },
   nomeNovo: { en: 'New name', pt: 'Nome novo' },
   escolherTime: { en: 'Choose team', pt: 'Escolher time' },
   passar: { en: 'Move Logo', pt: 'Passar A Logo' },
+  passarNome: { en: 'Move Name', pt: 'Passar O Nome' },
+  doisNomes: { en: '{para} already has a displayed name: {fica}. It stays, and {vai} is deleted, unless it is replaced here.', pt: '{para} já tem um nome exibido: {fica}. Ele continua, e {vai} é apagado, a não ser que a troca seja marcada aqui.' },
+  trocarPor: { en: 'Replace {fica} with {vai}', pt: 'Trocar {fica} por {vai}' },
 } satisfies Record<string, Texto>;

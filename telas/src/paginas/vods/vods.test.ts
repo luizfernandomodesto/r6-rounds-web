@@ -372,3 +372,27 @@ describe('das vitórias, empates e derrotas de Maps para a lista', () => {
     expect(new URLSearchParams(busca).has('mapa')).toBe(false);
   });
 });
+
+describe('o nome que o site mostra', () => {
+  const time = lista[0]!.adversario;
+  const exibido = 'Zzz Time Exibido';
+  const trocados = nomesDasChaves(dados.mapas, (n) => (n === time ? exibido : n));
+  const doTime = doPool.filter((j) => j.adversario === time);
+
+  it('a busca acha pelo nome exibido e pelo da planilha', () => {
+    for (const texto of [time, exibido, `vs ${exibido.toLowerCase()}`]) expect(buscarVods(lista, com({ texto }), undefined, trocados), texto).toEqual(doTime);
+    expect(casaComABusca(doTime[0]!, exibido)).toBe(false);
+  });
+
+  it('a opção mostra o exibido, e a chave que vai para o endereço continua a da planilha', () => {
+    expect(trocados.adv.get(time.toLowerCase())).toBe(exibido);
+    expect(opcoesDaColuna(lista, SEM_ESCOLHA, 'adv', trocados).map((o) => o.chave)).toContain(time.toLowerCase());
+    expect(buscarVods(lista, com({ filtros: { adv: [time.toLowerCase()] } }), undefined, trocados)).toEqual(doTime);
+  });
+
+  it('a ordem de A a Z segue o nome que aparece', () => {
+    const emOrdem = buscarVods(lista, com({ ordem: { coluna: 'adv', sentido: 'ascending' } }), undefined, trocados);
+    expect(emOrdem.slice(-doTime.length).every((j) => j.adversario === time)).toBe(true);
+    expect(emOrdem[0]!.adversario).not.toBe(time);
+  });
+});

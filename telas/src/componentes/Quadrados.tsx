@@ -2,6 +2,7 @@ import type { MouseEvent, PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { formatarDia, type Round } from '../../../shared/painel/src/index.ts';
 import { useT } from '../nucleo/lingua';
+import { useTeamDisplayName } from '../nucleo/logos';
 import { useVisao } from '../nucleo/visao';
 import { inicio as I } from '../textos/inicio';
 import { mapas as T } from '../textos/mapas';
@@ -13,12 +14,13 @@ import { Dica, useDica } from './Dica';
 /** O resultado e o número do round, contra quem e quando, e a strat (só para quem vê em outro lugar a de cada round). */
 function DoRound({ round: r }: { round: Round }) {
   const t = useT();
+  const nomeDe = useTeamDisplayName();
   const { stratPorRound } = useVisao();
   const resultado = t(r.resultado === 'W' ? I.vitoria : r.resultado === 'L' ? I.derrota : R.semResultado);
   return (
     <>
       <b>{r.numero === null ? resultado : t(T.resultadoDoRound, { resultado, n: r.numero })}</b>
-      <span>{r.adversario ? `vs ${r.adversario}` : t(I.semAdversario)}</span>
+      <span>{r.adversario ? `vs ${nomeDe(r.adversario)}` : t(I.semAdversario)}</span>
       <span>{r.dia === null ? t(V.semData) : formatarDia(r.dia)}</span>
       {stratPorRound && r.strat && r.strat !== '?' && <span>{t(T.stratDoRound, { strat: r.strat })}</span>}
     </>

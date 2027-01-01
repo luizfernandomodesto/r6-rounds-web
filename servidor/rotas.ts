@@ -7,7 +7,7 @@ import type { Banco } from './banco';
 import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSenha, usarLink } from './contas';
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
-import { adicionarTime, apagarTime, guardarLogo, lerLogos, listarTimes, moverLogo, tirarLogo } from './logos';
+import { adicionarTime, apagarTime, guardarLogo, guardarNome, lerLogos, listarTimes, moverLogo, tirarLogo, tirarNome } from './logos';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
@@ -101,6 +101,8 @@ export function criarRotas(b: Banco) {
   app.post('/api/admin/times', (c) => adicionarTime(b, c));
   app.post('/api/admin/times/:chave/apagar', (c) => apagarTime(b, c, c.req.param('chave')));
   app.post('/api/admin/times/:chave/passar', (c) => moverLogo(b, c, c.req.param('chave')));
+  app.post('/api/admin/times/:chave/nome', (c) => guardarNome(b, c, c.req.param('chave')));
+  app.post('/api/admin/times/:chave/nome/tirar', (c) => tirarNome(b, c, c.req.param('chave')));
   app.post('/api/admin/times/:chave/logo/:modo', (c) => guardarLogo(b, c, c.req.param('chave'), c.req.param('modo')));
   app.post('/api/admin/times/:chave/logo/:modo/tirar', (c) => tirarLogo(b, c, c.req.param('chave'), c.req.param('modo')));
   app.get('/api/admin/dados', (c) => c.json(painelDosDados(b)));
