@@ -42,8 +42,8 @@ const BAN = 48;
 const ENTRE_BANS = 6;
 const PAINEL = 14;
 /** O meio da coluna de cada time: logo, nome, placar e bans ficam um embaixo do outro. */
-const COLUNA = MARGEM + PAINEL + (BAN * 3 + ENTRE_BANS * 2) / 2;
-const LARGURA_DO_NOME = (COLUNA - 18) * 2;
+export const COLUNA = MARGEM + PAINEL + (BAN * 3 + ENTRE_BANS * 2) / 2;
+export const LARGURA_DO_NOME = (COLUNA - 18) * 2;
 const MEIO = LARGURA / 2;
 
 /** As imagens que vieram, pelo endereço. A que não veio não está aqui, e o desenho põe letras no lugar. */

@@ -1031,6 +1031,8 @@ html:has(.card-janela[open]) { overflow: hidden; }
 }
 @media (max-width: 359px) {
   .idioma button { gap: 4px; min-width: 0; padding: 0 6px; }
+  /* com o olho, o resultado desce para a linha do dia: o nome do mapa fica com a largura toda */
+  .com-olho .vod-linha { grid-template-areas: "f m m v e" "f o o v e" "f d r v e"; }
 }
 
 /* ================================================================ STRATS */

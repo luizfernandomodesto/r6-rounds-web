@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { inventar } from '../../../../ferramentas/inventar';
 import { lerDia, lerPlanilha, type MapaJogado } from '../../../../shared/painel/src/index.ts';
 import { diaPorExtenso, montarCard } from './card';
-import { desenharCard, type Estilo, type Imagens, LARGURA, type PalavrasDoCard } from './desenho';
+import { logoDoOperador } from '../../componentes/operadores';
+import { COLUNA, desenharCard, type Estilo, type Imagens, LARGURA, LARGURA_DO_NOME, type PalavrasDoCard } from './desenho';
 import { scrimsDaLista } from './vods';
 
 const lista = scrimsDaLista(lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas));
@@ -79,6 +80,9 @@ function desenhar(qual = card(), palavras = PALAVRAS, imagens: Imagens = new Map
   const escritas: Escrita[] = [];
   const tracejadas: number[][] = [];
   const figuras: [number, number, number, number][] = [];
+  /** Os cantos do desenho em curso, e os triângulos fechados: só a seta é um. */
+  let cantos: number[] = [];
+  const setas: number[][] = [];
   const c = {
     font: '',
     fillStyle: '',
@@ -87,13 +91,17 @@ function desenhar(qual = card(), palavras = PALAVRAS, imagens: Imagens = new Map
     },
     measureText: (texto: string) => ({ width: [...texto].length * tamanho() * 0.55, actualBoundingBoxAscent: tamanho() * 0.7 }),
     drawImage: (_: unknown, ...onde: [number, number, number, number]) => figuras.push(onde),
+    beginPath: () => (cantos = []),
+    lineTo: (x: number) => cantos.push(x),
+    moveTo: (x: number) => (cantos = [x]),
+    closePath: () => cantos.length === 3 && setas.push(cantos),
     setLineDash: (x: number[]) => x.length && tracejadas.push(x),
   };
   const tamanho = () => Number(/(\d+)px/.exec(c.font)![1]);
-  const nada = ['beginPath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'closePath', 'fill', 'fillRect', 'stroke', 'save', 'restore', 'translate', 'scale'];
+  const nada = ['arc', 'arcTo', 'fill', 'fillRect', 'stroke', 'save', 'restore', 'translate', 'scale'];
   const tela = { width: 0, height: 0, getContext: () => Object.assign(c, Object.fromEntries(nada.map((n) => [n, () => undefined]))) };
   desenharCard(tela as unknown as HTMLCanvasElement, qual, palavras, imagens, ESTILO);
-  return { escritas, tracejadas, figuras, tela, achar: (texto: string) => escritas.filter((e) => e.texto === texto) };
+  return { escritas, tracejadas, figuras, setas, tela, achar: (texto: string) => escritas.filter((e) => e.texto === texto) };
 }
 
 describe('o que sai na imagem', () => {
@@ -119,6 +127,32 @@ describe('o que sai na imagem', () => {
       expect([a.texto, d.texto], lado).toEqual([ataque, defesa]);
       expect(a.y, lado).toBeLessThan(d.y);
     }
+  });
+
+  it('cada coisa do lado do time dela, e a seta aponta para quem ganhou', () => {
+    const lados = (d: ReturnType<typeof desenhar>, texto: string) => d.achar(texto).filter((e) => !/^(atk|def)-t$/.test(e.cor)).map((e) => (e.x < LARGURA / 2 ? 'nos' : 'eles'));
+    const ganhamos = desenhar();
+    for (const x of ['7', 'W', '1T', '100 Thieves']) expect(new Set(lados(ganhamos, x)), x).toEqual(new Set(['nos']));
+    for (const x of ['5', 'L', 'CR', 'Capivaras Reais']) expect(new Set(lados(ganhamos, x)), x).toEqual(new Set(['eles']));
+    expect([lados(ganhamos, '7'), lados(ganhamos, '5')].map((x) => x.length)).toEqual([2, 2]);
+    const seta = ({ setas }: ReturnType<typeof desenhar>) => setas.map(([ponta, base]) => (ponta! < base! && base! < LARGURA / 2 ? 'nos' : ponta! > base! && base! > LARGURA / 2 ? 'eles' : 'errada'));
+    expect(seta(ganhamos)).toEqual(['nos']);
+    expect(seta(desenhar(card({ resultado: 'L' })))).toEqual(['eles']);
+    expect(seta(desenhar(card({ resultado: 'T' })))).toEqual([]);
+  });
+
+  it('cada ban no lado do time e na linha da metade dele, com a logo quando ela vem', () => {
+    const { achar } = desenhar();
+    const linha = { atk: achar('Attack')[0]!.y, def: achar('Defense')[0]!.y };
+    for (const [sigla, lado, metade] of [['MI', 'nos', 'atk'], ['IQ', 'nos', 'def'], ['KA', 'eles', 'atk'], ['AC', 'eles', 'def']] as const) {
+      const [ban] = achar(sigla);
+      expect(ban!.x < LARGURA / 2 ? 'nos' : 'eles', sigla).toBe(lado);
+      expect(Math.abs(ban!.y - linha[metade]), sigla).toBeLessThan(10);
+    }
+    const imagem = { width: 96, height: 96 } as unknown as HTMLImageElement;
+    const comLogo = desenhar(card(), PALAVRAS, new Map([[logoDoOperador('mir', 'def')!, imagem], [logoDoOperador('ace', 'atk')!, imagem]]));
+    expect(comLogo.figuras.map(([x]) => x < LARGURA / 2)).toEqual([true, false]);
+    expect([comLogo.achar('MI'), comLogo.achar('AC')]).toEqual([[], []]);
   });
 
   it('W é verde, L é vermelho e empate é cinza', () => {
@@ -147,7 +181,8 @@ describe('o que sai na imagem', () => {
       const { escritas } = desenhar(card({}, nome));
       const dele = escritas.filter((e) => e.x > LARGURA / 2 && e.texto.length > 2 && nome.replaceAll(' ', '').includes(e.texto.replaceAll(' ', '')));
       expect(dele.map((e) => e.texto).join('').replaceAll(' ', '')).toBe(nome.replaceAll(' ', ''));
-      for (const e of dele) expect(e.x + ([...e.texto].length * e.tamanho * 0.55) / 2).toBeLessThanOrEqual(LARGURA);
+      for (const e of dele) expect([...e.texto].length * e.tamanho * 0.55).toBeLessThanOrEqual(LARGURA_DO_NOME);
+      expect(LARGURA_DO_NOME / 2).toBeLessThan(COLUNA);
     }
   });
 

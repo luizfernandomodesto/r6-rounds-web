@@ -92,9 +92,9 @@ test('o card e a tabela com o olho cabem em toda largura, nos dois temas e nas d
       const cartao = document.querySelector('.g-vods').getBoundingClientRect();
       const olho = document.querySelector('.vod-olho').getBoundingClientRect();
       const video = document.querySelector('.vod-ver').getBoundingClientRect();
-      return { pagina: document.documentElement.scrollWidth - window.innerWidth, olho: olho.right > cartao.right, junto: olho.left >= video.right && olho.left - video.right <= 12 };
+      return { pagina: document.documentElement.scrollWidth - window.innerWidth, olho: olho.right > cartao.right, junto: olho.left >= video.right && olho.left - video.right <= 12, cortados: [...document.querySelectorAll('.vod-abre strong')].filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent) };
     });
-    expect(fora, `${width}`).toEqual({ pagina: 0, olho: false, junto: true });
+    expect(fora, `${width}`).toEqual({ pagina: 0, olho: false, junto: true, cortados: [] });
     await abrirCard(page);
     const dentro = await card(page).evaluate((d) => {
       const [j, i] = [d.getBoundingClientRect(), d.querySelector('img').getBoundingClientRect()];
@@ -173,13 +173,17 @@ test('sem as logos o card sai com letras no lugar, e se a imagem falhar o site d
   await abrirCard(page);
   const inteira = await daTela(page);
   await page.keyboard.press('Escape');
-  await page.route(/\/(times|marca|operadores)\//, (rota) => rota.abort());
-  await page.reload();
-  await abrirCard(page);
-  const semLogos = await daTela(page);
-  expect(medidas(semLogos)).toEqual(medidas(inteira));
-  expect(semLogos.equals(inteira)).toBe(false);
-  await page.keyboard.press('Escape');
+  // uma pasta de cada vez: a logo de cada uma tem que estar na imagem inteira
+  for (const pasta of ['marca', 'times', 'operadores']) {
+    await page.route(`**/${pasta}/**`, (rota) => rota.abort());
+    await page.reload();
+    await abrirCard(page);
+    const sem = await daTela(page);
+    expect(medidas(sem), pasta).toEqual(medidas(inteira));
+    expect(sem.equals(inteira), pasta).toBe(false);
+    await page.keyboard.press('Escape');
+    await page.unroute(`**/${pasta}/**`);
+  }
 
   await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = (pronto) => pronto(null); });
   await linha(page, 0).locator('.vod-olho').click();
