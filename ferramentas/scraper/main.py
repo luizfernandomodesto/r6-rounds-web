@@ -13,6 +13,9 @@ import os
 import re
 import sys
 
+# Com python3 -I o diretório do script não entra em sys.path.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 # config.py carrega o .env automaticamente ao ser importado.
 from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL, SCRAPER_BYPASS_HEADER
 
