@@ -1,0 +1,47 @@
+"""
+Consulta o uso/limites da sua conta no ProofOfBot.
+Execute diretamente:  python usage.py
+"""
+
+import httpx
+from config import PROOFOFBOT_USAGE_URL, PROOFOFBOT_TOKEN
+
+
+def check_usage() -> None:
+    """
+    Consulta GET /v1/usage para ver quantas resoluções restam
+    no seu plano gratuito (ou pago).
+    """
+    headers = {}
+    if PROOFOFBOT_TOKEN:
+        headers["Authorization"] = f"Bearer {PROOFOFBOT_TOKEN}"
+    else:
+        print("[!] PROOFOFBOT_TOKEN não configurado em config.py.")
+        print("    Sem token, a API pode não retornar dados de uso.\n")
+
+    print("[*] Consultando uso da API ProofOfBot...")
+
+    try:
+        with httpx.Client(timeout=15) as client:
+            resp = client.get(PROOFOFBOT_USAGE_URL, headers=headers)
+    except httpx.RequestError as e:
+        print(f"[ERRO] Falha na conexão: {e}")
+        return
+
+    if resp.status_code == 401:
+        print("[ERRO] Token inválido. Verifique PROOFOFBOT_TOKEN em config.py.")
+        return
+
+    if resp.status_code != 200:
+        print(f"[ERRO] HTTP {resp.status_code}: {resp.text[:300]}")
+        return
+
+    data = resp.json()
+    print("\n--- Uso da API ProofOfBot ---")
+    for key, value in data.items():
+        print(f"  {key}: {value}")
+    print("----------------------------\n")
+
+
+if __name__ == "__main__":
+    check_usage()

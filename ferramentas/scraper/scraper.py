@@ -1,0 +1,148 @@
+"""
+Módulo de scraping que usa a sessão resolvida pelo ChallengeSolver
+para fazer requisições ao site protegido pela Cloudflare.
+"""
+
+import asyncio
+import time
+import httpx
+from challenge_solver import ChallengeSolver, ProofOfBotError
+from config import (
+    TARGET_BASE_URL,
+    TARGET_ROUTES,
+    MAX_CONCURRENT_REQUESTS,
+    DELAY_BETWEEN_REQUESTS,
+    REQUEST_TIMEOUT,
+)
+
+
+class TargetHttpError(Exception):
+    """Erro HTTP retornado pelo site alvo durante o scraping."""
+
+    def __init__(self, status_code: int, url: str, body: str = ""):
+        self.status_code = status_code
+        self.url = url
+        self.body = body
+        super().__init__(f"HTTP {status_code} em {url}")
+
+
+class Scraper:
+    def __init__(self, solver: ChallengeSolver):
+        self._solver = solver
+        self._semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+        self._results: list[dict] = []
+
+    async def fetch_page(self, client: httpx.AsyncClient, route: str) -> dict:
+        """
+        Faz GET em uma rota, tratando erros HTTP do site alvo.
+        Retorna dict com url, status, html (ou erro).
+        """
+        url = TARGET_BASE_URL.rstrip("/") + route
+
+        async with self._semaphore:
+            print(f"  -> Buscando {url}")
+            try:
+                resp = await client.get(url, timeout=REQUEST_TIMEOUT)
+            except httpx.TimeoutException:
+                return {"url": url, "status": 0, "error": "Timeout", "html": ""}
+            except httpx.RequestError as e:
+                return {"url": url, "status": 0, "error": str(e), "html": ""}
+
+        status = resp.status_code
+        html = resp.text
+
+        # ── Tratamento de erros HTTP do site alvo ────────────────────
+        if status == 403:
+            # Possível: desafio expirou ou novo challenge apareceu.
+            return {
+                "url": url,
+                "status": 403,
+                "error": "Bloqueado (403). Sessão pode ter expirado.",
+                "html": "",
+                "needs_renewal": True,
+            }
+
+        if status == 404:
+            return {"url": url, "status": 404, "error": "Página não encontrada.", "html": ""}
+
+        if status == 429:
+            return {
+                "url": url,
+                "status": 429,
+                "error": "Rate limit do servidor (429). Reduza a velocidade.",
+                "html": "",
+            }
+
+        if status >= 500:
+            return {
+                "url": url,
+                "status": status,
+                "error": f"Erro do servidor ({status}). Tente mais tarde.",
+                "html": "",
+            }
+
+        return {"url": url, "status": status, "error": None, "html": html}
+
+    async def scrape_all(self, routes: list[str] | None = None) -> list[dict]:
+        """
+        Raspa todas as rotas com controle de concorrência e rate limit.
+        Se um 403 aparecer, renova a sessão e tenta novamente.
+        """
+        routes = routes or TARGET_ROUTES
+        self._solver.ensure_valid_session()
+
+        results = await self._fetch_batch(routes)
+
+        # ── Verificar se alguma rota precisa de renovação ────────────
+        failed_routes = [r for r, res in zip(routes, results) if res.get("needs_renewal")]
+
+        if failed_routes:
+            print(f"\n[!] {len(failed_routes)} rota(s) retornaram 403. Renovando sessão...")
+            try:
+                self._solver.solve()
+                retry_results = await self._fetch_batch(failed_routes)
+                # Substituir nos resultados
+                route_to_idx = {r: i for i, r in enumerate(routes)}
+                for route, new_res in zip(failed_routes, retry_results):
+                    results[route_to_idx[route]] = new_res
+            except ProofOfBotError as e:
+                print(f"[!] Não foi possível renovar a sessão: {e}")
+
+        self._results = results
+        return results
+
+    async def _fetch_batch(self, routes: list[str]) -> list[dict]:
+        """Busca um lote de rotas com pausa entre requisições."""
+        cookies = self._solver.cookies
+        headers = self._solver.headers
+
+        async with httpx.AsyncClient(cookies=cookies, headers=headers) as client:
+            results = []
+            for i, route in enumerate(routes):
+                result = await self.fetch_page(client, route)
+                results.append(result)
+                # Pausa gentil entre requisições (exceto na última)
+                if i < len(routes) - 1:
+                    await asyncio.sleep(DELAY_BETWEEN_REQUESTS)
+            return results
+
+    def print_summary(self) -> None:
+        """Imprime um resumo dos resultados."""
+        print("\n" + "=" * 60)
+        print("RESUMO DO SCRAPING")
+        print("=" * 60)
+
+        ok = [r for r in self._results if r.get("status") == 200]
+        errors = [r for r in self._results if r.get("error")]
+
+        print(f"  Total de rotas: {len(self._results)}")
+        print(f"  Sucesso (200):  {len(ok)}")
+        print(f"  Com erro:       {len(errors)}")
+
+        for r in self._results:
+            status_icon = "OK" if r["status"] == 200 else "!!"
+            size = f"{len(r.get('html', '')):,} chars" if r.get("html") else "-"
+            err = f" | {r['error']}" if r.get("error") else ""
+            print(f"  [{status_icon}] {r['url']}  HTTP {r['status']}  ({size}){err}")
+
+        print("=" * 60)
