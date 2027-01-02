@@ -3,6 +3,19 @@ Consulta o uso/limites da sua conta no ProofOfBot.
 Execute diretamente:  python usage.py
 """
 
+import os
+from pathlib import Path
+
+# Carrega .env antes de importar config (mesmo mecanismo do main.py).
+_env_file = Path(__file__).parent / ".env"
+if _env_file.is_file():
+    for line in _env_file.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip())
+
 import httpx
 from config import PROOFOFBOT_USAGE_URL, PROOFOFBOT_TOKEN
 
@@ -16,7 +29,8 @@ def check_usage() -> None:
     if PROOFOFBOT_TOKEN:
         headers["Authorization"] = f"Bearer {PROOFOFBOT_TOKEN}"
     else:
-        print("[!] PROOFOFBOT_TOKEN não configurado em config.py.")
+        print("[!] PROOFOFBOT_TOKEN não configurado.")
+        print("    Crie um arquivo .env com: PROOFOFBOT_TOKEN=pb_seu_token")
         print("    Sem token, a API pode não retornar dados de uso.\n")
 
     print("[*] Consultando uso da API ProofOfBot...")

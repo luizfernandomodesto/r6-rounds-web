@@ -14,3 +14,6 @@ PROGRESSO.md
 /dados/
 *.xlsx
 *.csv
+
+# scraper — HTMLs baixados ficam só na sua máquina
+ferramentas/scraper/resultados/

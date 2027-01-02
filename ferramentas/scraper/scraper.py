@@ -4,7 +4,6 @@ para fazer requisições ao site protegido pela Cloudflare.
 """
 
 import asyncio
-import time
 import httpx
 from challenge_solver import ChallengeSolver, ProofOfBotError
 from config import (
@@ -14,6 +13,19 @@ from config import (
     DELAY_BETWEEN_REQUESTS,
     REQUEST_TIMEOUT,
 )
+
+# Fragmentos que indicam que a resposta é uma página de desafio/bloqueio
+# da Cloudflare, e não o conteúdo real do seu site.
+_CHALLENGE_SIGNATURES = [
+    "cf-challenge-running",
+    "cf-turnstile",
+    "managed_checking_msg",
+    "jschl_answer",
+    "Just a moment...",
+    "/cdn-cgi/challenge-platform/",
+    "Checking if the site connection is secure",
+    "Verificando se a conexão do site é segura",
+]
 
 
 class TargetHttpError(Exception):
@@ -81,7 +93,25 @@ class Scraper:
                 "html": "",
             }
 
+        # ── Verificar se o HTML é uma página de desafio disfarçada ────
+        if status == 200 and looks_like_challenge(html):
+            return {
+                "url": url,
+                "status": 200,
+                "error": "AVISO: HTML parece ser página de desafio/bloqueio da "
+                         "Cloudflare, não o conteúdo real. Sessão pode precisar "
+                         "de renovação.",
+                "html": html,
+                "needs_renewal": True,
+            }
+
         return {"url": url, "status": status, "error": None, "html": html}
+
+
+def looks_like_challenge(html: str) -> bool:
+    """Retorna True se o HTML contém sinais de página de desafio Cloudflare."""
+    html_lower = html[:5000].lower()
+    return any(sig.lower() in html_lower for sig in _CHALLENGE_SIGNATURES)
 
     async def scrape_all(self, routes: list[str] | None = None) -> list[dict]:
         """

@@ -3,8 +3,9 @@
 Scraper de site protegido por Cloudflare usando ProofOfBot.
 
 Como usar:
-  1. Edite config.py com seu domínio, rotas e token.
-  2. Execute:  python main.py
+  1. Crie um arquivo .env nesta pasta com seu token e domínio.
+  2. Execute:  python main.py          (todas as rotas)
+         ou:   python main.py --test   (só 1 rota, para testar)
 
 O script vai:
   - Resolver o Managed Challenge via ProofOfBot
@@ -16,9 +17,22 @@ O script vai:
 import asyncio
 import os
 import re
+import sys
+from pathlib import Path
+
+# Carrega variáveis do arquivo .env (se existir) antes de importar config.
+_env_file = Path(__file__).parent / ".env"
+if _env_file.is_file():
+    for line in _env_file.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip())
+
 from challenge_solver import ChallengeSolver, ProofOfBotError
 from scraper import Scraper
-from config import TARGET_ROUTES
+from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL
 
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "resultados")
@@ -52,20 +66,31 @@ def save_results(results: list[dict]) -> None:
 
 
 async def main() -> None:
+    test_mode = "--test" in sys.argv
+
     print("=" * 60)
     print("  SCRAPER COM PROOFOFBOT - Cloudflare Managed Challenge")
+    if test_mode:
+        print("  >>> MODO TESTE (só rotas de teste rápido) <<<")
     print("=" * 60)
+
+    # Diagnóstico rápido antes de começar
+    print(f"\n  Alvo:  {TARGET_BASE_URL}")
+    print(f"  Token: {'configurado' if PROOFOFBOT_TOKEN else 'NÃO configurado (limites menores)'}")
+
+    routes = TEST_ROUTES if test_mode else TARGET_ROUTES
+    print(f"  Rotas: {routes}\n")
 
     solver = ChallengeSolver()
     scraper = Scraper(solver)
 
     try:
-        results = await scraper.scrape_all(TARGET_ROUTES)
+        results = await scraper.scrape_all(routes)
     except ProofOfBotError as e:
         print(f"\n[ERRO FATAL] Não foi possível resolver o desafio: {e}")
         print("Verifique:")
-        print("  - Se TARGET_BASE_URL em config.py está correto")
-        print("  - Se PROOFOFBOT_TOKEN está configurado (se necessário)")
+        print("  - Se TARGET_BASE_URL está correto (config.py ou .env)")
+        print("  - Se PROOFOFBOT_TOKEN está configurado (variável de ambiente ou .env)")
         print("  - Se o site está online e protegido por Cloudflare")
         return
 

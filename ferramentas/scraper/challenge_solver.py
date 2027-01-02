@@ -71,6 +71,7 @@ class ChallengeSolver:
 
     def _do_solve(self, attempt: int) -> None:
         print(f"\n[*] Resolvendo Managed Challenge (tentativa {attempt})...")
+        print(f"    URL alvo: {TARGET_BASE_URL}")
 
         payload = {"url": TARGET_BASE_URL}
 
@@ -82,35 +83,43 @@ class ChallengeSolver:
             )
 
         # ── Erros da API do ProofOfBot (HTTP da própria API) ─────────
-        if resp.status_code == 401:
+        # IMPORTANTE: este é o status da API, NÃO do seu site.
+        api_status = resp.status_code
+        print(f"    [API ProofOfBot] HTTP {api_status}")
+
+        if api_status == 401:
             raise ProofOfBotError(
-                "Token inválido ou ausente. Verifique PROOFOFBOT_TOKEN em config.py."
+                "Token inválido ou ausente. Configure PROOFOFBOT_TOKEN "
+                "na variável de ambiente ou no arquivo .env."
             )
-        if resp.status_code == 429:
+        if api_status == 429:
             raise ProofOfBotError(
                 "Rate limit da API ProofOfBot atingido. Aguarde um pouco ou "
                 "verifique seu plano em https://proofofbot.de."
             )
-        if resp.status_code >= 500:
+        if api_status >= 500:
             raise ProofOfBotError(
-                f"Erro interno do ProofOfBot (HTTP {resp.status_code}). "
+                f"Erro interno do ProofOfBot (HTTP {api_status}). "
                 "Tente novamente mais tarde."
             )
-        if resp.status_code != 200:
+        if api_status != 200:
             raise ProofOfBotError(
-                f"Resposta inesperada da API (HTTP {resp.status_code}): "
+                f"Resposta inesperada da API (HTTP {api_status}): "
                 f"{resp.text[:300]}"
             )
 
         data = resp.json()
 
         # ── Checar target_status (HTTP da página alvo) ───────────────
+        # IMPORTANTE: este é o status do SEU site, retornado dentro do
+        # JSON do ProofOfBot. É diferente do api_status acima.
         target_status = data.get("target_status")
+        if target_status is not None:
+            print(f"    [Página alvo] HTTP {target_status}")
         if target_status and target_status >= 400:
             raise ProofOfBotError(
-                f"A página alvo retornou HTTP {target_status}. "
-                "O desafio pode ter sido resolvido, mas o servidor respondeu "
-                "com erro. Verifique se TARGET_BASE_URL está correto."
+                f"A API resolveu o desafio, mas seu site retornou HTTP "
+                f"{target_status}. Verifique se TARGET_BASE_URL está correto."
             )
 
         # ── Extrair cookies e headers ────────────────────────────────
@@ -123,15 +132,25 @@ class ChallengeSolver:
             )
 
         self._cookies = cookies
-        self._user_agent = solution.get("user_agent", solution.get("userAgent", ""))
-        self._headers = {"User-Agent": self._user_agent} if self._user_agent else {}
 
-        # Alguns responses trazem headers extras necessários
+        # O User-Agent DEVE ser o mesmo que o ProofOfBot usou para
+        # resolver o desafio. O cf_clearance está vinculado a ele.
+        self._user_agent = solution.get("user_agent", solution.get("userAgent", ""))
+        self._headers = {}
+        if self._user_agent:
+            self._headers["User-Agent"] = self._user_agent
+            print(f"    [Sessão] User-Agent vinculado: {self._user_agent[:80]}...")
+        else:
+            print("    [Sessão] Nenhum User-Agent retornado (usando padrão do httpx)")
+
+        # Headers extras (ex.: proxy/exit address, se aplicável)
         extra_headers = solution.get("headers", {})
-        self._headers.update(extra_headers)
+        if extra_headers:
+            self._headers.update(extra_headers)
+            print(f"    [Sessão] Headers extras aplicados: {list(extra_headers.keys())}")
 
         self._solved_at = time.time()
-        print(f"[OK] Desafio resolvido! Cookies obtidos: {list(self._cookies.keys())}")
+        print(f"[OK] Desafio resolvido! Cookies: {list(self._cookies.keys())}")
 
     def ensure_valid_session(self) -> None:
         """Resolve o desafio se a sessão expirou ou nunca foi criada."""

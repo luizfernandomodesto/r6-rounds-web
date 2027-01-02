@@ -1,20 +1,26 @@
 """
 Configurações do scraper.
-Edite este arquivo com seu domínio, rotas e token da API.
+Edite este arquivo com seu domínio e rotas.
+O token vem da variável de ambiente PROOFOFBOT_TOKEN (ou do arquivo .env).
 """
+
+import os
 
 # ─── ProofOfBot API ──────────────────────────────────────────────────
 PROOFOFBOT_API_URL = "https://api.proofofbot.de/v1/solve"
 PROOFOFBOT_USAGE_URL = "https://api.proofofbot.de/v1/usage"
 
-# Coloque aqui seu token pessoal gratuito do ProofOfBot.
-# Crie uma conta em https://proofofbot.de e copie o token.
-# Deixe None para usar sem autenticação (limites menores).
-PROOFOFBOT_TOKEN = None  # Ex.: "pb_abc123..."
+# O token é lido da variável de ambiente PROOFOFBOT_TOKEN.
+# Para configurar, crie um arquivo .env nesta pasta com:
+#   PROOFOFBOT_TOKEN=pb_abc123...
+# Ou exporte no terminal:
+#   export PROOFOFBOT_TOKEN=pb_abc123...
+# Sem token a API funciona com limites menores.
+PROOFOFBOT_TOKEN = os.getenv("PROOFOFBOT_TOKEN")
 
 # ─── Seu site ────────────────────────────────────────────────────────
 # Troque pelo seu domínio real protegido pela Cloudflare.
-TARGET_BASE_URL = "https://exemplo.com"
+TARGET_BASE_URL = os.getenv("TARGET_BASE_URL", "https://exemplo.com")
 
 # Lista de rotas que você quer raspar. Apenas o path (sem o domínio).
 TARGET_ROUTES = [
@@ -22,6 +28,9 @@ TARGET_ROUTES = [
     "/sobre",
     "/blog",
 ]
+
+# Rotas para teste rápido (use --test no main.py para rodar só estas).
+TEST_ROUTES = ["/"]
 
 # ─── Controle de ritmo (rate limit gentil) ───────────────────────────
 # Máximo de requisições simultâneas ao SEU servidor.
