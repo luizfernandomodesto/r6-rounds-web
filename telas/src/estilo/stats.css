@@ -1,0 +1,213 @@
+/* A tela Stats: o ranking dos times, um time por inteiro, os jogadores e os operadores. O que é igual na tela Maps (.g-mapa, .g-mhero,
+   .rk-*, .b-*) está em mix.css. */
+
+/* quase todas as logos da fonte têm tinta preta: o quadrinho é branco nos dois temas, e o contorno segura a única que é branca */
+.st-logo { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 4px; border-radius: 10px; background: var(--p-modo-claro); box-shadow: inset 0 0 0 1px var(--p-modo-claro-linha); color: var(--p-modo-claro-t); overflow: hidden; }
+.st-logo img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; filter: drop-shadow(0 0 .6px var(--p-modo-claro-t)); }
+.st-logo b { font-size: 12px; font-weight: 800; line-height: 1; }
+.st-logo.mini { width: 22px; height: 22px; padding: 2px; border-radius: 6px; }
+.st-logo.mini b { font-size: 9px; }
+.st-logo.grande { width: 84px; height: 84px; padding: 9px; border-radius: var(--r-in); }
+.st-logo.grande b { font-size: 24px; }
+/* a fonte fotografa da cintura para cima: aparece só o rosto */
+.st-foto { overflow: hidden; background: var(--atras-da-foto); }
+.st-foto img { width: 240%; height: auto; max-width: none; place-self: start center; margin-top: -5%; }
+.pg-stats .fraco { color: var(--tinta-3); }
+
+/* a lista de um filtro, com a imagem de cada opção */
+/* os nove mapas cabem sem rolar */
+.balao .st-um .adv-listas { max-height: min(430px, 60vh); }
+.st-um .adv-item { display: flex; align-items: center; gap: 10px; }
+.st-um .adv-item .thumb { flex: none; width: 40px; height: 28px; }
+.dito .st-logo.mini { width: 20px; height: 20px; margin-right: 6px; vertical-align: -5px; }
+
+/* ---------------------------------------------------------------- o bloco da resposta */
+.st-capa-nome { position: absolute; z-index: 1; inset: auto 16px 12px; display: flex; align-items: flex-end; gap: 14px; }
+.capa .st-capa-nome h2 { position: static; font-size: clamp(24px, 2.2vw, 32px); line-height: 1.08; overflow-wrap: anywhere; }
+.st-capa-nome p { font-weight: 600; color: var(--sobre-cor); }
+.st-capa-nome .st-logo.grande { width: 66px; height: 66px; padding: 7px; }
+.st-capa::after { inset: 25% 0 0; }
+.capa.st-capa.de-varios::after { inset: 20% 0 0; }
+.st-lider { display: grid; justify-items: start; align-content: center; gap: 3px; min-width: 0; padding: 12px; border-radius: var(--r-in); background: var(--p-quadro); }
+a.st-lider:hover { background: var(--p-quadro-mouse); }
+.st-lider-rot { font-weight: 700; font-size: var(--t-p); }
+.st-lider .st-logo { margin: 5px 0 6px; }
+.st-lider strong { font-family: var(--num); font-size: clamp(19px, 6.2cqi, 27px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.st-lider small { font-size: var(--t-p); font-weight: 600; }
+:is(.st-outro, .st-do-evento) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 -10px; padding: 8px 10px; border-radius: var(--r-bt); }
+:is(a.st-outro, a.st-do-evento):hover { background: var(--p-quadro); }
+:is(a.st-lider, a.st-outro, a.st-do-evento):focus-visible { outline-color: var(--sobre-cor); outline-offset: -3px; }
+.st-outro .m-adv, .st-do-evento .m-adv { display: block; min-width: 0; }
+.st-do-evento { grid-template-columns: minmax(0, 1fr) auto 56px; }
+.st-placar { font-weight: 700; white-space: nowrap; }
+.st-placar small { font-size: var(--t-p); font-weight: 500; }
+.st-ninguem { padding: 28px 0; font-weight: 600; text-align: center; }
+.st-posicao { box-shadow: inset 5px 0 0 var(--sobre-cor); }
+.st-sem-lugar { grid-column: 1 / 3; }
+
+/* ---------------------------------------------------------------- o ranking dos times */
+.st-lista { container-type: inline-size; --mapas: ; }
+.st-lista.com-mapas { --mapas: minmax(104px, 1fr); }
+.st-titulos, .st-linha { display: grid; grid-template-columns: 28px 38px minmax(0, 1fr) 44px 44px 56px; align-items: center; gap: 10px; }
+.st-linha { padding: 8px; margin: 0 -8px; border-radius: var(--r-bt); }
+.st-lista li { border-top: 1px solid var(--linha-2); }
+a.st-linha:hover { background: var(--card-mouse); }
+a.st-linha:hover .st-nome strong { color: var(--acao-t); }
+.st-titulos .ct-time { grid-column: 1 / 4; }
+.st-lugar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; font-family: var(--num); font-weight: 750; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.st-lugar:is(.p1, .p2, .p3) { background: var(--acao-suave); color: var(--acao-forte-t); }
+.st-lugar.p1 { background: var(--acao); color: var(--sobre-cor); }
+.st-nome { min-width: 0; }
+.st-nome strong { display: block; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.st-nome small { display: block; font-size: var(--t-p); color: var(--tinta-3); }
+.st-mapas, .st-linha .st-rounds, .st-titulos.com-seta > .col-titulo:is(.ct-mapas, .ct-rounds) { display: none; }
+.st-mapas { grid-template-rows: auto 12px; text-align: center; font-size: var(--t-p); font-weight: 600; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.st-mapas .wdl-barra { align-self: center; }
+.st-rounds { text-align: center; font-variant-numeric: tabular-nums; }
+.st-win { display: grid; grid-template-rows: 24px 12px; align-items: center; justify-items: center; }
+.st-win b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.st-win.forte b { font-family: var(--num); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.st-win.fraco b { color: var(--tinta-3); }
+.st-win .trilho { width: min(100%, 100px); height: 6px; }
+.st-fora .st-logo { opacity: .6; }
+.st-titulos .tc-inteiro:has(+ .tc-curto) { display: none; }
+/* a seta não tira o título do meio do número dele */
+:is(.st-titulos, .st-contra-titulos, .st-op-titulos).com-seta > .col-titulo:not(.ct-time, .ct-bomb, .ct-nome) > button { margin-left: 14px; }
+:is(.st-titulos, .st-contra-titulos, .st-op-titulos).com-seta > .col-titulo:not(.ct-time, .ct-bomb, .ct-nome) .chev { margin-left: -3px; }
+@container (min-width: 620px) {
+  .st-titulos, .st-linha { grid-template-columns: 28px 38px minmax(120px, 1.5fr) var(--mapas) 56px repeat(3, minmax(64px, .8fr)); gap: 12px; }
+  .st-mapas { display: grid; }
+  .st-linha .st-rounds { display: block; }
+  .st-titulos.com-seta > .col-titulo:is(.ct-mapas, .ct-rounds) { display: flex; }
+  .st-vd { display: none !important; }
+  .st-titulos .tc-inteiro:has(+ .tc-curto) { display: inline; }
+  .st-titulos .tc-curto { display: none; }
+}
+@container (max-width: 359.98px) {
+  .st-titulos, .st-linha { grid-template-columns: 24px 32px minmax(0, 1fr) 38px 38px 48px; gap: 6px; }
+  .st-linha .st-logo { width: 32px; height: 32px; }
+  .st-lugar { width: 24px; height: 24px; }
+}
+
+/* ---------------------------------------------------------------- o melhor em cada mapa e em cada bomb */
+.st-em-cada { grid-area: m; container-type: inline-size; }
+.st-contra { grid-area: b; }
+.st-quadros { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.st-quadros li { display: grid; }
+.st-quadro { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--linha); border-radius: var(--r-in); background: var(--card); transition: border-color .15s, transform .15s; }
+.st-quadro:hover { border-color: var(--acao-t); }
+.st-quadro .capa { display: block; flex: none; height: 108px; min-height: 0; margin: 0; border-radius: 0; }
+.st-quadro .capa > .thumb.grande { position: static; display: block; height: 108px; }
+.st-quadro .st-quem { flex: 1; }
+.st-quadro .capa b { position: absolute; z-index: 1; left: 12px; bottom: 8px; font-family: var(--num); font-size: 19px; font-weight: 750; color: var(--sobre-cor); }
+.st-quem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; }
+.st-quadro .st-quem { padding: 10px 12px; }
+.st-quem strong { display: block; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.st-quem small { display: block; font-size: var(--t-p); color: var(--tinta-3); }
+.st-pct { font-family: var(--num); font-size: 22px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.st-nada { display: block; color: var(--tinta-3); font-size: var(--t-p); }
+.st-bombs { display: grid; gap: 12px; }
+@container (min-width: 620px) { .st-bombs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.st-bombs li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--linha); border-radius: var(--r-in); transition: opacity .15s, border-color .15s; }
+.st-bombs li.aberto { border-color: var(--acao-t); background: var(--acao-suave); }
+.st-bombs li.apagado { opacity: .5; }
+.st-bombs li.apagado:is(:hover, :focus-within) { opacity: 1; }
+.st-bombs h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-size: var(--t-m); font-weight: 750; line-height: 1.3; }
+.st-bombs h3 small { font-size: var(--t-p); font-weight: 600; color: var(--tinta-3); }
+.st-no-lado { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; gap: 8px; }
+.st-no-lado .st-logo { width: 32px; height: 32px; }
+.st-no-lado .st-quem { min-height: 44px; margin: 0 -6px; padding: 0 6px; border-radius: 10px; }
+.st-no-lado span.st-nada { display: flex; align-items: center; }
+.st-no-lado a.st-quem:hover strong { color: var(--acao-t); }
+.st-no-lado .st-pct { font-size: 19px; }
+
+/* quanto cada lado ganha em cada bomb: a barra embaixo do nome e dos números */
+.st-contra .nota.sub { margin: -8px 0 12px; }
+.st-contra-lista { --foto: 46px; container-type: inline-size; }
+.st-contra-lista:not(:has(.thumb)) { --foto: ; }
+.st-contra-titulos, .st-contra-lista li { display: grid; grid-template-columns: var(--foto) minmax(0, 1fr) 60px 52px 52px; align-items: center; gap: 4px 10px; }
+.st-contra-lista:has(.thumb) .ct-bomb { grid-column: 1 / 3; }
+.st-contra-lista li { padding: 10px 0; border-top: 1px solid var(--linha-2); }
+.st-contra-lista .thumb { width: 46px; height: 34px; }
+.st-contra-lista li > b { text-align: center; font-variant-numeric: tabular-nums; }
+.st-contra-lista b.atk { color: var(--atk-t); }
+.st-contra-lista b.def { color: var(--def-t); }
+.st-contra-lista .st-duas { grid-column: 1 / -1; }
+.wdl-barra i.atk { background: var(--atk); }
+.wdl-barra i.def { background: var(--def); }
+.st-contra-titulos .tc-inteiro:has(+ .tc-curto) { display: none; }
+
+/* ---------------------------------------------------------------- a escolha do time */
+.st-nota { margin: -6px 0 16px; }
+.st-busca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+.st-busca h2 { font-size: var(--t-g); font-weight: 750; }
+.st-busca .entrada { width: min(340px, 100%); }
+.st-liga + .st-liga { margin-top: 24px; }
+.st-liga h3 { margin-bottom: 10px; font-size: var(--t-m); font-weight: 700; color: var(--tinta-2); }
+.st-liga ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.st-liga li { display: grid; }
+.st-equipe { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; transition: border-color .15s; }
+.st-equipe:hover { border-color: var(--acao-t); }
+.st-equipe .st-logo { width: 52px; height: 52px; padding: 6px; border-radius: 12px; }
+
+/* ---------------------------------------------------------------- um time */
+.st-time .g-jogs { grid-area: j; }
+.st-time .rk-scrims { grid-template-rows: auto 18px; }
+.st-b-titulos { font-size: var(--t-p); font-weight: 700; color: var(--tinta-3); padding-bottom: 6px; }
+.st-b-titulos span:nth-child(1) { grid-column: 1 / 3; }
+.st-b-titulos span:nth-child(2) { text-align: center; }
+.st-b-titulos span:nth-child(3) { grid-column: 4 / 6; text-align: right; }
+.st-bans { display: grid; gap: 18px; }
+.st-bans .lado-tag { margin-bottom: 4px; font-size: var(--t-m); }
+.st-bans li { display: grid; grid-template-columns: 124px minmax(0, 1fr) 48px; align-items: center; gap: 10px; min-height: 40px; font-weight: 650; }
+.st-bans li + li { border-top: 1px solid var(--linha-2); }
+.st-bans li b { text-align: center; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) and (max-width: 1199px) { .st-bans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; } }
+
+/* ---------------------------------------------------------------- os líderes, os jogadores e os operadores */
+.st-lideres { padding: 8px; margin-bottom: 20px; }
+.st-lideres ul { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.st-lideres li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-in); background: var(--p-quadro); }
+.st-lideres .avatar { width: 64px; height: 64px; font-size: 20px; }
+.st-lideres strong { display: block; font-size: 18px; font-weight: 750; line-height: 1.25; overflow-wrap: anywhere; }
+.st-lideres small { display: block; font-size: var(--t-p); font-weight: 600; }
+.st-lideres b { font-family: var(--num); font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.st-dos-ops li { grid-template-columns: minmax(0, 1fr) auto; text-align: right; }
+.st-dos-ops .operador { gap: 12px; font-size: 19px; font-weight: 750; text-align: left; }
+.st-dos-ops .op-logo { width: 52px; height: 52px; }
+.st-jogador { display: flex; align-items: center; gap: 10px; }
+.st-jogador strong { display: block; line-height: 1.25; }
+.st-jogador small { display: flex; align-items: center; gap: 5px; font-size: var(--t-p); font-weight: 500; color: var(--tinta-3); }
+.st-tabela td { text-align: center; font-variant-numeric: tabular-nums; }
+.st-op-titulos, .st-oplista li { display: grid; grid-template-columns: minmax(0, 1.3fr) 64px minmax(0, 1fr) 52px; align-items: center; gap: 10px; }
+.st-oplista li { min-height: 46px; padding: 4px 0; border-top: 1px solid var(--linha-2); }
+.st-op { min-width: 0; font-weight: 650; }
+.st-op > small { display: block; margin-left: 37px; font-size: var(--t-p); font-weight: 500; line-height: 1.2; color: var(--tinta-3); }
+.st-oplista .celula-barra b:is(.bom) { color: var(--bom-t); }
+.st-oplista .celula-barra b:is(.ruim) { color: var(--ruim-t); }
+
+@media (max-width: 899px) {
+  .st-troca, .st-troca .seg { width: 100%; }
+  .st-troca label { flex: auto; }
+  .st-troca .seg span { padding: 0 8px; }
+  .st-quadros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .st-quadro .st-quem { grid-template-columns: auto minmax(0, 1fr); padding: 10px; gap: 6px 8px; }
+  /* ao lado do nome do mapa: embaixo, o nome do time fica com a largura toda */
+  .st-quadro .st-pct { position: absolute; z-index: 1; right: 10px; top: 74px; color: var(--sobre-cor); }
+  .st-busca .entrada { width: 100%; }
+  .pg-stats .f-ativos { max-width: 160px; text-align: right; }
+  .st-time .kpi.mapas { grid-column: 1 / -1; }
+  .st-time .kpi.mapas .kpi-corpo { flex-direction: row; align-items: flex-end; gap: 16px; }
+  .st-time .kpi.mapas .faisca { flex: 1; min-width: 0; }
+  /* são setenta times: dois por linha, com o número embaixo do nome */
+  .st-liga ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .st-equipe { grid-template-columns: 40px minmax(0, 1fr); align-content: center; gap: 2px 10px; padding: 10px; }
+  .st-equipe .st-logo { grid-row: 1 / 3; width: 40px; height: 40px; padding: 5px; border-radius: 10px; }
+  .st-equipe .st-pct { font-size: 18px; line-height: 1.15; }
+  .st-lideres ul { grid-template-columns: minmax(0, 1fr); }
+  .st-lideres li { padding: 10px 12px; }
+  .st-lideres .avatar { width: 48px; height: 48px; }
+  .st-dos-ops .op-logo { width: 40px; height: 40px; }
+  .st-jogador .avatar { width: 32px; height: 32px; }
+  .st-op-titulos, .st-oplista li { grid-template-columns: minmax(0, 1.4fr) 58px minmax(0, .8fr) 46px; gap: 6px; }
+}

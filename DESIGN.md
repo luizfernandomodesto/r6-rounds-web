@@ -101,7 +101,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
-| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo. O nome ao lado é sempre o de `useTeamDisplayName`, nunca o da planilha direto. A tela Stats é a exceção: lá os times e as logos são os da fonte |
+| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo. O nome ao lado é sempre o de `useTeamDisplayName`, nunca o da planilha direto. A tela Stats é a exceção: lá os times e as logos são os da fonte (`LogoDaFonte`, sempre num quadrinho branco, porque quase todas têm tinta preta) |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 5, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
@@ -255,10 +255,17 @@ diante é computador (menu no topo, grade, tudo aberto).
   meio, a entrada diz "Session ended." e o texto espera na volta (`paginas/goals/rascunho.ts`: só na memória da página, só para a mesma conta).
   Durante o envio, Cancel desiste do Create e continua na janela. Fechada, o foco volta para o botão que a abriu ou, se ele saiu da tela, para o
   vizinho; o aviso de erro fica embaixo da faixa presa no alto. Dois mexendo juntos: o goal que outra conta apagou avisa, e a lista se atualiza.
-- **Stats** (`/stats`): os números do cenário inteiro, que também não vêm da planilha. Quatro abas (Teams, Bombsites, Players, Operators), cada uma uma tabela de 50 em 50 linhas que
-  **ordena todas antes de cortar**, com filtros de mapa, evento, time ou operador, e lado (menos em Players, que não vem separado por lado). Com um lado escolhido, Rounds e winrate são
-  só os dele. O time e a logo de um jogador são os de hoje; os números, os do ano inteiro. No alto, a data da coleta. Nasce à vista de todos; em
-  Visibility se esconde a tela ou cada aba. Só o administrador vê o aviso de coleta pausada, recusada ou atrasada, com o link para People.
+- **Stats** (`/stats`): os números do cenário inteiro, que também não vêm da planilha. Quatro abas (pedido do analista: escolher um time e ver tudo dele, parecido com a tela
+  Maps; e escolher um evento ou um período e ver quem tem o melhor winrate em cada mapa e em cada bomb).
+  **Ranking**: no bloco índigo, o melhor time do que está escolhido; ao lado, os times por winrate; embaixo, o melhor em cada mapa (com um mapa
+  escolhido, em cada bomb dele, no ataque e na defesa) e quanto cada lado ganha em cada bomb. Tocar num mapa ou num bomb o escolhe; tocar num time abre a tela dele.
+  **Teams**: os times em quadros, pela liga, com busca; com um aberto, a tela dele, montada como a Maps (o lugar no ranking, os últimos eventos, os mapas,
+  os bombs, a evolução por evento, os bans, os jogadores e os operadores). **Players** e **Operators**: os líderes e a tabela, que **ordena tudo antes de cortar**.
+  Filtros: time, mapa, eventos, período e, no Ranking, lado e bomb. Tudo fica no endereço. A fonte soma os números **por evento**, sem a data de
+  cada partida: um período é uma escolha de eventos (os que tiveram jogo nele contam por inteiro, e a tela diz isso ao lado das datas), e os dias de cada um estão em `paginas/stats/eventos.ts`.
+  Quem tem poucos rounds não entra na disputa e fica no fim, marcado: o mínimo é um terço do time do meio, e nunca menos que 12 rounds (6 num bomb).
+  Os números de um jogador contam também os rounds por outros times, e a tela do time diz isso. No alto, os dias cobertos e a data da coleta. Nasce à vista de todos; em
+  Visibility se esconde a tela ou cada parte: sem os times, o ranking conta pelos bombs e nenhum time abre. Só o administrador vê o aviso de coleta pausada, recusada ou atrasada, com o link para People.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
   remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, os

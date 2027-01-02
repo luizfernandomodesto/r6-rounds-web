@@ -127,6 +127,7 @@ veem a tela desde o começo: para esconder ela ou só uma aba, use **Visibility*
 | A última coleta foi recusada | O que estava no site não mudou. **Bem menos dados** e é virada de temporada: rode uma vez com **aceitar_queda** (ele também deixa passar um mapa que a fonte não tem mais). **Formato desconhecido**: o coletor precisa de ajuste |
 | O site diz que está atrasada | Veja em **Actions > Scraper** se a rodada falhou. O GitHub também desliga tarefas agendadas depois de 60 dias sem mudança no repositório |
 | Começou um evento novo | Ponha o nome em `ORDEM_DOS_EVENTOS`, em `ferramentas/scraper/parser.py`, no lugar em que ele aconteceu na temporada (o Six Invitational não precisa): é o que diz em que time cada jogador está hoje. Mapa novo entra em `MAP_SLUGS`, em `coletor.py` |
+| Um evento novo não aparece quando se escolhem datas | Ponha o primeiro e o último dia dele em `DIAS`, em `telas/src/paginas/stats/eventos.ts`: a fonte não dá as datas. Sem isso ele conta em tudo, menos num período com datas |
 | Removeu o administrador que gerou a chave | Ela para de funcionar: gere outra e troque o Secret |
 
 ## Rodar no computador (para quem programa)
