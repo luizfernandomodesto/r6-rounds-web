@@ -5,6 +5,19 @@ O token vem da variável de ambiente PROOFOFBOT_TOKEN (ou do arquivo .env).
 """
 
 import os
+from pathlib import Path
+
+# ─── Carrega .env automaticamente (se existir) ──────────────────────
+# Funciona sem instalar nenhuma lib extra.
+# Crie o arquivo .env nesta mesma pasta (veja .env.example).
+_env_file = Path(__file__).parent / ".env"
+if _env_file.is_file():
+    for _line in _env_file.read_text().splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _key, _, _val = _line.partition("=")
+        os.environ.setdefault(_key.strip(), _val.strip())
 
 # ─── ProofOfBot API ──────────────────────────────────────────────────
 PROOFOFBOT_API_URL = "https://api.proofofbot.de/v1/solve"

@@ -18,21 +18,11 @@ import asyncio
 import os
 import re
 import sys
-from pathlib import Path
 
-# Carrega variáveis do arquivo .env (se existir) antes de importar config.
-_env_file = Path(__file__).parent / ".env"
-if _env_file.is_file():
-    for line in _env_file.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        os.environ.setdefault(key.strip(), value.strip())
-
+# config.py carrega o .env automaticamente ao ser importado.
+from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL
 from challenge_solver import ChallengeSolver, ProofOfBotError
 from scraper import Scraper
-from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL
 
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "resultados")
@@ -44,7 +34,7 @@ def save_results(results: list[dict]) -> None:
 
     saved = 0
     for r in results:
-        if r["status"] != 200 or not r.get("html"):
+        if r["status"] != 200 or not r.get("html") or r.get("is_challenge"):
             continue
 
         # Gerar nome de arquivo a partir da URL

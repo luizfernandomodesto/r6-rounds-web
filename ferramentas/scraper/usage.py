@@ -3,20 +3,9 @@ Consulta o uso/limites da sua conta no ProofOfBot.
 Execute diretamente:  python usage.py
 """
 
-import os
-from pathlib import Path
-
-# Carrega .env antes de importar config (mesmo mecanismo do main.py).
-_env_file = Path(__file__).parent / ".env"
-if _env_file.is_file():
-    for line in _env_file.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        os.environ.setdefault(key.strip(), value.strip())
-
 import httpx
+
+# config.py carrega o .env automaticamente ao ser importado.
 from config import PROOFOFBOT_USAGE_URL, PROOFOFBOT_TOKEN
 
 

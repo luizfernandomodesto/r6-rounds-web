@@ -28,6 +28,12 @@ _CHALLENGE_SIGNATURES = [
 ]
 
 
+def looks_like_challenge(html: str) -> bool:
+    """Retorna True se o HTML contém sinais de página de desafio Cloudflare."""
+    html_lower = html[:5000].lower()
+    return any(sig.lower() in html_lower for sig in _CHALLENGE_SIGNATURES)
+
+
 class TargetHttpError(Exception):
     """Erro HTTP retornado pelo site alvo durante o scraping."""
 
@@ -65,7 +71,6 @@ class Scraper:
 
         # ── Tratamento de erros HTTP do site alvo ────────────────────
         if status == 403:
-            # Possível: desafio expirou ou novo challenge apareceu.
             return {
                 "url": url,
                 "status": 403,
@@ -93,30 +98,24 @@ class Scraper:
                 "html": "",
             }
 
-        # ── Verificar se o HTML é uma página de desafio disfarçada ────
+        # ── Verificar se o HTML é uma página de desafio disfarçada ───
         if status == 200 and looks_like_challenge(html):
             return {
                 "url": url,
                 "status": 200,
-                "error": "AVISO: HTML parece ser página de desafio/bloqueio da "
-                         "Cloudflare, não o conteúdo real. Sessão pode precisar "
-                         "de renovação.",
+                "error": "BLOQUEADO: HTML é página de desafio/bloqueio da "
+                         "Cloudflare, não o conteúdo real.",
                 "html": html,
                 "needs_renewal": True,
+                "is_challenge": True,
             }
 
         return {"url": url, "status": status, "error": None, "html": html}
 
-
-def looks_like_challenge(html: str) -> bool:
-    """Retorna True se o HTML contém sinais de página de desafio Cloudflare."""
-    html_lower = html[:5000].lower()
-    return any(sig.lower() in html_lower for sig in _CHALLENGE_SIGNATURES)
-
     async def scrape_all(self, routes: list[str] | None = None) -> list[dict]:
         """
         Raspa todas as rotas com controle de concorrência e rate limit.
-        Se um 403 aparecer, renova a sessão e tenta novamente.
+        Se um 403 ou página de desafio aparecer, renova a sessão e retenta.
         """
         routes = routes or TARGET_ROUTES
         self._solver.ensure_valid_session()
@@ -127,11 +126,10 @@ def looks_like_challenge(html: str) -> bool:
         failed_routes = [r for r, res in zip(routes, results) if res.get("needs_renewal")]
 
         if failed_routes:
-            print(f"\n[!] {len(failed_routes)} rota(s) retornaram 403. Renovando sessão...")
+            print(f"\n[!] {len(failed_routes)} rota(s) bloqueadas. Renovando sessão...")
             try:
                 self._solver.solve()
                 retry_results = await self._fetch_batch(failed_routes)
-                # Substituir nos resultados
                 route_to_idx = {r: i for i, r in enumerate(routes)}
                 for route, new_res in zip(failed_routes, retry_results):
                     results[route_to_idx[route]] = new_res
@@ -151,28 +149,45 @@ def looks_like_challenge(html: str) -> bool:
             for i, route in enumerate(routes):
                 result = await self.fetch_page(client, route)
                 results.append(result)
-                # Pausa gentil entre requisições (exceto na última)
                 if i < len(routes) - 1:
                     await asyncio.sleep(DELAY_BETWEEN_REQUESTS)
             return results
 
     def print_summary(self) -> None:
-        """Imprime um resumo dos resultados."""
+        """Imprime um resumo separando páginas limpas, bloqueadas e com erro."""
         print("\n" + "=" * 60)
         print("RESUMO DO SCRAPING")
         print("=" * 60)
 
-        ok = [r for r in self._results if r.get("status") == 200]
-        errors = [r for r in self._results if r.get("error")]
+        clean = [r for r in self._results if r["status"] == 200 and not r.get("error")]
+        blocked = [r for r in self._results if r.get("is_challenge") or r.get("needs_renewal")]
+        http_errors = [r for r in self._results if r.get("error") and not r.get("needs_renewal")]
 
-        print(f"  Total de rotas: {len(self._results)}")
-        print(f"  Sucesso (200):  {len(ok)}")
-        print(f"  Com erro:       {len(errors)}")
+        print(f"  Total de rotas:    {len(self._results)}")
+        print(f"  Limpas (sucesso):  {len(clean)}")
+        print(f"  Bloqueadas (CF):   {len(blocked)}")
+        print(f"  Outros erros:      {len(http_errors)}")
+        print()
 
         for r in self._results:
-            status_icon = "OK" if r["status"] == 200 else "!!"
+            if r.get("is_challenge"):
+                icon = "CF"
+            elif r.get("needs_renewal"):
+                icon = "!!"
+            elif r.get("error"):
+                icon = "!!"
+            else:
+                icon = "OK"
+
             size = f"{len(r.get('html', '')):,} chars" if r.get("html") else "-"
             err = f" | {r['error']}" if r.get("error") else ""
-            print(f"  [{status_icon}] {r['url']}  HTTP {r['status']}  ({size}){err}")
+            print(f"  [{icon}] {r['url']}  HTTP {r['status']}  ({size}){err}")
+
+        if blocked:
+            print(f"\n  >>> {len(blocked)} página(s) vieram com desafio/bloqueio da")
+            print("      Cloudflare em vez do conteúdo real. Possíveis causas:")
+            print("      - Sessão expirada (cf_clearance venceu)")
+            print("      - User-Agent diferente do usado pelo ProofOfBot")
+            print("      - IP/exit address diferente do ProofOfBot")
 
         print("=" * 60)
