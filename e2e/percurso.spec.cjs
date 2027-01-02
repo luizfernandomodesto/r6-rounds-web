@@ -4117,7 +4117,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await semSobraNaLargura(page);
 
     // conta sem nenhuma tela: nenhuma barra vazia
-    await mudar('esconder', 'geral', 'jogadores', 'rounds', 'goals');
+    await mudar('esconder', 'geral', 'jogadores', 'rounds', 'goals', 'stats');
     await page.goto('/maps/all');
     await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
