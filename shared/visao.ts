@@ -121,10 +121,6 @@ export const QUADRADOS = {
   'goals.time': [],
   'goals.jogadores': [],
 
-  // também não: são as partidas oficiais (shared/partidas.ts)
-  'partidas.lista': [],
-  'partidas.veto': [],
-  'partidas.jogadores': [],
 
   // stats agregados do r6tv.online (shared/stats.ts): não vêm da planilha
   'stats.times': [],
@@ -150,8 +146,6 @@ export const DENTRO_DE: Partial<Record<Quadrado, readonly Quadrado[]>> = {
   'strats.rounds': ['strats.abrir'],
   'strats.irParaRounds': ['strats.abrir'],
   'rounds.setaDaStrat': ['rounds.lista'],
-  'partidas.veto': ['partidas.lista'],
-  'partidas.jogadores': ['partidas.lista'],
 };
 
 /** Quadrado que mostra o que é de outra tela: some com ela. */
@@ -183,7 +177,7 @@ export function comMudanca(escondidos: ReadonlySet<Item>, item: Item, esconder: 
 }
 
 /** Não usa nada da planilha, nem os filtros. */
-const semPlanilha = (q: Quadrado): boolean => telaDo(q) === 'goals' || telaDo(q) === 'partidas' || telaDo(q) === 'stats' || q === 'inicio.goals' || q === 'inicio.agenda';
+const semPlanilha = (q: Quadrado): boolean => telaDo(q) === 'goals' || telaDo(q) === 'stats' || q === 'inicio.goals' || q === 'inicio.agenda';
 
 /** Tudo o que os quadrados à vista usam. Vazio = nada da planilha à vista. */
 export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
@@ -198,5 +192,5 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
 }
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
-/** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo, o que se pede a ele nos goals ou os números dele no cenário (partidas oficiais e stats). */
-export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'partidas.jogadores' || q === 'stats.jogadores' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+/** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo, o que se pede a ele nos goals ou os números dele no cenário (stats). */
+export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'stats.jogadores' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

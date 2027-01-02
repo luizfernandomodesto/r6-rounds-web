@@ -150,8 +150,6 @@ export interface UsuarioNaLista {
   dono: boolean;
   /** Foi quem gerou a senha da planilha que vale agora: bloquear, remover ou rebaixar desliga essa senha. */
   fezAChave: boolean;
-  /** O mesmo, com a senha do coletor das partidas oficiais. */
-  fezAChaveDasPartidas: boolean;
   /** O mesmo, com a senha do coletor de stats (r6tv.online). */
   fezAChaveDosStats: boolean;
 }
@@ -213,15 +211,6 @@ export const TIPOS_DE_EVENTO = [
   'apagou_time',
   'mudou_nome_de_time',
   'restaurou_nome_de_time',
-  'gerou_chave_partidas',
-  'chave_partidas_desligada',
-  'mudou_filtro_partidas',
-  'pausou_partidas',
-  'retomou_partidas',
-  'releu_partidas',
-  'desfez_partidas',
-  'partidas_falharam',
-  'partidas_voltaram',
   'gerou_chave_stats',
   'chave_stats_desligada',
   'stats_recebidos',
@@ -265,7 +254,7 @@ export interface RespostaAdminDados {
 }
 
 export interface RespostaChaveDeEnvio {
-  /** Aparece uma vez só: é o que se cola na caixinha da planilha, ou no Secret do coletor das partidas. */
+  /** Aparece uma vez só: é o que se cola na caixinha da planilha, ou no Secret do coletor dos stats. */
   chave: string;
   criadaEm: number;
 }

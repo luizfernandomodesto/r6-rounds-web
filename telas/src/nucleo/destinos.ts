@@ -12,7 +12,6 @@ export const CAMINHOS = {
   round: '/rounds/round',
   tabelaDeRounds: '/rounds/table',
   goals: '/goals',
-  partidas: '/matches',
   stats: '/stats',
   pessoas: '/people',
   visao: '/visibility',
@@ -28,15 +27,11 @@ export const CAMINHOS = {
 export const ANCORA_DOS_DADOS = '#sheet-data';
 export const DADOS_DA_PLANILHA = `${CAMINHOS.pessoas}${ANCORA_DOS_DADOS}`;
 
-/** O mesmo, das partidas oficiais. */
-export const ANCORA_DAS_PARTIDAS = '#official-matches';
-export const PARTIDAS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DAS_PARTIDAS}`;
-
-/** E dos stats agregados. */
+/** O mesmo, dos stats agregados. */
 export const ANCORA_DOS_STATS = '#aggregated-stats';
 export const STATS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DOS_STATS}`;
 
-export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'partidas' | 'stats';
+export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'stats';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
@@ -50,12 +45,11 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   round: CAMINHOS.round,
   tabela: CAMINHOS.tabelaDeRounds,
   goals: CAMINHOS.goals,
-  partidas: CAMINHOS.partidas,
   stats: CAMINHOS.stats,
 };
 
 /**
- * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds), os goals e, no fim, as partidas oficiais. O nome
+ * Na ordem do menu: primeiro os números (mapas, strats, jogadores), depois as listas (VODs e rounds), os goals e, no fim, os stats do cenário. O nome
  * (chave em textos/comum) e as telas de cada destino: o menu leva à primeira que a pessoa pode ver.
  */
 export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
@@ -66,7 +60,6 @@ export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'vods', telas: ['vods'] },
   { id: 'rounds', telas: ['rounds', 'tabela'] },
   { id: 'goals', telas: ['goals'] },
-  { id: 'partidas', telas: ['partidas'] },
   { id: 'stats', telas: ['stats'] },
 ];
 

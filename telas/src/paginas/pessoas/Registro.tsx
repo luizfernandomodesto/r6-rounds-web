@@ -12,7 +12,7 @@ import { usePedido } from '../../nucleo/usePedido';
 import { logos as L } from '../../textos/logos';
 import { pessoas as T } from '../../textos/pessoas';
 import { preencher } from '../../textos/tipos';
-import { nomesDaVisao, quadradosQueSairam, visao as V } from '../../textos/visao';
+import { nomesDaVisao, quadradosQueSairam, telasQueSairam, visao as V } from '../../textos/visao';
 
 /** Na primeira olhada, só os últimos: o resto a um toque. */
 const NO_COMECO = 8;
@@ -43,6 +43,8 @@ export function Registro() {
   const texto = (e: EventoDoRegistro): string => {
     const base = preencher(EVENTOS[e.tipo][lingua], { quem: e.quem ?? t(T.planilha), alvo: e.alvo ?? '\u2013' });
     const item = String(e.detalhe?.item ?? '');
+    const saiu = telasQueSairam[item.split('.')[0]!];
+    if (saiu) return t(T.comItem, { texto: base, item: t(saiu) });
     const titulo = ehItem(item) ? nomesDaVisao[item] : quadradosQueSairam[item];
     if (titulo) {
       const nome = t(titulo);

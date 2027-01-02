@@ -147,53 +147,6 @@ chegando (esse termina em `envio_incompleto`). Com o último pedaço o envio est
 (`304` se ela serve). Com `Range` vem um `206` de até 4 MB por vez, e o `<video>` pede o resto sozinho. A conferência é no
 começo do pedido: a conta bloqueada no meio de um download termina o que já descia (no máximo um arquivo) e não começa outro.
 
-### As partidas oficiais
-
-Vêm de um site de estatísticas, pelo coletor (`ferramentas/partidas.ts`), e não da planilha. Tipos e regras: `shared/partidas.ts`.
-
-**Os times daqui não são os dos treinos**, mesmo com o nome igual: nome e logo são os da fonte, sem apelido, sem nome exibido e sem as logos de
-People. Nada das oficiais importa `shared/times.ts` nem `servidor/logos.ts`, e vice-versa (`testes/nome-cru.test.ts` confere).
-
-| Rota | Corpo | Resposta | Erros próprios |
-| --- | --- | --- | --- |
-| `GET /api/partidas` | | `{partidas, ligas}`, da mais nova à mais velha, sem veto nem números; `ligas` tem a liga e a temporada dos campeonatos da lista; para administradores também `situacao` | `nao_achei` para quem não vê a tela |
-| `GET /api/partidas/logos` | | `{logos}`: a imagem de cada time da lista, pelo nome dele, pronta para o `src` (`data:image/webp`). Quem não está aparece com as iniciais | `nao_achei` |
-| `GET /api/partidas/:id` | | `{partida}`; `veto`, `numeros` (dos times) e `jogadores` vêm `null` para quem não os vê. Os dois últimos andam juntos em Visibility | `nao_achei` |
-| `GET /api/admin/partidas` | | `{situacao, config, guardadas, semPartida, invalidas, ultima, relendo, chave}` | |
-| `POST /api/admin/partidas/config` | `{tudo, campeonatos, times, combinar, dias, pausa, teto, intervalo}`: `tudo` é `sim` ou `nao`; listas com um nome por linha; `-` = vazio | o mesmo do `GET` | `campo_invalido` |
-| `POST /api/admin/partidas/pausar` | | o mesmo do `GET` | |
-| `POST /api/admin/partidas/retomar` | | o mesmo do `GET` | |
-| `POST /api/admin/partidas/reler` | | o mesmo do `GET`; as próximas rodadas leem todas de novo | |
-| `POST /api/admin/partidas/:id/desfazer` | | o mesmo do `GET`; desfaz a última gravação e **pausa** a sincronização | `estado_errado` se não é a última |
-| `POST /api/admin/partidas/chave` | | `{chave}`, uma vez só | |
-
-- Número que a fonte não tem, inclusive placar, é `null`, e a tela escreve um traço: nunca zero. Rounds por lado em cada mapa e bans de operador não existem na fonte.
-- O apelido do jogador e o nome do time são os da fonte, sem mexer. No filtro, `times` pede o nome inteiro: só maiúscula, acento e espaço a mais não contam.
-- `tudo` traz todas as partidas da fonte: as listas continuam guardadas, mas não valem; `dias` continua valendo. Sem `tudo` e sem lista nenhuma, nada é lido nem aparece.
-- Só aparece o que está no filtro de agora: o que saiu dele continua guardado e volta se o filtro voltar.
-- `situacao.fase`: `sem_chave`, `sem_filtro`, `pausada` (por alguém, de propósito), `falhou` (nada foi gravado), `parcial` (a fonte caiu no meio, e só
-  entrou o que já tinha sido lido; `sucessoEm` continua sendo o da última completa), `nunca`, `atrasada` (mais de dois intervalos e uma hora sem notícia),
-  `filtro_novo` (a lista mudou depois da última rodada, ou ela foi desfeita), `carregando` (o teto de páginas deixou partidas para a próxima) ou `em_dia`.
-
-**O coletor** fala por quatro rotas assinadas como as da planilha, com uma chave só dele (a de uma não abre as da outra):
-`/api/envio/partidas/estado` (o filtro e o que já está guardado), `/api/envio/partidas` (em gzip: as lidas, as conferidas, o caminho das logos e o tamanho da fonte), `/api/envio/partidas/logos`
-(em gzip, depois das partidas: as imagens novas, em WebP de até 144 × 108) e `/api/envio/partidas/falha`. A gravação é uma transação só e exige a `base` lida no estado: o envio feito antes de alguém desfazer ou
-mudar o filtro é recusado (`velha`), e o mesmo envio repetido recebe a mesma resposta, sem gravar de novo. Pausada, recusa (`estado_errado`). Fonte vazia ou mais de 10% menor não entra (`vazia`, `muito_menor`).
-
-- **O que já está guardado não some numa releitura** (`semPerder`): a parte que veio vazia (mapas, veto, números ou jogadores) ou só com traços fica como estava e, se a
-  página trouxe `#N/A` em algum lugar (`comErro`), também a que viria com menos dados. O resto da partida é atualizado, e a
-  página é aberta de novo na rodada seguinte, até vir inteira.
-- **Página com defeito** fica de fora, é contada em `invalidas` e volta na rodada seguinte, por último. A rodada para sem gravar nada se, numa só vez, aparecerem
-  mais do que **10% das páginas que ela vai abrir, e no mínimo 2** (`limiteDeTortas`): aí é a fonte que mudou de jeito. As que já vinham com defeito não contam.
-  Uma página que a fonte nunca entrega (um 500 só dela) também é só uma página com defeito: quem diz que a fonte caiu é a página seguinte.
-  Também para se quase todas (mais de 90%) vierem sem jogadores.
-- **Parcial:** a fonte para de responder (rede, 429 ou 5xx, depois das tentativas) e o que já tinha sido lido entra, com `parcial` dizendo o motivo. Uma recusa
-  (401, 403) não: a rodada para na hora e nada é gravado. Desfazer serve para a parcial como para qualquer outra.
-- **Logos:** o coletor só busca caminhos da própria fonte, sem seguir desvio, com até 3 MB e 25 milhões de pontos, e converte tudo para WebP (o SVG também: ele
-  nunca é guardado). O servidor confere de novo. Cada uma é pedida outra vez quando o caminho muda, ou uma vez por semana com a marca da fonte (304 = não baixa).
-  Um SVG com imagem embutida ou comprimido é recusado. Uma que falha não para nada (a anterior do time continua), e desfazer uma gravação de partidas não mexe nas logos.
-- As guardadas no formato antigo aparecem na lista e são relidas sozinhas, uma vez, para ganhar os números dos times.
-
 ### Stats agregados (r6tv.online)
 
 Estatísticas de mapas, times, jogadores e operadores vindas de r6tv.online (winrates, picks, bans, performance). O coletor (`ferramentas/scraper/`) roda no GitHub Actions, processa os JSON públicos da fonte e manda para o site.
@@ -298,7 +251,7 @@ administrador troca em People; a planilha não muda, e o nome dela continua send
 - `usuarios[].jogador` é o jogador ligado (ou `null`). A lista para escolher sai dos dados (`dados.jogadores[].nome`): o
   servidor não lê a planilha e aceita qualquer nome de 1 a 60 letras. Ligar e desligar entram no registro.
 - `bloquear`, `remover` e deixar de ser administrador também desligam o que a pessoa criou como administrador: os links de senha nova que
-  gerou e as senhas da planilha, das partidas oficiais e dos stats, se foi ela quem gerou (`usuarios[].fezAChave`, `fezAChaveDasPartidas` e `fezAChaveDosStats`: avise na confirmação).
+  gerou e as senhas da planilha e dos stats, se foi ela quem gerou (`usuarios[].fezAChave` e `fezAChaveDosStats`: avise na confirmação).
 - `recusar` apaga o link de senha da pessoa.
 - Situação errada para a ação (outra pessoa já resolveu): `409 estado_errado` → recarregar a lista.
 - **Dono**: o primeiro administrador (`usuarios[].dono: true`, um só). `bloquear`, `remover`, `staff`, `player` e `desconectar`
@@ -330,7 +283,7 @@ O que está escondido não sai do servidor: em `GET /api/dados`, as colunas que 
 (`shared/corte.ts`). As linhas e os títulos ficam no lugar. A versão (`ETag`) muda junto, então a cópia que o navegador tinha não
 serve mais. Quadrado novo: pôr em `QUADRADOS` com tudo o que ele usa; se faltar algo, ele aparece vazio para quem não vê o resto.
 
-Os goals (`goals.*` e `inicio.goals`), a agenda (`inicio.agenda`) as partidas oficiais (`partidas.*`) e os stats agregados (`stats.*`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
+Os goals (`goals.*` e `inicio.goals`), a agenda (`inicio.agenda`) e os stats agregados (`stats.*`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
 recebe nem a lista de scrims.
 
 ## O envio da planilha (só o script do Google usa)

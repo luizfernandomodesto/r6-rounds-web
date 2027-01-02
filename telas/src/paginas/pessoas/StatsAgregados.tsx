@@ -81,7 +81,7 @@ export function StatsAgregados({ aoMudar, mudancas }: { aoMudar: () => void; mud
       {atual && <p className="nota">{t(T.tamanho, { times: atual.contagem.times, jogadores: atual.contagem.jogadores, mapas: atual.contagem.mapas })}</p>}
 
       {anteriores.length > 0 && (
-        <div className="po-parte">
+        <div className="st-parte">
           <h3>{t(T.anteriores)}</h3>
           <ul className="st-anteriores">
             {anteriores.map((a) => (
@@ -96,7 +96,7 @@ export function StatsAgregados({ aoMudar, mudancas }: { aoMudar: () => void; mud
         </div>
       )}
 
-      <div className="po-parte">
+      <div className="st-parte">
         <h3>{t(T.chave)}</h3>
         <p className="nota">
           {t(T.chaveTexto)} {chave.criadaEm === null ? t(T.semChaveAinda) : t(T.chaveCriada, quando(chave.criadaEm))}

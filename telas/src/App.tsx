@@ -17,7 +17,6 @@ import { Goals } from './paginas/goals/Goals';
 import { Inicio, type PaginaDeDados } from './paginas/inicio/Inicio';
 import { Jogadores } from './paginas/jogadores/Jogadores';
 import { Mapas } from './paginas/mapas/Mapas';
-import { Partidas } from './paginas/partidas/Partidas';
 import { Pessoas } from './paginas/pessoas/Pessoas';
 import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
@@ -31,7 +30,6 @@ import { comum } from './textos/comum';
 import { conta } from './textos/conta';
 import { jogadores } from './textos/jogadores';
 import { mapas } from './textos/mapas';
-import { partidas } from './textos/partidas';
 import { pessoas } from './textos/pessoas';
 import { rounds } from './textos/rounds';
 import { statsPage } from './textos/statsPage';
@@ -98,8 +96,6 @@ const ROTAS: Record<string, Rota> = {
   [CAMINHOS.tabelaDeRounds]: { destino: 'rounds', titulo: rounds.tabelaCompleta, classe: 'pg-rounds pg-tabela-rounds', comDados: (p) => <Tabelas {...p} /> },
   // os goals não vêm da planilha: a tela abre mesmo sem ela
   [CAMINHOS.goals]: { destino: 'goals', titulo: comum.goals, classe: 'pg-goals', semDados: () => <Goals /> },
-  // as partidas oficiais também não
-  [CAMINHOS.partidas]: { destino: 'partidas', titulo: partidas.titulo, classe: 'pg-partidas', semDados: () => <Partidas /> },
   // stats agregados do r6tv.online: também não vêm da planilha
   [CAMINHOS.stats]: { destino: 'stats', titulo: statsPage.titulo, classe: 'pg-stats', semDados: () => <Stats /> },
   [CAMINHOS.pessoas]: { destino: null, titulo: pessoas.titulo, classe: 'pg-pessoas', soAdmin: true, semDados: () => <Pessoas /> },

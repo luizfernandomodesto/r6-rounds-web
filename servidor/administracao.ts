@@ -26,11 +26,11 @@ export function listarUsuarios(b: Banco): RespostaUsuarios {
        FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
     b.agora(),
   );
-  const [autorDaChave, autorDaDasPartidas, autorDaStats] = [b.lerAjuste(ajustesDaChave('envio').autor), b.lerAjuste(ajustesDaChave('partidas').autor), b.lerAjuste(ajustesDaChave('stats').autor)];
+  const [autorDaChave, autorDaStats] = [b.lerAjuste(ajustesDaChave('envio').autor), b.lerAjuste(ajustesDaChave('stats').autor)];
   const usuarios: UsuarioNaLista[] = linhas.map((l) => ({
     id: l.id, nome: l.nome, login: l.login, estado: l.estado, papel: l.papel, criadoEm: l.criado_em,
     decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes, jogador: l.jogador, dono: l.dono === 1,
-    fezAChave: l.id === autorDaChave, fezAChaveDasPartidas: l.id === autorDaDasPartidas, fezAChaveDosStats: l.id === autorDaStats,
+    fezAChave: l.id === autorDaChave, fezAChaveDosStats: l.id === autorDaStats,
   }));
   return { usuarios };
 }
@@ -46,15 +46,15 @@ function protegerDono(alvo: Alvo): void {
 
 /**
  * Quem perde o lugar de administrador (ou a entrada) leva embora o que criou e ainda abre portas: os links de senha
- * nova que gerou e as senhas da planilha e dos coletores, se foi ele quem gerou.
+ * nova que gerou e as senhas da planilha e dos stats, se foi ele quem gerou.
  */
 function desligarOQueCriou(b: Banco, alvo: Alvo, quem: string): void {
   b.rodar('DELETE FROM links_de_senha WHERE criado_por = ?', alvo.id);
-  for (const de of ['envio', 'partidas', 'stats'] as const) {
+  for (const de of ['envio', 'stats'] as const) {
     const ajustes = ajustesDaChave(de);
     if (b.lerAjuste(ajustes.autor) !== alvo.id) continue;
     for (const nome of Object.values(ajustes)) b.gravarAjuste(nome, null);
-    b.anotar(({ envio: 'chave_envio_desligada', partidas: 'chave_partidas_desligada', stats: 'chave_stats_desligada' } as const)[de], { quem, alvo: alvo.nome });
+    b.anotar(({ envio: 'chave_envio_desligada', stats: 'chave_stats_desligada' } as const)[de], { quem, alvo: alvo.nome });
   }
 }
 

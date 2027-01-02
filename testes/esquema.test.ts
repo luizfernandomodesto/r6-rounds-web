@@ -27,6 +27,7 @@ const PASSO_DAS_PARTIDAS = 20;
 const PASSO_DAS_LOGOS_OFICIAIS = 21;
 const PASSO_DOS_STATS = 22;
 const PASSO_DOS_STATS_DE_ANTES = 23;
+const PASSO_SEM_A_CHAVE_DAS_PARTIDAS = 24;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -421,6 +422,17 @@ describe('o passo dos nomes de time', () => {
     expect(b.prepare('SELECT COUNT(*) AS n FROM stats_de_antes').get()).toMatchObject({ n: 0 });
     expect(b.prepare('SELECT versao, recebido_em FROM stats').get()).toMatchObject({ versao: 'v', recebido_em: 2 });
     expect(PASSOS[PASSO_DOS_STATS_DE_ANTES]!.match(/\b(ALTER|DROP|DELETE|UPDATE|INSERT|REPLACE)\b/g)).toBeNull();
-    expect(PASSOS).toHaveLength(PASSO_DOS_STATS_DE_ANTES + 1);
+  });
+
+  it('a tela das partidas oficiais saiu: só a chave do coletor dela é apagada, e as partidas, o filtro e as outras chaves ficam', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_SEM_A_CHAVE_DAS_PARTIDAS)) b.exec(passo);
+    b.exec("INSERT INTO partidas VALUES ('p', '2031-01-01', '{}', 'h', 'i', NULL, 1)");
+    const ajustes = ['chave_envio_sal', 'chave_stats_de', 'chave_stats_em', 'chave_stats_sal', 'partidas_config'];
+    for (const chave of [...ajustes, 'chave_partidas_sal', 'chave_partidas_em', 'chave_partidas_de']) b.prepare('INSERT INTO ajustes (chave, valor) VALUES (?, ?)').run(chave, 'x');
+    b.exec(PASSOS[PASSO_SEM_A_CHAVE_DAS_PARTIDAS]!);
+    expect(b.prepare('SELECT chave FROM ajustes ORDER BY chave').all().map((l) => l['chave'])).toEqual(ajustes);
+    expect(b.prepare('SELECT COUNT(*) AS n FROM partidas').get()).toMatchObject({ n: 1 });
+    expect(PASSOS).toHaveLength(PASSO_SEM_A_CHAVE_DAS_PARTIDAS + 1);
   });
 });
