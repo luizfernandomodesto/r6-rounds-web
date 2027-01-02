@@ -22,6 +22,7 @@ import { Pessoas } from './paginas/pessoas/Pessoas';
 import { Rounds } from './paginas/rounds/Rounds';
 import { Tabelas } from './paginas/rounds/Tabelas';
 import { UmRound } from './paginas/rounds/UmRound';
+import { Stats } from './paginas/stats/Stats';
 import { Strats } from './paginas/strats/Strats';
 import { Visao } from './paginas/visao/Visao';
 import { BuscaDeVods } from './paginas/vods/BuscaDeVods';
@@ -33,6 +34,7 @@ import { mapas } from './textos/mapas';
 import { partidas } from './textos/partidas';
 import { pessoas } from './textos/pessoas';
 import { rounds } from './textos/rounds';
+import { statsPage } from './textos/statsPage';
 import { strats } from './textos/strats';
 import type { Texto } from './textos/tipos';
 import { visao } from './textos/visao';
@@ -98,6 +100,8 @@ const ROTAS: Record<string, Rota> = {
   [CAMINHOS.goals]: { destino: 'goals', titulo: comum.goals, classe: 'pg-goals', semDados: () => <Goals /> },
   // as partidas oficiais também não
   [CAMINHOS.partidas]: { destino: 'partidas', titulo: partidas.titulo, classe: 'pg-partidas', semDados: () => <Partidas /> },
+  // stats agregados do r6tv.online: também não vêm da planilha
+  [CAMINHOS.stats]: { destino: 'stats', titulo: statsPage.titulo, classe: 'pg-stats', semDados: () => <Stats /> },
   [CAMINHOS.pessoas]: { destino: null, titulo: pessoas.titulo, classe: 'pg-pessoas', soAdmin: true, semDados: () => <Pessoas /> },
   [CAMINHOS.visao]: { destino: null, titulo: visao.titulo, classe: 'pg-visao', soAdmin: true, semDados: () => <Visao /> },
   [CAMINHOS.conta]: { destino: null, titulo: conta.titulo, classe: 'pg-conta', semDados: () => <Conta /> },

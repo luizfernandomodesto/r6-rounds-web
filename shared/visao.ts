@@ -125,6 +125,12 @@ export const QUADRADOS = {
   'partidas.lista': [],
   'partidas.veto': [],
   'partidas.jogadores': [],
+
+  // stats agregados do r6tv.online (shared/stats.ts): não vêm da planilha
+  'stats.times': [],
+  'stats.bombsites': [],
+  'stats.jogadores': [],
+  'stats.operadores': [],
 } as const satisfies Record<string, readonly Parte[]>;
 export type Quadrado = keyof typeof QUADRADOS;
 type TelaDe<Q extends string> = Q extends `${infer T}.${string}` ? T : never;
@@ -177,7 +183,7 @@ export function comMudanca(escondidos: ReadonlySet<Item>, item: Item, esconder: 
 }
 
 /** Não usa nada da planilha, nem os filtros. */
-const semPlanilha = (q: Quadrado): boolean => telaDo(q) === 'goals' || telaDo(q) === 'partidas' || q === 'inicio.goals' || q === 'inicio.agenda';
+const semPlanilha = (q: Quadrado): boolean => telaDo(q) === 'goals' || telaDo(q) === 'partidas' || telaDo(q) === 'stats' || q === 'inicio.goals' || q === 'inicio.agenda';
 
 /** Tudo o que os quadrados à vista usam. Vazio = nada da planilha à vista. */
 export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {

@@ -7,6 +7,7 @@ import { mapas } from './mapas';
 import { operadores } from './operadores';
 import { partidas } from './partidas';
 import { rounds } from './rounds';
+import { statsPage } from './statsPage';
 import { strats } from './strats';
 import { tabelas } from './tabelas';
 import type { Texto } from './tipos';
@@ -117,6 +118,12 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'partidas.lista': partidas.lista,
   'partidas.veto': partidas.veto,
   'partidas.jogadores': partidas.jogadores,
+
+  stats: statsPage.titulo,
+  'stats.times': statsPage.abaTimes,
+  'stats.bombsites': statsPage.abaBombsites,
+  'stats.jogadores': statsPage.abaJogadores,
+  'stats.operadores': statsPage.abaOperadores,
 };
 
 /** Os quadrados que já saíram do site: o registro de atividade antigo ainda fala deles, e continua dizendo o quê. */

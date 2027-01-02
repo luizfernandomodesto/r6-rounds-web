@@ -1502,3 +1502,18 @@ html:has(.card-janela[open]) { overflow: hidden; }
   .po-filtros :is(.escolha, select) { width: 100%; }
   .po-filtros :is(.vod-busca, .vod-busca + .escolha) { grid-column: 1 / -1; }
 }
+
+/* Stats agregados */
+.st-filtros { flex-wrap: wrap; gap: 8px; }
+.st-filtros .escolha, .st-filtros select { min-width: 0; max-width: 100%; }
+.st-abas { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-in); background: var(--suave); }
+.st-abas button { flex: 1; padding: 6px 14px; border: 0; border-radius: calc(var(--r-in) - 2px); background: none; font-weight: 600; font-size: var(--t-p); cursor: pointer; color: var(--tinta-3); transition: background .12s, color .12s; white-space: nowrap; }
+.st-abas button.ativo { background: var(--fundo); color: var(--tinta); box-shadow: var(--sombra-escolhido); }
+.st-nota { margin-bottom: 14px; }
+.st-mais { margin-top: 14px; }
+.pg-stats .rolagem table small { color: var(--tinta-3); margin-left: 6px; }
+@media (max-width: 640px) {
+  .cabeca .st-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .st-filtros :is(.escolha, select) { width: 100%; }
+  .st-filtros .st-abas { grid-column: 1 / -1; }
+}

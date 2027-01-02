@@ -13,6 +13,7 @@ export const CAMINHOS = {
   tabelaDeRounds: '/rounds/table',
   goals: '/goals',
   partidas: '/matches',
+  stats: '/stats',
   pessoas: '/people',
   visao: '/visibility',
   conta: '/account',
@@ -31,7 +32,7 @@ export const DADOS_DA_PLANILHA = `${CAMINHOS.pessoas}${ANCORA_DOS_DADOS}`;
 export const ANCORA_DAS_PARTIDAS = '#official-matches';
 export const PARTIDAS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DAS_PARTIDAS}`;
 
-export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'partidas';
+export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'partidas' | 'stats';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */
 export const CAMINHO_DA_TELA: Record<Tela, string> = {
@@ -46,6 +47,7 @@ export const CAMINHO_DA_TELA: Record<Tela, string> = {
   tabela: CAMINHOS.tabelaDeRounds,
   goals: CAMINHOS.goals,
   partidas: CAMINHOS.partidas,
+  stats: CAMINHOS.stats,
 };
 
 /**
@@ -61,6 +63,7 @@ export const DESTINOS: readonly { id: Destino; telas: readonly Tela[] }[] = [
   { id: 'rounds', telas: ['rounds', 'tabela'] },
   { id: 'goals', telas: ['goals'] },
   { id: 'partidas', telas: ['partidas'] },
+  { id: 'stats', telas: ['stats'] },
 ];
 
 /** "/maps/" e "/maps" são a mesma página. */
