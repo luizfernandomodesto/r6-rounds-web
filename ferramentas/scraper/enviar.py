@@ -58,13 +58,16 @@ def enviar(endereco: str, chave: str, arquivo: Path) -> None:
     conteudo = arquivo.read_text("utf-8")
     json.loads(conteudo)  # valida antes de enviar
     corpo = gzip.compress(conteudo.encode("utf-8"))
-    print(f"enviando {arquivo.name} ({len(corpo)} bytes comprimidos, {len(conteudo)} aberto)")
+    destino = endereco.rstrip("/") + ROTA
+    print(f"  destino: {ROTA}")
+    print(f"  enviando {arquivo.name} ({len(corpo)} bytes comprimidos, {len(conteudo)} aberto)")
+    sys.stdout.flush()
 
     for vez in range(1, TENTATIVAS + 1):
         cabecalhos = assinar(chave, ROTA, corpo)
         try:
             r = httpx.post(
-                endereco.rstrip("/") + ROTA,
+                destino,
                 content=corpo,
                 headers=cabecalhos,
                 timeout=60,
@@ -72,20 +75,25 @@ def enviar(endereco: str, chave: str, arquivo: Path) -> None:
             )
             if r.status_code < 300:
                 dados = r.json()
-                print(f"ok: {dados}")
+                print(f"  ok: {dados}")
                 return
             if r.status_code < 500:
                 try:
                     erro = r.json()
                 except Exception:
                     erro = r.text[:200]
-                raise SystemExit(f"site recusou ({r.status_code}): {erro}")
+                print(f"  [ERRO] site recusou ({r.status_code}): {erro}")
+                sys.stdout.flush()
+                raise SystemExit(1)
         except httpx.HTTPError as e:
-            print(f"tentativa {vez}/{TENTATIVAS} falhou: {e}")
+            print(f"  tentativa {vez}/{TENTATIVAS} falhou: {e}")
+            sys.stdout.flush()
         if vez < TENTATIVAS:
             time.sleep(2**vez)
 
-    raise SystemExit(f"site não respondeu depois de {TENTATIVAS} tentativas")
+    print(f"  [ERRO] site não respondeu depois de {TENTATIVAS} tentativas")
+    sys.stdout.flush()
+    raise SystemExit(1)
 
 
 def main() -> None:
