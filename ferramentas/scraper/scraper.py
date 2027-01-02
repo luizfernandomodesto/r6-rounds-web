@@ -143,8 +143,11 @@ class Scraper:
         """Busca um lote de rotas com pausa entre requisições."""
         cookies = self._solver.cookies
         headers = self._solver.headers
+        proxy = self._solver.proxy
 
-        async with httpx.AsyncClient(cookies=cookies, headers=headers) as client:
+        async with httpx.AsyncClient(
+            cookies=cookies, headers=headers, proxy=proxy
+        ) as client:
             results = []
             for i, route in enumerate(routes):
                 result = await self.fetch_page(client, route)

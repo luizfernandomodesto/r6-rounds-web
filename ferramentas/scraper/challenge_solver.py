@@ -24,6 +24,7 @@ class ChallengeSolver:
         self._cookies: dict[str, str] = {}
         self._headers: dict[str, str] = {}
         self._user_agent: str = ""
+        self._proxy: str | None = None
         self._solved_at: float = 0
 
     @property
@@ -39,6 +40,10 @@ class ChallengeSolver:
     @property
     def headers(self) -> dict[str, str]:
         return dict(self._headers)
+
+    @property
+    def proxy(self) -> str | None:
+        return self._proxy
 
     def _build_api_headers(self) -> dict[str, str]:
         h = {"Content-Type": "application/json"}
@@ -148,6 +153,19 @@ class ChallengeSolver:
         if extra_headers:
             self._headers.update(extra_headers)
             print(f"    [Sessão] Headers extras aplicados: {list(extra_headers.keys())}")
+
+        # Proxy/exit address — vincula o tráfego ao mesmo IP usado pelo
+        # ProofOfBot. Sem isso, a Cloudflare pode rejeitar o cf_clearance.
+        # Se a API não retornar proxy, fica None e o httpx ignora.
+        self._proxy = (
+            solution.get("proxy")
+            or solution.get("proxy_url")
+            or solution.get("proxyUrl")
+        )
+        if self._proxy:
+            print(f"    [Sessão] Proxy vinculado: {self._proxy}")
+        else:
+            print("    [Sessão] Nenhum proxy retornado (usando IP local)")
 
         self._solved_at = time.time()
         print(f"[OK] Desafio resolvido! Cookies: {list(self._cookies.keys())}")
