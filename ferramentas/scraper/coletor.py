@@ -29,6 +29,9 @@ MAP_SLUGS = [
     "villa",
 ]
 
+# O que cada mapa tem que trazer: (bloco, chave com o conteúdo dentro dele)
+PARTES = [("tlData", "t"), ("plData", "p"), ("opsData", "ops"), ("banData", "op"), ("siteData", "sites")]
+
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "resultados", "dados")
 
 BASE_URL = os.getenv("TARGET_BASE_URL", "https://r6tv.online").rstrip("/")
@@ -80,11 +83,11 @@ async def fetch_map(client: httpx.AsyncClient, slug: str) -> dict:
     result["opsData"] = api_data.get("opsData")
     result["siteData"] = api_data.get("siteData")
 
-    site_data = result.get("siteData") or {}
-    if not site_data.get("sites"):
-        result["error"] = "siteData.sites ausente ou vazio"
-        print(f"  [!] /api/maps/{slug}/data: siteData.sites ausente — estrutura mudou?")
-        return result
+    for parte, dentro in PARTES:
+        if not (result.get(parte) or {}).get(dentro):
+            result["error"] = f"{parte}.{dentro} ausente ou vazio"
+            print(f"  [!] {slug}: {parte}.{dentro} ausente — estrutura mudou?")
+            return result
 
     result["ok"] = True
     return result

@@ -327,4 +327,17 @@ export const PASSOS: readonly string[] = [
     recebido_em INTEGER NOT NULL
   );
   `,
+  `
+  -- As versões anteriores dos stats (stats.ts), para o administrador voltar a uma delas. contagem = o tamanho dela (JSON);
+  -- conferido_em = a última coleta que a trouxe. Só uma tabela nova: a versão do site de antes disto continua funcionando com o banco
+  CREATE TABLE stats_de_antes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    versao       TEXT NOT NULL,
+    corpo        BLOB NOT NULL,
+    tamanho      INTEGER NOT NULL,
+    recebido_em  INTEGER NOT NULL,
+    conferido_em INTEGER NOT NULL,
+    contagem     TEXT NOT NULL
+  );
+  `,
 ];

@@ -46,15 +46,15 @@ function protegerDono(alvo: Alvo): void {
 
 /**
  * Quem perde o lugar de administrador (ou a entrada) leva embora o que criou e ainda abre portas: os links de senha
- * nova que gerou e a senha da planilha, se foi ele quem gerou.
+ * nova que gerou e as senhas da planilha e dos coletores, se foi ele quem gerou.
  */
 function desligarOQueCriou(b: Banco, alvo: Alvo, quem: string): void {
   b.rodar('DELETE FROM links_de_senha WHERE criado_por = ?', alvo.id);
-  for (const de of ['envio', 'partidas'] as const) {
+  for (const de of ['envio', 'partidas', 'stats'] as const) {
     const ajustes = ajustesDaChave(de);
     if (b.lerAjuste(ajustes.autor) !== alvo.id) continue;
     for (const nome of Object.values(ajustes)) b.gravarAjuste(nome, null);
-    b.anotar(de === 'envio' ? 'chave_envio_desligada' : 'chave_partidas_desligada', { quem, alvo: alvo.nome });
+    b.anotar(({ envio: 'chave_envio_desligada', partidas: 'chave_partidas_desligada', stats: 'chave_stats_desligada' } as const)[de], { quem, alvo: alvo.nome });
   }
 }
 

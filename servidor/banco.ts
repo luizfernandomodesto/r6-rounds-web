@@ -14,7 +14,7 @@ const DE_GOALS = "('criou_goal', 'mudou_goal', 'apagou_goal')";
 const A_PARTE: ReadonlySet<TipoDeEvento> = new Set<TipoDeEvento>([
   'trocou_logo', 'tirou_logo', 'mudou_logo_de_time', 'adicionou_time', 'apagou_time', 'mudou_nome_de_time', 'restaurou_nome_de_time',
   'gerou_chave_partidas', 'chave_partidas_desligada', 'mudou_filtro_partidas', 'pausou_partidas', 'retomou_partidas', 'releu_partidas', 'desfez_partidas', 'partidas_falharam', 'partidas_voltaram',
-  'gerou_chave_stats', 'chave_stats_desligada', 'stats_recebidos',
+  'gerou_chave_stats', 'chave_stats_desligada', 'stats_recebidos', 'stats_recusados', 'voltou_stats', 'retomou_stats',
 ]);
 
 type Valor = string | number | ArrayBuffer | null;

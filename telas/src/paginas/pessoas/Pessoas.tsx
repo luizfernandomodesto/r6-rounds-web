@@ -1,5 +1,5 @@
 /**
- * Quem entra no site (aceitar, bloquear, remover, ligar a um jogador), os dados que a planilha manda, as partidas oficiais, o registro do
+ * Quem entra no site (aceitar, bloquear, remover, ligar a um jogador), os dados que a planilha manda, as partidas oficiais, os stats, o registro do
  * que aconteceu e as logos dos times. Só administrador chega aqui, e o servidor confere de novo em cada pedido.
  */
 import { useCallback, useState } from 'react';
@@ -16,6 +16,7 @@ import { DadosDaPlanilha } from './DadosDaPlanilha';
 import { irAsLogos, LogosDosTimes } from './logos/LogosDosTimes';
 import { PartidasOficiais } from './PartidasOficiais';
 import { Registro } from './Registro';
+import { StatsAgregados } from './StatsAgregados';
 
 export function Pessoas() {
   const t = useT();
@@ -43,6 +44,7 @@ export function Pessoas() {
         <div className="pe-coluna">
           <DadosDaPlanilha aoMudar={mudou} mudancas={mudancas} />
           <PartidasOficiais aoMudar={mudou} mudancas={mudancas} />
+          <StatsAgregados aoMudar={mudou} mudancas={mudancas} />
           <Registro key={mudancas} />
         </div>
       </div>

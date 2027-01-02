@@ -1,8 +1,8 @@
 """Envia os stats processados (stats_*.json) para o site, assinado com a chave do coletor.
 
 Variáveis de ambiente:
-  STATS_SITE   — endereço do site (ex.: https://r6tv.online)
-  STATS_CHAVE  — chave gerada pelo administrador em POST /api/admin/stats/chave
+  STATS_SITE   — endereço do SEU site, com https:// (não é o da fonte)
+  STATS_CHAVE  — chave gerada em People > Aggregated Stats
 
 Uso:
   python3 -I ferramentas/scraper/enviar.py                        # acha o mais recente em processados/
@@ -100,8 +100,7 @@ def main() -> None:
     endereco = os.environ.get("STATS_SITE", "").strip()
     chave = os.environ.get("STATS_CHAVE", "").strip()
     if not endereco or not chave:
-        print("STATS_SITE ou STATS_CHAVE não definidos — pulando envio")
-        return
+        raise SystemExit("[ERRO] STATS_SITE ou STATS_CHAVE não definidos")
     arquivo = achar_arquivo(sys.argv[1] if len(sys.argv) > 1 else None)
     enviar(endereco, chave, arquivo)
 

@@ -5,7 +5,9 @@ Scraper de site protegido por Cloudflare usando ProofOfBot.
 Como usar:
   python main.py --test       Teste rápido (1 rota via ProofOfBot)
   python main.py              Todas as rotas via ProofOfBot
-  python main.py --coletar    Coleta dados JSON de todos os mapas (sem ProofOfBot)
+  python main.py --coletar    Coleta dados JSON de todos os mapas (sem ProofOfBot) e manda para o site
+      --sem-enviar            ... sem mandar: só salva em resultados/
+      --aceitar-queda         ... mesmo se vier bem menos que antes (virada de temporada)
 """
 
 import asyncio
@@ -51,6 +53,13 @@ def save_results(results: list[dict]) -> None:
 
 
 async def run_coletar() -> None:
+    enviar_para_o_site = "--sem-enviar" not in sys.argv
+    endereco = os.environ.get("STATS_SITE", "").strip()
+    chave = os.environ.get("STATS_CHAVE", "").strip()
+    # antes de coletar: sem eles a rodada ficaria verde sem ter mandado nada
+    if enviar_para_o_site and not (endereco and chave):
+        raise SystemExit("[ERRO] STATS_SITE ou STATS_CHAVE não definidos (para só coletar, use --sem-enviar)")
+
     from coletor import coletar, save, print_summary
     from parser import parse
 
@@ -66,12 +75,16 @@ async def run_coletar() -> None:
     raw = save(results)
 
     print("\n--- Parser ---")
-    processado = parse(raw)
+    aceitar_queda = "--aceitar-queda" in sys.argv
+    processado = parse(raw, aceitar_queda)
     meta = processado["meta"]
     print(f"  {len(meta['mapas'])} mapas, {meta['total_times']} times, "
           f"{meta['total_jogadores']} jogadores, "
           f"{meta['total_operadores']} operadores, "
           f"{len(meta['eventos'])} eventos")
+
+    if aceitar_queda:
+        processado["aceitar_queda"] = True
 
     import json
     from pathlib import Path
@@ -87,13 +100,11 @@ async def run_coletar() -> None:
         print(f"  [!] {aviso}")
 
     print("\n--- Envio para o site ---")
-    from enviar import enviar
-    endereco = os.environ.get("STATS_SITE", "").strip()
-    chave = os.environ.get("STATS_CHAVE", "").strip()
-    if not endereco or not chave:
-        print("  STATS_SITE ou STATS_CHAVE não definidos — pulando envio")
-    else:
+    if enviar_para_o_site:
+        from enviar import enviar
         enviar(endereco, chave, saida)
+    else:
+        print("  --sem-enviar: nada foi mandado")
 
 
 async def run_scraper() -> None:

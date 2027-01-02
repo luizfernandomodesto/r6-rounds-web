@@ -24,3 +24,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run conferir
+      # o parser dos stats, que só usa o que já vem com o Python
+      - run: python3 -I ferramentas/scraper/testes.py

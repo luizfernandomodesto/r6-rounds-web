@@ -30,6 +30,12 @@ const dois = (n: number): string => String(n).padStart(2, '0');
 /** "01/05/31" (mês/dia, como a planilha) -> "05/01/31" em português. Só o alto das telas e o aviso de planilha parada usam; no resto a data é a da planilha. */
 export const diaNaLingua = (dia: string, lingua: Lingua): string => (lingua === 'pt' ? dia.replace(/^(\d+)\/(\d+)/, '$2/$1') : dia);
 
+/** O dia e a hora de algo que não é da planilha, com o dia na ordem da língua. */
+export function diaEHoraNaLingua(quando: number, lingua: Lingua): { dia: string; hora: string } {
+  const { dia, hora } = diaEHora(quando);
+  return { dia: diaNaLingua(dia, lingua), hora };
+}
+
 /** Dia como na planilha (mm/dd/yy) e hora, pelo relógio e pelo fuso do aparelho de quem está olhando. */
 export function diaEHora(quando: number): { dia: string; hora: string } {
   const d = new Date(quando);

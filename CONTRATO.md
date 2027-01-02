@@ -200,10 +200,19 @@ Estatísticas de mapas, times, jogadores e operadores vindas de r6tv.online (win
 
 | Rota | Corpo | Resposta | Erros |
 |------|-------|----------|-------|
-| `GET /api/stats` | | o JSON processado, com `Content-Encoding: gzip` e `ETag` | `sem_dados` se nunca chegou |
+| `GET /api/stats` | | o JSON processado (tipos em `shared/stats.ts`), com `Content-Encoding: gzip`, `ETag`, `X-Recebida-Em` e `X-Conferida-Em`; para administradores também `X-Aviso` (`pausada`, `recusada` ou `atrasada`) | `sem_dados` se nunca chegou, `nao_existe` para quem não vê a tela |
+| `GET /api/admin/stats` | | `{atual, aviso, recusa, pausa, anteriores, chave}` | |
+| `POST /api/admin/stats/:id/voltar` | | o mesmo do `GET`; põe uma versão anterior no ar e **pausa** a coleta | `estado_errado` se ela não existe mais |
+| `POST /api/admin/stats/retomar` | | o mesmo do `GET` | |
 | `POST /api/admin/stats/chave` | | `{chave}`, uma vez só | |
 
-**O coletor de stats** manda por `/api/envio/stats` (gzip do JSON processado, assinado com a chave dele): `{situacao, tamanho}`. O mesmo JSON repetido recebe `sem_mudanca` sem gravar de novo.
+- A aba escondida (`stats.times`, `stats.bombsites`, `stats.jogadores`, `stats.operadores`) não sai do servidor, e o `ETag` muda junto. Os nomes e as logos dos times ficam: são o filtro das outras abas.
+
+**O coletor de stats** manda por `/api/envio/stats` (gzip do JSON processado, assinado com a chave dele): `{situacao, tamanho}`. Os mesmos dados repetidos recebem `sem_mudanca` sem gravar de novo (a hora da coleta não conta), e com a coleta pausada a resposta é `pausada`.
+São recusados, e o que está no ar continua: `formato` (falta algo que a tela percorre), `vazia` e `muito_menor` (mais de 10% a menos que antes em mapas, eventos, times, jogadores, operadores, bombs ou rounds; `aceitar_queda: true` no JSON
+deixa passar). As 5 últimas versões ficam guardadas. Sem coleta há mais de 49 horas, o site avisa o administrador.
+
+O time de um jogador é o do evento mais recente, pela `ORDEM_DOS_EVENTOS` de `ferramentas/scraper/parser.py`: **evento novo entra nela, no lugar em que aconteceu na temporada**. A ordem da própria fonte não serve, porque lista por último o Six Invitational, que abre a temporada.
 
 ### A agenda
 
@@ -289,7 +298,7 @@ administrador troca em People; a planilha não muda, e o nome dela continua send
 - `usuarios[].jogador` é o jogador ligado (ou `null`). A lista para escolher sai dos dados (`dados.jogadores[].nome`): o
   servidor não lê a planilha e aceita qualquer nome de 1 a 60 letras. Ligar e desligar entram no registro.
 - `bloquear`, `remover` e deixar de ser administrador também desligam o que a pessoa criou como administrador: os links de senha nova que
-  gerou e a senha da planilha, se foi ela quem gerou (`usuarios[].fezAChave`: avise na confirmação).
+  gerou e as senhas da planilha, das partidas oficiais e dos stats, se foi ela quem gerou (`usuarios[].fezAChave`, `fezAChaveDasPartidas` e `fezAChaveDosStats`: avise na confirmação).
 - `recusar` apaga o link de senha da pessoa.
 - Situação errada para a ação (outra pessoa já resolveu): `409 estado_errado` → recarregar a lista.
 - **Dono**: o primeiro administrador (`usuarios[].dono: true`, um só). `bloquear`, `remover`, `staff`, `player` e `desconectar`
@@ -321,7 +330,7 @@ O que está escondido não sai do servidor: em `GET /api/dados`, as colunas que 
 (`shared/corte.ts`). As linhas e os títulos ficam no lugar. A versão (`ETag`) muda junto, então a cópia que o navegador tinha não
 serve mais. Quadrado novo: pôr em `QUADRADOS` com tudo o que ele usa; se faltar algo, ele aparece vazio para quem não vê o resto.
 
-Os goals (`goals.*` e `inicio.goals`), a agenda (`inicio.agenda`) e as partidas oficiais (`partidas.*`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
+Os goals (`goals.*` e `inicio.goals`), a agenda (`inicio.agenda`) as partidas oficiais (`partidas.*`) e os stats agregados (`stats.*`) não vêm da planilha: não usam parte nenhuma, e quem só vê isso não
 recebe nem a lista de scrims.
 
 ## O envio da planilha (só o script do Google usa)

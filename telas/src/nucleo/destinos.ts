@@ -32,6 +32,10 @@ export const DADOS_DA_PLANILHA = `${CAMINHOS.pessoas}${ANCORA_DOS_DADOS}`;
 export const ANCORA_DAS_PARTIDAS = '#official-matches';
 export const PARTIDAS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DAS_PARTIDAS}`;
 
+/** E dos stats agregados. */
+export const ANCORA_DOS_STATS = '#aggregated-stats';
+export const STATS_EM_PESSOAS = `${CAMINHOS.pessoas}${ANCORA_DOS_STATS}`;
+
 export type Destino = 'inicio' | 'mapas' | 'strats' | 'jogadores' | 'vods' | 'rounds' | 'goals' | 'partidas' | 'stats';
 
 /** O endereço de cada tela que o administrador pode esconder (shared/visao.ts). */

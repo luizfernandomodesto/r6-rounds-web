@@ -225,6 +225,9 @@ export const TIPOS_DE_EVENTO = [
   'gerou_chave_stats',
   'chave_stats_desligada',
   'stats_recebidos',
+  'stats_recusados',
+  'voltou_stats',
+  'retomou_stats',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 

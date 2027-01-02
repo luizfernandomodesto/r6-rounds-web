@@ -14,12 +14,26 @@ on:
           - coletar
           - test
           - scrape
+      aceitar_queda:
+        description: A fonte encolheu mesmo (virada de temporada)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  # uma rodada de cada vez, e nunca cortada no meio
+  group: scraper
+  cancel-in-progress: false
 
 jobs:
   scrape:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -42,7 +56,7 @@ jobs:
         run: |
           MODO="${{ inputs.modo || 'coletar' }}"
           if [ "$MODO" = "coletar" ]; then
-            python3 -I ferramentas/scraper/main.py --coletar
+            python3 -I ferramentas/scraper/main.py --coletar ${{ inputs.aceitar_queda && '--aceitar-queda' || '' }}
           elif [ "$MODO" = "test" ]; then
             python3 -I ferramentas/scraper/main.py --test
           else
@@ -50,7 +64,8 @@ jobs:
           fi
 
       - name: Upload dos dados coletados
-        if: inputs.modo == 'coletar' || github.event_name == 'schedule'
+        # também quando o site recusa: é por aqui que se vê o que veio
+        if: ${{ !cancelled() && (inputs.modo == 'coletar' || github.event_name == 'schedule') }}
         uses: actions/upload-artifact@v4
         with:
           name: dados-raspados
