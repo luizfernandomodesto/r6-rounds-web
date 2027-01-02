@@ -2,7 +2,6 @@ import type { Texto } from './tipos';
 
 export const statsPage = {
   titulo: { en: 'Aggregated Stats', pt: 'Stats Agregados' },
-  contagem: { en: '{n} teams', pt: '{n} times' },
 
   abaTimes: { en: 'Teams', pt: 'Times' },
   abaBombsites: { en: 'Bombsites', pt: 'Bombsites' },
@@ -30,8 +29,6 @@ export const statsPage = {
   defWinrate: { en: 'DEF Win%', pt: 'DEF Win%' },
 
   bombsite: { en: 'Bombsite', pt: 'Bombsite' },
-  atkWins: { en: 'ATK Wins', pt: 'Vit. ATK' },
-  defWins: { en: 'DEF Wins', pt: 'Vit. DEF' },
 
   jogador: { en: 'Player', pt: 'Jogador' },
   kills: { en: 'K', pt: 'K' },
@@ -51,4 +48,30 @@ export const statsPage = {
   semStats: { en: 'No Stats Yet', pt: 'Nenhum Stat Ainda' },
   nenhumNoFiltro: { en: 'No results with these filters', pt: 'Nenhum resultado com estes filtros' },
   mostrarMais: { en: 'Show More', pt: 'Mostrar Mais' },
+  coletado: { en: 'Collected {dia} {hora}', pt: 'Coletado em {dia} {hora}' },
+
+  // a coleta (só administrador)
+  atrasada: { en: 'Stats late: nothing since {dia} {hora}.', pt: 'Stats atrasados: nada desde {dia} {hora}.' },
+  recusada: { en: 'The last update was refused. Showing {dia} {hora}.', pt: 'A última coleta foi recusada. Na tela, a de {dia} {hora}.' },
+  pausada: { en: 'Updates paused. Showing {dia} {hora}.', pt: 'Coleta pausada. Na tela, a de {dia} {hora}.' },
+  abrirPainel: { en: 'See Stats Settings', pt: 'Ver Coleta' },
+  motivoDaRecusa: { en: 'Refused {dia} {hora}: {motivo}', pt: 'Recusada em {dia} {hora}: {motivo}' },
+  recusaFormato: { en: 'the data came in an unknown format.', pt: 'os dados vieram num formato desconhecido.' },
+  recusaVazia: { en: 'the data came empty.', pt: 'os dados vieram vazios.' },
+  recusaMenor: { en: 'much less data than before. If correct, run the Scraper on GitHub with "aceitar_queda" checked.', pt: 'bem menos dados que antes. Se estiver certo, rodar o Scraper no GitHub com "aceitar_queda" marcado.' },
+  nenhumaColeta: { en: 'No stats received yet.', pt: 'Nenhum stat recebido ainda.' },
+  tamanho: { en: 'Teams: {times}. Players: {jogadores}. Maps: {mapas}.', pt: 'Times: {times}. Jogadores: {jogadores}. Mapas: {mapas}.' },
+  anteriores: { en: 'Earlier Versions', pt: 'Versões Anteriores' },
+  anterior: { en: '{dia} {hora}, {times} teams, {jogadores} players', pt: '{dia} {hora}, {times} times, {jogadores} jogadores' },
+  voltar: { en: 'Go Back To This Version', pt: 'Voltar Para Esta Versão' },
+  voltarTexto: { en: 'This version goes live, and updates are paused until resumed. The current one moves to the list.', pt: 'Esta versão entra no ar, e a coleta fica pausada até ser retomada. A atual vai para a lista.' },
+  retomar: { en: 'Resume Updates', pt: 'Retomar Coleta' },
+  chave: { en: 'Stats Key', pt: 'Chave Dos Stats' },
+  chaveTexto: { en: 'Goes in the STATS_CHAVE secret on GitHub.', pt: 'Vai no Secret STATS_CHAVE do GitHub.' },
+  semChaveAinda: { en: 'No key yet.', pt: 'Nenhuma chave ainda.' },
+  chaveCriada: { en: 'Created {dia} {hora}.', pt: 'Criada em {dia} {hora}.' },
+  gerarChave: { en: 'Create Stats Key', pt: 'Gerar Chave Dos Stats' },
+  gerarTexto: { en: 'The current key stops working.', pt: 'A chave atual para de funcionar.' },
+  chaveNova: { en: 'New Stats Key', pt: 'Chave Nova Dos Stats' },
+  chaveNovaTexto: { en: 'Shown only now. Goes in the STATS_CHAVE secret on GitHub.', pt: 'Só aparece agora. Vai no Secret STATS_CHAVE do GitHub.' },
 } satisfies Record<string, Texto>;

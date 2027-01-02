@@ -118,4 +118,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   gerou_chave_stats: { pt: '{quem} gerou uma chave nova para os stats agregados', en: '{quem} created a new key for the aggregate stats' },
   chave_stats_desligada: { pt: 'Chave dos stats agregados desligada: foi criada por {alvo}', en: 'Aggregate stats key turned off: it was created by {alvo}' },
   stats_recebidos: { pt: 'Novos stats agregados chegaram', en: 'New aggregate stats arrived' },
+  stats_recusados: { pt: 'Uma coleta dos stats agregados foi recusada', en: 'An aggregate stats update was refused' },
+  voltou_stats: { pt: '{quem} voltou para uma versão anterior dos stats agregados', en: '{quem} went back to an earlier version of the aggregate stats' },
+  retomou_stats: { pt: '{quem} retomou a coleta dos stats agregados', en: '{quem} resumed the aggregate stats updates' },
 };

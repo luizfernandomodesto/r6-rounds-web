@@ -187,6 +187,7 @@ export function Contas({ aoMudar }: { aoMudar: () => void }) {
         {pedida && <p>{t(pedida.texto)}</p>}
         {confirmar && confirmar.u.fezAChave && confirmar.acao !== 'admin' && confirmar.acao !== 'desconectar' && <p>{t(T.chaveVaiParar)}</p>}
         {confirmar && confirmar.u.fezAChaveDasPartidas && confirmar.acao !== 'admin' && confirmar.acao !== 'desconectar' && <p>{t(T.chaveDasPartidasVaiParar)}</p>}
+        {confirmar && confirmar.u.fezAChaveDosStats && confirmar.acao !== 'admin' && confirmar.acao !== 'desconectar' && <p>{t(T.chaveDosStatsVaiParar)}</p>}
       </Janela>
       <Janela
         aberta={apagarTudo}

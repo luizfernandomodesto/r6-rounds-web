@@ -198,5 +198,5 @@ export function partesAVista(escondidos: ReadonlySet<string>): Set<Parte> {
 }
 
 const DE_JOGADOR: ReadonlySet<Parte> = new Set(['rounds.duelista', 'rounds.kills', 'rounds.objetivos', 'rounds.umContraX', 'rounds.tudo', 'eventos', 'eventos.tudo']);
-/** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo, o que se pede a ele nos goals ou os números dele numa partida oficial. */
-export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'partidas.jogadores' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));
+/** Mostra algo de cada jogador: kills, mortes, primeiro duelo, objetivo, o que se pede a ele nos goals ou os números dele no cenário (partidas oficiais e stats). */
+export const temDadosDeJogador = (q: Quadrado): boolean => q === 'inicio.goals' || q === 'goals.jogadores' || q === 'partidas.jogadores' || q === 'stats.jogadores' || (QUADRADOS[q] as readonly Parte[]).some((p) => DE_JOGADOR.has(p));

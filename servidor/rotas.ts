@@ -12,7 +12,7 @@ import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from '.
 import { adicionarTime, apagarTime, guardarLogo, guardarNome, lerLogos, listarTimes, moverLogo, tirarLogo, tirarNome } from './logos';
 import { anotarFalha, desfazerPartidas, estadoParaOColetor, gravarLogosDasPartidas, gravarPartidas, lerLogosDasPartidas, lerPartida, lerPartidas, mudarConfigDasPartidas, mudarPausaDasPartidas, painelDasPartidas, relerPartidas } from './partidas';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
-import { gravarStats, lerStats } from './stats';
+import { gravarStats, lerStats, painelDosStats, retomarStats, voltarStats } from './stats';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
 
@@ -129,12 +129,15 @@ export function criarRotas(b: Banco) {
   app.post('/api/admin/dados/:id/voltar', (c) => voltarPara(b, c, idDe(c)));
   app.get('/api/admin/partidas', (c) => c.json(painelDasPartidas(b)));
   app.post('/api/admin/partidas/chave', (c) => gerarChaveDeEnvio(b, c, 'partidas'));
-  app.post('/api/admin/stats/chave', (c) => gerarChaveDeEnvio(b, c, 'stats'));
   app.post('/api/admin/partidas/config', (c) => mudarConfigDasPartidas(b, c));
   app.post('/api/admin/partidas/pausar', (c) => mudarPausaDasPartidas(b, c, true));
   app.post('/api/admin/partidas/retomar', (c) => mudarPausaDasPartidas(b, c, false));
   app.post('/api/admin/partidas/reler', (c) => relerPartidas(b, c));
   app.post('/api/admin/partidas/:id/desfazer', (c) => desfazerPartidas(b, c, idDe(c)));
+  app.get('/api/admin/stats', (c) => c.json(painelDosStats(b)));
+  app.post('/api/admin/stats/chave', (c) => gerarChaveDeEnvio(b, c, 'stats'));
+  app.post('/api/admin/stats/retomar', (c) => retomarStats(b, c));
+  app.post('/api/admin/stats/:id/voltar', (c) => voltarStats(b, c, idDe(c)));
 
   return app;
 }

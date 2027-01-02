@@ -262,10 +262,14 @@ diante é computador (menu no topo, grade, tudo aberto).
   são brancas) ou, sem ela, as iniciais. O que a fonte não tem aparece como "No data" ou um traço. Nasce só para administradores; em Visibility se
   libera a tela e, dentro dela, a lista, o veto e os jogadores. Só o administrador vê a situação da sincronização e o link para o quadro de People.
   Pausada é um recado comum; atrasada, parcial e com falha são avisos. No quadro, "All Matches" apaga e trava as listas, que continuam escritas, e diz que Last Days vale.
+- **Stats** (`/stats`): os números do cenário inteiro, que também não vêm da planilha. Quatro abas (Teams, Bombsites, Players, Operators), cada uma uma tabela de 50 em 50 linhas que
+  **ordena todas antes de cortar**, com filtros de mapa, evento, time ou operador, e lado (menos em Players, que não vem separado por lado). Com um lado escolhido, Rounds e winrate são
+  só os dele. O time e a logo de um jogador são os de hoje; os números, os do ano inteiro. No alto, a data da coleta. Ao contrário das partidas oficiais, nasce à vista de todos; em
+  Visibility se esconde a tela ou cada aba. Só o administrador vê o aviso de coleta pausada, recusada ou atrasada, com o link para People.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
   remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, os
-  avisos da leitura só para o dono do site, versões anteriores e a senha da planilha), as partidas oficiais (situação, o que sincronizar, pausar, reler, desfazer e a chave) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
+  avisos da leitura só para o dono do site, versões anteriores e a senha da planilha), as partidas oficiais (situação, o que sincronizar, pausar, reler, desfazer e a chave), os stats (última coleta, voltar para uma versão anterior, retomar e a chave) e o registro. Na linha do dono só aparece o jogador (e o link de senha, para ele
   mesmo); na própria linha não há bloquear, remover, desconectar nem mudança de função. O que derruba alguém pede
   confirmação.
   **Team Logos**, no fim (o botão no alto da página leva até lá): um cartão por time da planilha, mais os de "Add Team", com um quadro para

@@ -157,6 +157,26 @@ npm run partidas -- --dry-run --detalhes   # mostra também o que leu (só funci
 npm run partidas                           # grava
 ```
 
+## Stats agregados (coleta automática)
+
+A tela **Stats** mostra os números do cenário inteiro (times, bombs, jogadores e operadores). O GitHub busca uma vez por dia e manda para o site. Player e Staff
+veem a tela desde o começo: para esconder ela ou só uma aba, use **Visibility**.
+
+**Ligar (uma vez só)**
+
+1. No site: **People > Aggregated Stats > Create Stats Key**. Copie: ela aparece uma vez só.
+2. No GitHub: **Settings > Secrets and variables > Actions**. Crie `STATS_SITE` (o endereço do **seu** site, com `https://`), `STATS_CHAVE` (a chave) e `TARGET_BASE_URL` (o endereço
+   da fonte). Sem os dois primeiros, a rodada falha.
+3. **Actions > Scraper > Run workflow**, no modo **coletar**.
+
+| O que você quer | Como |
+| --- | --- |
+| Voltar atrás | **People > Aggregated Stats > Go Back To This Version**. A coleta **fica pausada**, para o erro não entrar de novo. Para voltar ao normal: **Resume Updates** |
+| A última coleta foi recusada | O que estava no site não mudou. **Bem menos dados** e é virada de temporada: rode uma vez com **aceitar_queda** (ele também deixa passar um mapa que a fonte não tem mais). **Formato desconhecido**: o coletor precisa de ajuste |
+| O site diz que está atrasada | Veja em **Actions > Scraper** se a rodada falhou. O GitHub também desliga tarefas agendadas depois de 60 dias sem mudança no repositório |
+| Começou um evento novo | Ponha o nome em `ORDEM_DOS_EVENTOS`, em `ferramentas/scraper/parser.py`, no lugar em que ele aconteceu na temporada (o Six Invitational não precisa): é o que diz em que time cada jogador está hoje. Mapa novo entra em `MAP_SLUGS`, em `coletor.py` |
+| Removeu o administrador que gerou a chave | Ela para de funcionar: gere outra e troque o Secret |
+
 ## Rodar no computador (para quem programa)
 
 Precisa do Node 22.19 ou mais novo.

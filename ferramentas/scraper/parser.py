@@ -22,8 +22,8 @@ Os campos numéricos nunca são arredondados aqui: a UI decide a precisão.
 from __future__ import annotations
 
 import json
-import os
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -41,6 +41,50 @@ TL_FIELDS = [
     "atk_wins", "atk_total", "def_wins", "def_total",
     "maps", "overtimes_won", "overtimes_lost", "overtime_rounds",
 ]
+
+
+# Os eventos de uma temporada, do mais antigo ao mais novo, pelo fim do nome ("europe-mena-league/stage-1" conta como "stage-1"). A fonte
+# não dá a data deles, e a ordem em que os lista engana: o Six Invitational, que abre a temporada em fevereiro, vem por último. Ele não
+# precisa estar aqui: o do ano mais antigo que aparecer é sempre o primeiro. Evento novo entra no lugar em que aconteceu na temporada;
+# enquanto não entrar, conta como o mais recente, e a coleta avisa.
+SIX_INVITATIONAL = "six-invitational-"
+ORDEM_DOS_EVENTOS = (
+    "kickoff",
+    "salt-lake-city-major",
+    "stage-1",
+    "esports-world-cup",
+    "stage-2",
+    "osaka-major",
+)
+
+
+def _fim(evento: str) -> str:
+    return evento.rsplit("/", 1)[-1]
+
+
+def _primeiro(eventos: list[str]) -> list[str]:
+    """O Six Invitational que abre a temporada. Com dois na fonte, o do ano seguinte acabou de acontecer: é como um evento novo."""
+    return sorted({_fim(e) for e in eventos if _fim(e).startswith(SIX_INVITATIONAL)})[:1]
+
+
+def _ordem_dos_eventos(eventos: list[str]) -> dict[str, int]:
+    """A posição de cada evento no tempo. Os desconhecidos vêm depois de todos, na ordem em que a fonte os lista."""
+    fins = _primeiro(eventos) + list(ORDEM_DOS_EVENTOS)
+    for evento in eventos:
+        if _fim(evento) not in fins:
+            fins.append(_fim(evento))
+    return {evento: fins.index(_fim(evento)) for evento in eventos}
+
+
+def _mais_recente(vistas: list[dict], ordem: dict[str, int]) -> dict:
+    """
+    Em cada mapa a fonte diz um time só: o do último evento que ela lista ali. O time de hoje é o do mapa em que esse evento é o mais
+    recente. No empate (trocou de time no meio do evento), vale o que aparece em mais mapas.
+    """
+    fim = max(ordem[v["evento"]] for v in vistas)
+    ultimas = [v for v in vistas if ordem[v["evento"]] == fim]
+    time = Counter(v["time"] for v in ultimas).most_common(1)[0][0]
+    return next(v for v in reversed(ultimas) if v["time"] == time)
 
 
 def _escolher_arquivo(caminho: str | None) -> Path:
@@ -103,7 +147,8 @@ def _parse_team_array(arr: list) -> dict:
     return out
 
 
-def parse(raw: dict) -> dict:
+def parse(raw: dict, aceitar_queda: bool = False) -> dict:
+    """`aceitar_queda`: a fonte encolheu mesmo (virada de temporada), e os mapas que não vieram ficam de fora em vez de parar tudo."""
     meta_mapas: list[str] = []
     all_events: set[str] = set()
     all_teams: set[str] = set()
@@ -111,6 +156,9 @@ def parse(raw: dict) -> dict:
 
     times_out: dict = {}
     times_logos: dict[str, str] = {}
+    # o que cada mapa diz de cada jogador, e os eventos na ordem da fonte (dict guarda a ordem)
+    vistas: dict[str, list[dict]] = {}
+    eventos_vistos: dict[str, None] = {}
     jogadores_out: dict = {}
     operadores_out: dict = {}
     bombsites_out: dict = {}
@@ -144,22 +192,24 @@ def parse(raw: dict) -> dict:
         players = pl_data.get("p", {})
         for _pid, pobj in players.items():
             pid = pobj.get("id")
-            name = pobj.get("n", "")
-            team = pobj.get("t", "")
+            name = pobj.get("n") or ""
+            team = pobj.get("t") or ""
             logo = pobj.get("l", "")
             pic = pobj.get("pic", "")
             events_data = pobj.get("c", {})
-            key = f"{pid}:{name}"
+            # pelo id, e não pelo nome: quem trocou de nome no meio do ano é uma pessoa só
+            key = str(pid) if pid is not None else f"nome:{name}"
             player_entry = jogadores_out.setdefault(key, {
                 "id": pid,
                 "nome": name,
                 "time": team,
-                "logo": logo,
+                "logo": "",
                 "foto": pic,
                 "mapas": {},
             })
-            if team:
-                player_entry["time"] = team
+            if team and events_data:
+                vistas.setdefault(key, []).append({"evento": list(events_data)[-1], "time": team, "nome": name, "foto": pic})
+                eventos_vistos.update(dict.fromkeys(events_data))
             if logo and team and team not in times_logos:
                 times_logos[team] = logo
             for event, arr in events_data.items():
@@ -300,18 +350,30 @@ def parse(raw: dict) -> dict:
     )
 
     base = raw.get("base_url", "https://r6tv.online").rstrip("/")
+    def logo_de(time: str) -> str:
+        logo = times_logos.get(time, "")
+        return base + logo if logo.startswith("/") else logo
+
     for team_name, entry in times_out.items():
-        logo = times_logos.get(team_name, "")
-        if logo and logo.startswith("/"):
-            logo = base + logo
-        entry["logo"] = logo
+        entry["logo"] = logo_de(team_name)
+
+    ordem = _ordem_dos_eventos(list(eventos_vistos))
+    for key, entry in jogadores_out.items():
+        if key in vistas:
+            atual = _mais_recente(vistas[key], ordem)
+            entry.update(nome=atual["nome"], time=atual["time"], foto=atual["foto"] or entry["foto"])
+        entry["logo"] = logo_de(entry["time"])
+    novos = sorted({_fim(e) for e in eventos_vistos} - set(ORDEM_DOS_EVENTOS) - set(_primeiro(list(eventos_vistos))))
+    if novos:
+        avisos.append(f"eventos fora de ORDEM_DOS_EVENTOS, contados como os mais recentes: {', '.join(novos)}")
 
     events_sorted = sorted(all_events)
     teams_sorted = sorted(all_teams)
 
     erros: list[str] = []
-    if len(meta_mapas) < 9:
-        erros.append(f"só {len(meta_mapas)} mapas OK (mínimo 9)")
+    # todos os que o coletor pediu, e não um número fixo: um a menos sumiria das tabelas sem ninguém notar
+    if not meta_mapas or (len(meta_mapas) < len(mapas) and not aceitar_queda):
+        erros.append(f"só {len(meta_mapas)} de {len(mapas)} mapas OK")
     if len(teams_sorted) < 10:
         erros.append(f"só {len(teams_sorted)} times (mínimo 10)")
     if len(jogadores_out) < 50:

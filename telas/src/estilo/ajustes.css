@@ -711,8 +711,8 @@ img.retrato { object-fit: cover; object-position: 50% 30%; background: var(--atr
 .pe-aberto .escolha .escolha-bt { min-width: 200px; }
 .botao.pe-ruim { color: var(--ruim-t); }
 .pe-segredo { width: 100%; margin-top: 12px; height: 42px; padding: 0 12px; border: 1px solid var(--linha); border-radius: var(--r-bt); background: var(--suave); font-size: var(--t-p); }
-:is(.pe-dados, .pe-partidas) h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 4px; }
-:is(.pe-dados, .pe-partidas) > p + p { margin-top: 2px; }
+:is(.pe-dados, .pe-partidas, .pe-stats) h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 4px; }
+:is(.pe-dados, .pe-partidas, .pe-stats) > p + p { margin-top: 2px; }
 .pe-linhas { margin: 8px 0; font-weight: 600; }
 .pe-avisos, .pe-segurada, .pe-estranhos, .pe-anteriores, .pe-chave, .po-parte { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--linha-2); }
 .pe-recusa { margin-top: 14px; }
@@ -1510,9 +1510,10 @@ html:has(.card-janela[open]) { overflow: hidden; }
 .st-abas button { flex: 1; padding: 6px 14px; border: 0; border-radius: calc(var(--r-in) - 2px); background: none; font-weight: 600; font-size: var(--t-p); cursor: pointer; color: var(--tinta-3); transition: background .12s, color .12s; white-space: nowrap; }
 .st-abas button.ativo { background: var(--fundo); color: var(--tinta); box-shadow: var(--sombra-escolhido); }
 .st-nota { margin-bottom: 14px; }
+.st-anteriores li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .st-mais { margin-top: 14px; }
 .pg-stats .rolagem table small { color: var(--tinta-3); margin-left: 6px; }
-.st-logo { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 6px; flex: none; }
+.st-logo { display: inline-block; width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 6px; flex: none; }
 @media (max-width: 640px) {
   .cabeca .st-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .st-filtros :is(.escolha, select) { width: 100%; }
