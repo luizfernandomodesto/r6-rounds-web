@@ -103,7 +103,7 @@ async def coletar(slugs: list[str] | None = None) -> list[dict]:
     return results
 
 
-def save(results: list[dict]) -> str:
+def save(results: list[dict]) -> dict:
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     ts = time.strftime("%Y%m%d_%H%M%S")
@@ -120,7 +120,7 @@ def save(results: list[dict]) -> str:
 
     size_mb = os.path.getsize(out_file) / (1024 * 1024)
     print(f"\n[OK] Salvo em {out_file} ({size_mb:.1f} MB)")
-    return out_file
+    return payload
 
 
 def print_summary(results: list[dict]) -> None:

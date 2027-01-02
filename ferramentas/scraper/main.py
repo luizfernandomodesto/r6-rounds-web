@@ -49,6 +49,7 @@ def save_results(results: list[dict]) -> None:
 
 async def run_coletar() -> None:
     from coletor import coletar, save, print_summary
+    from parser import parse
 
     print("=" * 60)
     print("  COLETOR DE DADOS — Mapas / Times / Jogadores / Operadores")
@@ -59,7 +60,28 @@ async def run_coletar() -> None:
 
     results = await coletar()
     print_summary(results)
-    save(results)
+    raw = save(results)
+
+    print("\n--- Parser ---")
+    processado = parse(raw)
+    meta = processado["meta"]
+    print(f"  {len(meta['mapas'])} mapas, {meta['total_times']} times, "
+          f"{meta['total_jogadores']} jogadores, "
+          f"{meta['total_operadores']} operadores, "
+          f"{len(meta['eventos'])} eventos")
+
+    import json
+    from pathlib import Path
+    saida_dir = Path(__file__).resolve().parent / "resultados" / "processados"
+    saida_dir.mkdir(parents=True, exist_ok=True)
+    nome = f"stats_{meta['processado_em']}.json"
+    saida = saida_dir / nome
+    with open(saida, "w") as f:
+        json.dump(processado, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"  Salvo: {saida} ({saida.stat().st_size / 1024 / 1024:.1f} MB)")
+
+    for aviso in processado["avisos"]:
+        print(f"  [!] {aviso}")
 
 
 async def run_scraper() -> None:
