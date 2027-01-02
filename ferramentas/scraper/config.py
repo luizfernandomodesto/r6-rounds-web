@@ -56,6 +56,13 @@ if _proxy_host and _proxy_port:
     if _proxy_pass:
         PROXY_CONFIG["password"] = _proxy_pass
 
+# ─── Modo direto (bypass via header secreto na WAF) ─────────────────
+# Se o site é SEU, crie uma regra "Skip" na Cloudflare que libera
+# requisições com um header secreto. Formato: "NomeHeader: valor"
+# Ex.: SCRAPER_BYPASS_HEADER=X-My-Scraper: chave-secreta-123
+# Quando definido, o scraper pula o ProofOfBot e envia o header direto.
+SCRAPER_BYPASS_HEADER = os.getenv("SCRAPER_BYPASS_HEADER")
+
 # ─── Seu site ────────────────────────────────────────────────────────
 # Troque pelo seu domínio real protegido pela Cloudflare.
 TARGET_BASE_URL = os.getenv("TARGET_BASE_URL", "https://exemplo.com")

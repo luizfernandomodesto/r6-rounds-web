@@ -20,7 +20,7 @@ import re
 import sys
 
 # config.py carrega o .env automaticamente ao ser importado.
-from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL
+from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL, SCRAPER_BYPASS_HEADER
 from challenge_solver import ChallengeSolver, ProofOfBotError
 from scraper import Scraper
 
@@ -58,20 +58,30 @@ def save_results(results: list[dict]) -> None:
 async def main() -> None:
     test_mode = "--test" in sys.argv
 
+    bypass_mode = bool(SCRAPER_BYPASS_HEADER)
+
     print("=" * 60)
-    print("  SCRAPER COM PROOFOFBOT - Cloudflare Managed Challenge")
+    if bypass_mode:
+        print("  SCRAPER - Modo direto (bypass via header secreto)")
+    else:
+        print("  SCRAPER - Modo ProofOfBot (Cloudflare Managed Challenge)")
     if test_mode:
         print("  >>> MODO TESTE (só rotas de teste rápido) <<<")
     print("=" * 60)
 
     # Diagnóstico rápido antes de começar
     print(f"\n  Alvo:  {TARGET_BASE_URL}")
-    print(f"  Token: {'configurado' if PROOFOFBOT_TOKEN else 'NÃO configurado (limites menores)'}")
+    if bypass_mode:
+        header_name = SCRAPER_BYPASS_HEADER.partition(":")[0].strip()
+        print(f"  Modo:  BYPASS (header {header_name})")
+    else:
+        print(f"  Modo:  ProofOfBot")
+        print(f"  Token: {'configurado' if PROOFOFBOT_TOKEN else 'NÃO configurado (limites menores)'}")
 
     routes = TEST_ROUTES if test_mode else TARGET_ROUTES
     print(f"  Rotas: {routes}\n")
 
-    solver = ChallengeSolver()
+    solver = None if bypass_mode else ChallengeSolver()
     scraper = Scraper(solver)
 
     try:

@@ -3,12 +3,15 @@ Módulo de scraping que usa a sessão resolvida pelo ChallengeSolver
 para fazer requisições ao site protegido pela Cloudflare.
 """
 
+from __future__ import annotations
+
 import asyncio
 import httpx
 from challenge_solver import ChallengeSolver, ProofOfBotError
 from config import (
     TARGET_BASE_URL,
     TARGET_ROUTES,
+    SCRAPER_BYPASS_HEADER,
     MAX_CONCURRENT_REQUESTS,
     DELAY_BETWEEN_REQUESTS,
     REQUEST_TIMEOUT,
@@ -44,9 +47,18 @@ class TargetHttpError(Exception):
         super().__init__(f"HTTP {status_code} em {url}")
 
 
+def _parse_bypass_header() -> dict[str, str] | None:
+    """Converte 'NomeHeader: valor' em dict para o httpx."""
+    if not SCRAPER_BYPASS_HEADER or ":" not in SCRAPER_BYPASS_HEADER:
+        return None
+    name, _, value = SCRAPER_BYPASS_HEADER.partition(":")
+    return {name.strip(): value.strip()}
+
+
 class Scraper:
-    def __init__(self, solver: ChallengeSolver):
+    def __init__(self, solver: ChallengeSolver | None):
         self._solver = solver
+        self._bypass_headers = _parse_bypass_header()
         self._semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
         self._results: list[dict] = []
 
@@ -112,38 +124,51 @@ class Scraper:
 
         return {"url": url, "status": status, "error": None, "html": html}
 
+    @property
+    def is_bypass_mode(self) -> bool:
+        return self._bypass_headers is not None
+
     async def scrape_all(self, routes: list[str] | None = None) -> list[dict]:
         """
         Raspa todas as rotas com controle de concorrência e rate limit.
-        Se um 403 ou página de desafio aparecer, renova a sessão e retenta.
+        Modo bypass: envia header secreto direto, sem ProofOfBot.
+        Modo ProofOfBot: resolve o desafio e retenta em caso de 403.
         """
         routes = routes or TARGET_ROUTES
-        self._solver.ensure_valid_session()
+
+        if not self.is_bypass_mode:
+            assert self._solver is not None, "Sem bypass e sem solver"
+            self._solver.ensure_valid_session()
 
         results = await self._fetch_batch(routes)
 
-        # ── Verificar se alguma rota precisa de renovação ────────────
-        failed_routes = [r for r, res in zip(routes, results) if res.get("needs_renewal")]
-
-        if failed_routes:
-            print(f"\n[!] {len(failed_routes)} rota(s) bloqueadas. Renovando sessão...")
-            try:
-                self._solver.solve()
-                retry_results = await self._fetch_batch(failed_routes)
-                route_to_idx = {r: i for i, r in enumerate(routes)}
-                for route, new_res in zip(failed_routes, retry_results):
-                    results[route_to_idx[route]] = new_res
-            except ProofOfBotError as e:
-                print(f"[!] Não foi possível renovar a sessão: {e}")
+        # Retentativa só faz sentido no modo ProofOfBot
+        if not self.is_bypass_mode and self._solver:
+            failed_routes = [r for r, res in zip(routes, results) if res.get("needs_renewal")]
+            if failed_routes:
+                print(f"\n[!] {len(failed_routes)} rota(s) bloqueadas. Renovando sessão...")
+                try:
+                    self._solver.solve()
+                    retry_results = await self._fetch_batch(failed_routes)
+                    route_to_idx = {r: i for i, r in enumerate(routes)}
+                    for route, new_res in zip(failed_routes, retry_results):
+                        results[route_to_idx[route]] = new_res
+                except ProofOfBotError as e:
+                    print(f"[!] Não foi possível renovar a sessão: {e}")
 
         self._results = results
         return results
 
     async def _fetch_batch(self, routes: list[str]) -> list[dict]:
         """Busca um lote de rotas com pausa entre requisições."""
-        cookies = self._solver.cookies
-        headers = self._solver.headers
-        proxy = self._solver.proxy
+        if self.is_bypass_mode:
+            headers = dict(self._bypass_headers)
+            cookies: dict[str, str] = {}
+            proxy = None
+        else:
+            headers = self._solver.headers
+            cookies = self._solver.cookies
+            proxy = self._solver.proxy
 
         async with httpx.AsyncClient(
             cookies=cookies, headers=headers, proxy=proxy
