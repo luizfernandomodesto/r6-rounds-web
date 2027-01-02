@@ -9,7 +9,6 @@ import { IconeCerto, IconeFechar } from '../../componentes/Icones';
 import { useNomeDoBan } from '../../componentes/Operador';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useLogos, useTeamDisplayName } from '../../nucleo/logos';
-import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { comum } from '../../textos/comum';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
@@ -65,8 +64,6 @@ export function CardDoScrim({ dados, jogo, aoFechar }: { dados: Dados; jogo: Map
   const { enviadas } = useLogos();
   const nome = nomeDe(jogo.adversario) || t(I.semAdversario);
   const card = useMemo(() => montarCard(jogo, ladoDoComeco(dados, jogo), nome, enviadas), [dados, jogo, nome, enviadas]);
-  // no celular, os bans de um time embaixo dos do outro; a imagem copiada é sempre a que está na tela
-  const empilhado = useNoCelular();
   const palavras = useMemo<PalavrasDoCard>(
     () => ({
       data: jogo.dia === null ? t(V.semData) : diaPorExtenso(jogo.dia, lingua),
@@ -89,7 +86,7 @@ export function CardDoScrim({ dados, jogo, aoFechar }: { dados: Dados; jogo: Map
   }, []);
   useEffect(() => {
     let vale = true;
-    const png = gerarCard(card, palavras, estiloDe(figura.current!), empilhado);
+    const png = gerarCard(card, palavras, estiloDe(figura.current!));
     imagem.current = png;
     png.then(emData).then(
       (x) => vale && setEndereco(x),
@@ -98,7 +95,7 @@ export function CardDoScrim({ dados, jogo, aoFechar }: { dados: Dados; jogo: Map
     return () => {
       vale = false;
     };
-  }, [card, palavras, empilhado]);
+  }, [card, palavras]);
   useEffect(() => {
     if (copia !== 'copiada') return;
     const volta = setTimeout(() => setCopia('parada'), AVISO);

@@ -4,12 +4,11 @@ import { inventar } from '../../../../ferramentas/inventar';
 import { type Lado, lerDia, lerPlanilha, type MapaJogado, roundsDeCadaMapa } from '../../../../shared/painel/src/index.ts';
 import { diaPorExtenso, ladoDoComeco, montarCard } from './card';
 import { logoDoOperador } from '../../componentes/operadores';
-import { desenharCard, type Estilo, type Imagens, MEDIDAS, type PalavrasDoCard } from './desenho';
+import { COLUNA, desenharCard, type Estilo, FAIXA, type Imagens, LARGURA, LARGURA_DO_NOME, type PalavrasDoCard } from './desenho';
 import { scrimsDaLista } from './vods';
 
 const dados = lerPlanilha(inventar({ mapas: 60, semente: 11, estranhezas: true }).tabelas);
 const lista = scrimsDaLista(dados);
-const LARGURA = MEDIDAS.ladoALado.largura;
 const jogo: MapaJogado = {
   ...lista[0]!,
   adversario: 'Capivaras',
@@ -130,7 +129,7 @@ interface Escrita {
 }
 
 /** Um canvas que só anota o que foi desenhado: cada letra tem 0,55 do tamanho dela. */
-function desenhar(qual = card(), palavras = PALAVRAS, imagens: Imagens = new Map(), empilhado = false) {
+function desenhar(qual = card(), palavras = PALAVRAS, imagens: Imagens = new Map()) {
   const escritas: Escrita[] = [];
   /** O meio de cada barrinha de troca de lado: é a única caixa de 2 de largura. */
   const trocas: { x: number; y: number }[] = [];
@@ -155,7 +154,7 @@ function desenhar(qual = card(), palavras = PALAVRAS, imagens: Imagens = new Map
   const tamanho = () => Number(/(\d+)px/.exec(c.font)![1]);
   const nada = ['arc', 'fill', 'fillRect', 'stroke', 'save', 'restore', 'translate', 'scale'];
   const tela = { width: 0, height: 0, getContext: () => Object.assign(c, Object.fromEntries(nada.map((n) => [n, () => undefined]))) };
-  desenharCard(tela as unknown as HTMLCanvasElement, qual, palavras, imagens, ESTILO, empilhado);
+  desenharCard(tela as unknown as HTMLCanvasElement, qual, palavras, imagens, ESTILO);
   return { escritas, trocas, figuras, setas, tela, achar: (texto: string) => escritas.filter((e) => e.texto === texto) };
 }
 
@@ -171,14 +170,14 @@ describe('o que sai na imagem', () => {
     expect(tela.width).toBe(LARGURA * 2);
   });
 
-  it('dos dois lados, o ataque é laranja e fica em cima da defesa, que é azul', () => {
-    const { escritas } = desenhar();
-    for (const [lado, ataque, defesa] of [['esquerda', '5', '2'], ['direita', '4', '1']] as const) {
-      const dele = escritas.filter((e) => e.x < LARGURA / 2 === (lado === 'esquerda') && /^\d$/.test(e.texto));
-      const a = dele.find((e) => e.cor === 'atk-t')!;
-      const d = dele.find((e) => e.cor === 'def-t')!;
-      expect([a.texto, d.texto], lado).toEqual([ataque, defesa]);
-      expect(a.y, lado).toBeLessThan(d.y);
+  it('nas parciais, o lado em que cada time começou fica em cima; o ataque é laranja e a defesa, azul', () => {
+    for (const [comecou, nossoDeCima, deleDeCima] of [['atk', 'atk-t', 'def-t'], ['def', 'def-t', 'atk-t'], [null, 'atk-t', 'atk-t']] as const) {
+      const { escritas } = desenhar(card({}, undefined, comecou));
+      for (const [lado, ataque, defesa, deCima] of [['esquerda', '5', '2', nossoDeCima], ['direita', '4', '1', deleDeCima]] as const) {
+        const dele = escritas.filter((e) => e.x < LARGURA / 2 === (lado === 'esquerda') && /^\d$/.test(e.texto) && /^(atk|def)-t$/.test(e.cor)).sort((a, b) => a.y - b.y);
+        expect(dele[0]!.cor, `${comecou} ${lado}`).toBe(deCima);
+        expect(Object.fromEntries(dele.map((e) => [e.cor, e.texto]))).toEqual({ 'atk-t': ataque, 'def-t': defesa });
+      }
     }
   });
 
@@ -216,7 +215,7 @@ describe('o que sai na imagem', () => {
         expect(troca.x).toBeLessThan(depois.x);
       }
       // os seis cabem no quadro, longe do "Bans" do meio
-      const { ban } = MEDIDAS.ladoALado.faixa;
+      const { ban } = FAIXA;
       const titulo = achar('Bans')[0]!;
       const metade = ([...titulo.texto].length * titulo.tamanho * 0.55) / 2;
       expect(linha[0]!.x - ban / 2).toBeGreaterThanOrEqual(24 + 16);
@@ -229,31 +228,24 @@ describe('o que sai na imagem', () => {
     expect(selos('atk')).toEqual([['nos', 'Started ATK', 'atk-t'], ['eles', 'Started DEF', 'def-t']]);
     expect(selos('def')).toEqual([['nos', 'Started DEF', 'def-t'], ['eles', 'Started ATK', 'atk-t']]);
     expect(selos(null)).toEqual([]);
-  });
-
-  it('no celular, um time embaixo do outro: o nome, o selo e os seis bans dele', () => {
-    const { escritas, trocas, tela, achar } = desenhar(card(), PALAVRAS, new Map(), true);
-    expect(tela.width).toBe(MEDIDAS.empilhado.largura * 2);
-    const y = (texto: string) => achar(texto).at(-1)!.y;
-    const ordem = [y('Bans'), y('100 Thieves'), y('MI'), y('Capivaras Reais'), y('AC')];
-    expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
-    expect(Math.abs(y('Started ATK') - y('100 Thieves'))).toBeLessThan(3);
-    expect(Math.abs(y('Started DEF') - y('Capivaras Reais'))).toBeLessThan(3);
-    for (const [sigla, esperadas] of [['MI', nossasEDeles('atk')[0]], ['AC', nossasEDeles('atk')[1]]] as const) {
-      const linha = escritas.filter((e) => /^[A-Z]{2}$/.test(e.texto) && Math.abs(e.y - y(sigla)) < 1).sort((a, b) => a.x - b.x);
-      expect(linha.map((e) => e.texto)).toEqual(esperadas);
-      expect(linha[0]!.x - MEDIDAS.empilhado.faixa.ban / 2).toBeGreaterThanOrEqual(24 + 16);
+    // embaixo do nome do time e em cima das parciais, na mesma altura nos dois, também quando um nome tem mais linhas
+    for (const nome of ['X', 'Associação Dos Tucanos Azuis Do Cerrado Brasileiro']) {
+      const { escritas, achar } = desenhar(card({}, nome));
+      const [um, outro] = [achar('Started ATK')[0]!, achar('Started DEF')[0]!];
+      expect(um.y).toBe(outro.y);
+      const nomes = escritas.filter((e) => e.texto === '100 Thieves' || (e.texto.length > 2 && nome.includes(e.texto)));
+      for (const e of nomes) expect(e.y).toBeLessThan(um.y - 14);
+      for (const e of escritas.filter((x) => /^\d$/.test(x.texto) && /^(atk|def)-t$/.test(x.cor))) expect(e.y).toBeGreaterThan(um.y + 14);
     }
-    expect(trocas).toHaveLength(2);
   });
 
   it('com menos bans não há buraco: a distância é a mesma, e um tempo sem ban nenhum não deixa a barrinha', () => {
     const { achar, trocas } = desenhar(card({ bansAtk: { nossos: ['mir', '', 'vig'], deles: ['', '-', ''] } }));
-    const { ban, entre } = MEDIDAS.ladoALado.faixa;
+    const { ban, entre } = FAIXA;
     expect(achar('VI')[0]!.x - achar('MI')[0]!.x).toBeCloseTo(ban + entre);
     expect(trocas.map((t) => t.x < LARGURA / 2)).toEqual([true]);
     // sobrou um ban do adversário, no meio da coluna dele
-    expect(achar('KA')[0]!.x).toBeCloseTo(LARGURA - MEDIDAS.ladoALado.coluna);
+    expect(achar('KA')[0]!.x).toBeCloseTo(LARGURA - COLUNA);
   });
 
   it('a logo do operador entra no lugar da sigla', () => {
@@ -288,12 +280,9 @@ describe('o que sai na imagem', () => {
       const { escritas } = desenhar(card({}, nome));
       const dele = escritas.filter((e) => e.x > LARGURA / 2 && e.texto.length > 2 && nome.replaceAll(' ', '').includes(e.texto.replaceAll(' ', '')));
       expect(dele.map((e) => e.texto).join('').replaceAll(' ', '')).toBe(nome.replaceAll(' ', ''));
-      for (const e of dele) expect([...e.texto].length * e.tamanho * 0.55).toBeLessThanOrEqual(MEDIDAS.ladoALado.doNome);
+      for (const e of dele) expect([...e.texto].length * e.tamanho * 0.55).toBeLessThanOrEqual(LARGURA_DO_NOME);
     }
-    for (const { doNome, coluna, largura } of Object.values(MEDIDAS)) {
-      expect(doNome / 2).toBeLessThan(coluna);
-      expect(coluna * 2).toBeLessThan(largura);
-    }
+    expect(LARGURA_DO_NOME / 2).toBeLessThan(COLUNA);
   });
 
   it('sem placar, sem mapa e sem ban nenhum, o card sai assim mesmo', () => {

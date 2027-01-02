@@ -8,8 +8,7 @@ const { inventar } = require('../ferramentas/inventar.ts');
 const { comoChefe, SENHA } = require('./servidor.cjs');
 
 const usuario = (nome) => `${nome}.${test.info().project.name}.${test.info().retry}`;
-/** No celular os bans de um time ficam embaixo dos do outro, e a imagem é mais estreita. */
-const largura = () => (test.info().project.name === 'celular' ? 1120 : 1520);
+const LARGURA = 1520;
 
 async function abrirVods(page, login = 'chefe') {
   await page.goto('/vods');
@@ -164,7 +163,7 @@ test('Copy Image põe o PNG do card na área de transferência', async ({ page, 
   const copiada = await pontos(null);
   expect(copiada).toEqual(await pontos(await card(page).locator('.card-figura img').getAttribute('src')));
   expect(copiada.tamanho).toEqual(medidas(await daTela(page)));
-  expect(copiada.tamanho[0]).toBe(largura());
+  expect(copiada.tamanho[0]).toBe(LARGURA);
   expect(copiada.cantos).toEqual([[23, 28, 45, 255], [23, 28, 45, 255]]);
   expect(copiada.cores).toBeGreaterThan(200);
   // o aviso some sozinho, e dá para copiar de novo
@@ -182,7 +181,7 @@ for (const [caso, estragar] of [
     const [arquivo] = await Promise.all([page.waitForEvent('download'), copiar(page)]);
     expect(arquivo.suggestedFilename()).toMatch(/^scrim-\d{4}-\d{2}-\d{2}\.png$/);
     const png = readFileSync(await arquivo.path());
-    expect(medidas(png)[0]).toBe(largura());
+    expect(medidas(png)[0]).toBe(LARGURA);
     expect(png.equals(await daTela(page))).toBe(true);
     await expect(card(page).getByRole('status')).toHaveText('Copy blocked. Image downloaded.');
     await expect(card(page).getByRole('button', { name: 'Copy Image' })).toBeEnabled();

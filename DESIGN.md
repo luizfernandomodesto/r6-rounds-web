@@ -152,9 +152,9 @@ diante é computador (menu no topo, grade, tudo aberto).
   dois times com o placar e a seta do lado de quem ganhou, o mapa com as parciais, e os bans num quadro à parte. **Attack e Defense no card são
   sempre os do próprio time**: o ataque do adversário é a nossa metade de defesa, nas parciais e nos bans (na tabela, as colunas são as nossas
   metades). **Os bans de cada time ficam numa linha só, na ordem do jogo** (pedido do analista): primeiro os da metade em que ele começou, uma barrinha, e os da
-  outra, com o selo "Started ATK" ou "Started DEF" (em inglês nas duas línguas) em cima. O começo sai dos três primeiros rounds do mapa, na aba dos rounds
-  (`ladoDoComeco`); sem eles, ou se não concordam, não há selo, e os bans do ataque vêm antes dos da defesa. Vaga sem ban não aparece. Até 899 px, um time
-  fica embaixo do outro, e a imagem copiada é sempre a que está na tela. Copy Image copia o PNG; se o navegador não deixar, ele é baixado e um aviso diz isso. Os botões ficam fora da imagem. No celular, com o
+  outra, com o selo "Started ATK" ou "Started DEF" (em inglês nas duas línguas) embaixo do nome do time; nas parciais, o lado em que ele começou vem em cima. O começo sai dos três primeiros rounds do mapa, na aba dos rounds
+  (`ladoDoComeco`); sem eles, ou se não concordam, não há selo, e os bans do ataque vêm antes dos da defesa. Vaga sem ban não aparece. O desenho é
+  o mesmo em toda tela, também no celular (pedido do analista). Copy Image copia o PNG; se o navegador não deixar, ele é baixado e um aviso diz isso. Os botões ficam fora da imagem. No celular, com o
   olho, o dia desce uma linha.
 - **Maps** (`/maps`): o mapa se escolhe só no filtro de mapas, a mesma lista das outras telas (pedido do analista: uma faixa com os mapas em
   fila repetia o filtro, e saiu daqui e de Strats). Nenhum marcado, ou vários, é a tela que junta os mapas (`/maps/all`, abaixo); um marcado é a

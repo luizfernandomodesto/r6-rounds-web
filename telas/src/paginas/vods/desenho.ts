@@ -1,6 +1,6 @@
 /**
- * A imagem do card de um scrim, desenhada em <canvas>: a mesma que aparece na janela e que se copia. Sempre no escuro, com os bans
- * dos dois times lado a lado ou, no celular, um time embaixo do outro. Tudo o que entra nela é do próprio site ou "data:", e o navegador deixa ler o desenho de volta.
+ * A imagem do card de um scrim, desenhada em <canvas>: a mesma que aparece na janela e que se copia. Sempre com a mesma largura e no
+ * escuro, seja qual for a tela. Tudo o que entra nela é do próprio site ou "data:", e o navegador deixa ler o desenho de volta.
  */
 import { TRACO_DA_DEFESA, TRACO_DO_ATAQUE } from '../../componentes/Icones';
 import { iniciais } from '../../componentes/iniciais';
@@ -39,23 +39,13 @@ export const ESCALA = 2;
 const MARGEM = 24;
 const LOGO = { largura: 80, altura: 60 };
 const PAINEL = 16;
-/** `troca` é o espaço entre os bans do 1º e os do 2º tempo, com a barrinha no meio. */
-interface Faixa {
-  ban: number;
-  entre: number;
-  troca: number;
-}
-const larguraDaFaixa = ({ ban, entre, troca }: Faixa): number => ban * 6 + entre * 4 + troca;
-
-function medidas(largura: number, faixa: Faixa, coluna: number) {
-  return { largura, faixa, coluna, doNome: (coluna - 18) * 2 };
-}
-const LADO_A_LADO: Faixa = { ban: 42, entre: 5, troca: 21 };
-/** `coluna` = o meio da coluna de cada time: logo, nome e placar ficam um embaixo do outro (e, lado a lado, os bans também). */
-export const MEDIDAS = {
-  ladoALado: medidas(760, LADO_A_LADO, MARGEM + PAINEL + larguraDaFaixa(LADO_A_LADO) / 2),
-  empilhado: medidas(560, { ban: 64, entre: 10, troca: 40 }, 116),
-} as const;
+/** Os bans de um time. `troca` é o espaço entre os do 1º e os do 2º tempo, com a barrinha no meio. */
+export const FAIXA = { ban: 42, entre: 5, troca: 21 };
+export const LARGURA = 760;
+/** O meio da coluna de cada time: logo, nome, placar e bans ficam um embaixo do outro. */
+export const COLUNA = MARGEM + PAINEL + (FAIXA.ban * 6 + FAIXA.entre * 4 + FAIXA.troca) / 2;
+export const LARGURA_DO_NOME = (COLUNA - 18) * 2;
+const MEIO = LARGURA / 2;
 const SELO = 28;
 
 /** As imagens que vieram, pelo endereço. A que não veio não está aqui, e o desenho põe letras no lugar. */
@@ -147,8 +137,8 @@ function caber(c: Tela, texto: string, largura: number, maximoDeLinhas: number, 
   }
 }
 
-function escreverLinhas(c: Tela, { linhas, fonte, altura }: Escrito, x: number, topo: number, cor: string, lado?: CanvasTextAlign): void {
-  linhas.forEach((linha, i) => escrever(c, linha, x, topo + altura * (i + 0.5), fonte, cor, lado));
+function escreverLinhas(c: Tela, { linhas, fonte, altura }: Escrito, x: number, topo: number, cor: string): void {
+  linhas.forEach((linha, i) => escrever(c, linha, x, topo + altura * (i + 0.5), fonte, cor));
 }
 
 function desenharLogo(c: Tela, time: TimeDoCard, x: number, y: number, imagens: Imagens, { cores, num }: Estilo): void {
@@ -161,9 +151,10 @@ function desenharLogo(c: Tela, time: TimeDoCard, x: number, y: number, imagens: 
   escrever(c, iniciais(time.nome), x, y, emLetra(750, 24, num), cores.tinta);
 }
 
+const TRACO = { atk: TRACO_DO_ATAQUE, def: TRACO_DA_DEFESA } as const;
 const numero = (n: number | null): string => (n === null ? '-' : String(n));
 
-/** Resultado, total e, no lado de dentro, o ataque em cima da defesa. O adversário é o mesmo desenho, do outro lado. */
+/** Resultado, total e, no lado de dentro, os rounds de cada lado: em cima, o lado em que o time começou (sem saber, o ataque). O adversário é o mesmo desenho, do outro lado. */
 function desenharPlacarDoTime(c: Tela, time: TimeDoCard, x: number, sentido: 1 | -1, y: number, letras: PalavrasDoCard['letras'], { cores, num, txt }: Estilo): void {
   const { resultado } = time;
   if (resultado) {
@@ -174,13 +165,11 @@ function desenharPlacarDoTime(c: Tela, time: TimeDoCard, x: number, sentido: 1 |
     escrever(c, letras[resultado], x - sentido * 56, y, emLetra(800, 20, txt), letra);
   }
   escrever(c, numero(time.total), x - sentido * 8, y, emLetra(750, 36, num), cores.tinta);
-  for (const [metade, traco, cor, dy] of [
-    [time.atk, TRACO_DO_ATAQUE, cores['atk-t'], -16],
-    [time.def, TRACO_DA_DEFESA, cores['def-t'], 16],
-  ] as const) {
-    tracar(c, traco, x + sentido * 39, y + dy, 24, cor, 2);
-    escrever(c, numero(metade), x + sentido * 64, y + dy, emLetra(700, 22, num), cor);
-  }
+  time.bans.forEach(({ lado }, i) => {
+    const meio = y + (i === 0 ? -16 : 16);
+    tracar(c, TRACO[lado], x + sentido * 39, meio, 24, cores[`${lado}-t`], 2);
+    escrever(c, numero(time[lado]), x + sentido * 64, meio, emLetra(700, 22, num), cores[`${lado}-t`]);
+  });
 }
 
 /** Um ban, com o meio em `x`, `y`. `lado` é o do operador. */
@@ -204,7 +193,8 @@ function desenharTroca(c: Tela, x: number, y: number, altura: number, { cores }:
 }
 
 /** Os bans de um time numa linha só, com o meio em `x`. A metade sem ban nenhum não deixa buraco. */
-function desenharFaixa(c: Tela, metades: readonly BansDoCard[], x: number, y: number, { ban, entre, troca }: Faixa, imagens: Imagens, estilo: Estilo): void {
+function desenharFaixa(c: Tela, metades: readonly BansDoCard[], x: number, y: number, imagens: Imagens, estilo: Estilo): void {
+  const { ban, entre, troca } = FAIXA;
   const comBans = metades.filter((m) => m.bans.length > 0);
   if (!comBans.length) return escrever(c, '-', x, y, emLetra(700, 22, estilo.txt), estilo.cores['tinta-3']);
   const larguraDe = (m: BansDoCard) => m.bans.length * (ban + entre) - entre;
@@ -233,43 +223,27 @@ function desenharSelo(c: Tela, lado: Lado, texto: string, x: number, y: number, 
   c.fillStyle = cores[`${lado}-s`];
   c.fill();
   const inicio = x - largura / 2 + 10;
-  tracar(c, lado === 'atk' ? TRACO_DO_ATAQUE : TRACO_DA_DEFESA, inicio + 8.5, y, 17, cores[`${lado}-t`], 2.2);
+  tracar(c, TRACO[lado], inicio + 8.5, y, 17, cores[`${lado}-t`], 2.2);
   escrever(c, texto, inicio + 23, y, fonteDoSelo(txt), cores[`${lado}-t`], 'left');
 }
 
 /** Desenha o card em `tela`, que fica do tamanho dele. */
-export function desenharCard(tela: HTMLCanvasElement, { nos, eles }: Card, palavras: PalavrasDoCard, imagens: Imagens, estilo: Estilo, empilhado: boolean): void {
+export function desenharCard(tela: HTMLCanvasElement, { nos, eles }: Card, palavras: PalavrasDoCard, imagens: Imagens, estilo: Estilo): void {
   const c = tela.getContext('2d');
   if (!c) throw new Error('sem canvas');
   const { cores, txt, num } = estilo;
-  const { largura: LARGURA, faixa, coluna: COLUNA, doNome } = MEDIDAS[empilhado ? 'empilhado' : 'ladoALado'];
   const DELES = LARGURA - COLUNA;
-  const MEIO = LARGURA / 2;
 
-  const nomes = [nos, eles].map((time) => caber(c, time.nome, doNome, 2, 22, 700, txt)) as [Escrito, Escrito];
+  const nomes = [nos, eles].map((time) => caber(c, time.nome, LARGURA_DO_NOME, 2, 22, 700, txt)) as [Escrito, Escrito];
   const mapa = caber(c, palavras.mapa, 176, 2, 26, 750, num);
   const logos = 122;
   const topoDosNomes = logos + LOGO.altura / 2 + 10;
-  const parciais = topoDosNomes + Math.max(...nomes.map((n) => n.linhas.length * n.altura)) + 54;
+  // o selo embaixo do nome, na mesma altura nos dois times
+  const selos = topoDosNomes + Math.max(...nomes.map((n) => n.linhas.length * n.altura)) + 8 + SELO / 2;
+  const parciais = selos + (nos.comecou ? SELO / 2 + 42 : 32);
   const painel = parciais + 52;
-  // lado a lado: o selo em cima da faixa de cada time. Empilhado: o nome, o selo e a faixa de um, e embaixo os do outro
-  const temSelo = nos.comecou !== null;
-  const DENTRO = LARGURA - (MARGEM + PAINEL) * 2;
-  let pe: number;
-  const blocos: { time: TimeDoCard; nome: Escrito; topo: number; alto: number; faixa: number }[] = [];
-  const faixas = painel + PAINEL + (temSelo ? SELO + 12 : 0) + faixa.ban / 2;
-  if (empilhado) {
-    pe = painel + 50;
-    for (const time of [nos, eles]) {
-      const doSelo = time.comecou ? larguraDoSelo(c, palavras.comecou[time.comecou], estilo) + 14 : 0;
-      const nome = caber(c, time.nome, DENTRO - doSelo, 2, 20, 700, txt);
-      const alto = Math.max(SELO, nome.linhas.length * nome.altura);
-      blocos.push({ time, nome, topo: pe, alto, faixa: pe + alto + 12 + faixa.ban / 2 });
-      pe += alto + 12 + faixa.ban + 30;
-    }
-    pe -= 30;
-  } else pe = faixas + faixa.ban / 2;
-  const altura = pe + PAINEL + MARGEM;
+  const faixas = painel + PAINEL + FAIXA.ban / 2;
+  const altura = faixas + FAIXA.ban / 2 + PAINEL + MARGEM;
 
   // mudar o tamanho apaga o desenho e volta tudo ao começo: daqui para baixo é que se desenha
   tela.width = LARGURA * ESCALA;
@@ -293,6 +267,8 @@ export function desenharCard(tela: HTMLCanvasElement, { nos, eles }: Card, palav
   desenharLogo(c, eles, DELES, logos, imagens, estilo);
   escreverLinhas(c, nomes[0], COLUNA, topoDosNomes, cores.tinta);
   escreverLinhas(c, nomes[1], DELES, topoDosNomes, cores.tinta);
+  if (nos.comecou) desenharSelo(c, nos.comecou, palavras.comecou[nos.comecou], COLUNA, selos, estilo);
+  if (eles.comecou) desenharSelo(c, eles.comecou, palavras.comecou[eles.comecou], DELES, selos, estilo);
   const placar = emLetra(800, 48, num);
   escrever(c, ':', MEIO, logos, placar, cores['tinta-3']);
   escrever(c, numero(nos.total), MEIO - 14, logos, placar, nos.resultado === 'L' ? cores['tinta-2'] : cores.tinta, 'right');
@@ -319,29 +295,9 @@ export function desenharCard(tela: HTMLCanvasElement, { nos, eles }: Card, palav
   caixa(c, MARGEM, painel, LARGURA - MARGEM * 2, altura - MARGEM - painel, 16);
   c.fillStyle = cores.suave;
   c.fill();
-  const titulo = emLetra(750, 20, num);
-  if (!empilhado) {
-    escrever(c, palavras.bans, MEIO, faixas, titulo, cores.tinta);
-    for (const [time, x] of [[nos, COLUNA], [eles, DELES]] as const) {
-      if (time.comecou) desenharSelo(c, time.comecou, palavras.comecou[time.comecou], x, painel + PAINEL + SELO / 2, estilo);
-      desenharFaixa(c, time.bans, x, faixas, faixa, imagens, estilo);
-    }
-    return;
-  }
-  escrever(c, palavras.bans, MEIO, painel + 27, titulo, cores.tinta);
-  const beirada = MARGEM + PAINEL;
-  blocos.forEach(({ time, nome, topo, alto, faixa: y }, i) => {
-    if (i > 0) {
-      c.fillStyle = cores.linha;
-      c.fillRect(beirada, topo - 16, DENTRO, 1);
-    }
-    escreverLinhas(c, nome, beirada, topo + (alto - nome.linhas.length * nome.altura) / 2, cores.tinta, 'left');
-    if (time.comecou) {
-      const texto = palavras.comecou[time.comecou];
-      desenharSelo(c, time.comecou, texto, LARGURA - beirada - larguraDoSelo(c, texto, estilo) / 2, topo + alto / 2, estilo);
-    }
-    desenharFaixa(c, time.bans, MEIO, y, faixa, imagens, estilo);
-  });
+  escrever(c, palavras.bans, MEIO, faixas, emLetra(750, 20, num), cores.tinta);
+  desenharFaixa(c, nos.bans, COLUNA, faixas, imagens, estilo);
+  desenharFaixa(c, eles.bans, DELES, faixas, imagens, estilo);
 }
 
 /** Quanto uma imagem ou letra que não chega pode segurar o card. */
@@ -354,7 +310,7 @@ async function abrirImagem(endereco: string): Promise<HTMLImageElement> {
     // as logos dos operadores não têm tamanho escrito, e sem ele há navegador que não as desenha no canvas
     const resposta = await fetch(endereco);
     const documento = new DOMParser().parseFromString(await resposta.text(), 'image/svg+xml');
-    for (const medida of ['width', 'height']) documento.documentElement.setAttribute(medida, String(MEDIDAS.empilhado.faixa.ban * ESCALA));
+    for (const medida of ['width', 'height']) documento.documentElement.setAttribute(medida, String(FAIXA.ban * ESCALA));
     imagem.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(documento))}`;
   } else imagem.src = endereco;
   await imagem.decode();
@@ -362,7 +318,7 @@ async function abrirImagem(endereco: string): Promise<HTMLImageElement> {
 }
 
 /** O PNG do card. Espera as imagens e as letras; a que falhar ou demorar demais fica de fora, e o card sai assim mesmo. */
-export async function gerarCard(card: Card, palavras: PalavrasDoCard, estilo: Estilo, empilhado: boolean): Promise<Blob> {
+export async function gerarCard(card: Card, palavras: PalavrasDoCard, estilo: Estilo): Promise<Blob> {
   const times = [card.nos, card.eles];
   const dosBans = times.flatMap((t) => t.bans.flatMap(({ lado, bans }) => bans.map((b) => logoDoOperador(b, CONTRARIO[lado]))));
   const enderecos = [...new Set([...times.map((t) => t.logo), ...dosBans.filter((x) => x !== null)])];
@@ -372,7 +328,7 @@ export async function gerarCard(card: Card, palavras: PalavrasDoCard, estilo: Es
   ]);
   const imagens = new Map(enderecos.flatMap((e, i) => (vieram[i] ? [[e, vieram[i]] as const] : [])));
   const tela = document.createElement('canvas');
-  desenharCard(tela, card, palavras, imagens, estilo, empilhado);
+  desenharCard(tela, card, palavras, imagens, estilo);
   const png = await new Promise<Blob | null>((pronto) => tela.toBlob(pronto, 'image/png'));
   if (!png) throw new Error('sem imagem');
   return png;
