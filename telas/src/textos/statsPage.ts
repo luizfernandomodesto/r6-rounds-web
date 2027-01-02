@@ -22,7 +22,7 @@ export const statsPage = {
   defesa: { en: 'Defense', pt: 'Defesa' },
 
   nomeDoTime: { en: 'Team', pt: 'Time' },
-  partidas: { en: 'Maps', pt: 'Mapas' },
+  mapasJogados: { en: 'Maps', pt: 'Mapas' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   winrate: { en: 'Win%', pt: 'Win%' },
   atkWinrate: { en: 'ATK Win%', pt: 'ATK Win%' },

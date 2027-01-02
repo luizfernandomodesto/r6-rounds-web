@@ -5,7 +5,6 @@ import { inicio } from './inicio';
 import { jogadores } from './jogadores';
 import { mapas } from './mapas';
 import { operadores } from './operadores';
-import { partidas } from './partidas';
 import { rounds } from './rounds';
 import { statsPage } from './statsPage';
 import { strats } from './strats';
@@ -114,10 +113,6 @@ export const nomesDaVisao: Record<Item, Texto> = {
   'goals.time': { en: 'Team Goals', pt: 'Goals Do Time' },
   'goals.jogadores': { en: 'Player Goals', pt: 'Goals Dos Jogadores' },
 
-  partidas: partidas.titulo,
-  'partidas.lista': partidas.lista,
-  'partidas.veto': partidas.veto,
-  'partidas.jogadores': partidas.jogadores,
 
   stats: statsPage.titulo,
   'stats.times': statsPage.abaTimes,
@@ -135,4 +130,9 @@ export const quadradosQueSairam: Readonly<Record<string, Texto>> = {
   'geral.jogadores': comum.jogadores,
   'jogadores.aberturas': jogadores.aberturas,
   'goals.outros': { en: 'Goals Of Other Players', pt: 'Goals Dos Outros Jogadores' },
+};
+
+/** O mesmo, das telas que saíram inteiras. Um quadrado de uma delas aparece com o nome da tela. */
+export const telasQueSairam: Readonly<Record<string, Texto>> = {
+  partidas: { en: 'Official Matches', pt: 'Partidas Oficiais' },
 };

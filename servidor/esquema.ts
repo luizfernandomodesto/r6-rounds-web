@@ -267,6 +267,8 @@ export const PASSOS: readonly string[] = [
   -- versão do site de antes disto continua funcionando com o banco
   CREATE TABLE nomes_dos_times (chave TEXT PRIMARY KEY, nome TEXT NOT NULL, exibido TEXT NOT NULL);
   `,
+  // A tela das partidas oficiais saiu do site em 01/2027. Este passo e o seguinte já rodaram no banco e não se mexe neles: as tabelas
+  // ficam guardadas, sem uso, e a tela volta com tudo se um dia voltar.
   `
   -- As partidas oficiais (partidas.ts), que não vêm da planilha. corpo = a partida inteira em JSON, já conferida; hash = o dela;
   -- indice = o hash do que o índice da fonte dizia; marca = o que a fonte deu para perguntar "mudou?" (JSON). Só tabelas novas: uma
@@ -339,5 +341,10 @@ export const PASSOS: readonly string[] = [
     conferido_em INTEGER NOT NULL,
     contagem     TEXT NOT NULL
   );
+  `,
+  `
+  -- A tela das partidas oficiais saiu do site: a chave do coletor dela deixa de existir, para não voltar a valer se um dia a tela voltar
+  -- (gera-se outra). As partidas e o filtro ficam guardados
+  DELETE FROM ajustes WHERE chave IN ('chave_partidas_sal', 'chave_partidas_em', 'chave_partidas_de');
   `,
 ];

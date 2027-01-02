@@ -1,8 +1,7 @@
-import { ROTAS_DO_COLETOR } from '../shared/partidas';
 import { ROTAS_DOS_STATS } from '../shared/stats';
 
-/** O que o script do Google e o coletor das partidas mandam: não vem de navegador e tem a própria assinatura. */
-const ASSINADAS: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conferir', '/api/envio/agenda', ...Object.values(ROTAS_DO_COLETOR), ...Object.values(ROTAS_DOS_STATS)]);
+/** O que o script do Google e o coletor dos stats mandam: não vem de navegador e tem a própria assinatura. */
+const ASSINADAS: ReadonlySet<string> = new Set(['/api/envio', '/api/envio/conferir', '/api/envio/agenda', ...Object.values(ROTAS_DOS_STATS)]);
 
 /**
  * Contra pedido forjado por outro site (CSRF): toda ação tem que dizer que saiu daqui. O navegador preenche o "Origin"

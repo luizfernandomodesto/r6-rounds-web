@@ -2,7 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inventarStats } from '../ferramentas/inventar-stats.ts';
-import type { RespostaChaveDeEnvio, RespostaRegistro } from '../shared/contrato';
+import type { RespostaChaveDeEnvio, RespostaRegistro, RespostaUsuarios } from '../shared/contrato';
 import { contarStats, type RespostaAdminStats, type RespostaDoEnvioDosStats, ROTAS_DOS_STATS, type Stats } from '../shared/stats';
 import { type Aparelho, DIA, HORA, Planilha, type Servidor, subir } from './servidor';
 
@@ -181,6 +181,29 @@ describe('os stats agregados', () => {
     expect((await lidos(chefe)).aviso).toBeNull();
     await s.andar(2 * HORA);
     expect([(await lidos(chefe)).aviso, (await lidos(jogadora)).aviso]).toEqual(['atrasada', null]);
+  });
+
+  it('a chave dos stats não abre as rotas da planilha, nem o contrário; gerar outra desliga a de antes', async () => {
+    const daPlanilha = await s.planilha(chefe);
+    const stats = gzipSync(JSON.stringify(inventarStats()));
+    const conferir = Buffer.from(JSON.stringify({ versao: 'a'.repeat(64) }));
+    expect((await daPlanilha.assinado(ROTAS_DOS_STATS.gravar, stats)).status).toBe(401);
+    for (const rota of ['/api/envio/conferir', '/api/envio/agenda']) expect((await coletor.assinado(rota, conferir)).status).toBe(401);
+    // a rota do coletor não aceita o navegador, nem o do administrador
+    expect((await chefe.post(ROTAS_DOS_STATS.gravar)).corpo.erro).toBe('origem');
+
+    const vice = await s.pessoa(chefe, 'vice');
+    await chefe.post(`/api/admin/usuarios/${vice.id}/admin`);
+    const nova = (await vice.post<RespostaChaveDeEnvio>('/api/admin/stats/chave')).corpo.chave;
+    expect((await mandar(inventarStats())).corpo.erro).toBe('assinatura');
+    coletor.chave = nova;
+    expect((await mandar(inventarStats())).status).toBe(200);
+    const { usuarios } = (await chefe.get<RespostaUsuarios>('/api/admin/usuarios')).corpo;
+    expect(usuarios.find((u) => u.id === vice.id)).toMatchObject({ fezAChave: false, fezAChaveDosStats: true });
+    // a da planilha continua valendo quando a dos stats cai
+    await chefe.post(`/api/admin/usuarios/${vice.id}/bloquear`);
+    expect((await mandar(inventarStats())).corpo.erro).toBe('assinatura');
+    expect((await daPlanilha.assinado('/api/envio/conferir', conferir)).status).toBe(200);
   });
 
   it('quem gerou a chave deixou de ser administrador: ela para de funcionar', async () => {

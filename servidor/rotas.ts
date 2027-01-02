@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { ROTAS_DO_COLETOR } from '../shared/partidas';
 import { ROTAS_DOS_STATS } from '../shared/stats';
 import { agir, apagarPedidos, ehAcao, gerarLinkDeSenha, lerRegistro, ligarJogador, listarUsuarios } from './administracao';
 import { lerAgenda, receberAgenda } from './agenda';
@@ -10,7 +9,6 @@ import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSe
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
 import { adicionarTime, apagarTime, guardarLogo, guardarNome, lerLogos, listarTimes, moverLogo, tirarLogo, tirarNome } from './logos';
-import { anotarFalha, desfazerPartidas, estadoParaOColetor, gravarLogosDasPartidas, gravarPartidas, lerLogosDasPartidas, lerPartida, lerPartidas, mudarConfigDasPartidas, mudarPausaDasPartidas, painelDasPartidas, relerPartidas } from './partidas';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
 import { gravarStats, lerStats, painelDosStats, retomarStats, voltarStats } from './stats';
 import { exigirAdministrador, quemOlha } from './sessoes';
@@ -53,9 +51,6 @@ export function criarRotas(b: Banco) {
   app.get('/api/dados/situacao', (c) => situacaoDosDados(b, c));
   app.get('/api/agenda', (c) => lerAgenda(b, c));
   app.get('/api/logos', (c) => lerLogos(b, c));
-  app.get('/api/partidas', (c) => lerPartidas(b, c));
-  app.get('/api/partidas/logos', (c) => lerLogosDasPartidas(b, c));
-  app.get('/api/partidas/:id', (c) => lerPartida(b, c, c.req.param('id')));
   app.get('/api/stats', (c) => lerStats(b, c));
 
   // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
@@ -86,12 +81,6 @@ export function criarRotas(b: Banco) {
   app.post('/api/envio/conferir', (c) => conferirEnvio(b, c));
   app.post('/api/envio', (c) => receberEnvio(b, c));
   app.post('/api/envio/agenda', (c) => receberAgenda(b, c));
-
-  // o coletor das partidas oficiais (assinado, com a chave dele)
-  app.post(ROTAS_DO_COLETOR.estado, (c) => estadoParaOColetor(b, c));
-  app.post(ROTAS_DO_COLETOR.gravar, (c) => gravarPartidas(b, c));
-  app.post(ROTAS_DO_COLETOR.logos, (c) => gravarLogosDasPartidas(b, c));
-  app.post(ROTAS_DO_COLETOR.falha, (c) => anotarFalha(b, c));
 
   // o coletor de stats agregados de r6tv.online (assinado, com a chave dele)
   app.post(ROTAS_DOS_STATS.gravar, (c) => gravarStats(b, c));
@@ -127,13 +116,6 @@ export function criarRotas(b: Banco) {
   app.post('/api/admin/dados/:id/usar', (c) => decidirSegurada(b, c, idDe(c), true));
   app.post('/api/admin/dados/:id/descartar', (c) => decidirSegurada(b, c, idDe(c), false));
   app.post('/api/admin/dados/:id/voltar', (c) => voltarPara(b, c, idDe(c)));
-  app.get('/api/admin/partidas', (c) => c.json(painelDasPartidas(b)));
-  app.post('/api/admin/partidas/chave', (c) => gerarChaveDeEnvio(b, c, 'partidas'));
-  app.post('/api/admin/partidas/config', (c) => mudarConfigDasPartidas(b, c));
-  app.post('/api/admin/partidas/pausar', (c) => mudarPausaDasPartidas(b, c, true));
-  app.post('/api/admin/partidas/retomar', (c) => mudarPausaDasPartidas(b, c, false));
-  app.post('/api/admin/partidas/reler', (c) => relerPartidas(b, c));
-  app.post('/api/admin/partidas/:id/desfazer', (c) => desfazerPartidas(b, c, idDe(c)));
   app.get('/api/admin/stats', (c) => c.json(painelDosStats(b)));
   app.post('/api/admin/stats/chave', (c) => gerarChaveDeEnvio(b, c, 'stats'));
   app.post('/api/admin/stats/retomar', (c) => retomarStats(b, c));

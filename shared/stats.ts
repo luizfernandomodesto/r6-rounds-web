@@ -1,14 +1,12 @@
 /**
  * As estatísticas agregadas vindas do coletor de r6tv.online (ferramentas/scraper/).
- * São um mundo à parte das partidas oficiais (shared/partidas.ts) e da planilha: os dados
+ * São um mundo à parte da planilha: os dados
  * aqui são winrates, picks, bans e performance por mapa/evento/time/jogador, já
  * agregados na fonte, e não partida por partida.
  *
  * O coletor manda o JSON processado comprimido com gzip. O site confere, guarda e serve
  * com Content-Encoding: gzip e ETag, sem o que está escondido da conta (shared/visao.ts).
  */
-import { atrasadaDepoisDe, caiuDemais } from './partidas.ts';
-
 export const ROTAS_DOS_STATS = {
   gravar: '/api/envio/stats',
 } as const;
@@ -112,7 +110,9 @@ export function contarStats(s: Stats): ContagemDosStats {
   };
 }
 export const statsVazios = (c: ContagemDosStats): boolean => NO_TAMANHO.some((n) => c[n] === 0);
-export const statsEncolheram = (antes: ContagemDosStats, agora: ContagemDosStats): boolean => NO_TAMANHO.some((n) => caiuDemais(antes[n], agora[n]));
+/** Do que é aceito encolher: 10%. */
+const QUEDA_ACEITA = 0.1;
+export const statsEncolheram = (antes: ContagemDosStats, agora: ContagemDosStats): boolean => NO_TAMANHO.some((n) => agora[n] < antes[n] * (1 - QUEDA_ACEITA));
 
 // ---------------------------------------------------------------- as respostas
 
@@ -122,8 +122,9 @@ export interface RespostaDoEnvioDosStats {
   tamanho: number;
 }
 
-/** A coleta é uma vez por dia (.github/workflows/scraper.yml). */
-export const STATS_ATRASADOS_DEPOIS_DE = atrasadaDepoisDe(24);
+const HORA = 60 * 60 * 1000;
+/** A coleta é uma vez por dia (.github/workflows/scraper.yml): duas perdidas e mais uma hora, porque o agendamento do GitHub costuma atrasar. */
+export const STATS_ATRASADOS_DEPOIS_DE = (2 * 24 + 1) * HORA;
 
 /** O que pede a atenção do administrador, do mais ao menos importante. Vai no cabeçalho X-Aviso de GET /api/stats, só para ele. */
 export type AvisoDosStats = 'pausada' | 'recusada' | 'atrasada';

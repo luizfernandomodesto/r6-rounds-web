@@ -146,7 +146,7 @@ function AbaTimes({ stats, escolhas, ...resto }: DaAba) {
   const deLado = useColunasDeLado<LinhaDeTime>(escolhas.lado);
   const colunas: Coluna<LinhaDeTime>[] = [
     { id: 'nome', titulo: t(T.nomeDoTime), valor: (l) => l.nome, celula: (l) => <><LogoDaFonte src={l.logo} />{l.nome}</>, texto: true },
-    { id: 'maps', titulo: t(T.partidas), valor: (l) => l.mapas, celula: (l) => l.mapas },
+    { id: 'maps', titulo: t(T.mapasJogados), valor: (l) => l.mapas, celula: (l) => l.mapas },
     { id: 'rounds', titulo: t(T.rounds), valor: (l) => l.rounds, celula: (l) => l.rounds },
     ...(escolhas.lado === TODOS ? [{ id: 'wr', titulo: t(T.winrate), valor: (l: LinhaDeTime) => l.wr, celula: (l: LinhaDeTime) => pct(l.wr) }] : []),
     ...deLado,

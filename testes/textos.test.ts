@@ -216,13 +216,16 @@ describe('os títulos', () => {
   });
 
   it('todo quadrado que já saiu do site continua com nome para o registro de atividade, na tela em que ficava', async () => {
-    const { nomesDaVisao, quadradosQueSairam } = await import('../telas/src/textos/visao');
+    const { nomesDaVisao, quadradosQueSairam, telasQueSairam } = await import('../telas/src/textos/visao');
     const { ehItem, telaDo } = await import('../shared/visao');
     const sairam = Object.keys(quadradosQueSairam);
     expect(sairam).toEqual(expect.arrayContaining(['mapas.jogadores', 'geral.jogadores', 'inicio.vods', 'goals.outros']));
     expect(sairam.filter(ehItem)).toEqual([]);
     expect(sairam.filter((q) => !nomesDaVisao[telaDo(q as Parameters<typeof telaDo>[0])])).toEqual([]);
-    expect(Object.values(quadradosQueSairam).flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);
+    // e a tela que saiu inteira (os quadrados dela aparecem com o nome da tela)
+    expect(telasQueSairam).toHaveProperty('partidas');
+    expect(Object.keys(telasQueSairam).filter(ehItem)).toEqual([]);
+    expect([...Object.values(quadradosQueSairam), ...Object.values(telasQueSairam)].flatMap(({ en, pt }) => [en, pt]).filter(semMaiuscula)).toEqual([]);
   });
 
   it('o detector pega título com minúscula e deixa passar o resto', () => {

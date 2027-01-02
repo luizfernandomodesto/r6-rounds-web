@@ -209,7 +209,7 @@ test('pedir acesso, esperar, ser aceito, ver a primeira tela, filtrar e trocar a
   expect(erros).toEqual([]);
 });
 
-test('as sete telas do menu e a tela de todos os mapas', async ({ page }) => {
+test('as oito telas do menu e a tela de todos os mapas', async ({ page }) => {
   const erros = vigiar(page);
   await page.goto('/');
   await entrar(page, 'ana');
@@ -218,10 +218,10 @@ test('as sete telas do menu e a tela de todos os mapas', async ({ page }) => {
   const menu = page.locator(celular() ? 'nav.barra' : 'header nav.menu');
   await expect(menu).toBeVisible();
   // os números vêm antes das listas, e as duas listas ficam lado a lado
-  await expect(menu.getByRole('link')).toHaveText(['Home', 'Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals']);
-  for (const name of ['Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals', 'Home']) {
+  await expect(menu.getByRole('link')).toHaveText(['Home', 'Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals', 'Stats']);
+  for (const name of ['Maps', 'Strats', 'Players', 'VODs', 'Rounds', 'Goals', 'Stats', 'Home']) {
     await menu.getByRole('link', { name, exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: name === 'Stats' ? 'Aggregated Stats' : name, exact: true })).toBeVisible();
     await semSobraNaLargura(page);
   }
 
@@ -3518,16 +3518,15 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
   await page.clock.install();
   await page.goto('/');
   await entrar(page, 'ana');
-  await expect(menu.getByRole('link')).toHaveCount(7);
+  await expect(menu.getByRole('link')).toHaveCount(8);
 
   const chefe = await abrirDeAdministrador(browser);
   const chave = (item, papel = 'Player') => chefe.pagina.getByRole('switch', { name: `${item}: ${papel}`, exact: true });
   try {
     await chefe.pagina.locator('main').getByRole('link', { name: 'Visibility' }).click();
     await expect(chefe.pagina.getByRole('heading', { level: 1, name: 'Visibility' })).toBeVisible();
-    // as partidas oficiais nascem só para administradores: a tela e os três quadrados dela, para Player e para Staff
-    const SO_DO_ADMINISTRADOR = 2 * (1 + 3);
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(SO_DO_ADMINISTRADOR);
+    // no começo, todos veem tudo
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(0);
     for (const item of ['Players', 'Maps, Bans', 'Home, Side Winrate']) {
       await chave(item).click();
       await expect(chave(item)).toHaveAttribute('aria-checked', 'false');
@@ -3537,11 +3536,11 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
     await expect(chave('Players', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await semSobraNaLargura(chefe.pagina);
     await chefe.pagina.reload();
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 15 + 3 + SO_DO_ADMINISTRADOR);
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(1 + 15 + 3);
 
     // a tela aberta da ana percebe sozinha, sem recarregar
     await page.clock.fastForward('03:00');
-    await expect(menu.getByRole('link')).toHaveCount(6);
+    await expect(menu.getByRole('link')).toHaveCount(7);
     await expect(menu.getByRole('link', { name: 'Players' })).toHaveCount(0);
     // Side Winrate escondido na Home: saem os dois cartões e os mapas a trabalhar, que mostram o winrate de cada lado; os outros dois
     // cartões continuam ao lado do gráfico, que passa a ser o de mapas
@@ -3572,14 +3571,14 @@ test('o administrador esconde uma tela e um quadrado dos players: some na hora, 
 
     await chefe.pagina.goto('/visibility');
     for (const item of ['Players', 'Maps, Bans', 'Home, Side Winrate']) await chave(item).click();
-    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(SO_DO_ADMINISTRADOR);
+    await expect(chefe.pagina.getByRole('switch', { checked: false })).toHaveCount(0);
     await page.goto('/players?jogador=Pipoca');
     await expect(page.locator('.g-jogador')).toBeVisible();
   } finally {
     // o banco é um só para todos os testes: tudo volta a ficar à vista
     const { pedir } = await comoChefe();
     const { escondidos } = await pedir('/api/admin/visao');
-    for (const item of escondidos.player.filter((i) => i !== 'partidas')) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
   }
   expect(erros).toEqual([]);
   expect(chefe.erros).toEqual([]);
@@ -3887,7 +3886,7 @@ test('da strat para os rounds dela: em Strats, na lista, no round aberto e na ta
     await expect(setas).toHaveCount(0);
   } finally {
     const { escondidos } = await pedir('/api/admin/visao');
-    for (const item of escondidos.player.filter((i) => i !== 'partidas')) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
   }
   expect(erros).toEqual([]);
 });
@@ -3915,7 +3914,7 @@ test('a setinha das strats: o administrador tira dos players, e nenhuma strat ab
     await expect(chave('Open Strat (Arrow)', 'Staff')).toHaveAttribute('aria-checked', 'true');
     await expect(chave('Strat List')).toHaveAttribute('aria-checked', 'true');
     // o último pedido chegou ao servidor antes de a ana recarregar
-    await expect.poll(async () => (await pedir('/api/admin/visao')).escondidos.player).toEqual(['partidas', 'strats.abrir']);
+    await expect.poll(async () => (await pedir('/api/admin/visao')).escondidos.player).toEqual(['strats.abrir']);
 
     await page.goto(link);
     await expect(page.locator('.extremo .strat-bt').first()).toBeVisible();
@@ -3955,7 +3954,7 @@ test('a setinha das strats: o administrador tira dos players, e nenhuma strat ab
     expect(await doBalao()).toEqual(comStrat);
   } finally {
     const { escondidos } = await pedir('/api/admin/visao');
-    for (const item of escondidos.player.filter((i) => i !== 'partidas')) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    for (const item of escondidos.player) await pedir('/api/admin/visao/mostrar', { papel: 'player', item });
   }
   expect(erros).toEqual([]);
   expect(chefe.erros).toEqual([]);
@@ -3972,7 +3971,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     // da tela Players sobra só a tabela do time
     const deUm = ['resumo', 'tags', 'comparado', 'tempo', 'mapaDeDuelos', 'operadores', 'porMapa', 'relogio', 'ganhos', 'situacao', 'duelosDoTime', 'opkDeCada', 'opdDeCada', 'ultimoVivo'].map((q) => `jogadores.${q}`);
     await mudar('esconder', ...deUm);
-    expect(escondidos.player).toHaveLength(7 + 1); // e as partidas oficiais, que já nascem escondidas
+    expect(escondidos.player).toHaveLength(7);
 
     await page.clock.install();
     await page.goto('/');
@@ -4118,7 +4117,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await semSobraNaLargura(page);
 
     // conta sem nenhuma tela: nenhuma barra vazia
-    await mudar('esconder', 'geral', 'jogadores', 'rounds', 'goals');
+    await mudar('esconder', 'geral', 'jogadores', 'rounds', 'goals', 'stats');
     await page.goto('/maps/all');
     await expect(page.getByRole('heading', { name: 'Page not available for this account' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toHaveCount(0);
@@ -4138,7 +4137,7 @@ test('quadrado que volta só aparece com os números; e o que sobra na tela func
     await chefe.contexto.close();
   } finally {
     const { escondidos } = await pedir('/api/admin/visao');
-    await mudar('mostrar', ...escondidos.player.filter((i) => i !== 'partidas'));
+    await mudar('mostrar', ...escondidos.player);
   }
   expect(erros.filter((e) => !/status of 503/.test(e))).toEqual([]);
 });
@@ -4205,9 +4204,9 @@ test('ver como Staff ou Player: só o administrador tem o botão, o site aparece
       const outra = await contexto.newPage();
       await outra.goto('/');
       await entrar(outra, login);
-      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 6 : 7);
+      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 7 : 8);
       await outra.reload();
-      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 6 : 7);
+      await expect(oMenu(outra).getByRole('link')).toHaveCount(login === 'ana' ? 7 : 8);
       await expect(outra.getByRole('button', { name: 'Dark Mode', exact: true })).toBeVisible();
       await expect(outra.locator('.vc, .vc-caixa')).toHaveCount(0);
       await expect(botaoVerComo(outra)).toHaveCount(0);
@@ -4248,7 +4247,7 @@ test('ver como Staff ou Player: só o administrador tem o botão, o site aparece
     await verComo(page, 'Player');
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
     await expect(botaoVerComo(page)).toBeFocused();
-    await expect(oMenu(page).getByRole('link')).toHaveCount(6);
+    await expect(oMenu(page).getByRole('link')).toHaveCount(7);
     await expect(page.locator('.hm-cartoes h2')).toHaveText([/^Map Winrate/, /^OPK Conversion/]);
     const contaDele = page.locator('.conta');
     await contaDele.click();
@@ -4261,7 +4260,7 @@ test('ver como Staff ou Player: só o administrador tem o botão, o site aparece
     await expect(cartao(page, 'Olhar o drone').locator('select')).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('button', { name: 'View As: Player', exact: true })).toBeVisible();
-    await expect(oMenu(page).getByRole('link')).toHaveCount(6);
+    await expect(oMenu(page).getByRole('link')).toHaveCount(7);
     const aba = await page.context().newPage();
     await aba.goto('/players');
     await expect(aba.getByRole('button', { name: 'View As: Administrator', exact: true })).toBeVisible();
@@ -4276,7 +4275,7 @@ test('ver como Staff ou Player: só o administrador tem o botão, o site aparece
 
     // como Staff: tudo de volta menos o que é do administrador, e o progresso trocado volta ao que era
     await verComo(page, 'Staff');
-    await expect(oMenu(page).getByRole('link')).toHaveCount(7);
+    await expect(oMenu(page).getByRole('link')).toHaveCount(8);
     const progresso = cartao(page, 'Olhar o drone').locator('select');
     await progresso.selectOption('feito');
     await expect(page.locator('.gl-falha')).toContainText('View only');
@@ -4300,7 +4299,7 @@ test('ver como Staff ou Player: só o administrador tem o botão, o site aparece
   } finally {
     // o banco é um só para todos os testes: tudo volta ao que era
     const { escondidos } = await admin.pedir('/api/admin/visao');
-    for (const item of escondidos.player.filter((i) => i !== 'partidas')) await admin.pedir('/api/admin/visao/mostrar', { papel: 'player', item });
+    for (const item of escondidos.player) await admin.pedir('/api/admin/visao/mostrar', { papel: 'player', item });
     await admin.pedir(`/api/goals/${goal.id}/apagar`, {});
   }
   expect(erros.filter((e) => !/ERR_FAILED/.test(e))).toEqual([]);
@@ -5704,14 +5703,14 @@ test('Home: o dedo que rola por cima do gráfico não troca a semana; os nomes d
   expect(erros).toEqual([]);
 });
 
-for (const [login, quantos] of [['ana', 7], ['chefe', 8]]) test(`os ${quantos} itens do menu cabem em toda largura, inteiros e sem encostar um no outro, nas duas línguas`, async ({ page }) => {
+for (const login of ['ana', 'chefe']) test(`os oito itens do menu cabem em toda largura (${login}), inteiros e sem encostar um no outro, nas duas línguas`, async ({ page }) => {
   await page.goto('/');
   await entrar(page, login);
   await expect(page.locator('.g-home')).toBeVisible();
   const menu = oMenu(page);
   for (const lingua of ['EN', 'BR']) {
     await page.getByRole('button', { name: lingua, exact: true }).click();
-    await expect(menu.getByRole('link')).toHaveCount(quantos);
+    await expect(menu.getByRole('link')).toHaveCount(8);
     for (const width of celular() ? [320, 360, 390, 414, 768] : [900, 1000, 1100, 1240, 1300, 1366, 1440, 1900]) {
       await page.setViewportSize({ width, height: 800 });
       const itens = await menu.getByRole('link').evaluateAll((links) =>
