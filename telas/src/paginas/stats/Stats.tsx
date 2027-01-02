@@ -108,7 +108,7 @@ function pct(v: number | null | undefined): string {
 
 function LogoTime({ src, alt }: { src: string; alt: string }) {
   if (!src) return null;
-  return <img className="st-logo" src={src} alt={alt} width={22} height={22} loading="lazy" decoding="async" />;
+  return <img className="st-logo" src={src} alt={alt} width={22} height={22} loading="lazy" decoding="async" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />;
 }
 
 function LogoOp({ nome }: { nome: string }) {
