@@ -64,7 +64,7 @@ const oQueEncolheu = (b: Banco, atual: LinhaDaRemessa | null, nova: Contagem): A
 // ---------------------------------------------------------------- o que chega da planilha
 
 /** Quem manda dados assinados: o script da planilha e o coletor das partidas oficiais. Cada um tem a sua senha, e uma não abre as rotas do outro. */
-export type QuemEnvia = 'envio' | 'partidas';
+export type QuemEnvia = 'envio' | 'partidas' | 'stats';
 /** Os ajustes de cada senha: o sal, quando foi gerada e por quem. */
 export const ajustesDaChave = (de: QuemEnvia) => ({ sal: `chave_${de}_sal`, em: `chave_${de}_em`, autor: `chave_${de}_de` });
 
@@ -351,7 +351,7 @@ export function gerarChaveDeEnvio(b: Banco, c: Contexto, de: QuemEnvia = 'envio'
     b.gravarAjuste(ajustes.sal, sal);
     b.gravarAjuste(ajustes.em, String(criadaEm));
     b.gravarAjuste(ajustes.autor, quem.id);
-    b.anotar(de === 'envio' ? 'gerou_chave_envio' : 'gerou_chave_partidas', { quem: quem.nome, pais: pais(c) });
+    b.anotar(de === 'envio' ? 'gerou_chave_envio' : de === 'partidas' ? 'gerou_chave_partidas' : 'gerou_chave_stats', { quem: quem.nome, pais: pais(c) });
   });
   const resposta: RespostaChaveDeEnvio = { chave: chaveDeEnvio(b, sal, de), criadaEm };
   return c.json(resposta, 201);

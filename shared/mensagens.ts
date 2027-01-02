@@ -115,4 +115,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   partidas_falharam: { pt: 'A sincronização das partidas oficiais não terminou', en: 'The official matches sync did not finish' },
   partidas_voltaram: { pt: 'A sincronização das partidas oficiais voltou a funcionar', en: 'The official matches sync is working again' },
   apagou_time: { pt: '{quem} apagou o time {alvo} da lista de logos', en: '{quem} deleted the team {alvo} from the logo list' },
+  gerou_chave_stats: { pt: '{quem} gerou uma chave nova para os stats agregados', en: '{quem} created a new key for the aggregate stats' },
+  chave_stats_desligada: { pt: 'Chave dos stats agregados desligada: foi criada por {alvo}', en: 'Aggregate stats key turned off: it was created by {alvo}' },
+  stats_recebidos: { pt: 'Novos stats agregados chegaram', en: 'New aggregate stats arrived' },
 };

@@ -316,4 +316,15 @@ export const PASSOS: readonly string[] = [
     vista_em INTEGER NOT NULL
   );
   `,
+  `
+  -- As estatísticas agregadas de r6tv.online (stats.ts). Só a última, comprimida (gzip). O coletor (ferramentas/scraper/) manda
+  -- assinado com a chave dele, e a tela lê via /api/stats. Os dados são winrates, picks, bans e performance por mapa/evento/time.
+  CREATE TABLE stats (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    versao      TEXT NOT NULL,
+    corpo       BLOB NOT NULL,
+    tamanho     INTEGER NOT NULL,
+    recebido_em INTEGER NOT NULL
+  );
+  `,
 ];

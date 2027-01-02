@@ -26,11 +26,11 @@ export function listarUsuarios(b: Banco): RespostaUsuarios {
        FROM usuarios u ORDER BY u.estado = 'esperando' DESC, u.nome COLLATE NOCASE`,
     b.agora(),
   );
-  const [autorDaChave, autorDaDasPartidas] = [b.lerAjuste(ajustesDaChave('envio').autor), b.lerAjuste(ajustesDaChave('partidas').autor)];
+  const [autorDaChave, autorDaDasPartidas, autorDaStats] = [b.lerAjuste(ajustesDaChave('envio').autor), b.lerAjuste(ajustesDaChave('partidas').autor), b.lerAjuste(ajustesDaChave('stats').autor)];
   const usuarios: UsuarioNaLista[] = linhas.map((l) => ({
     id: l.id, nome: l.nome, login: l.login, estado: l.estado, papel: l.papel, criadoEm: l.criado_em,
     decididoEm: l.decidido_em, decididoPor: l.decidido_por, ultimoAcesso: l.ultimo_acesso, sessoesAbertas: l.sessoes, jogador: l.jogador, dono: l.dono === 1,
-    fezAChave: l.id === autorDaChave, fezAChaveDasPartidas: l.id === autorDaDasPartidas,
+    fezAChave: l.id === autorDaChave, fezAChaveDasPartidas: l.id === autorDaDasPartidas, fezAChaveDosStats: l.id === autorDaStats,
   }));
   return { usuarios };
 }

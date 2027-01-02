@@ -35,6 +35,8 @@ jobs:
           PROXY_PORT: ${{ secrets.PROXY_PORT }}
           PROXY_USERNAME: ${{ secrets.PROXY_USERNAME }}
           PROXY_PASSWORD: ${{ secrets.PROXY_PASSWORD }}
+          STATS_SITE: ${{ secrets.STATS_SITE }}
+          STATS_CHAVE: ${{ secrets.STATS_CHAVE }}
         run: |
           if [ "${{ inputs.modo }}" = "coletar" ]; then
             python3 ferramentas/scraper/main.py --coletar

@@ -194,6 +194,17 @@ mudar o filtro é recusado (`velha`), e o mesmo envio repetido recebe a mesma re
   Um SVG com imagem embutida ou comprimido é recusado. Uma que falha não para nada (a anterior do time continua), e desfazer uma gravação de partidas não mexe nas logos.
 - As guardadas no formato antigo aparecem na lista e são relidas sozinhas, uma vez, para ganhar os números dos times.
 
+### Stats agregados (r6tv.online)
+
+Estatísticas de mapas, times, jogadores e operadores vindas de r6tv.online (winrates, picks, bans, performance). O coletor (`ferramentas/scraper/`) roda no GitHub Actions, processa os JSON públicos da fonte e manda para o site.
+
+| Rota | Corpo | Resposta | Erros |
+|------|-------|----------|-------|
+| `GET /api/stats` | | o JSON processado, com `Content-Encoding: gzip` e `ETag` | `sem_dados` se nunca chegou |
+| `POST /api/admin/stats/chave` | | `{chave}`, uma vez só | |
+
+**O coletor de stats** manda por `/api/envio/stats` (gzip do JSON processado, assinado com a chave dele): `{situacao, tamanho}`. O mesmo JSON repetido recebe `sem_mudanca` sem gravar de novo.
+
 ### A agenda
 
 Os eventos do time, que o script da planilha lê no Google Agenda (`shared/agenda.ts`). O site só mostra.

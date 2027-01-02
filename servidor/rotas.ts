@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { ROTAS_DO_COLETOR } from '../shared/partidas';
+import { ROTAS_DOS_STATS } from '../shared/stats';
 import { agir, apagarPedidos, ehAcao, gerarLinkDeSenha, lerRegistro, ligarJogador, listarUsuarios } from './administracao';
 import { lerAgenda, receberAgenda } from './agenda';
 import { type Ambiente, configurado } from './ambiente';
@@ -11,6 +12,7 @@ import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from '.
 import { adicionarTime, apagarTime, guardarLogo, guardarNome, lerLogos, listarTimes, moverLogo, tirarLogo, tirarNome } from './logos';
 import { anotarFalha, desfazerPartidas, estadoParaOColetor, gravarLogosDasPartidas, gravarPartidas, lerLogosDasPartidas, lerPartida, lerPartidas, mudarConfigDasPartidas, mudarPausaDasPartidas, painelDasPartidas, relerPartidas } from './partidas';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
+import { gravarStats, lerStats } from './stats';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
 
@@ -54,6 +56,7 @@ export function criarRotas(b: Banco) {
   app.get('/api/partidas', (c) => lerPartidas(b, c));
   app.get('/api/partidas/logos', (c) => lerLogosDasPartidas(b, c));
   app.get('/api/partidas/:id', (c) => lerPartida(b, c, c.req.param('id')));
+  app.get('/api/stats', (c) => lerStats(b, c));
 
   // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
   app.use('/api/goals/*', async (c: Contexto, next) => {
@@ -90,6 +93,9 @@ export function criarRotas(b: Banco) {
   app.post(ROTAS_DO_COLETOR.logos, (c) => gravarLogosDasPartidas(b, c));
   app.post(ROTAS_DO_COLETOR.falha, (c) => anotarFalha(b, c));
 
+  // o coletor de stats agregados de r6tv.online (assinado, com a chave dele)
+  app.post(ROTAS_DOS_STATS.gravar, (c) => gravarStats(b, c));
+
   // o administrador
   app.use('/api/admin/*', async (c: Contexto, next) => {
     exigirAdministrador(b, c);
@@ -123,6 +129,7 @@ export function criarRotas(b: Banco) {
   app.post('/api/admin/dados/:id/voltar', (c) => voltarPara(b, c, idDe(c)));
   app.get('/api/admin/partidas', (c) => c.json(painelDasPartidas(b)));
   app.post('/api/admin/partidas/chave', (c) => gerarChaveDeEnvio(b, c, 'partidas'));
+  app.post('/api/admin/stats/chave', (c) => gerarChaveDeEnvio(b, c, 'stats'));
   app.post('/api/admin/partidas/config', (c) => mudarConfigDasPartidas(b, c));
   app.post('/api/admin/partidas/pausar', (c) => mudarPausaDasPartidas(b, c, true));
   app.post('/api/admin/partidas/retomar', (c) => mudarPausaDasPartidas(b, c, false));

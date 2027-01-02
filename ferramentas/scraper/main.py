@@ -83,6 +83,15 @@ async def run_coletar() -> None:
     for aviso in processado["avisos"]:
         print(f"  [!] {aviso}")
 
+    print("\n--- Envio para o site ---")
+    from enviar import enviar
+    endereco = os.environ.get("STATS_SITE", "").strip()
+    chave = os.environ.get("STATS_CHAVE", "").strip()
+    if not endereco or not chave:
+        print("  STATS_SITE ou STATS_CHAVE não definidos — pulando envio")
+    else:
+        enviar(endereco, chave, saida)
+
 
 async def run_scraper() -> None:
     from challenge_solver import ChallengeSolver, ProofOfBotError

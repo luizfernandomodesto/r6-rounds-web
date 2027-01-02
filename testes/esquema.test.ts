@@ -25,6 +25,7 @@ const PASSO_DAS_LOGOS = 18;
 const PASSO_DOS_NOMES = 19;
 const PASSO_DAS_PARTIDAS = 20;
 const PASSO_DAS_LOGOS_OFICIAIS = 21;
+const PASSO_DOS_STATS = 22;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -401,6 +402,14 @@ describe('o passo dos nomes de time', () => {
     expect([esquema(), conteudo()]).toEqual([antes, dentro]);
     for (const t of novas) expect(b.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toMatchObject({ n: 0 });
     expect(PASSOS[PASSO_DAS_LOGOS_OFICIAIS]!.match(/\b(ALTER|DROP|DELETE|UPDATE|INSERT|REPLACE)\b/g)).toBeNull();
-    expect(PASSOS).toHaveLength(PASSO_DAS_LOGOS_OFICIAIS + 1);
+  });
+
+  it('o passo dos stats só cria uma tabela vazia', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DOS_STATS)) b.exec(passo);
+    b.exec(PASSOS[PASSO_DOS_STATS]!);
+    expect(b.prepare('SELECT COUNT(*) AS n FROM stats').get()).toMatchObject({ n: 0 });
+    expect(PASSOS[PASSO_DOS_STATS]!.match(/\b(ALTER|DROP|DELETE|UPDATE|INSERT|REPLACE)\b/g)).toBeNull();
+    expect(PASSOS).toHaveLength(PASSO_DOS_STATS + 1);
   });
 });

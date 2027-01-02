@@ -152,6 +152,8 @@ export interface UsuarioNaLista {
   fezAChave: boolean;
   /** O mesmo, com a senha do coletor das partidas oficiais. */
   fezAChaveDasPartidas: boolean;
+  /** O mesmo, com a senha do coletor de stats (r6tv.online). */
+  fezAChaveDosStats: boolean;
 }
 
 export interface RespostaUsuarios {
@@ -220,6 +222,9 @@ export const TIPOS_DE_EVENTO = [
   'desfez_partidas',
   'partidas_falharam',
   'partidas_voltaram',
+  'gerou_chave_stats',
+  'chave_stats_desligada',
+  'stats_recebidos',
 ] as const;
 export type TipoDeEvento = (typeof TIPOS_DE_EVENTO)[number];
 
