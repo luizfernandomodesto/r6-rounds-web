@@ -31,7 +31,7 @@ MAP_SLUGS = [
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "resultados", "dados")
 
-BASE_URL = os.getenv("TARGET_BASE_URL", "https://r6tv.online")
+BASE_URL = os.getenv("TARGET_BASE_URL", "https://r6tv.online").rstrip("/")
 
 HEADERS = {
     "User-Agent": (
