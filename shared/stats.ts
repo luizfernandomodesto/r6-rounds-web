@@ -22,6 +22,12 @@ export interface NumerosDoTime {
   def_wins: number;
   def_total: number;
   maps: number;
+  /**
+   * Mapas ganhos e mapas perdidos, apesar do nome que o coletor dá: em todo mapa e evento os ganhos de uns são os perdidos dos outros, e com
+   * um mapa só ganha sempre quem fez mais rounds.
+   */
+  overtimes_won?: number;
+  overtimes_lost?: number;
   total_rounds: number;
   total_wins: number;
 }
@@ -32,6 +38,8 @@ export interface TimeDosStats {
 export interface NumerosDoJogador {
   kills: number;
   deaths: number;
+  opening_kills: number;
+  opening_deaths: number;
   rounds: number;
   headshots: number;
   gadget_kills: number;
@@ -45,12 +53,15 @@ export interface JogadorDosStats {
   /** O time de hoje; os números são os do ano inteiro, também os de times anteriores. */
   time: string;
   logo: string;
+  foto?: string;
   mapas: PorMapa<Partial<NumerosDoJogador>>;
 }
 export type LadoDosStats = 'Attack' | 'Defense';
+type PicksPorLado = Partial<Record<LadoDosStats, { picks: number; wins: number }>>;
 export interface OperadorDosStats {
-  picks: PorMapa<Partial<Record<LadoDosStats, { picks: number; wins: number }>>>;
-  bans: PorMapa<{ total?: number; lado?: string }>;
+  picks: PorMapa<PicksPorLado & { por_time?: Record<string, PicksPorLado> }>;
+  /** `lado`: o do operador banido. `por_time`: quantas vezes cada time o baniu. */
+  bans: PorMapa<{ total?: number; lado?: string; por_time?: Record<string, number> }>;
 }
 export interface BombDosStats {
   global: Record<string, { rounds: number; def_wins: number; atk_wins: number }>;

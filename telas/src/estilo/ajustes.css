@@ -896,10 +896,10 @@ html:has(.card-janela[open]) { overflow: hidden; }
 :is(.ct-atk, .ct-atkOpk, .ct-atkNossos, .ct-atkDeles) > button { color: var(--atk-t); }
 :is(.ct-def, .ct-defOpk, .ct-defNossos, .ct-defDeles) > button { color: var(--def-t); }
 /* tier, placares, bans e resultado: no meio da coluna. O ícone fica fora da conta, e o nome continua no meio com ou sem ele */
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) { text-align: center; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button { position: relative; justify-content: center; max-width: calc(100% + 28px); margin: 0 -14px; padding: 2px 17px; text-align: center; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button .ic { position: absolute; right: 2px; }
-.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb) > button.filtrada .ic:first-of-type { right: auto; left: 2px; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb, .ct-time, .ct-nome) { text-align: center; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button { position: relative; justify-content: center; max-width: calc(100% + 28px); margin: 0 -14px; padding: 2px 17px; text-align: center; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button .ic { position: absolute; right: 2px; }
+.col-titulo:not(.ct-data, .ct-adv, .ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button.filtrada .ic:first-of-type { right: auto; left: 2px; }
 @media (min-width: 900px) {
   .vod-linha > :is(.vod-tier, .vod-atk, .vod-def) { text-align: center; }
   .vod-linha > .vod-bans, .vod-linha > .vod-res { justify-content: center; }
@@ -914,11 +914,11 @@ html:has(.card-janela[open]) { overflow: hidden; }
 .col-titulo .balao { left: -7px; width: 270px; text-align: left; }
 .col-titulo.a-direita .balao { left: auto; right: -5px; }
 /* TitulosComSeta: a palavra no meio da coluna, com a seta do lado dentro do botão; o vão da esquerda desconta a largura dela. Nem o botão nem a coluna do lado cobrem a seta */
-.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) { display: flex; justify-content: center; pointer-events: none; }
-.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { flex: none; max-width: none; margin: 0 0 0 17px; padding: 2px 3px; pointer-events: auto; }
-.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button .ic { position: static; }
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb, .ct-time, .ct-nome) { display: flex; justify-content: center; pointer-events: none; }
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button { flex: none; max-width: none; margin: 0 0 0 17px; padding: 2px 3px; pointer-events: auto; }
+.com-seta > .col-titulo:not(.ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button .ic { position: static; }
 @container (max-width: 299px) {
-  .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb) > button { padding: 2px; }
+  .com-seta > .col-titulo:not(.ct-mapa, .ct-bomb, .ct-time, .ct-nome) > button { padding: 2px; }
 }
 .col-escolha { display: flex; flex-direction: column; gap: 8px; }
 .col-ordem { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--linha-2); }
@@ -1446,19 +1446,5 @@ html:has(.card-janela[open]) { overflow: hidden; }
   .lg-barra .adv-busca { max-width: none; flex: 1 1 100%; }
 }
 
-/* Stats agregados */
-.st-filtros { flex-wrap: wrap; gap: 8px; }
-.st-filtros .escolha, .st-filtros select { min-width: 0; max-width: 100%; }
-.st-abas { display: flex; gap: 2px; padding: 2px; border-radius: var(--r-in); background: var(--suave); }
-.st-abas button { flex: 1; padding: 6px 14px; border: 0; border-radius: calc(var(--r-in) - 2px); background: none; font-weight: 600; font-size: var(--t-p); cursor: pointer; color: var(--tinta-3); transition: background .12s, color .12s; white-space: nowrap; }
-.st-abas button.ativo { background: var(--fundo); color: var(--tinta); box-shadow: var(--sombra-escolhido); }
-.st-nota { margin-bottom: 14px; }
+/* as coletas anteriores dos stats, em People */
 .st-anteriores li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
-.st-mais { margin-top: 14px; }
-.pg-stats .rolagem table small { color: var(--tinta-3); margin-left: 6px; }
-.st-logo { display: inline-block; width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 6px; flex: none; }
-@media (max-width: 640px) {
-  .cabeca .st-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .st-filtros :is(.escolha, select) { width: 100%; }
-  .st-filtros .st-abas { grid-column: 1 / -1; }
-}

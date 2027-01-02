@@ -22,7 +22,7 @@ export interface Taxa {
   /** De 0 a 1; 0 quando n = 0. */
   valor: number;
 }
-const taxa = (w: number, n: number): Taxa => ({ w, n, valor: n ? w / n : 0 });
+export const taxa = (w: number, n: number): Taxa => ({ w, n, valor: n ? w / n : 0 });
 /** Os primeiros duelos ganhos (OPK Conversion). */
 const duelosGanhos = (d: { opk: number; opd: number }): Taxa => ({ w: d.opk, n: d.opk + d.opd, valor: conversaoDeOpk(d) ?? 0 });
 

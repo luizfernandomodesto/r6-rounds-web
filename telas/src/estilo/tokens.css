@@ -91,6 +91,9 @@
   --ficha: #FFFFFF;
   --bt-no-principal: #FFFFFF;
   --bt-no-principal-t: #341AB4;
+  /* um quadro dentro do bloco índigo, e com o mouse em cima */
+  --p-quadro: rgba(255, 255, 255, .1);
+  --p-quadro-mouse: rgba(255, 255, 255, .2);
   --p-bom: #4FE9A6;
   --p-bom-2: #5CF0B0;
   --p-bom-t: #053A26;
