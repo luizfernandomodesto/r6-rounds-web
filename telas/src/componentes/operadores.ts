@@ -24,3 +24,19 @@ export function logoDoOperador(sigla: string, lado: 'atk' | 'def'): string | nul
 }
 
 export const SIGLAS = { atk: Object.keys(ARQUIVOS.atk), def: Object.keys(ARQUIVOS.def) } as const;
+
+const NOME_PARA_ARQUIVO: Readonly<Record<string, string>> = {
+  'capitão': 'capitao', 'jäger': 'jager', 'noor': 'noo', 'nøkk': 'nokk',
+  'skopós': 'skopos', 'solid snake': 'snake', 'tubarão': 'tubarao',
+};
+const NOMES_COM_LOGO: ReadonlySet<string> = new Set(
+  Object.values(ARQUIVOS.atk).concat(Object.values(ARQUIVOS.def)),
+);
+
+/** Logo do operador pelo nome completo (como vem do r6tv.online: "Valkyrie", "Jäger", etc.). */
+export function logoDoOperadorPorNome(nome: string): string | null {
+  const low = nome.toLowerCase();
+  const arquivo = NOME_PARA_ARQUIVO[low] ?? low;
+  if (!NOMES_COM_LOGO.has(arquivo)) return null;
+  return `/operadores/${arquivo}.${FORA_DO_SVG.has(arquivo) ? 'webp' : 'svg'}`;
+}

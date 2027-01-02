@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Cabeca } from '../../componentes/Cabeca';
 import { Escolha } from '../../componentes/Campo';
 import { Carregando, Erro } from '../../componentes/Estados';
+import { logoDoOperadorPorNome } from '../../componentes/operadores';
 import { Tabela, type Coluna } from '../../componentes/Tabela';
 import { useT } from '../../nucleo/lingua';
 import { usePedido } from '../../nucleo/usePedido';
@@ -38,6 +39,7 @@ interface StatsData {
 
 interface TimeData {
   slug: string;
+  logo: string;
   mapas: Record<string, Record<string, TimeStats>>;
 }
 
@@ -104,6 +106,17 @@ function pct(v: number | null | undefined): string {
   return v === null || v === undefined ? '—' : `${v}%`;
 }
 
+function LogoTime({ src, alt }: { src: string; alt: string }) {
+  if (!src) return null;
+  return <img className="st-logo" src={src} alt={alt} width={22} height={22} loading="lazy" decoding="async" />;
+}
+
+function LogoOp({ nome }: { nome: string }) {
+  const src = logoDoOperadorPorNome(nome);
+  if (!src) return null;
+  return <img className="st-logo" src={src} alt="" width={22} height={22} loading="lazy" decoding="async" />;
+}
+
 function somaTime(dados: TimeData, mapa: string, evento: string): TimeStats | null {
   const acum: TimeStats = { atk_wins: 0, atk_total: 0, def_wins: 0, def_total: 0, maps: 0, total_rounds: 0, total_wins: 0, winrate: null, atk_winrate: null, def_winrate: null };
   const mapas = mapa !== TODOS ? (mapa in dados.mapas ? { [mapa]: dados.mapas[mapa]! } : {}) : dados.mapas;
@@ -159,8 +172,8 @@ function somaJogador(dados: JogadorData, mapa: string, evento: string): JogadorS
   };
 }
 
-interface TimeLinha { nome: string; dados: TimeStats }
-interface JogadorLinha { chave: string; nome: string; time: string; dados: JogadorStats }
+interface TimeLinha { nome: string; logo: string; dados: TimeStats }
+interface JogadorLinha { chave: string; nome: string; time: string; logo: string; dados: JogadorStats }
 interface BombLinha { mapa: string; site: string; rounds: number; atkWins: number; defWins: number; atkWr: number | null; defWr: number | null }
 interface OpLinha { nome: string; picks: number; bans: number; pickWins: number; presenca: number; pickWr: number | null }
 
@@ -235,14 +248,14 @@ function AbaTimes({ dados, mapa, evento, time, lado, mostrar, setMostrar }: AbaP
     for (const [nome, td] of entries) {
       const soma = somaTime(td, mapa, evento);
       if (!soma) continue;
-      out.push({ nome, dados: soma });
+      out.push({ nome, logo: td.logo ?? '', dados: soma });
     }
     return out;
   }, [dados, mapa, evento, time]);
 
   const colunas: Coluna<TimeLinha>[] = useMemo(() => {
     const base: Coluna<TimeLinha>[] = [
-      { id: 'nome', titulo: t(T.nomeDoTime), valor: (l) => l.nome, celula: (l) => l.nome, texto: true },
+      { id: 'nome', titulo: t(T.nomeDoTime), valor: (l) => l.nome, celula: (l) => <><LogoTime src={l.logo} alt={l.nome} />{l.nome}</>, texto: true },
       { id: 'maps', titulo: t(T.partidas), valor: (l) => l.dados.maps, celula: (l) => n(l.dados.maps) },
       { id: 'rounds', titulo: t(T.rounds), valor: (l) => l.dados.total_rounds, celula: (l) => n(l.dados.total_rounds) },
       { id: 'wr', titulo: t(T.winrate), valor: (l) => l.dados.winrate ?? -1, celula: (l) => pct(l.dados.winrate) },
@@ -325,13 +338,13 @@ function AbaJogadores({ dados, mapa, evento, time, mostrar, setMostrar }: AbaPro
       if (time !== TODOS && jd.time !== time) continue;
       const soma = somaJogador(jd, mapa, evento);
       if (!soma) continue;
-      out.push({ chave, nome: jd.nome, time: jd.time, dados: soma });
+      out.push({ chave, nome: jd.nome, time: jd.time, logo: jd.logo ?? '', dados: soma });
     }
     return out;
   }, [dados, mapa, evento, time]);
 
   const colunas: Coluna<JogadorLinha>[] = useMemo(() => [
-    { id: 'nome', titulo: t(T.jogador), valor: (l) => l.nome, celula: (l) => <><strong>{l.nome}</strong> <small>{l.time}</small></>, texto: true },
+    { id: 'nome', titulo: t(T.jogador), valor: (l) => l.nome, celula: (l) => <><LogoTime src={l.logo} alt={l.time} /><strong>{l.nome}</strong> <small>{l.time}</small></>, texto: true },
     { id: 'rounds', titulo: t(T.rounds), valor: (l) => l.dados.rounds, celula: (l) => n(l.dados.rounds) },
     { id: 'kills', titulo: t(T.kills), valor: (l) => l.dados.kills, celula: (l) => n(l.dados.kills) },
     { id: 'deaths', titulo: t(T.deaths), valor: (l) => l.dados.deaths, celula: (l) => n(l.dados.deaths) },
@@ -391,7 +404,7 @@ function AbaOperadores({ dados, mapa, evento, operador, lado, mostrar, setMostra
   }, [dados, mapa, evento, operador, lado]);
 
   const colunas: Coluna<OpLinha>[] = useMemo(() => [
-    { id: 'nome', titulo: t(T.nomeDoOperador), valor: (l) => l.nome, celula: (l) => l.nome, texto: true },
+    { id: 'nome', titulo: t(T.nomeDoOperador), valor: (l) => l.nome, celula: (l) => <><LogoOp nome={l.nome} />{l.nome}</>, texto: true },
     { id: 'picks', titulo: t(T.picks), valor: (l) => l.picks, celula: (l) => n(l.picks) },
     { id: 'bans', titulo: t(T.bans), valor: (l) => l.bans, celula: (l) => n(l.bans) },
     { id: 'presenca', titulo: t(T.presenca), valor: (l) => l.presenca, celula: (l) => n(l.presenca) },

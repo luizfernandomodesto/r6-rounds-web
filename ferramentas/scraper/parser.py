@@ -110,6 +110,7 @@ def parse(raw: dict) -> dict:
     avisos: list[str] = []
 
     times_out: dict = {}
+    times_logos: dict[str, str] = {}
     jogadores_out: dict = {}
     operadores_out: dict = {}
     bombsites_out: dict = {}
@@ -159,6 +160,8 @@ def parse(raw: dict) -> dict:
             })
             if team:
                 player_entry["time"] = team
+            if logo and team and team not in times_logos:
+                times_logos[team] = logo
             for event, arr in events_data.items():
                 all_events.add(event)
                 if isinstance(arr, list):
@@ -295,6 +298,13 @@ def parse(raw: dict) -> dict:
         "exige acessar /team/{slug} (protegido por Cloudflare). "
         "O coletor precisaria usar ProofOfBot + proxy para esse filtro."
     )
+
+    base = raw.get("base_url", "https://r6tv.online").rstrip("/")
+    for team_name, entry in times_out.items():
+        logo = times_logos.get(team_name, "")
+        if logo and logo.startswith("/"):
+            logo = base + logo
+        entry["logo"] = logo
 
     events_sorted = sorted(all_events)
     teams_sorted = sorted(all_teams)
