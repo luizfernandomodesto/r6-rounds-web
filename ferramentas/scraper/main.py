@@ -3,15 +3,9 @@
 Scraper de site protegido por Cloudflare usando ProofOfBot.
 
 Como usar:
-  1. Crie um arquivo .env nesta pasta com seu token e domínio.
-  2. Execute:  python main.py          (todas as rotas)
-         ou:   python main.py --test   (só 1 rota, para testar)
-
-O script vai:
-  - Resolver o Managed Challenge via ProofOfBot
-  - Buscar cada rota usando os cookies obtidos
-  - Renovar automaticamente se a sessão expirar
-  - Salvar os HTMLs em arquivos na pasta "resultados/"
+  python main.py --test       Teste rápido (1 rota via ProofOfBot)
+  python main.py              Todas as rotas via ProofOfBot
+  python main.py --coletar    Coleta dados JSON de todos os mapas (sem ProofOfBot)
 """
 
 import asyncio
@@ -21,8 +15,6 @@ import sys
 
 # config.py carrega o .env automaticamente ao ser importado.
 from config import TARGET_ROUTES, TEST_ROUTES, PROOFOFBOT_TOKEN, TARGET_BASE_URL, SCRAPER_BYPASS_HEADER
-from challenge_solver import ChallengeSolver, ProofOfBotError
-from scraper import Scraper
 
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "resultados")
@@ -55,9 +47,26 @@ def save_results(results: list[dict]) -> None:
         print("\n[!] Nenhum HTML foi salvo (todas as rotas falharam).")
 
 
-async def main() -> None:
-    test_mode = "--test" in sys.argv
+async def run_coletar() -> None:
+    from coletor import coletar, save, print_summary
 
+    print("=" * 60)
+    print("  COLETOR DE DADOS — Mapas / Times / Jogadores / Operadores")
+    print("=" * 60)
+    print(f"\n  Alvo: {TARGET_BASE_URL}")
+    print(f"  Fonte: endpoints JSON públicos (/maps/*, /api/maps/*/data)")
+    print(f"  ProofOfBot: não necessário\n")
+
+    results = await coletar()
+    print_summary(results)
+    save(results)
+
+
+async def run_scraper() -> None:
+    from challenge_solver import ChallengeSolver, ProofOfBotError
+    from scraper import Scraper
+
+    test_mode = "--test" in sys.argv
     bypass_mode = bool(SCRAPER_BYPASS_HEADER)
 
     print("=" * 60)
@@ -69,7 +78,6 @@ async def main() -> None:
         print("  >>> MODO TESTE (só rotas de teste rápido) <<<")
     print("=" * 60)
 
-    # Diagnóstico rápido antes de começar
     print(f"\n  Alvo:  {TARGET_BASE_URL}")
     if bypass_mode:
         header_name = SCRAPER_BYPASS_HEADER.partition(":")[0].strip()
@@ -96,6 +104,13 @@ async def main() -> None:
 
     scraper.print_summary()
     save_results(results)
+
+
+async def main() -> None:
+    if "--coletar" in sys.argv:
+        await run_coletar()
+    else:
+        await run_scraper()
 
 
 if __name__ == "__main__":

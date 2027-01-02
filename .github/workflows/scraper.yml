@@ -2,6 +2,16 @@ name: Scraper (teste manual)
 
 on:
   workflow_dispatch:
+    inputs:
+      modo:
+        description: "Modo de execução"
+        required: true
+        default: "coletar"
+        type: choice
+        options:
+          - coletar
+          - test
+          - scrape
 
 jobs:
   scrape:
@@ -16,7 +26,7 @@ jobs:
       - name: Instalar dependências
         run: pip install -r ferramentas/scraper/requirements.txt
 
-      - name: Rodar scraper (modo teste)
+      - name: Rodar scraper
         env:
           PROOFOFBOT_TOKEN: ${{ secrets.PROOFOFBOT_TOKEN }}
           TARGET_BASE_URL: ${{ secrets.TARGET_BASE_URL }}
@@ -25,4 +35,19 @@ jobs:
           PROXY_PORT: ${{ secrets.PROXY_PORT }}
           PROXY_USERNAME: ${{ secrets.PROXY_USERNAME }}
           PROXY_PASSWORD: ${{ secrets.PROXY_PASSWORD }}
-        run: python3 ferramentas/scraper/main.py --test
+        run: |
+          if [ "${{ inputs.modo }}" = "coletar" ]; then
+            python3 ferramentas/scraper/main.py --coletar
+          elif [ "${{ inputs.modo }}" = "test" ]; then
+            python3 ferramentas/scraper/main.py --test
+          else
+            python3 ferramentas/scraper/main.py
+          fi
+
+      - name: Upload dos dados coletados
+        if: inputs.modo == 'coletar'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dados-raspados
+          path: ferramentas/scraper/resultados/
+          retention-days: 30
