@@ -4,10 +4,12 @@
  */
 const { readFileSync } = require('node:fs');
 const { test, expect } = require('playwright/test');
+const { inventar } = require('../ferramentas/inventar.ts');
 const { comoChefe, SENHA } = require('./servidor.cjs');
 
 const usuario = (nome) => `${nome}.${test.info().project.name}.${test.info().retry}`;
-const LARGURA = 1120;
+/** No celular os bans de um time ficam embaixo dos do outro, e a imagem é mais estreita. */
+const largura = () => (test.info().project.name === 'celular' ? 1120 : 1520);
 
 async function abrirVods(page, login = 'chefe') {
   await page.goto('/vods');
@@ -31,20 +33,35 @@ function medidas(png) {
   return [png.readUInt32BE(16), png.readUInt32BE(20)];
 }
 
-/** O que a linha da tabela diz, arrumado como o card deve mostrar: o ataque do adversário é a nossa metade de defesa. */
-async function esperado(page, n) {
+/** O lado do nosso time no round 1 do scrim da linha `n`, direto da planilha inventada (a mesma de ferramentas/popular.ts, fora as datas). */
+function ladoDoRound1(n) {
+  const { mapas, rounds } = inventar({ mapas: 90, folga: 2, estranhezas: true }).tabelas;
+  const ler = ({ linhas }, i) => Object.fromEntries(linhas[0].map((titulo, c) => [titulo.trim().replace(/\s+/g, ' '), linhas[i][c]]));
+  const { DAY, TEAM, MAP } = ler(mapas, n + 1);
+  const primeiro = rounds.linhas.map((_, i) => ler(rounds, i)).find((r) => r.Date === DAY && r['Team Name'] === TEAM && r.Map === MAP && r['Round Number'] === '1');
+  return primeiro.Side === 'Attack' ? 'ATK' : 'DEF';
+}
+
+/**
+ * O que a linha da tabela diz, arrumado como o card deve mostrar: o ataque do adversário é a nossa metade de defesa, e a metade em que o time
+ * começou vem antes. `comecou` é o nosso lado no 1º tempo; vaga sem ban não aparece.
+ */
+async function esperado(page, n, comecou) {
   const de = (classe) => linha(page, n).locator(classe).first().textContent();
   const placar = async (classe) => (await linha(page, n).locator(`${classe} .plc`).textContent()).split('\u2013').map(Number);
   const [atk, def] = [await placar('.vod-atk'), await placar('.vod-def')];
-  const bans = (await linha(page, n).locator('.vod-bans .so-leitor').allTextContents()).map((x) => x.split(': ')[1]);
+  const bans = (await linha(page, n).locator('.vod-bans .so-leitor').allTextContents()).map((x) => x.split(': ')[1].split(', ').filter((b) => b !== 'No ban').join(', ') || '-');
   const [W, L, D] = ['Win', 'Loss', 'Draw'];
   const [nos, eles] = [atk[0] + def[0], atk[1] + def[1]];
-  const time = (nome, total, resultado, a, d, bansA, bansD) => [`${nome}: ${total} (${resultado})`, `Attack: ${a}. Bans: ${bansA}`, `Defense: ${d}. Bans: ${bansD}`];
+  const time = (lado, nome, total, resultado, a, d, bansA, bansD) => {
+    const metades = [`Attack: ${a}. Bans: ${bansA}`, `Defense: ${d}. Bans: ${bansD}`];
+    return [`${nome}: ${total} (${resultado}). Started ${lado}`, ...(lado === 'ATK' ? metades : metades.reverse())];
+  };
   return {
     mapa: await de('.vod-nome'),
     times: [
-      time('100 Thieves', nos, nos > eles ? W : nos < eles ? L : D, atk[0], def[0], bans[0], bans[2]),
-      time(await de('.vod-adv'), eles, eles > nos ? W : eles < nos ? L : D, def[1], atk[1], bans[3], bans[1]),
+      time(comecou, '100 Thieves', nos, nos > eles ? W : nos < eles ? L : D, atk[0], def[0], bans[0], bans[2]),
+      time(comecou === 'ATK' ? 'DEF' : 'ATK', await de('.vod-adv'), eles, eles > nos ? W : eles < nos ? L : D, def[1], atk[1], bans[3], bans[1]),
     ],
   };
 }
@@ -56,9 +73,12 @@ test('o olho abre o card com o que a linha tem, e Esc, o X e um toque fora fecha
   await abrirVods(page);
   await expect(page.locator('.vod-olho')).toHaveCount(await page.locator('.vod').count());
 
-  // uma vitória, um empate e uma derrota, com vaga sem ban e ban que ninguém viu
-  for (const n of [0, 1, 2, 3]) {
-    const { mapa, times } = await esperado(page, n);
+  // uma vitória, um empate e uma derrota, começando dos dois lados, com vaga sem ban e ban que ninguém viu
+  const comecos = new Set();
+  for (const n of [0, 1, 2, 3, 5]) {
+    const comecou = ladoDoRound1(n);
+    comecos.add(comecou);
+    const { mapa, times } = await esperado(page, n, comecou);
     await abrirCard(page, n);
     await expect(card(page).locator('figcaption p')).toHaveText([/^[A-Z][a-z]+ \d{1,2}, \d{4}$/, mapa]);
     expect(await card(page).locator('figcaption ul').evaluateAll((x) => x.map((ul) => [...ul.children].map((li) => li.textContent)))).toEqual(times);
@@ -66,6 +86,7 @@ test('o olho abre o card com o que a linha tem, e Esc, o X e um toque fora fecha
     await expect(card(page)).toHaveCount(0);
     await expect(linha(page, n).locator('.vod-olho')).toBeFocused();
   }
+  expect([...comecos].sort()).toEqual(['ATK', 'DEF']);
 
   // dentro da janela não fecha; no X e fora dela, sim
   await abrirCard(page);
@@ -119,7 +140,7 @@ test('o card e a tabela com o olho cabem em toda largura, nos dois temas e nas d
   await abrirCard(page);
   await expect(card(page).getByRole('button', { name: 'Copiar Imagem' })).toBeVisible();
   await expect(card(page).locator('figcaption p').first()).toHaveText(/^\d{1,2} de [a-zç]+ de \d{4}$/);
-  await expect(card(page).locator('figcaption li').nth(1)).toHaveText(/^Ataque: /);
+  await expect(card(page).locator('figcaption li').nth(1)).toHaveText(/^(Ataque|Defesa): /);
 });
 
 test('Copy Image põe o PNG do card na área de transferência', async ({ page, context }) => {
@@ -143,7 +164,7 @@ test('Copy Image põe o PNG do card na área de transferência', async ({ page, 
   const copiada = await pontos(null);
   expect(copiada).toEqual(await pontos(await card(page).locator('.card-figura img').getAttribute('src')));
   expect(copiada.tamanho).toEqual(medidas(await daTela(page)));
-  expect(copiada.tamanho[0]).toBe(LARGURA);
+  expect(copiada.tamanho[0]).toBe(largura());
   expect(copiada.cantos).toEqual([[23, 28, 45, 255], [23, 28, 45, 255]]);
   expect(copiada.cores).toBeGreaterThan(200);
   // o aviso some sozinho, e dá para copiar de novo
@@ -161,7 +182,7 @@ for (const [caso, estragar] of [
     const [arquivo] = await Promise.all([page.waitForEvent('download'), copiar(page)]);
     expect(arquivo.suggestedFilename()).toMatch(/^scrim-\d{4}-\d{2}-\d{2}\.png$/);
     const png = readFileSync(await arquivo.path());
-    expect(medidas(png)[0]).toBe(LARGURA);
+    expect(medidas(png)[0]).toBe(largura());
     expect(png.equals(await daTela(page))).toBe(true);
     await expect(card(page).getByRole('status')).toHaveText('Copy blocked. Image downloaded.');
     await expect(card(page).getByRole('button', { name: 'Copy Image' })).toBeEnabled();

@@ -3,19 +3,22 @@
  * X e com um toque fora.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { diaISO, formatarDia, type MapaJogado } from '../../../../shared/painel/src/index.ts';
+import { type Dados, diaISO, formatarDia, type MapaJogado } from '../../../../shared/painel/src/index.ts';
 import { Botao } from '../../componentes/Botao';
 import { IconeCerto, IconeFechar } from '../../componentes/Icones';
 import { useNomeDoBan } from '../../componentes/Operador';
 import { useLingua, useT } from '../../nucleo/lingua';
 import { useLogos, useTeamDisplayName } from '../../nucleo/logos';
+import { useNoCelular } from '../../nucleo/useTelaEstreita';
 import { comum } from '../../textos/comum';
 import { inicio as I } from '../../textos/inicio';
 import { vods as V } from '../../textos/vods';
-import { diaPorExtenso, montarCard, type TimeDoCard } from './card';
+import { diaPorExtenso, ladoDoComeco, montarCard, type TimeDoCard } from './card';
 import { estiloDe, gerarCard, type PalavrasDoCard } from './desenho';
 
 const NOME = { W: I.vitoria, L: I.derrota, T: I.empate } as const;
+const COMECO = { atk: V.comecouNoAtaque, def: V.comecouNaDefesa } as const;
+const LADO = { atk: V.ataque, def: V.defesa } as const;
 /** Quanto o "Copied!" fica no botão. */
 const AVISO = 2000;
 
@@ -44,30 +47,32 @@ function Escrito({ time }: { time: TimeDoCard }) {
       <li>
         {time.nome}: {time.total ?? '-'}
         {time.resultado && ` (${t(NOME[time.resultado])})`}
+        {time.comecou && `. ${t(COMECO[time.comecou])}`}
       </li>
-      {([[V.ataque, time.atk], [V.defesa, time.def]] as const).map(([lado, { rounds, bans }]) => (
-        <li key={lado.en}>
-          {t(lado)}: {rounds ?? '-'}. {t(V.bans)}: {bans.filter(Boolean).map(nomeDo).join(', ') || '-'}
+      {time.bans.map(({ lado, bans }) => (
+        <li key={lado}>
+          {t(LADO[lado])}: {time[lado] ?? '-'}. {t(V.bans)}: {bans.map(nomeDo).join(', ') || '-'}
         </li>
       ))}
     </ul>
   );
 }
 
-export function CardDoScrim({ jogo, aoFechar }: { jogo: MapaJogado; aoFechar: () => void }) {
+export function CardDoScrim({ dados, jogo, aoFechar }: { dados: Dados; jogo: MapaJogado; aoFechar: () => void }) {
   const t = useT();
   const { lingua } = useLingua();
   const nomeDe = useTeamDisplayName();
   const { enviadas } = useLogos();
   const nome = nomeDe(jogo.adversario) || t(I.semAdversario);
-  const card = useMemo(() => montarCard(jogo, nome, enviadas), [jogo, nome, enviadas]);
+  const card = useMemo(() => montarCard(jogo, ladoDoComeco(dados, jogo), nome, enviadas), [dados, jogo, nome, enviadas]);
+  // no celular, os bans de um time embaixo dos do outro; a imagem copiada é sempre a que está na tela
+  const empilhado = useNoCelular();
   const palavras = useMemo<PalavrasDoCard>(
     () => ({
       data: jogo.dia === null ? t(V.semData) : diaPorExtenso(jogo.dia, lingua),
       mapa: jogo.mapa || t(V.semMapa),
       bans: t(V.bans),
-      ataque: t(V.ataque),
-      defesa: t(V.defesa),
+      comecou: { atk: t(V.comecouNoAtaque), def: t(V.comecouNaDefesa) },
       letras: { W: t(I.letraW), L: t(I.letraL), T: t(I.letraT) },
     }),
     [jogo, t, lingua],
@@ -84,7 +89,7 @@ export function CardDoScrim({ jogo, aoFechar }: { jogo: MapaJogado; aoFechar: ()
   }, []);
   useEffect(() => {
     let vale = true;
-    const png = gerarCard(card, palavras, estiloDe(figura.current!));
+    const png = gerarCard(card, palavras, estiloDe(figura.current!), empilhado);
     imagem.current = png;
     png.then(emData).then(
       (x) => vale && setEndereco(x),
@@ -93,7 +98,7 @@ export function CardDoScrim({ jogo, aoFechar }: { jogo: MapaJogado; aoFechar: ()
     return () => {
       vale = false;
     };
-  }, [card, palavras]);
+  }, [card, palavras, empilhado]);
   useEffect(() => {
     if (copia !== 'copiada') return;
     const volta = setTimeout(() => setCopia('parada'), AVISO);

@@ -98,7 +98,7 @@ function BansDaLinha({ jogo, coluna, rounds }: { jogo: MapaJogado; coluna: Colun
  * Uma linha; o botão da direita abre o vídeo. Na tela larga ela mostra tudo, e um clique em qualquer lugar leva aos rounds. Onde os bans não
  * cabem (celular e janela estreita), tocar nela abre os bans e o atalho para os rounds. `comCard`: o olho ao lado do vídeo abre o card.
  */
-function UmVod({ jogo, rounds, comCard }: { jogo: MapaJogado; rounds: string | null; comCard: boolean }) {
+function UmVod({ dados, jogo, rounds, comCard }: { dados: Dados; jogo: MapaJogado; rounds: string | null; comCard: boolean }) {
   const t = useT();
   const nomeDe = useTeamDisplayName();
   const id = useId();
@@ -182,7 +182,7 @@ function UmVod({ jogo, rounds, comCard }: { jogo: MapaJogado; rounds: string | n
           </button>
         )}
       </div>
-      {comCard && card && <CardDoScrim jogo={jogo} aoFechar={() => setCard(false)} />}
+      {comCard && card && <CardDoScrim dados={dados} jogo={jogo} aoFechar={() => setCard(false)} />}
       <div className="vod-mais" id={id} hidden={!aberto}>
         {aberto && (
           <>
@@ -326,7 +326,7 @@ export function ListaDeVods({ dados, lista }: Props) {
         <>
           <ol className="vod-lista">
             {achados.slice(0, quantos).map((j) => (
-              <UmVod key={j.linha} jogo={j} rounds={enderecoDoScrim(dados, busca, j)} comCard={comCard} />
+              <UmVod key={j.linha} dados={dados} jogo={j} rounds={enderecoDoScrim(dados, busca, j)} comCard={comCard} />
             ))}
           </ol>
           {achados.length > quantos && (

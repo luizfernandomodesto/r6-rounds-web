@@ -21,6 +21,9 @@ export const vods = {
   verCard: { en: 'View Card', pt: 'Ver Card' },
   cardDe: { en: 'Card of {mapa}, {dia}', pt: 'Card de {mapa}, {dia}' },
   bans: { en: 'Bans', pt: 'Bans' },
+  /** Em inglês nas duas línguas (pedido do analista). */
+  comecouNoAtaque: { en: 'Started ATK', pt: 'Started ATK' },
+  comecouNaDefesa: { en: 'Started DEF', pt: 'Started DEF' },
   copiarImagem: { en: 'Copy Image', pt: 'Copiar Imagem' },
   copiado: { en: 'Copied!', pt: 'Copiado!' },
   baixada: { en: 'Copy blocked. Image downloaded.', pt: 'Cópia bloqueada. Imagem baixada.' },
