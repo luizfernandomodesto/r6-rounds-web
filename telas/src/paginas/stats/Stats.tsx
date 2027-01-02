@@ -271,17 +271,17 @@ function AbaBombsites({ dados, mapa, evento, time, lado, mostrar, setMostrar }: 
         if (time !== TODOS) {
           const porTime = siteData.por_time[time];
           if (!porTime) continue;
-          let rnds = 0, wins = 0;
+          let atkR = 0, atkW = 0, defR = 0, defW = 0;
           for (const [ev, sides] of Object.entries(porTime)) {
             if (evento !== TODOS && ev !== evento) continue;
-            const filterSides = lado !== TODOS ? (lado in sides ? { [lado]: sides[lado]! } : {}) : sides;
-            for (const [, v] of Object.entries(filterSides)) {
-              rnds += v.rounds ?? 0;
-              wins += v.wins ?? 0;
-            }
+            if (sides.Attack) { atkR += sides.Attack.rounds ?? 0; atkW += sides.Attack.wins ?? 0; }
+            if (sides.Defense) { defR += sides.Defense.rounds ?? 0; defW += sides.Defense.wins ?? 0; }
           }
+          const rnds = atkR + defR;
           if (rnds === 0) continue;
-          out.push({ mapa: slug, site: siteName, rounds: rnds, atkWins: 0, defWins: 0, atkWr: Math.round((wins / rnds) * 1000) / 10, defWr: null });
+          if (lado === 'Attack' && atkR === 0) continue;
+          if (lado === 'Defense' && defR === 0) continue;
+          out.push({ mapa: slug, site: siteName, rounds: rnds, atkWins: atkW, defWins: defW, atkWr: atkR > 0 ? Math.round((atkW / atkR) * 1000) / 10 : null, defWr: defR > 0 ? Math.round((defW / defR) * 1000) / 10 : null });
         } else {
           let rnds = 0, aw = 0, dw = 0;
           for (const [ev, v] of Object.entries(siteData.global)) {
@@ -303,14 +303,10 @@ function AbaBombsites({ dados, mapa, evento, time, lado, mostrar, setMostrar }: 
       { id: 'site', titulo: t(T.bombsite), valor: (l) => `${l.mapa} ${l.site}`, celula: (l) => <><strong>{l.site}</strong> <small>{l.mapa}</small></>, texto: true },
       { id: 'rounds', titulo: t(T.rounds), valor: (l) => l.rounds, celula: (l) => n(l.rounds) },
     ];
-    if (time !== TODOS) {
-      base.push({ id: 'wr', titulo: t(T.winrate), valor: (l) => l.atkWr ?? -1, celula: (l) => pct(l.atkWr) });
-    } else {
-      if (lado === '' || lado === 'Attack') base.push({ id: 'atkwr', titulo: t(T.atkWinrate), valor: (l) => l.atkWr ?? -1, celula: (l) => pct(l.atkWr) });
-      if (lado === '' || lado === 'Defense') base.push({ id: 'defwr', titulo: t(T.defWinrate), valor: (l) => l.defWr ?? -1, celula: (l) => pct(l.defWr) });
-    }
+    if (lado === '' || lado === 'Attack') base.push({ id: 'atkwr', titulo: t(T.atkWinrate), valor: (l) => l.atkWr ?? -1, celula: (l) => pct(l.atkWr) });
+    if (lado === '' || lado === 'Defense') base.push({ id: 'defwr', titulo: t(T.defWinrate), valor: (l) => l.defWr ?? -1, celula: (l) => pct(l.defWr) });
     return base;
-  }, [t, lado, time]);
+  }, [t, lado]);
 
   if (linhas.length === 0) return <p className="nota st-nota">{t(T.nenhumNoFiltro)}</p>;
   return (
