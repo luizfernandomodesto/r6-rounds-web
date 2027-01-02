@@ -31,6 +31,31 @@ PROOFOFBOT_USAGE_URL = "https://api.proofofbot.de/v1/usage"
 # Sem token a API funciona com limites menores.
 PROOFOFBOT_TOKEN = os.getenv("PROOFOFBOT_TOKEN")
 
+# ─── Proxy de saída (OBRIGATÓRIO) ───────────────────────────────────
+# A API do ProofOfBot exige que VOCÊ forneça um proxy residencial/datacenter
+# para resolver o desafio. Eles não têm proxies embutidos.
+# Configure via variáveis de ambiente ou .env:
+#   PROXY_TYPE=http            (http ou socks5)
+#   PROXY_HOST=proxy.exemplo.com
+#   PROXY_PORT=8080
+#   PROXY_USERNAME=user        (opcional, se o proxy pedir auth)
+#   PROXY_PASSWORD=pass        (opcional)
+PROXY_CONFIG = None
+_proxy_host = os.getenv("PROXY_HOST")
+_proxy_port = os.getenv("PROXY_PORT")
+if _proxy_host and _proxy_port:
+    PROXY_CONFIG = {
+        "type": os.getenv("PROXY_TYPE", "http"),
+        "host": _proxy_host,
+        "port": int(_proxy_port),
+    }
+    _proxy_user = os.getenv("PROXY_USERNAME")
+    _proxy_pass = os.getenv("PROXY_PASSWORD")
+    if _proxy_user:
+        PROXY_CONFIG["username"] = _proxy_user
+    if _proxy_pass:
+        PROXY_CONFIG["password"] = _proxy_pass
+
 # ─── Seu site ────────────────────────────────────────────────────────
 # Troque pelo seu domínio real protegido pela Cloudflare.
 TARGET_BASE_URL = os.getenv("TARGET_BASE_URL", "https://exemplo.com")

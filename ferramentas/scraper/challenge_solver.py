@@ -8,6 +8,7 @@ import httpx
 from config import (
     PROOFOFBOT_API_URL,
     PROOFOFBOT_TOKEN,
+    PROXY_CONFIG,
     TARGET_BASE_URL,
     MAX_SOLVE_RETRIES,
     SOLVE_RETRY_DELAY,
@@ -78,7 +79,14 @@ class ChallengeSolver:
         print(f"\n[*] Resolvendo Managed Challenge (tentativa {attempt})...")
         print(f"    URL alvo: {TARGET_BASE_URL}")
 
-        payload = {"url": TARGET_BASE_URL}
+        payload: dict = {"url": TARGET_BASE_URL}
+
+        if PROXY_CONFIG:
+            payload["proxy"] = PROXY_CONFIG
+            print(f"    Proxy enviado à API: {PROXY_CONFIG['type']}://{PROXY_CONFIG['host']}:{PROXY_CONFIG['port']}")
+        else:
+            print("    [!] Nenhum proxy configurado (PROXY_HOST/PROXY_PORT).")
+            print("        A API pode rejeitar a requisição sem proxy.")
 
         with httpx.Client(timeout=60) as client:
             resp = client.post(
@@ -154,18 +162,32 @@ class ChallengeSolver:
             self._headers.update(extra_headers)
             print(f"    [Sessão] Headers extras aplicados: {list(extra_headers.keys())}")
 
-        # Proxy/exit address — vincula o tráfego ao mesmo IP usado pelo
-        # ProofOfBot. Sem isso, a Cloudflare pode rejeitar o cf_clearance.
-        # Se a API não retornar proxy, fica None e o httpx ignora.
-        self._proxy = (
+        # Proxy para scraping — o tráfego deve sair pelo mesmo IP que o
+        # ProofOfBot usou. Prioridade:
+        #   1. URL de proxy retornada pela API (solution.proxy / proxy_url)
+        #   2. PROXY_CONFIG que você configurou no .env
+        #   3. None → httpx usa IP local (pode dar 403)
+        api_proxy = (
             solution.get("proxy")
             or solution.get("proxy_url")
             or solution.get("proxyUrl")
         )
-        if self._proxy:
-            print(f"    [Sessão] Proxy vinculado: {self._proxy}")
+        if isinstance(api_proxy, str) and api_proxy.startswith(("http", "socks")):
+            self._proxy = api_proxy
+            print(f"    [Sessão] Proxy (da API): {self._proxy}")
+        elif PROXY_CONFIG:
+            pc = PROXY_CONFIG
+            auth = ""
+            if pc.get("username"):
+                auth = pc["username"]
+                if pc.get("password"):
+                    auth += f":{pc['password']}"
+                auth += "@"
+            self._proxy = f"{pc['type']}://{auth}{pc['host']}:{pc['port']}"
+            print(f"    [Sessão] Proxy (do .env): {self._proxy}")
         else:
-            print("    [Sessão] Nenhum proxy retornado (usando IP local)")
+            self._proxy = None
+            print("    [Sessão] Sem proxy (usando IP local — pode dar 403)")
 
         self._solved_at = time.time()
         print(f"[OK] Desafio resolvido! Cookies: {list(self._cookies.keys())}")
