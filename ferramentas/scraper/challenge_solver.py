@@ -138,11 +138,25 @@ class ChallengeSolver:
         # ── Extrair cookies e headers ────────────────────────────────
         solution = data.get("solution", data)
 
-        cookies = solution.get("cookies", {})
-        if not cookies:
+        raw_cookies = solution.get("cookies", {})
+        if isinstance(raw_cookies, list):
+            cookies = {}
+            for c in raw_cookies:
+                if isinstance(c, dict) and "name" in c:
+                    cookies[c["name"]] = c.get("value", "")
+        else:
+            cookies = raw_cookies
+
+        cleared = solution.get("cleared", data.get("cleared", False))
+
+        if not cookies and not cleared:
             raise ProofOfBotError(
-                "A API não retornou cookies. Resposta: " + str(data)[:300]
+                "A API não retornou cookies nem 'cleared'. Resposta: "
+                + str(data)[:300]
             )
+
+        if not cookies and cleared:
+            print("    [Sessão] Site não exigiu Managed Challenge (cleared=True, sem cookies)")
 
         self._cookies = cookies
 
@@ -157,7 +171,16 @@ class ChallengeSolver:
             print("    [Sessão] Nenhum User-Agent retornado (usando padrão do httpx)")
 
         # Headers extras (ex.: proxy/exit address, se aplicável)
-        extra_headers = solution.get("headers", {})
+        raw_headers = solution.get("headers", {})
+        if isinstance(raw_headers, list):
+            extra_headers = {}
+            for item in raw_headers:
+                if isinstance(item, (list, tuple)) and len(item) >= 2:
+                    extra_headers[item[0]] = item[1]
+                elif isinstance(item, dict) and "name" in item:
+                    extra_headers[item["name"]] = item.get("value", "")
+        else:
+            extra_headers = raw_headers
         if extra_headers:
             self._headers.update(extra_headers)
             print(f"    [Sessão] Headers extras aplicados: {list(extra_headers.keys())}")
