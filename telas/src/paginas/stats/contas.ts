@@ -2,6 +2,7 @@
 import type { LadoDosStats, NumerosDoJogador, NumerosDoTime, Stats } from '../../../../shared/stats.ts';
 import type { Ordem } from '../../componentes/ordem';
 import { ordenarLinhas } from '../../componentes/ordem';
+import { rating } from '../../../../shared/painel/src/index.ts';
 import { type Taxa, taxa } from '../inicio/contas';
 import type { Evento } from './eventos';
 
@@ -32,14 +33,11 @@ const winrates = (atkW: number, atkN: number, defW: number, defN: number): Winra
 export interface NumerosDaEquipe extends Winrates {
   ganhos: number;
   perdidos: number;
-  /** Os mapas jogados: pode passar dos ganhos e perdidos, quando a fonte não tem os rounds de um. */
-  mapas: number;
 }
 const daEquipe = (n: readonly NumerosDoTime[]): NumerosDaEquipe => ({
   ...winrates(somar(n, 'atk_wins'), somar(n, 'atk_total'), somar(n, 'def_wins'), somar(n, 'def_total')),
   ganhos: somar(n, 'overtimes_won'),
   perdidos: somar(n, 'overtimes_lost'),
-  mapas: somar(n, 'maps'),
 });
 
 // ---------------------------------------------------------------- o ranking
@@ -76,8 +74,35 @@ export function rankingDeTimes(stats: Stats, recorte: Recorte, pelosBombs = fals
   }
   return [...lados].flatMap(([nome, l]) => {
     const n = daListaDeLados(l);
-    return n.geral.n > 0 ? [{ nome, logo: stats.times[nome]?.logo ?? '', ...n, ganhos: 0, perdidos: 0, mapas: 0 }] : [];
+    return n.geral.n > 0 ? [{ nome, logo: stats.times[nome]?.logo ?? '', ...n, ganhos: 0, perdidos: 0 }] : [];
   });
+}
+
+/** Quantos rounds do recorte a fonte detalhou, e quantos foram jogados. */
+export interface Cobertura {
+  n: number;
+  total: number;
+}
+/** Abaixo disto a tela diz quantos rounds o quadro cobre. */
+const QUASE_TUDO = 0.95;
+
+/**
+ * Os bombs e os operadores a fonte só tem de uma parte das partidas: 3% dos rounds no Six Invitational, perto de 83% no ano. null = quase
+ * tudo, ou a conta não vê os números dos times e não há com o que comparar.
+ */
+export function cobertura(stats: Stats, de: 'bombs' | 'operadores', { mapa, eventos }: Recorte, time = ''): Cobertura | null {
+  const recorte = { mapa, bomb: '', eventos };
+  // num round jogam dois times: somando todos, cada um conta duas vezes
+  const jogos = time ? 1 : 2;
+  const total = Math.round((time ? numerosDaEquipe(stats, time, recorte).geral.n : rankingDeTimes(stats, recorte).reduce((s, t) => s + t.geral.n, 0)) / jogos);
+  const n =
+    de === 'bombs'
+      ? time
+        ? bombsDaEquipe(stats, time, recorte).reduce((s, b) => s + b.atk.n + b.def.n, 0)
+        : bombsDoCenario(stats, recorte).reduce((s, b) => s + b.rounds, 0)
+      : // cinco operadores por time em cada round
+        Math.round(LADOS.reduce((s, lado) => s + linhasDosOperadores(stats, lado, recorte, time).reduce((x, o) => x + o.picks.n, 0), 0) / 5 / jogos);
+  return total > 0 && n < total * QUASE_TUDO ? { n, total } : null;
 }
 
 /** O menor mínimo de rounds para entrar na disputa: num mapa (ou mais) e num bomb. */
@@ -113,13 +138,15 @@ export interface TimeNaDisputa extends TimeNoRanking {
 }
 
 /** Na ordem pedida. Empate no winrate: quem jogou mais. O lugar é sempre o do winrate, do maior para o menor, em qualquer ordem. */
-export function disputar(lista: readonly TimeNoRanking[], metrica: Metrica, minimo: number, ordem?: Ordem): TimeNaDisputa[] {
+export function disputar(lista: readonly TimeNoRanking[], metrica: Metrica, minimo: number, ordem?: Ordem, doLado: Metrica = 'geral'): TimeNaDisputa[] {
   const porRounds = [...lista].sort((a, b) => b[metrica].n - a[metrica].n || a.nome.localeCompare(b.nome));
   const dentro = ordenarLinhas(porRounds.filter((t) => t[metrica].n >= minimo), VALOR[metrica], 'descending').map((t, i) => ({ ...t, lugar: i + 1 }));
   const fora = ordenarLinhas(porRounds.filter((t) => t[metrica].n < minimo), VALOR[metrica], 'descending').map((t) => ({ ...t, lugar: null }));
   const coluna = COLUNAS_DO_RANKING.find((c) => c === ordem?.id);
   if (!ordem || !coluna) return [...dentro, ...fora];
-  if (coluna === 'time' || coluna === 'rounds') return ordenarLinhas([...dentro, ...fora], VALOR[coluna], ordem.sentido);
+  if (coluna === 'time') return ordenarLinhas([...dentro, ...fora], VALOR.time, ordem.sentido);
+  // com um lado escolhido, a coluna Rounds é a dele
+  if (coluna === 'rounds') return ordenarLinhas([...dentro, ...fora], (t) => t[doLado].n, ordem.sentido);
   return [...ordenarLinhas(dentro, VALOR[coluna], ordem.sentido), ...ordenarLinhas(fora, VALOR[coluna], ordem.sentido)];
 }
 
@@ -206,6 +233,8 @@ export interface LinhaDeJogador {
   rounds: number;
   kills: number;
   deaths: number;
+  /** A conta do site (shared/painel/src/rating.ts) com os números da fonte; null = sem KOST. */
+  rating: number | null;
   kd: number;
   kpr: number;
   kost: number | null;
@@ -224,20 +253,23 @@ export function linhasDosJogadores(stats: Stats, recorte: Recorte, doTime = ''):
     if (rounds === 0) return [];
     const [kills, deaths] = [somar(n, 'kills'), somar(n, 'deaths')];
     const peso = somar(n, 'kost_weight');
-    const kost = peso > 0 ? somar(n, 'kost_sum') / peso : null;
+    const daFonte = peso > 0 ? somar(n, 'kost_sum') / peso : null;
+    // a fonte dá ora em fração, ora já em porcentagem
+    const kost = daFonte === null || daFonte <= 1 ? daFonte : daFonte / 100;
     // kill de gadget não tem como ser headshot
     const deArma = kills - somar(n, 'gadget_kills');
-    const opk = somar(n, 'opening_kills');
+    const [opk, opd] = [somar(n, 'opening_kills'), somar(n, 'opening_deaths')];
+    const [plants, clutches] = [somar(n, 'plants'), somar(n, 'clutches')];
     return [{
       chave, nome, time, logo, foto, rounds, kills, deaths,
       kd: kills / Math.max(1, deaths),
       kpr: kills / rounds,
-      // a fonte dá ora em fração, ora já em porcentagem
-      kost: kost === null ? null : kost <= 1 ? kost : kost / 100,
-      hs: deArma > 0 ? somar(n, 'headshots') / deArma : null,
-      opk: taxa(opk, opk + somar(n, 'opening_deaths')),
-      plants: somar(n, 'plants'),
-      clutches: somar(n, 'clutches'),
+      kost,
+      // raro: a fonte conta mais headshots do que as kills que sobram
+      hs: deArma > 0 ? Math.min(1, somar(n, 'headshots') / deArma) : null,
+      opk: taxa(opk, opk + opd),
+      plants, clutches,
+      rating: kost === null ? null : rating({ rounds, kills, vivos: Math.max(0, rounds - deaths), kost: kost * rounds, opk, opd, umContraX: clutches, plants }),
     }];
   });
 }

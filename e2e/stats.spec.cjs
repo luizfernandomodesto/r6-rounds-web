@@ -102,6 +102,13 @@ test('um time: a escolha, a tela dele, o mapa na lista e o evento no filtro', as
   await filtros.fechar();
   await expect(page.locator('.st-do-evento')).toHaveCount(1);
 
+  // tocar no evento escolhido o desmarca
+  await expect(page.locator('.st-do-evento')).toHaveAttribute('aria-current', 'true');
+  await page.locator('.st-do-evento').click();
+  await expect(page.locator('.st-do-evento')).toHaveCount(2);
+  await page.locator('.st-do-evento').first().click();
+  await expect(page.locator('.st-do-evento')).toHaveCount(1);
+
   // do time para o lugar dele no ranking, e de volta pela linha; o evento continua
   await page.locator('.st-posicao').click();
   await expect(page.locator('.st-lista')).toBeVisible();
@@ -109,6 +116,18 @@ test('um time: a escolha, a tela dele, o mapa na lista e o evento no filtro', as
   await page.locator('.st-linha').first().click();
   await expect(page.locator('.st-do-evento')).toHaveCount(1);
   expect(erros).toEqual([]);
+});
+
+test('o bomb do ranking não muda o lugar na tela do time, e a troca de aba pelo teclado segura o foco', async ({ page }) => {
+  await entrar(page, 'chefe', '/stats?sver=times&stime=Time%20A&smapa=bank');
+  const lugar = await page.locator('.st-posicao').innerText();
+  await page.goto('/stats?smapa=bank&sbomb=2F');
+  await aba(page, 'Ranking').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(aba(page, 'Teams')).toBeFocused();
+  await page.locator('.st-equipe', { hasText: 'Time A' }).click();
+  await expect(page).toHaveURL(/sbomb=2F/);
+  expect(await page.locator('.st-posicao').innerText()).toBe(lugar);
 });
 
 test('sem jogo no período, a tela do time diz e volta com um toque; datas soltas contam o evento inteiro', async ({ page }) => {
@@ -129,6 +148,8 @@ test('jogadores e operadores: a tabela ordena todas as linhas antes de cortar', 
   // 60 jogadores, 20 na tela: o primeiro é o maior de todos, não o maior dos 20 primeiros
   await expect(linhas).toHaveCount(20);
   await expect(page.locator('.st-lideres li')).toHaveCount(4);
+  // a ordem do começo é a do Rating, como na tela Players
+  await expect(page.locator('.st-tabela th[aria-sort="descending"]')).toHaveText('Rating');
   await page.getByRole('button', { name: 'Rounds', exact: true }).click();
   const coluna = async () => (await page.locator('.st-tabela tbody tr > :nth-child(2)').allTextContents()).map(Number);
   const naTela = await coluna();

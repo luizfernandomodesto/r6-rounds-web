@@ -79,6 +79,9 @@ describe('as escolhas no endereço', () => {
   it('o que não existe nos dados vale como nada escolhido', () => {
     expect(ler('?stime=constructor&smapa=lua&sev=x/y&sper=natal&slado=meio&sde=ontem')).toMatchObject({ time: '', lado: '', marcados: '', periodo: { etapa: '', inicio: '', fim: '' }, recorte: { mapa: '', eventos: null } });
     expect(ler('?sbomb=2F').recorte.bomb).toBe('');
+    // sem torneio internacional nos dados, o link guardado de "International Events" não derruba a tela
+    expect(lerEscolhas('?sper=internacionais', { ...stats, meta: { ...stats.meta, eventos: [NA1] } })).toMatchObject({ periodo: { etapa: '' }, recorte: { eventos: null } });
+    expect(ler('?sper=internacionais').periodo.etapa).toBe(SO_INTERNACIONAIS);
     expect(ler('?smapa=bank&sbomb=2F').recorte.bomb).toBe('2F');
   });
 

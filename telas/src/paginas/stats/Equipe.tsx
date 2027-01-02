@@ -27,10 +27,11 @@ import type { Taxa } from '../inicio/contas';
 import { Grande } from '../inicio/Grande';
 import { Capa } from './Capa';
 import { ComTodos } from './ComTodos';
-import { type BombDaEquipe, bombsDaEquipe, disputar, type EventoDaEquipe, eventosDaEquipe, ligaDaEquipe, linhasDosJogadores, linhasDosOperadores, type MapaDaEquipe, mapasDaEquipe, minimoDeRounds, minimoEntre, type NumerosDaEquipe, numerosDaEquipe, PISO, rankingDeTimes } from './contas';
+import { type BombDaEquipe, bombsDaEquipe, type Cobertura, cobertura, disputar, type EventoDaEquipe, eventosDaEquipe, ligaDaEquipe, type LinhaDeJogador, linhasDosJogadores, linhasDosOperadores, type MapaDaEquipe, mapasDaEquipe, minimoDeRounds, minimoEntre, type NumerosDaEquipe, numerosDaEquipe, PISO, rankingDeTimes } from './contas';
 import { LogoDaFonte, OperadorDaFonte } from './Imagens';
 import { TabelaDeJogadores } from './Jogadores';
 import { nomeDoBomb, nomeDoMapa } from './nomes';
+import { OQueCobre } from './OQueCobre';
 import { ListasDeOperadores } from './Operadores';
 import { SEM_FILTROS, type Escolhas } from './useEscolhas';
 
@@ -53,6 +54,7 @@ export function Equipe({ stats, escolhas }: { stats: Stats; escolhas: Escolhas }
       eventos: eventosDaEquipe(stats, time, recorte.mapa, contam),
       bombs: bombsDaEquipe(stats, time, recorte),
       liga: ligaDaEquipe(stats, time, todos),
+      jogadores: linhasDosJogadores(stats, recorte, time).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)),
     }),
     [stats, time, recorte, contam, todos],
   );
@@ -71,14 +73,14 @@ export function Equipe({ stats, escolhas }: { stats: Stats; escolhas: Escolhas }
         ['h', 'stats.times', <div className="a-mhero"><Heroi stats={stats} escolhas={escolhas} {...contas} /></div>],
         ['k', 'stats.times', <div className="g-numeros"><Numeros numeros={contas.numeros} eventos={contas.eventos} /></div>],
         ['r', 'stats.times', <Mapas mapas={contas.mapas} escolhas={escolhas} />],
-        ['b', 'stats.bombsites', <Bombs bombs={contas.bombs} um={recorte.mapa !== ''} />],
+        ['b', 'stats.bombsites', <Bombs bombs={contas.bombs} um={recorte.mapa !== ''} cobre={cobertura(stats, 'bombs', recorte, time)} />],
         ['g', 'stats.times', <PorEvento numeros={contas.numeros} eventos={contas.eventos} />],
-        ['n', 'stats.operadores', <Bans stats={stats} escolhas={escolhas} jogados={contas.numeros.mapas} />],
+        ['n', 'stats.operadores', <Bans stats={stats} escolhas={escolhas} jogados={contas.numeros.ganhos + contas.numeros.perdidos} />],
         [
           'j',
           'stats.jogadores',
-          <Dobra classe="g-jogs" titulo={t(T.abaJogadores)} icone={<IconeJogadores />}>
-            <JogadoresDoTime stats={stats} escolhas={escolhas} />
+          <Dobra classe="g-jogs" titulo={t(T.abaJogadores)} {...(contas.jogadores.length > 0 && { resumo: contas.jogadores.map((j) => j.nome).join(', ') })} icone={<IconeJogadores />}>
+            <JogadoresDoTime linhas={contas.jogadores} />
           </Dobra>,
         ],
         [
@@ -98,10 +100,11 @@ export function Equipe({ stats, escolhas }: { stats: Stats; escolhas: Escolhas }
 function Heroi({ stats, escolhas, numeros, eventos, liga }: { stats: Stats; escolhas: Escolhas; numeros: NumerosDaEquipe; eventos: readonly EventoDaEquipe[]; liga: string }) {
   const t = useT();
   const { lingua } = useLingua();
-  const { time, recorte, para } = escolhas;
+  const { time, recorte, marcados, para } = escolhas;
   const { geral, ganhos, perdidos } = numeros;
   const noRanking = useMemo(() => {
-    const lista = rankingDeTimes(stats, recorte);
+    // o bomb do Ranking continua no endereço, e esta tela é do mapa inteiro
+    const lista = rankingDeTimes(stats, { ...recorte, bomb: '' });
     const naDisputa = disputar(lista, 'geral', minimoDeRounds(lista, 'geral', false));
     return { lugar: naDisputa.find((x) => x.nome === time)?.lugar ?? null, total: naDisputa.filter((x) => x.lugar !== null).length };
   }, [stats, recorte, time]);
@@ -137,12 +140,12 @@ function Heroi({ stats, escolhas, numeros, eventos, liga }: { stats: Stats; esco
           </div>
         </div>
       </div>
-      <div className="m-ult st-ult">
+      <div className="m-ult">
         <h3>{ultimos.length === 1 ? t(T.ultimoEvento) : t(T.ultimosEventos, { n: ultimos.length })}</h3>
         <ol>
           {ultimos.map(({ evento, geral: doEvento, ganhos: w, perdidos: l }) => (
             <li key={evento.slug}>
-              <Link className="st-do-evento" parada para={para({ eventos: evento.slug, etapa: '', inicio: '', fim: '' })}>
+              <Link className="st-do-evento" parada para={para({ eventos: marcados === evento.slug ? '' : evento.slug, etapa: '', inicio: '', fim: '' })} aria-current={marcados === evento.slug || undefined}>
                 <span className="m-adv">
                   <span>{evento.nome}</span>
                   <small>{evento.liga || t(T.internacionais)}</small>
@@ -202,10 +205,11 @@ const valorDa = (seta: string) => (m: MapaDaEquipe): number | string | null =>
   seta === 'mapa' ? nomeDoMapa(m.mapa) : seta === 'scrims' ? (m.ganhos + m.perdidos ? m.ganhos / (m.ganhos + m.perdidos) : null) : ((x: Taxa) => (x.n ? x.valor : null))(m[seta === 'atk' || seta === 'def' ? seta : 'geral']);
 
 function DoLado({ lado, taxa }: { lado: 'atk' | 'def'; taxa: Taxa }) {
+  const poucos = taxa.n < PISO.mapa;
   const t = useT();
   const { lingua } = useLingua();
   return (
-    <span className={classes('rk-lado rk-win', lado)} title={taxa.n > 0 ? t(I.deRounds, { w: taxa.w, n: taxa.n }) : undefined}>
+    <span className={classes('rk-lado rk-win', lado, poucos && 'fraco')} title={taxa.n > 0 ? t(I.deRounds, { w: taxa.w, n: taxa.n }) : undefined}>
       <span className="so-leitor">{t(TITULOS[lado].nome)} </span>
       <b>{taxa.n > 0 ? porCento(taxa.valor, 0, lingua) : '-'}</b>
       {taxa.n > 0 ? <Trilho valor={taxa.valor} cor={lado} /> : <span className="trilho" />}
@@ -237,14 +241,14 @@ function Mapas({ mapas, escolhas }: { mapas: readonly MapaDaEquipe[]; escolhas: 
             const nome = nomeDoMapa(m.mapa);
             const joga = m.geral.n > 0;
             const placar = t(T.vd, { w: m.ganhos, l: m.perdidos });
-            const cor = joga && !poucos(m) ? (m.geral.valor >= 0.5 ? 'bom' : 'ruim') : undefined;
+            const cor = m.geral.n >= PISO.mapa ? (m.geral.valor >= 0.5 ? 'bom' : 'ruim') : undefined;
             const linha = (
               <>
                 <Miniatura mapa={nome} />
                 <span className="rk-nome">
                   <strong>{nome}</strong>
                   <span className="rk-ved">{placar}</span>
-                  {poucos(m) && <em>{t(T.abaixoDoMinimo, { n: PISO.mapa })}</em>}
+                  {poucos(m) && <em>{daOrdem === 'geral' ? t(T.abaixoDoMinimo, { n: PISO.mapa }) : t(I.poucosNoLado, { n: PISO.mapa, lado: t(daOrdem === 'atk' ? I.atq : I.def) })}</em>}
                 </span>
                 <span className="rk-scrims">
                   <span>{placar}</span>
@@ -310,7 +314,7 @@ function BombsDoLado({ bombs, lado, um }: { bombs: readonly BombDaEquipe[]; lado
     <section className={`b-lado ${lado}`} aria-label={t(lado === 'atk' ? I.ataque : I.defesa)}>
       <h3 className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.ataque : I.defesa)}</h3>
       <div className="destaques">
-        {melhor ? <Destaque bomb={melhor} lado={lado} tipo="bom" um={um} /> : <p className="sem-grafico">{t(M.poucosNoBomb, { n: minimo })}</p>}
+        {melhor ? <Destaque bomb={melhor} lado={lado} tipo="bom" um={um} /> : <p className="sem-grafico">{t(T.nenhumBomb, { n: minimo })}</p>}
         {pior && <Destaque bomb={pior} lado={lado} tipo="ruim" um={um} />}
       </div>
       <div className="b-lista">
@@ -360,13 +364,14 @@ function ListaDeBombs({ bombs, lado, um, lingua }: { bombs: readonly BombDaEquip
   );
 }
 
-function Bombs({ bombs, um }: { bombs: readonly BombDaEquipe[]; um: boolean }) {
+function Bombs({ bombs, um, cobre }: { bombs: readonly BombDaEquipe[]; um: boolean; cobre: Cobertura | null }) {
   const t = useT();
   return (
     <section className="cartao g-bombs">
       <div className="cab">
         <h2>{t(T.abaBombsites)}</h2>
       </div>
+      <OQueCobre cobre={cobre} />
       {bombs.every((b) => b.atk.n + b.def.n === 0) ? (
         <p className="sem-grafico">{t(T.semBombs)}</p>
       ) : (
@@ -450,10 +455,8 @@ function Bans({ stats, escolhas, jogados }: { stats: Stats; escolhas: Escolhas; 
   );
 }
 
-function JogadoresDoTime({ stats, escolhas }: { stats: Stats; escolhas: Escolhas }) {
+function JogadoresDoTime({ linhas }: { linhas: readonly LinhaDeJogador[] }) {
   const t = useT();
-  const { recorte, time } = escolhas;
-  const linhas = useMemo(() => linhasDosJogadores(stats, recorte, time), [stats, recorte, time]);
   if (linhas.length === 0) return <p className="sem-grafico">{t(T.semJogadores)}</p>;
   return (
     <>

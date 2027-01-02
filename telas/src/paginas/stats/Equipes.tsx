@@ -27,7 +27,7 @@ export function Equipes({ stats, escolhas }: { stats: Stats; escolhas: Escolhas 
   const achados = times.filter((x) => x.geral.n > 0 && simples(x.nome).includes(procurado)).sort((a, b) => a.nome.localeCompare(b.nome));
   const ligas = [...new Set(achados.map((x) => x.liga))].sort((a, b) => Number(a === '') - Number(b === '') || a.localeCompare(b));
   return (
-    <div className="st-equipes">
+    <div>
       <div className="st-busca">
         <h2>{t(T.escolherTime)}</h2>
         <span className="entrada adv-busca">

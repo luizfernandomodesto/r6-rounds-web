@@ -19,6 +19,7 @@ export const statsPage = {
   anoInteiro: { en: 'Full Season', pt: 'Temporada Toda' },
   datas: { en: 'Custom Dates', pt: 'Outras Datas' },
   datasPorEvento: { en: 'An event with any match in the period counts in full.', pt: 'O evento com algum jogo no período conta inteiro.' },
+  semData: { en: 'Left out, with no dates yet: {lista}.', pt: 'Fora do período, ainda sem data: {lista}.' },
   time: { en: 'Team', pt: 'Time' },
   todosOsTimes: { en: 'All Teams', pt: 'Todos Os Times' },
   escolherTime: { en: 'Choose Team', pt: 'Escolher Time' },
@@ -28,7 +29,6 @@ export const statsPage = {
   todosOsBombs: { en: 'All Bombsites', pt: 'Todos Os Bombs' },
 
   winrate: { en: 'Winrate', pt: 'Winrate' },
-  winrateDeRounds: { en: 'Round Winrate', pt: 'Winrate De Rounds' },
   rounds: { en: 'Rounds', pt: 'Rounds' },
   nRounds: { en: '{n} rounds', pt: '{n} rounds' },
   mapas: { en: 'Maps', pt: 'Mapas' },
@@ -53,6 +53,8 @@ export const statsPage = {
   ataqueContraDefesa: { en: 'Attack And Defense By Bombsite', pt: 'Ataque E Defesa Por Bomb' },
   ataqueContraDefesaNota: { en: 'Rounds won by each side, all teams together.', pt: 'Rounds ganhos por lado, com todos os times juntos.' },
 
+  cobre: { en: 'Data for {n} of {total} rounds.', pt: 'Dados de {n} dos {total} rounds.' },
+
   mapasGanhos: { en: 'maps won', pt: 'mapas ganhos' },
   mapasPerdidos: { en: 'maps lost', pt: 'mapas perdidos' },
   deTimes: { en: 'of {total} teams', pt: 'de {total} times' },
@@ -60,10 +62,10 @@ export const statsPage = {
   deMapas: { en: '{w} of {n} maps', pt: '{w} de {n} mapas' },
   nDeMapas: { en: '{op}, {n} of {total} maps', pt: '{op}, {n} de {total} mapas' },
   semBans: { en: 'No bans', pt: 'Nenhum ban' },
+  nenhumBomb: { en: 'No bombsite with {n} rounds', pt: 'Nenhum bomb com {n} rounds' },
   semBombs: { en: 'No bombsite data', pt: 'Sem dados de bomb' },
   semJogadores: { en: 'No players listed for this team', pt: 'Nenhum jogador listado neste time' },
   jogadoresDeAntes: { en: 'The numbers of each player count rounds for other teams too.', pt: 'Os números de cada jogador contam também os rounds por outros times.' },
-  opk: { en: 'OPK%', pt: 'OPK%' },
   opkEOpd: { en: '{opk} OPK, {opd} OPD', pt: '{opk} OPK, {opd} OPD' },
   lideres: { en: 'Leaders', pt: 'Líderes' },
   osNJogadores: { en: 'All {n} Players', pt: 'Os {n} Jogadores' },
@@ -90,8 +92,8 @@ export const statsPage = {
   hs: { en: 'HS%', pt: 'HS%' },
   plants: { en: 'Plants', pt: 'Plants' },
   clutches: { en: 'Clutches', pt: 'Clutches' },
-  melhorEm: { en: 'Best {nome}', pt: 'Melhor {nome}' },
-  maisEm: { en: 'Most {nome}', pt: 'Mais {nome}' },
+  melhor: { en: 'Best', pt: 'Melhor' },
+  mais: { en: 'Most', pt: 'Mais' },
 
   operador: { en: 'Operator', pt: 'Operador' },
   bans: { en: 'Bans', pt: 'Bans' },
@@ -103,7 +105,6 @@ export const statsPage = {
 
   semStats: { en: 'No Stats Yet', pt: 'Nenhum Stat Ainda' },
   nenhumNoFiltro: { en: 'No results with these filters', pt: 'Nenhum resultado com estes filtros' },
-  mostrarMais: { en: 'Show More', pt: 'Mostrar Mais' },
   coletado: { en: 'Collected {dia} {hora}', pt: 'Coletado em {dia} {hora}' },
 
   // a coleta (só administrador)

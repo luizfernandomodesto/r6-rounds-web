@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Stats } from '../../../../shared/stats.ts';
-import { bombsDaEquipe, bombsDoCenario, disputar, eventosDaEquipe, ligaDaEquipe, linhasDosJogadores, linhasDosOperadores, mapasDaEquipe, melhorTime, minimoDeRounds, minimoEntre, numerosDaEquipe, rankingDeTimes, type Recorte, type TimeNoRanking, TUDO } from './contas';
+import { bombsDaEquipe, bombsDoCenario, cobertura, disputar, eventosDaEquipe, ligaDaEquipe, linhasDosJogadores, linhasDosOperadores, mapasDaEquipe, melhorTime, minimoDeRounds, minimoEntre, numerosDaEquipe, rankingDeTimes, type Recorte, type TimeNoRanking, TUDO } from './contas';
 import { lerEventos } from './eventos';
 
 const S1 = 'north-america-league/stage-1';
@@ -43,8 +43,8 @@ const so = (...eventos: string[]) => com({ eventos: new Set(eventos) });
 const eventos = lerEventos(stats.meta.eventos);
 
 describe('um time', () => {
-  it('soma os mapas e os eventos escolhidos; os mapas ganhos vêm separados dos jogados', () => {
-    expect(numerosDaEquipe(stats, 'Azul', TUDO)).toEqual({ atk: { w: 16, n: 45, valor: 16 / 45 }, def: { w: 21, n: 53, valor: 21 / 53 }, geral: { w: 37, n: 98, valor: 37 / 98 }, ganhos: 2, perdidos: 5, mapas: 8 });
+  it('soma os mapas e os eventos escolhidos; os mapas ganhos e perdidos vêm da fonte, não do campo `maps`, que conta mapas sem round nenhum', () => {
+    expect(numerosDaEquipe(stats, 'Azul', TUDO)).toEqual({ atk: { w: 16, n: 45, valor: 16 / 45 }, def: { w: 21, n: 53, valor: 21 / 53 }, geral: { w: 37, n: 98, valor: 37 / 98 }, ganhos: 2, perdidos: 5 });
     expect(numerosDaEquipe(stats, 'Azul', { ...so(S1), mapa: 'bank' })).toMatchObject({ geral: { w: 9, n: 20 }, ganhos: 1, perdidos: 1 });
     expect(numerosDaEquipe(stats, 'Não Existe', TUDO).geral).toEqual({ w: 0, n: 0, valor: 0 });
   });
@@ -79,7 +79,7 @@ describe('o ranking', () => {
     expect(rankingDeTimes({ ...stats, times: {} }, TUDO, true)).toMatchObject([{ ...doBomb, logo: '' }]);
   });
 
-  const t = (nome: string, w: number, n: number, ganhos = 0): TimeNoRanking => ({ nome, logo: '', geral: { w, n, valor: w / n }, atk: { w: 0, n: 0, valor: 0 }, def: { w, n, valor: w / n }, ganhos, perdidos: 1, mapas: 0 });
+  const t = (nome: string, w: number, n: number, ganhos = 0): TimeNoRanking => ({ nome, logo: '', geral: { w, n, valor: w / n }, atk: { w: 0, n: 0, valor: 0 }, def: { w, n, valor: w / n }, ganhos, perdidos: 1 });
   const lista = [t('Sorte', 5, 5, 1), t('Meio', 50, 100, 9), t('Bom', 60, 100), t('Empate', 90, 150), t('Mal', 10, 100)];
 
   it('o mínimo é um terço do time do meio, e nunca menos que o piso', () => {
@@ -100,6 +100,8 @@ describe('o ranking', () => {
     expect(nomes('mapas', 'descending')).toEqual(['Meio', 'Empate', 'Bom', 'Mal', 'Sorte']);
     expect(nomes('time', 'ascending')).toEqual(['Bom', 'Empate', 'Mal', 'Meio', 'Sorte']);
     expect(nomes('rounds', 'ascending')[0]).toBe('Sorte');
+    // com um lado escolhido, os rounds são os dele: nenhum deles tem round de ataque, e vale a ordem de antes
+    expect(disputar(lista, 'def', 33, { id: 'rounds', sentido: 'descending' }, 'def')[0]?.nome).toBe('Empate');
     expect(disputar(lista, 'geral', 33, { id: 'geral', sentido: 'ascending' })[0]).toMatchObject({ nome: 'Mal', lugar: 4 });
   });
 });
@@ -112,9 +114,24 @@ describe('o cenário', () => {
   });
 
   it('jogadores: as médias saem das somas, não da média dos mapas', () => {
-    expect(linhasDosJogadores(stats, TUDO, 'Azul')).toEqual([{ chave: '1', nome: 'Uva', time: 'Azul', logo: 'a.png', foto: 'u.png', rounds: 40, kills: 20, deaths: 25, kd: 0.8, kpr: 0.5, kost: 0.55, hs: 7 / 18, opk: { w: 3, n: 4, valor: 0.75 }, plants: 1, clutches: 2 }]);
-    expect(linhasDosJogadores(stats, com({ mapa: 'bank' })).find((l) => l.nome === 'Kiwi')).toMatchObject({ foto: '', kd: 0, kpr: 0, kost: null, hs: null, opk: { n: 0 } });
+    expect(linhasDosJogadores(stats, TUDO, 'Azul')).toEqual([{ chave: '1', nome: 'Uva', time: 'Azul', logo: 'a.png', foto: 'u.png', rounds: 40, kills: 20, deaths: 25, rating: expect.closeTo(0.8767, 4) as number, kd: 0.8, kpr: 0.5, kost: 0.55, hs: 7 / 18, opk: { w: 3, n: 4, valor: 0.75 }, plants: 1, clutches: 2 }]);
+    expect(linhasDosJogadores(stats, com({ mapa: 'bank' })).find((l) => l.nome === 'Kiwi')).toMatchObject({ foto: '', rating: null, kd: 0, kpr: 0, kost: null, hs: null, opk: { n: 0 } });
     expect(linhasDosJogadores(stats, so(OSAKA))).toEqual([]);
+  });
+
+  it('o HS% nunca passa de 100%', () => {
+    const torto = { ...stats, jogadores: { 1: { nome: 'Uva', time: 'Azul', logo: '', mapas: { bank: { [S1]: { rounds: 5, kills: 2, deaths: 1, headshots: 2, gadget_kills: 1 } } } } } };
+    expect(linhasDosJogadores(torto, TUDO)[0]?.hs).toBe(1);
+  });
+
+  it('a cobertura: os rounds que a fonte detalhou contra os jogados', () => {
+    // os dois times somam 101 rounds, e num round jogam dois
+    expect(cobertura(stats, 'bombs', TUDO)).toEqual({ n: 40, total: 51 });
+    expect(cobertura(stats, 'bombs', TUDO, 'Azul')).toEqual({ n: 16, total: 98 });
+    // 10 picks de ataque, cinco por time em cada round
+    expect(cobertura(stats, 'operadores', { ...so(S1), mapa: 'bank' })).toEqual({ n: 1, total: 12 });
+    expect(cobertura(stats, 'bombs', { ...so(S1), mapa: 'bank' })).toBeNull();
+    expect(cobertura({ ...stats, times: {} }, 'bombs', TUDO)).toBeNull();
   });
 
   it('operadores: o lado vale para os picks e para os bans; com um time, só os dele', () => {

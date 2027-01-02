@@ -53,7 +53,7 @@ export function lerEscolhas(busca: string, stats: Stats | undefined): Omit<Escol
   const so = (valor: string, lista: readonly string[]): string => (lista.includes(valor) ? valor : '');
   const mapa = so(ler('mapa'), stats?.meta.mapas ?? []);
   const marcados = marcadasEm(ler('eventos')).filter((m) => eventos.some((e) => e.slug === m));
-  const etapa = so(ler('etapa'), [...etapasDe(eventos), SO_INTERNACIONAIS]);
+  const etapa = so(ler('etapa'), [...etapasDe(eventos), ...(eventos.some((e) => !e.etapa) ? [SO_INTERNACIONAIS] : [])]);
   const periodo = { etapa, inicio: etapa ? '' : diaValido(ler('inicio')), fim: etapa ? '' : diaValido(ler('fim')) };
   const contam = escolherEventos(eventos, marcados, periodo);
   const lado = ler('lado');

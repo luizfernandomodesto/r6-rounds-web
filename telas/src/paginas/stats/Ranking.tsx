@@ -21,9 +21,10 @@ import type { Texto } from '../../textos/tipos';
 import { vods as V } from '../../textos/vods';
 import { Grande } from '../inicio/Grande';
 import { Capa } from './Capa';
-import { bombsDoCenario, bombsDoMapa, type ColunaDoRanking, COLUNAS_DO_RANKING, disputar, melhorTime, type Metrica, metricaDa, METRICAS, minimoDeRounds, rankingDeTimes, type TimeNaDisputa, type TimeNoRanking } from './contas';
+import { bombsDoCenario, bombsDoMapa, cobertura, type ColunaDoRanking, COLUNAS_DO_RANKING, disputar, melhorTime, type Metrica, metricaDa, METRICAS, minimoDeRounds, rankingDeTimes, type TimeNaDisputa, type TimeNoRanking } from './contas';
 import { LogoDaFonte } from './Imagens';
 import { nomeDoBomb, nomeDoMapa } from './nomes';
+import { OQueCobre } from './OQueCobre';
 import { type Escolhas, metricaDoLado } from './useEscolhas';
 
 const MOLDE: Molde = { larga: 'hhhhrrrrrrrr/mmmmmmmbbbbb', media: 'hhhhhrrrrrrr/mmmmmmmmmmmm/bbbbbbbbbbbb' };
@@ -50,7 +51,7 @@ export function Ranking({ stats, escolhas }: { stats: Stats; escolhas: Escolhas 
   const lista = useMemo(() => rankingDeTimes(stats, recorte, pelosBombs), [stats, recorte, pelosBombs]);
   return (
     <Grade
-      className="g-mapa st-ranking"
+      className="g-mapa"
       molde={MOLDE}
       quadros={[
         ['h', ['stats.times', 'stats.bombsites'], <div className="a-mhero"><Heroi lista={lista} escolhas={escolhas} /></div>],
@@ -118,7 +119,7 @@ function Heroi({ lista, escolhas }: { lista: readonly TimeNoRanking[]; escolhas:
               </OuLink>
             </div>
           </div>
-          <div className="m-ult st-outros">
+          <div className="m-ult">
             <ol>
               {outras.map(({ m, time }) => time && (
                 <li key={m}>
@@ -172,14 +173,14 @@ function Lista({ lista, escolhas }: { lista: readonly TimeNoRanking[]; escolhas:
   const ordem = lerOrdem(pedida, setas, padrao);
   const metrica = metricaDa(ordem.id, doLado);
   const minimo = minimoDeRounds(lista, metrica, noBomb);
-  const times = disputar(lista, metrica, minimo, ordem);
+  const times = disputar(lista, metrica, minimo, ordem, doLado);
   // o botão fica no fim da lista: ao fechar, a tela vai com ele
   const abreOuFecha = ({ currentTarget }: MouseEvent<HTMLButtonElement>) => {
     flushSync(() => setTudo(!tudo));
     if (tudo) currentTarget.scrollIntoView({ block: 'center' });
   };
   return (
-    <section className="cartao g-rank st-rank">
+    <section className="cartao g-rank">
       <div className="cab">
         <h2>{t(T.timesPorWinrate)}</h2>
       </div>
@@ -199,7 +200,7 @@ function Lista({ lista, escolhas }: { lista: readonly TimeNoRanking[]; escolhas:
                   <LogoDaFonte src={time.logo} nome={time.nome} />
                   <span className="st-nome">
                     <strong>{time.nome}</strong>
-                    {time.lugar === null ? <small>{t(T.abaixoDoMinimo, { n: minimo })}</small> : comMapas && <small className="st-vd">{t(T.vd, { w: time.ganhos, l: time.perdidos })}</small>}
+                    {time.lugar === null ? <small>{metrica === 'geral' ? t(T.abaixoDoMinimo, { n: minimo }) : t(I.poucosNoLado, { n: minimo, lado: t(metrica === 'atk' ? I.atq : I.def) })}</small> : comMapas && <small className="st-vd">{t(T.vd, { w: time.ganhos, l: time.perdidos })}</small>}
                   </span>
                   {comMapas && (
                     <span className="st-mapas">
@@ -207,7 +208,7 @@ function Lista({ lista, escolhas }: { lista: readonly TimeNoRanking[]; escolhas:
                       <BarraDividida classe="wdl-barra" partes={[{ cor: 'w', nome: t(I.vitoria), v: time.ganhos }, { cor: 'l', nome: t(I.derrota), v: time.perdidos }]} />
                     </span>
                   )}
-                  <span className="st-rounds">{time.geral.n}</span>
+                  <span className="st-rounds">{time[doLado].n}</span>
                   {(['atk', 'def', 'geral'] as const).map((m) => (
                     <Winrate key={m} time={time} metrica={m} forte={m === metrica} poucos={time.lugar === null} />
                   ))}
@@ -239,7 +240,10 @@ function EmCadaMapa({ stats, escolhas, pelosBombs }: { stats: Stats; escolhas: E
   const mapas = useMemo(
     () =>
       stats.meta.mapas
-        .map((mapa) => ({ mapa, nome: nomeDoMapa(mapa), melhor: melhorTime(rankingDeTimes(stats, { ...recorte, mapa, bomb: '' }, pelosBombs), metrica, false) }))
+        .map((mapa) => {
+          const lista = rankingDeTimes(stats, { ...recorte, mapa, bomb: '' }, pelosBombs);
+          return { mapa, nome: nomeDoMapa(mapa), jogado: lista.length > 0, melhor: melhorTime(lista, metrica, false), minimo: minimoDeRounds(lista, metrica, false) };
+        })
         .sort((a, b) => a.nome.localeCompare(b.nome)),
     [stats, recorte, metrica, pelosBombs],
   );
@@ -250,7 +254,7 @@ function EmCadaMapa({ stats, escolhas, pelosBombs }: { stats: Stats; escolhas: E
         {lado && <span className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.ataque : I.defesa)}</span>}
       </div>
       <ul className="st-quadros">
-        {mapas.map(({ mapa, nome, melhor }) => (
+        {mapas.map(({ mapa, nome, jogado, melhor, minimo }) => (
           <li key={mapa}>
             <Link className="st-quadro" para={para({ mapa })}>
               <span className="capa">
@@ -267,7 +271,7 @@ function EmCadaMapa({ stats, escolhas, pelosBombs }: { stats: Stats; escolhas: E
                   <b className="st-pct">{porCento(melhor[metrica].valor, 0, lingua)}</b>
                 </span>
               ) : (
-                <span className="st-quem st-nada">{t(T.nenhumNoFiltro)}</span>
+                <span className="st-quem st-nada">{jogado ? t(T.ninguem, { n: minimo }) : t(T.nenhumNoFiltro)}</span>
               )}
             </Link>
           </li>
@@ -346,6 +350,7 @@ function AtaqueContraDefesa({ stats, escolhas }: { stats: Stats; escolhas: Escol
   const [tudo, setTudo] = useState(false);
   const [ordem, setOrdem] = useState<{ id: string; sentido: 'ascending' | 'descending' }>({ id: 'rounds', sentido: 'descending' });
   const bombs = useMemo(() => bombsDoCenario(stats, recorte).map((b) => ({ ...b, ...nomeDoBomb(b.bomb), doMapa: nomeDoMapa(b.mapa) })), [stats, recorte]);
+  const cobre = useMemo(() => cobertura(stats, 'bombs', recorte), [stats, recorte]);
   const sinal = ordem.sentido === 'ascending' ? 1 : -1;
   const ordenados = [...bombs].sort((a, b) => sinal * (ordem.id === 'bomb' ? a.nome.localeCompare(b.nome) : ordem.id === 'rounds' ? a.rounds - b.rounds : ordem.id === 'atk' ? a.atk.valor - b.atk.valor : a.def.valor - b.def.valor) || b.rounds - a.rounds);
   const um = recorte.mapa !== '';
@@ -359,6 +364,7 @@ function AtaqueContraDefesa({ stats, escolhas }: { stats: Stats; escolhas: Escol
         <h2>{t(T.ataqueContraDefesa)}</h2>
       </div>
       <p className="nota sub">{t(T.ataqueContraDefesaNota)}</p>
+      <OQueCobre cobre={cobre} />
       {ordenados.length === 0 ? (
         <p className="sem-grafico">{t(T.nenhumNoFiltro)}</p>
       ) : (

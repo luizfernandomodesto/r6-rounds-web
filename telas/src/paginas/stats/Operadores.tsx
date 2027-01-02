@@ -11,8 +11,9 @@ import { mapas as M } from '../../textos/mapas';
 import { statsPage as T } from '../../textos/statsPage';
 import { vods as V } from '../../textos/vods';
 import { ComTodos } from './ComTodos';
-import { type LinhaDeOperador, linhasDosOperadores, minimoEntre, PISO, type Recorte } from './contas';
+import { cobertura, type LinhaDeOperador, linhasDosOperadores, minimoEntre, PISO, type Recorte } from './contas';
 import { OperadorDaFonte } from './Imagens';
+import { OQueCobre } from './OQueCobre';
 import type { Escolhas } from './useEscolhas';
 
 const ANTES = 10;
@@ -53,7 +54,7 @@ export function Operadores({ stats, escolhas }: { stats: Stats; escolhas: Escolh
           </ul>
         </section>
       )}
-      <section className="cartao st-operadores">
+      <section className="cartao">
         <ListasDeOperadores stats={stats} recorte={recorte} time={time} />
       </section>
     </>
@@ -72,15 +73,19 @@ const TITULOS: Record<Seta, TituloComSeta> = {
 /** As duas listas, cada uma com a ordem dela. Com um time, os que ele usou e os que ele baniu. */
 export function ListasDeOperadores({ stats, recorte, time }: { stats: Stats; recorte: Recorte; time: string }) {
   const t = useT();
+  const cobre = useMemo(() => cobertura(stats, 'operadores', recorte, time), [stats, recorte, time]);
   return (
-    <div className="ops-dois">
-      {LADOS.map(([lado, chave]) => (
-        <section key={lado} aria-label={t(lado === 'atk' ? I.ataque : I.defesa)}>
-          <h3 className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.ataque : I.defesa)}</h3>
-          <Lista stats={stats} chave={chave} recorte={recorte} time={time} />
-        </section>
-      ))}
-    </div>
+    <>
+      <OQueCobre cobre={cobre} />
+      <div className="ops-dois">
+        {LADOS.map(([lado, chave]) => (
+          <section key={lado} aria-label={t(lado === 'atk' ? I.ataque : I.defesa)}>
+            <h3 className={`lado-tag ${lado}`}>{t(lado === 'atk' ? I.ataque : I.defesa)}</h3>
+            <Lista stats={stats} chave={chave} recorte={recorte} time={time} />
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
 

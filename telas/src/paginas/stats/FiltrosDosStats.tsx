@@ -85,20 +85,21 @@ function useControles(stats: Stats, escolhas: Escolhas, quais: readonly QualFilt
   };
 
   const listas: DeLista[] = [
-    ...(tem('time') ? [{ de: 'um' as const, filtro: doTime() }] : []),
     ...(tem('mapa') ? [{ de: 'um' as const, filtro: doMapa() }] : []),
     ...(tem('eventos') ? [{ de: 'varios' as const, filtro: dosEventos() }] : []),
   ];
+  const filtroDoTime = tem('time') ? doTime() : null;
   const bomb = tem('bomb') && recorte.mapa && bombsDoMapa(stats, recorte.mapa).length > 0 ? doBomb() : null;
   const ditoDoPeriodo = periodo.etapa ? doPeriodo.opcoes.find((o) => o.valor === periodo.etapa)!.nome : [periodo.inicio, periodo.fim].map(mostrarData).filter(Boolean).join(' / ');
   const ligados: Dito[] = [
     ...listas.filter((l) => l.filtro.valor !== '').map((l) => ({ texto: l.filtro.texto })),
     ...(comPeriodo ? [{ texto: ditoDoPeriodo }] : []),
+    ...(filtroDoTime?.valor ? [{ texto: filtroDoTime.texto }] : []),
     ...(bomb?.valor ? [{ texto: bomb.texto }] : []),
   ];
   const opcoesDoLado = [{ valor: '', nome: t(F.todosOsLados) }, { valor: 'atk', nome: t(I.ataque) }, { valor: 'def', nome: t(I.defesa) }] as const;
   return {
-    listas, bomb, doPeriodo, comDatas, comPeriodo, periodo, ligados,
+    listas, time: filtroDoTime, bomb, doPeriodo, comDatas, comPeriodo, periodo, ligados,
     /** Embaixo do botão, no celular: sem o bomb, que é comprido e está escrito no bloco da resposta. */
     ligadosNoAlto: bomb?.valor ? ligados.slice(0, -1) : ligados,
     lado: tem('lado') ? { valor: lado, opcoes: opcoesDoLado, aoMudar: (v: Escolhas['lado']) => mudar({ lado: v, ordem: '' }), dito: opcoesDoLado.find((o) => o.valor === lado)!.nome } : null,
@@ -147,6 +148,7 @@ export function FiltrosDosStats({ stats, escolhas, quais, tela, noCelular, antes
               {datas}
               <span className="f-extras">
                 <OLado c={c} />
+                {c.time && <EscolhaDeUm filtro={c.time} />}
                 {c.bomb && <EscolhaDeUm filtro={c.bomb} />}
               </span>
               {presa && (
@@ -227,6 +229,7 @@ function Folha({ c, folha, datas }: { c: Controles; folha: React.RefObject<HTMLD
           <Escolha rotulo={t(T.periodo)} valor={c.doPeriodo.valor} opcoes={c.doPeriodo.opcoes} aoMudar={c.doPeriodo.aoMudar} ligada={c.comPeriodo} />
           {datas}
         </div>
+        {c.time && campo(c.time, <ListaDeUm filtro={c.time} aoFechar={guardar} />)}
         {c.bomb && campo(c.bomb, <ListaDeUm filtro={c.bomb} aoFechar={guardar} />)}
         <div className="folha-pe">
           <Botao variante="primario" grande onClick={fechar}>

@@ -51,7 +51,8 @@ do "Atualizado" é a do relógio do aparelho de quem olha. Os textos ficam em `t
 | Corpo | 13, 14,5 e 17 px; nada menor que 13 px |
 
 Letras: **Figtree** no texto e **Bricolage Grotesque** nos títulos e números, servidas pelo próprio site
-(`telas/src/estilo/fontes/`, com as licenças). O site não pede nada a outro endereço (a política de segurança bloqueia).
+(`telas/src/estilo/fontes/`, com as licenças). O site não pede nada a outro endereço (a política de segurança bloqueia), menos as logos dos times e as fotos dos
+jogadores da tela Stats, que são do servidor da Ubisoft (`LogoDaFonte`, `FotoDaFonte`, liberado em `telas/public/_headers`); se uma falhar, ficam as iniciais.
 As fotos dos mapas são as do jogo (Ubisoft), servidas pelo próprio site em dois tamanhos (`telas/public/mapas/`). `mix.css` é o desenho; `ajustes.css` é o que o site precisou
 além dele; `escuro.css` é o pouco que o escuro precisa além de trocar os tokens.
 
@@ -261,10 +262,11 @@ diante é computador (menu no topo, grade, tudo aberto).
   escolhido, em cada bomb dele, no ataque e na defesa) e quanto cada lado ganha em cada bomb. Tocar num mapa ou num bomb o escolhe; tocar num time abre a tela dele.
   **Teams**: os times em quadros, pela liga, com busca; com um aberto, a tela dele, montada como a Maps (o lugar no ranking, os últimos eventos, os mapas,
   os bombs, a evolução por evento, os bans, os jogadores e os operadores). **Players** e **Operators**: os líderes e a tabela, que **ordena tudo antes de cortar**.
-  Filtros: time, mapa, eventos, período e, no Ranking, lado e bomb. Tudo fica no endereço. A fonte soma os números **por evento**, sem a data de
+  Os jogadores ficam em ordem pelo Rating, com a conta do site e os números da fonte. Filtros, sempre nesta ordem: mapa, eventos, período e, no fim, o time ou, no Ranking, o lado e o bomb. Tudo fica no endereço. A fonte soma os números **por evento**, sem a data de
   cada partida: um período é uma escolha de eventos (os que tiveram jogo nele contam por inteiro, e a tela diz isso ao lado das datas), e os dias de cada um estão em `paginas/stats/eventos.ts`.
   Quem tem poucos rounds não entra na disputa e fica no fim, marcado: o mínimo é um terço do time do meio, e nunca menos que 12 rounds (6 num bomb).
-  Os números de um jogador contam também os rounds por outros times, e a tela do time diz isso. No alto, os dias cobertos e a data da coleta. Nasce à vista de todos; em
+  Os bombs e os operadores a fonte só tem de uma parte das partidas (3% dos rounds no Six Invitational, perto de 83% no ano): abaixo de 95% o quadro
+  diz quantos rounds cobre. Os números de um jogador contam também os rounds por outros times, e a tela do time diz isso. No alto, os dias cobertos e a data da coleta. Nasce à vista de todos; em
   Visibility se esconde a tela ou cada parte: sem os times, o ranking conta pelos bombs e nenhum time abre. Só o administrador vê o aviso de coleta pausada, recusada ou atrasada, com o link para People.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
@@ -306,7 +308,7 @@ só a troca de aba da tabela completa, que não é filtro. No celular, o botão 
 acompanha a rolagem no mesmo ponto; sem largura, saem os filtros desligados, primeiro os da tela. O teste "os filtros ficam no mesmo lugar em
 todas as abas" cobra isso. As exceções são a VODs, com os filtros nas colunas da lista (pedido
 do analista), e a Goals, que não vem da planilha: no mesmo lugar ficam só os dela, os jogadores (o time é o primeiro) e o lado (um goal dos dois
-lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`).
+lados vale nos dois), com nomes próprios no endereço (`gpara`, `glado`); e a Stats, que também não vem da planilha: no mesmo lugar, só os dela, com nomes próprios (`smapa`, `sev`, `sper`...).
 
 ## Regras de dados
 

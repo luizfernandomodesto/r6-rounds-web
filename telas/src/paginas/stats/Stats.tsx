@@ -29,9 +29,9 @@ const QUADRADOS = ['stats.times', 'stats.bombsites', 'stats.jogadores', 'stats.o
 /** Cada aba, com os quadrados que ela mostra (basta a conta ver um) e os filtros que mudam alguma coisa nela. */
 const ABAS = {
   ranking: { nome: T.abaRanking, ve: ['stats.times', 'stats.bombsites'], filtros: ['mapa', 'eventos', 'periodo', 'lado', 'bomb'] },
-  times: { nome: T.abaTimes, ve: ['stats.times'], filtros: ['time', 'mapa', 'eventos', 'periodo'] },
-  jogadores: { nome: T.abaJogadores, ve: ['stats.jogadores'], filtros: ['time', 'mapa', 'eventos', 'periodo'] },
-  operadores: { nome: T.abaOperadores, ve: ['stats.operadores'], filtros: ['time', 'mapa', 'eventos', 'periodo'] },
+  times: { nome: T.abaTimes, ve: ['stats.times'], filtros: ['mapa', 'eventos', 'periodo', 'time'] },
+  jogadores: { nome: T.abaJogadores, ve: ['stats.jogadores'], filtros: ['mapa', 'eventos', 'periodo', 'time'] },
+  operadores: { nome: T.abaOperadores, ve: ['stats.operadores'], filtros: ['mapa', 'eventos', 'periodo', 'time'] },
 } as const satisfies Record<string, { nome: Texto; ve: readonly Quadrado[]; filtros: readonly QualFiltro[] }>;
 type Aba = keyof typeof ABAS;
 
@@ -65,15 +65,17 @@ export function Stats() {
 
   // do primeiro ao último dia dos eventos que contam
   const dias = diasDe(escolhas.contam);
+  // evento novo na fonte, que ainda não está em eventos.ts
+  const semDia = escolhas.eventos.filter((e) => !e.dias).map((e) => e.inteiro);
   const escrever = (dia: number) => diaNaLingua(formatarDia(dia), lingua);
 
   return (
     <>
       <Cabeca titulo={t(T.titulo)} sub={<>{dias.length > 0 && `${t(I.periodo, { inicio: escrever(dias[0]!), fim: escrever(dias[1]!) })} `}<span className="atual">{t(T.coletado, diaEHoraNaLingua(naTela.conferidaEm, lingua))}</span></>}>
         {!noCelular && visao}
-        <FiltrosDosStats key={aba} stats={stats} escolhas={escolhas} quais={filtros} tela={t(ABAS[aba].nome)} noCelular={noCelular} antesDoLado={noCelular && visao} timeEhTela={aba === 'times'} />
+        <FiltrosDosStats stats={stats} escolhas={escolhas} quais={filtros} tela={t(ABAS[aba].nome)} noCelular={noCelular} antesDoLado={noCelular && visao} timeEhTela={aba === 'times'} />
       </Cabeca>
-      {(escolhas.periodo.inicio || escolhas.periodo.fim) && <p className="nota st-nota">{t(T.datasPorEvento)}</p>}
+      {(escolhas.periodo.inicio || escolhas.periodo.fim) && <p className="nota st-nota">{t(T.datasPorEvento)}{semDia.length > 0 && ` ${t(T.semData, { lista: semDia.join(', ') })}`}</p>}
       {erro && <Erro erro={erro} aoTentar={recarregar} />}
       {naTela.aviso && (
         <AvisoDaColeta
