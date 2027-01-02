@@ -1,0 +1,28 @@
+name: Scraper (teste manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install -r ferramentas/scraper/requirements.txt
+
+      - name: Rodar scraper (modo teste)
+        env:
+          PROOFOFBOT_TOKEN: ${{ secrets.PROOFOFBOT_TOKEN }}
+          TARGET_BASE_URL: ${{ secrets.TARGET_BASE_URL }}
+          PROXY_TYPE: ${{ secrets.PROXY_TYPE }}
+          PROXY_HOST: ${{ secrets.PROXY_HOST }}
+          PROXY_PORT: ${{ secrets.PROXY_PORT }}
+          PROXY_USERNAME: ${{ secrets.PROXY_USERNAME }}
+          PROXY_PASSWORD: ${{ secrets.PROXY_PASSWORD }}
+        run: python3 ferramentas/scraper/main.py --test
