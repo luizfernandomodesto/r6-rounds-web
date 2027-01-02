@@ -79,6 +79,13 @@ async def fetch_map(client: httpx.AsyncClient, slug: str) -> dict:
     result["banData"] = api_data.get("banData")
     result["opsData"] = api_data.get("opsData")
     result["siteData"] = api_data.get("siteData")
+
+    site_data = result.get("siteData") or {}
+    if not site_data.get("sites"):
+        result["error"] = "siteData.sites ausente ou vazio"
+        print(f"  [!] /api/maps/{slug}/data: siteData.sites ausente — estrutura mudou?")
+        return result
+
     result["ok"] = True
     return result
 

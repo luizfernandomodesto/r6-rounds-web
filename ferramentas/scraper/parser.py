@@ -299,6 +299,22 @@ def parse(raw: dict) -> dict:
     events_sorted = sorted(all_events)
     teams_sorted = sorted(all_teams)
 
+    erros: list[str] = []
+    if len(meta_mapas) < 9:
+        erros.append(f"só {len(meta_mapas)} mapas OK (mínimo 9)")
+    if len(teams_sorted) < 10:
+        erros.append(f"só {len(teams_sorted)} times (mínimo 10)")
+    if len(jogadores_out) < 50:
+        erros.append(f"só {len(jogadores_out)} jogadores (mínimo 50)")
+    mapas_sem_bomb = [m for m in meta_mapas if m not in bombsites_out or not bombsites_out[m]]
+    if mapas_sem_bomb:
+        erros.append(f"bombsites vazios em: {', '.join(mapas_sem_bomb)}")
+    if erros:
+        raise SystemExit(
+            "[SANIDADE] Dados abaixo do esperado — envio bloqueado para não sobrescrever dados bons:\n  "
+            + "\n  ".join(erros)
+        )
+
     return {
         "meta": {
             "coletado_em": raw.get("coletado_em", ""),

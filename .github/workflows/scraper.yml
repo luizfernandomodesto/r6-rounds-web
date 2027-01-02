@@ -1,6 +1,8 @@
-name: Scraper (teste manual)
+name: Scraper
 
 on:
+  schedule:
+    - cron: '37 14 * * *'
   workflow_dispatch:
     inputs:
       modo:
@@ -38,16 +40,17 @@ jobs:
           STATS_SITE: ${{ secrets.STATS_SITE }}
           STATS_CHAVE: ${{ secrets.STATS_CHAVE }}
         run: |
-          if [ "${{ inputs.modo }}" = "coletar" ]; then
-            python3 ferramentas/scraper/main.py --coletar
-          elif [ "${{ inputs.modo }}" = "test" ]; then
-            python3 ferramentas/scraper/main.py --test
+          MODO="${{ inputs.modo || 'coletar' }}"
+          if [ "$MODO" = "coletar" ]; then
+            python3 -I ferramentas/scraper/main.py --coletar
+          elif [ "$MODO" = "test" ]; then
+            python3 -I ferramentas/scraper/main.py --test
           else
-            python3 ferramentas/scraper/main.py
+            python3 -I ferramentas/scraper/main.py
           fi
 
       - name: Upload dos dados coletados
-        if: inputs.modo == 'coletar'
+        if: inputs.modo == 'coletar' || github.event_name == 'schedule'
         uses: actions/upload-artifact@v4
         with:
           name: dados-raspados
