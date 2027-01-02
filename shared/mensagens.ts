@@ -112,7 +112,7 @@ export const EVENTOS: Record<TipoDeEvento, Texto> = {
   retomou_partidas: { pt: '{quem} retomou a sincronização das partidas oficiais', en: '{quem} resumed the official matches sync' },
   releu_partidas: { pt: '{quem} mandou ler de novo todas as partidas oficiais', en: '{quem} requested a full re-read of the official matches' },
   desfez_partidas: { pt: '{quem} desfez a última atualização das partidas oficiais', en: '{quem} undid the last official matches update' },
-  partidas_falharam: { pt: 'A sincronização das partidas oficiais falhou', en: 'The official matches sync failed' },
+  partidas_falharam: { pt: 'A sincronização das partidas oficiais não terminou', en: 'The official matches sync did not finish' },
   partidas_voltaram: { pt: 'A sincronização das partidas oficiais voltou a funcionar', en: 'The official matches sync is working again' },
   apagou_time: { pt: '{quem} apagou o time {alvo} da lista de logos', en: '{quem} deleted the team {alvo} from the logo list' },
 };

@@ -1,16 +1,17 @@
 /** As partidas oficiais no servidor de verdade: o coletor inteiro contra uma fonte inventada, a gravação, o desfazer, a pausa e quem vê o quê. */
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type FonteInventada, inventarFonte } from '../ferramentas/inventar-partidas.ts';
 import { Fonte } from '../ferramentas/partidas/fonte.ts';
 import { type Opcoes, rodar } from '../ferramentas/partidas/rodada.ts';
 import { abrirSite, type Site } from '../ferramentas/partidas/site.ts';
 import type { RespostaChaveDeEnvio, RespostaEu, RespostaRegistro } from '../shared/contrato';
-import type { EnvioDasPartidas, RespostaAdminPartidas, RespostaDaPartida, RespostaPartidas } from '../shared/partidas';
-import type { RespostaLogos } from '../shared/times';
+import type { EnvioDasLogos, EnvioDasPartidas, Partida, RespostaAdminPartidas, RespostaDaPartida, RespostaLogosOficiais, RespostaPartidas } from '../shared/partidas';
+import type { RespostaLogos, RespostaTimes } from '../shared/times';
 import { type Aparelho, DIA, HORA, MINUTO, Planilha, type Servidor, subir } from './servidor';
 
-const CONFIG = { campeonatos: 'Liga Banana 2031', times: '-', combinar: 'qualquer', dias: '-', pausa: '1000', teto: '60', intervalo: '6' };
+const CONFIG = { tudo: 'nao', campeonatos: 'Liga Banana 2031', times: '-', combinar: 'qualquer', dias: '-', pausa: '1000', teto: '60', intervalo: '6' };
 
 let s: Servidor;
 let chefe: Aparelho;
@@ -23,12 +24,13 @@ const configurar = (mais: Partial<typeof CONFIG> = {}) => chefe.post<RespostaAdm
 const abrir = (): Site => abrirSite('https://site.exemplo', chave, { buscar: (alvo, init) => s.buscar(new URL(alvo as string).pathname, init), esperar: () => Promise.resolve(), agora: () => hora });
 let hora: number;
 /** Uma rodada do coletor, do começo ao fim. */
-async function sincronizar(mais: Partial<Opcoes> = {}) {
+async function sincronizar(mais: Partial<Opcoes> = {}, tentativas = 5) {
   hora = await s.agora();
   const site = abrir();
-  const fonte = new Fonte({ endereco: 'https://fonte.exemplo', agente: 'teste', pausa: 0, buscar: inventada.buscar, esperar: () => Promise.resolve() });
-  return rodar(fonte, site, await site.estado(), { ensaio: false, aceitarQueda: false, invalidasAceitas: 0, agora: () => hora, ...mais });
+  const fonte = new Fonte({ endereco: 'https://fonte.exemplo', agente: 'teste', pausa: 0, tentativas, buscar: inventada.buscar, esperar: () => Promise.resolve() });
+  return rodar(fonte, site, await site.estado(), { ensaio: false, aceitarQueda: false, agora: () => hora, ...mais });
 }
+const logosDe = async (a: Aparelho) => (await a.get<RespostaLogosOficiais>('/api/partidas/logos')).corpo.logos;
 const painel = async () => (await chefe.get<RespostaAdminPartidas>('/api/admin/partidas')).corpo;
 const fase = async () => (await painel()).situacao.fase;
 const lista = async (a: Aparelho = chefe) => (await a.get<RespostaPartidas>('/api/partidas')).corpo;
@@ -51,9 +53,9 @@ describe('as partidas oficiais', () => {
     expect([(await lista()).partidas, await fase()]).toEqual([[], 'nunca']);
 
     await sincronizar();
-    const { partidas, naoMapeados, situacao } = await lista();
-    expect(partidas).toEqual(daLiga().map(({ veto: _, jogadores: __, ...p }) => p));
-    expect(naoMapeados!.sort()).toEqual(['Araras FC', 'Capivaras', 'Jacare Team', 'Lobo Guara']);
+    const { partidas, ligas, situacao } = await lista();
+    expect(partidas).toEqual(daLiga().map(({ veto: _, numeros: __, jogadores: ___, ...p }) => p));
+    expect(ligas.map((l) => [l.campeonato, l.liga])).toEqual([['Liga Banana 2031 Stage 1', 'Liga Das Frutas'], ['Liga Banana 2031 Stage 2', 'Liga Das Frutas']]);
     expect(situacao).toMatchObject({ fase: 'em_dia', faltam: 0, falha: null, pausa: null });
     for (const p of daLiga()) expect((await chefe.get<RespostaDaPartida>(`/api/partidas/${p.id}`)).corpo.partida).toEqual(p);
     expect((await painel()).ultima).toMatchObject({ novas: 8, atualizadas: 0 });
@@ -63,7 +65,7 @@ describe('as partidas oficiais', () => {
     expect(await s.sql('SELECT novas, atualizadas FROM gravacoes_de_partidas')).toEqual([{ novas: 8, atualizadas: 0 }]);
     expect((await painel()).situacao.sucessoEm).toBeGreaterThan(situacao!.sucessoEm! + HORA - MINUTO);
 
-    daLiga()[2]!.mapas[0]!.placar2 += 1;
+    daLiga()[2]!.mapas[0]!.placar2 = 9;
     expect((await sincronizar()).atualizadas).toHaveLength(1);
     expect((await lista()).partidas[2]!.mapas).toEqual(daLiga()[2]!.mapas);
     expect((await painel()).ultima).toMatchObject({ novas: 0, atualizadas: 1 });
@@ -74,7 +76,7 @@ describe('as partidas oficiais', () => {
     hora = await s.agora();
     const site = abrir();
     let envio: EnvioDasPartidas | undefined;
-    await rodar(new Fonte({ endereco: 'https://fonte.exemplo', agente: 't', pausa: 0, buscar: inventada.buscar, esperar: () => Promise.resolve() }), { ...site, gravar: (e) => ((envio = e), site.gravar(e)) }, await site.estado(), { ensaio: false, aceitarQueda: false, invalidasAceitas: 0 });
+    await rodar(new Fonte({ endereco: 'https://fonte.exemplo', agente: 't', pausa: 0, buscar: inventada.buscar, esperar: () => Promise.resolve() }), { ...site, gravar: (e) => ((envio = e), site.gravar(e)) }, await site.estado(), { ensaio: false, aceitarQueda: false });
     const antes = await s.sql('SELECT * FROM partidas');
     expect(await site.gravar(envio!)).toEqual({ novas: 8, atualizadas: 0, inalteradas: 0 });
     expect(await s.sql('SELECT * FROM partidas')).toEqual(antes);
@@ -87,7 +89,7 @@ describe('as partidas oficiais', () => {
   it('desfazer volta ao que era e pausa; enquanto isso nada entra, e retomar traz de novo', async () => {
     await sincronizar();
     const primeira = await lista();
-    daLiga()[0]!.mapas[0]!.placar2 += 1;
+    daLiga()[0]!.mapas[0]!.placar2 = 9;
     inventada.partidas.unshift({ ...inventada.partidas[0]!, id: 'b0000000-0000-4000-8000-000000000000', ordem: 9 });
     await sincronizar();
     const { ultima } = await painel();
@@ -117,7 +119,7 @@ describe('as partidas oficiais', () => {
     hora = await s.agora();
     const site = abrir();
     const estado = await site.estado();
-    const envio: EnvioDasPartidas = { formato: 1, base: estado.base, hora: estado.hora, relerAntesDe: 0, lidas: [], conferidas: [], fonte: estado.fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: [], invalidas: 0, aceitarQueda: false };
+    const envio: EnvioDasPartidas = { formato: 2, base: estado.base, hora: estado.hora, relerAntesDe: 0, lidas: [], conferidas: [], fonte: estado.fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: [], invalidas: 0, tortas: [], ligas: [], times: [], parcial: null, aceitarQueda: false };
     await chefe.post('/api/admin/partidas/pausar');
     await expect(site.gravar(envio)).rejects.toMatchObject({ codigo: 'estado_errado' });
     await chefe.post(`/api/admin/partidas/${(await painel()).ultima!.id}/desfazer`);
@@ -131,9 +133,17 @@ describe('as partidas oficiais', () => {
     const { base, hora: horaDoSite, fonte } = await site.estado();
     const p = daLiga()[0]!;
     const indice = 'a'.repeat(64);
-    const envio: EnvioDasPartidas = { formato: 1, base, hora: horaDoSite, relerAntesDe: 0, lidas: [{ partida: { ...p, jogadores: [] }, indice, marca: null }], conferidas: [], fonte: fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: [], invalidas: 0, aceitarQueda: false };
+    const envio: EnvioDasPartidas = { formato: 2, base, hora: horaDoSite, relerAntesDe: 0, lidas: [{ partida: { ...p, jogadores: [] }, indice, marca: null, comErro: false }], conferidas: [], fonte: fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: [], invalidas: 0, tortas: [], ligas: [], times: [], parcial: null, aceitarQueda: false };
     const menor = { ...fonte!, mapas: Math.floor(fonte!.mapas * 0.8) };
-    await expect(site.gravar(envio)).rejects.toMatchObject({ codigo: 'muito_menor' });
+    // a releitura sem jogadores não apaga os que havia: nada muda
+    expect(await site.gravar(envio)).toEqual({ novas: 0, atualizadas: 0, inalteradas: 1 });
+    // e com "#N/A" na página, o que mudou de verdade entra, e a parte que viria menor fica
+    const veto = p.veto.map((v, i) => (i === 0 ? { ...v, mapa: 'Villa' } : v));
+    expect(await site.gravar({ ...envio, lidas: [{ partida: { ...p, veto, numeros: [], jogadores: p.jogadores.slice(0, 7) }, indice, marca: null, comErro: true }] })).toEqual({ novas: 0, atualizadas: 1, inalteradas: 0 });
+    expect((await chefe.get<RespostaDaPartida>(`/api/partidas/${p.id}`)).corpo.partida).toEqual({ ...p, veto });
+    envio.base = (await site.estado()).base;
+    // o índice dela fica o de antes: a página vai ser aberta de novo até vir inteira
+    expect((await s.sql<{ indice: string }>(`SELECT indice FROM partidas WHERE id = '${p.id}'`))[0]!.indice).not.toBe(indice);
     await expect(site.gravar({ ...envio, lidas: [], fonte: menor })).rejects.toMatchObject({ codigo: 'muito_menor' });
     await expect(site.gravar({ ...envio, lidas: [], fonte: { partidas: 0, mapas: 0, bans: 0 }, aceitarQueda: true })).rejects.toMatchObject({ codigo: 'vazia' });
     expect((await lista()).partidas).toHaveLength(8);
@@ -147,10 +157,13 @@ describe('as partidas oficiais', () => {
     const { base, hora: horaDoSite, fonte } = await site.estado();
     const [p, outra] = [{ ...daLiga()[0]!, id: 'c0000000-0000-4000-8000-000000000000' }, daLiga()[1]!];
     const indice = 'a'.repeat(64);
-    const certo = { formato: 1, base, hora: horaDoSite, relerAntesDe: 0, lidas: [{ partida: p, indice, marca: null }], conferidas: [], fonte, sumidas: 0, noFiltro: 1, faltam: 0, semPartida: [], invalidas: 0, aceitarQueda: false };
-    const com = (mais: object) => ({ ...certo, lidas: [{ partida: { ...p, ...mais }, indice, marca: null }] });
+    const certo = { formato: 2, base, hora: horaDoSite, relerAntesDe: 0, lidas: [{ partida: p, indice, marca: null, comErro: false }], conferidas: [], fonte, sumidas: 0, noFiltro: 1, faltam: 0, semPartida: [], invalidas: 0, tortas: [], ligas: [], times: [], parcial: null, aceitarQueda: false };
+    const com = (mais: object) => ({ ...certo, lidas: [{ partida: { ...p, ...mais }, indice, marca: null, comErro: false }] });
     const tortos: [string, unknown][] = [
-      ['formato', { ...certo, formato: 2 }],
+      ['formato', { ...certo, formato: 1 }],
+      ['parcial sem motivo', { ...certo, parcial: {} }],
+      ['torta que não é id', { ...certo, tortas: ['x'] }],
+      ['liga sem nome', { ...certo, ligas: [{ campeonato: 'A', liga: '', temporada: null }] }],
       ['campo que sobra', com({ nota: 'x' })],
       ['campo que falta', com({ time1: undefined })],
       ['time vazio', com({ time1: '  ' })],
@@ -161,9 +174,9 @@ describe('as partidas oficiais', () => {
       ['passo de ninguém', com({ veto: [{ passo: 1, time: null, acao: 'removeu', mapa: 'Bank' }] })],
       ['número em texto', com({ jogadores: [{ ...p.jogadores[0]!, kills: '9' }] })],
       ['a mesma duas vezes', { ...certo, lidas: [certo.lidas[0], certo.lidas[0]] }],
-      ['hash', { ...certo, lidas: [{ partida: p, indice: 'x', marca: null }] }],
+      ['hash', { ...certo, lidas: [{ partida: p, indice: 'x', marca: null, comErro: false }] }],
       ['conferida que não existe', { ...certo, conferidas: [{ id: 'd0000000-0000-4000-8000-000000000000', indice }] }],
-      ['uma certa e uma torta', { ...certo, lidas: [certo.lidas[0], { partida: { ...outra, dia: 'ontem' }, indice, marca: null }] }],
+      ['uma certa e uma torta', { ...certo, lidas: [certo.lidas[0], { partida: { ...outra, dia: 'ontem' }, indice, marca: null, comErro: false }] }],
       ['hora que ainda não chegou', { ...certo, hora: horaDoSite + HORA }],
       ['sem as sumidas', { ...certo, sumidas: undefined }],
       ['null', null],
@@ -250,7 +263,7 @@ describe('as partidas oficiais', () => {
     await chefe.post('/api/admin/partidas/reler');
     hora = await s.agora();
     const fonte = new Fonte({ endereco: 'https://fonte.exemplo', agente: 't', pausa: 0, buscar: inventada.buscar, esperar: () => Promise.resolve() });
-    await rodar(fonte, site, estado, { ensaio: false, aceitarQueda: false, invalidasAceitas: 0, agora: () => hora });
+    await rodar(fonte, site, estado, { ensaio: false, aceitarQueda: false, agora: () => hora });
     expect((await painel()).relendo).toBe(true);
     expect(await sincronizar()).toMatchObject({ inalteradas: 8 });
     expect((await painel()).relendo).toBe(false);
@@ -264,7 +277,7 @@ describe('as partidas oficiais', () => {
     const site = abrir();
     const { base, hora: horaDoSite, fonte } = await site.estado();
     expect((await configurar({ times: 'Os Pandas' })).corpo).toMatchObject({ semPartida: [], situacao: { fase: 'filtro_novo' } });
-    const velho: EnvioDasPartidas = { formato: 1, base, hora: horaDoSite, relerAntesDe: 0, lidas: [], conferidas: [], fonte: fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: ['Capivarras'], invalidas: 0, aceitarQueda: false };
+    const velho: EnvioDasPartidas = { formato: 2, base, hora: horaDoSite, relerAntesDe: 0, lidas: [], conferidas: [], fonte: fonte!, sumidas: 0, noFiltro: 8, faltam: 0, semPartida: ['Capivarras'], invalidas: 0, tortas: [], ligas: [], times: [], parcial: null, aceitarQueda: false };
     await expect(site.gravar(velho)).rejects.toMatchObject({ codigo: 'velha' });
     await sincronizar();
     expect(await painel()).toMatchObject({ guardadas: 12, semPartida: [], situacao: { fase: 'em_dia' } });
@@ -287,13 +300,13 @@ describe('as partidas oficiais', () => {
 
   it('o filtro: o que está torto é recusado, e mudar vale na tela na hora', async () => {
     const tortos: [string, Partial<typeof CONFIG>][] = [
-      ['combinar', { combinar: 'nenhuma' }], ['dias', { dias: '0' }], ['dias', { dias: '-5' }], ['pausa', { pausa: '999' }], ['teto', { teto: '201' }], ['intervalo', { intervalo: '1.5' }],
+      ['combinar', { combinar: 'nenhuma' }], ['tudo', { tudo: 'x' }], ['dias', { dias: '0' }], ['dias', { dias: '-5' }], ['pausa', { pausa: '999' }], ['teto', { teto: '201' }], ['intervalo', { intervalo: '1.5' }],
       ['times', { times: 'Capivaras\n???' }], ['campeonatos', { campeonatos: 'x\n'.repeat(3) + 'y'.repeat(121) }], ['campeonatos', { campeonatos: '' }],
     ];
     for (const [campo, mais] of tortos) expect([campo, (await configurar(mais)).corpo]).toEqual([campo, { erro: 'campo_invalido', campo }]);
     await sincronizar();
     const { config } = (await configurar({ campeonatos: ' Liga  Banana 2031 Stage 1 \n\nliga banana 2031 stage 1\nLiga Banana 2031 Stage 1', times: 'Capivaras', combinar: 'as_duas', dias: '30' })).corpo;
-    expect(config).toEqual({ campeonatos: ['Liga Banana 2031 Stage 1', 'liga banana 2031 stage 1'], times: ['Capivaras'], combinar: 'as_duas', dias: 30, pausa: 1000, teto: 60, intervalo: 6 });
+    expect(config).toEqual({ tudo: false, campeonatos: ['Liga Banana 2031 Stage 1', 'liga banana 2031 stage 1'], times: ['Capivaras'], combinar: 'as_duas', dias: 30, pausa: 1000, teto: 60, intervalo: 6 });
     const { partidas } = await lista();
     expect(partidas.length).toBeGreaterThan(0);
     expect(partidas.every((p) => p.campeonato === 'Liga Banana 2031 Stage 1' && [p.time1, p.time2].includes('Capivaras'))).toBe(true);
@@ -316,23 +329,140 @@ describe('as partidas oficiais', () => {
       expect((await (caminho ? jogadora.post(`/api/admin/partidas${caminho}`) : jogadora.get('/api/admin/partidas'))).status).toBe(403);
     }
     expect((await jogadora.get<RespostaEu>('/api/eu')).corpo.escondidos).toEqual(['partidas']);
-    // nem a logo nem o nome trocado de um time que só está nas partidas contam que ele existe
-    await chefe.post('/api/admin/times', { nome: 'Lobo Guara' });
-    await chefe.post('/api/admin/times/loboguara/nome', { nome: 'Lobos Bravos' });
-    const nomes = async (a: Aparelho) => (await a.get<RespostaLogos>('/api/logos')).corpo.nomes;
-    expect([await nomes(jogadora), await nomes(chefe)]).toEqual([undefined, { loboguara: 'Lobos Bravos' }]);
+    expect((await jogadora.get('/api/partidas/logos')).status).toBe(404);
 
     await chefe.post('/api/admin/visao/mostrar', { papel: 'player', item: 'partidas' });
     await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'partidas.veto' });
     const dela = await lista(jogadora);
-    expect(Object.keys(dela)).toEqual(['partidas']); // sem a situação nem os times fora da lista
+    expect(Object.keys(dela)).toEqual(['partidas', 'ligas']); // sem a situação
     expect(dela.partidas).toHaveLength(8);
     const { partida } = (await jogadora.get<RespostaDaPartida>(`/api/partidas/${id}`)).corpo;
-    expect([partida.veto, partida.jogadores]).toEqual([null, daLiga()[0]!.jogadores]);
+    expect([partida.veto, partida.numeros, partida.jogadores]).toEqual([null, daLiga()[0]!.numeros, daLiga()[0]!.jogadores]);
     expect(await lista(jogadora)).toEqual((await chefe.get<RespostaPartidas>('/api/partidas', { 'X-Ver-Como': 'player' })).corpo);
-    expect(await nomes(jogadora)).toEqual({ loboguara: 'Lobos Bravos' });
-    expect((await chefe.get<RespostaPartidas>('/api/partidas')).corpo.naoMapeados).not.toContain('Lobo Guara');
+    expect(await logosDe(jogadora)).toEqual(await logosDe(chefe));
+    // os números dos times vão e somem junto com os dos jogadores
+    await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'partidas.jogadores' });
+    expect((await jogadora.get<RespostaDaPartida>(`/api/partidas/${id}`)).corpo.partida).toMatchObject({ veto: null, numeros: null, jogadores: null });
     await chefe.post('/api/admin/visao/esconder', { papel: 'player', item: 'partidas.lista' });
-    expect((await jogadora.get('/api/partidas')).status).toBe(404);
+    for (const caminho of ['/api/partidas', '/api/partidas/logos']) expect((await jogadora.get(caminho)).status).toBe(404);
+  });
+
+  it('os times daqui não são os da planilha: logo e nome de um lado não aparecem nem mexem no outro', async () => {
+    await chefe.post('/api/admin/times', { nome: 'Capivaras' });
+    await chefe.post('/api/admin/times/capivaras/nome', { nome: 'Capivaras Bravas' });
+    await chefe.post('/api/admin/visao/mostrar', { papel: 'player', item: 'partidas' });
+    const dosTreinos = async (a: Aparelho) => {
+      const { versao, logos, nomes } = (await a.get<RespostaLogos>('/api/logos')).corpo;
+      return { versao, logos, nomes };
+    };
+    const [antes, dela] = [await dosTreinos(chefe), await dosTreinos(jogadora)];
+    await sincronizar();
+    // a jogadora vê a partida, e isso não conta a ela que há um time com esse nome nos treinos
+    expect((await lista(jogadora)).partidas.some((p) => p.time1 === 'Capivaras')).toBe(true);
+    expect([await dosTreinos(chefe), await dosTreinos(jogadora), dela.nomes]).toEqual([antes, dela, undefined]);
+    expect((await chefe.get<RespostaTimes>('/api/admin/times')).corpo.times.map((t) => t.nome)).toEqual(['Capivaras']);
+    const { partidas } = await lista();
+    expect([partidas[0]!.time1, JSON.stringify(partidas).includes('Bravas')]).toEqual(['Capivaras', false]);
+    expect(Object.keys(await logosDe(chefe)).sort()).toEqual(['Araras FC', 'Capivaras']);
+    // e mexer nos treinos não muda as oficiais
+    const oficiais = await logosDe(chefe);
+    await chefe.post('/api/admin/times/capivaras/apagar');
+    expect(await logosDe(chefe)).toEqual(oficiais);
+  });
+
+  it('todas as partidas: entram sem olhar as listas, que ficam guardadas; lista vazia sem isso continua trazendo nada', async () => {
+    await configurar({ campeonatos: '-' });
+    expect((await sincronizar()).situacao).toBe('sem_filtro');
+    const { config, situacao } = (await configurar({ tudo: 'sim', times: 'Time Digitado Errado' })).corpo;
+    expect([config.tudo, config.times, situacao.fase]).toEqual([true, ['Time Digitado Errado'], 'nunca']);
+    await sincronizar();
+    expect(await painel()).toMatchObject({ guardadas: 12, semPartida: [], situacao: { fase: 'em_dia' } });
+    // com todas, mexer nas listas não muda o que se traz; mudar os dias ou voltar às listas, sim
+    expect((await configurar({ tudo: 'sim' })).corpo.situacao.fase).toBe('em_dia');
+    expect((await configurar({ tudo: 'sim', dias: '30' })).corpo.situacao.fase).toBe('filtro_novo');
+    expect((await configurar({ dias: '30' })).corpo).toMatchObject({ guardadas: 8, situacao: { fase: 'filtro_novo' } });
+    // sem a marca e sem nome nenhum, nada aparece, mesmo com tudo guardado
+    await configurar({ campeonatos: '-' });
+    expect([(await lista()).partidas, await logosDe(chefe), (await chefe.get(`/api/partidas/${daLiga()[0]!.id}`)).status]).toEqual([[], {}, 404]);
+  });
+
+  it('a fonte cai no meio: aparece como parcial, nunca como completa, e dá para desfazer só o que ela trouxe', async () => {
+    await configurar({ teto: '3' });
+    await sincronizar();
+    const [primeira, { sucessoEm }] = [await lista(), (await painel()).situacao];
+    await s.andar(HORA);
+    await configurar();
+    await sincronizar({ ensaio: true });
+    for (const p of daLiga().slice(5)) inventada.trocas.set(`/en/match/${p.id}`, 503);
+    const r = await sincronizar({}, 1);
+    expect([r.situacao, r.novas.length, r.faltam]).toEqual(['parcial', 2, 3]);
+    const meio = await painel();
+    expect(meio).toMatchObject({ guardadas: 5, ultima: { novas: 2 }, situacao: { fase: 'parcial', sucessoEm, faltam: 3, falha: { codigo: 'http', http: 503 } } });
+    expect(await eventos()).toContain('partidas_falharam');
+
+    // mudar o filtro também apaga o aviso da parcial: o que ela contou já não vale
+    expect((await configurar({ dias: '300' })).corpo.situacao).toMatchObject({ fase: 'filtro_novo', falha: null });
+
+    // desfeita: volta a primeira inteira, e a parcial some do aviso
+    const depois = (await chefe.post<RespostaAdminPartidas>(`/api/admin/partidas/${meio.ultima!.id}/desfazer`)).corpo;
+    expect(depois).toMatchObject({ guardadas: 3, ultima: { novas: 3 }, situacao: { fase: 'pausada', falha: null } });
+    expect((await lista()).partidas).toEqual(primeira.partidas);
+    expect((await chefe.post<RespostaAdminPartidas>('/api/admin/partidas/retomar')).corpo.situacao.fase).toBe('filtro_novo');
+
+    // a seguinte, inteira, traz tudo e limpa o aviso
+    inventada.trocas.clear();
+    await sincronizar();
+    expect(await painel()).toMatchObject({ guardadas: 8, situacao: { fase: 'em_dia', falha: null, faltam: 0 } });
+  });
+
+  it('a parcial como primeira rodada de todas não vira sucesso, nem depois de desfeita', async () => {
+    for (const p of daLiga().slice(2)) inventada.trocas.set(`/en/match/${p.id}`, 503);
+    await sincronizar({}, 1);
+    const { situacao, ultima } = await painel();
+    expect(situacao).toMatchObject({ fase: 'parcial', sucessoEm: null, faltam: 6 });
+    await chefe.post(`/api/admin/partidas/${ultima!.id}/desfazer`);
+    expect((await chefe.post<RespostaAdminPartidas>('/api/admin/partidas/retomar')).corpo).toMatchObject({ guardadas: 0, situacao: { fase: 'nunca' } });
+  });
+
+  it('as guardadas no formato antigo aparecem na tela e ganham os campos novos sozinhas', async () => {
+    await sincronizar();
+    const inteiras = await s.sql<{ id: string; corpo: string }>('SELECT id, corpo FROM partidas ORDER BY id');
+    for (const { id, corpo } of inteiras) {
+      const antiga: Partial<Partida> = JSON.parse(corpo) as Partida;
+      delete antiga.numeros;
+      await s.sql(`UPDATE partidas SET corpo = '${JSON.stringify(antiga)}', hash = '${'0'.repeat(64)}' WHERE id = '${id}'`);
+    }
+    const { id } = daLiga()[0]!;
+    expect((await lista()).partidas).toHaveLength(8);
+    expect((await chefe.get<RespostaDaPartida>(`/api/partidas/${id}`)).corpo.partida.numeros).toEqual([]);
+    expect((await sincronizar()).atualizadas).toHaveLength(8);
+    expect(await s.sql('SELECT id, corpo FROM partidas ORDER BY id')).toEqual(inteiras);
+    expect(await sincronizar()).toMatchObject({ puladas: 8, atualizadas: [] });
+  });
+
+  it('as logos: só WebP do tamanho certo e de um caminho da fonte; a que não veio fica como estava, e desfazer não mexe nelas', async () => {
+    await sincronizar();
+    const antes = await logosDe(chefe);
+    expect(Object.values(antes).every((l) => l.startsWith('data:image/webp;base64,'))).toBe(true);
+    const site = abrir();
+    const { hora: horaDoSite } = await site.estado();
+    const logo = '/imagens/times/Capivaras.svg';
+    const envio = (mais: object): EnvioDasLogos => ({ formato: 2, hora: horaDoSite, logos: [{ caminho: logo, marca: null, imagem: null, ...mais }] });
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64');
+    const grande = (await sharp({ create: { width: 200, height: 20, channels: 3, background: '#000' } }).webp().toBuffer()).toString('base64');
+    for (const imagem of [svg, grande, 'AAAA']) await expect(site.logos(envio({ imagem }))).rejects.toMatchObject({ codigo: 'imagem_invalida' });
+    for (const caminho of ['https://outro.exemplo/a.png', '//outro.exemplo/a.png', '/a/../b.png']) await expect(site.logos(envio({ caminho }))).rejects.toMatchObject({ codigo: 'formato' });
+    await site.logos(envio({}));
+    expect(await logosDe(chefe)).toEqual(antes);
+    // o time trocou de logo e a nova não veio: a de antes continua até ela chegar
+    inventada.logos['Capivaras'] = '/imagens/times/nova.svg';
+    await chefe.post('/api/admin/partidas/reler');
+    await sincronizar();
+    expect(await logosDe(chefe)).toEqual(antes);
+    expect(await s.sql("SELECT logo FROM times_das_partidas WHERE nome = 'Capivaras'")).toEqual([{ logo: '/imagens/times/nova.svg' }]);
+    await chefe.post(`/api/admin/partidas/${(await painel()).ultima!.id}/desfazer`);
+    await expect(site.logos(envio({}))).rejects.toMatchObject({ codigo: 'estado_errado' });
+    expect(await s.sql('SELECT COUNT(*) AS n FROM logos_das_partidas WHERE conteudo IS NOT NULL')).toEqual([{ n: 2 }]);
+    expect(await logosDe(chefe)).toEqual({}); // sem partida na lista, nenhum time a mostrar
   });
 });

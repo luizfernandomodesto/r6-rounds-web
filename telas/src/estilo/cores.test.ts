@@ -222,6 +222,7 @@ const SOLTAS: Record<string, readonly [motivo: string, ...cores: string[]]> = {
   '.retrato': ['a moldura e a sombra da foto, no bloco índigo', 'rgba(255, 255, 255, .9)', 'rgba(0, 0, 0, .6)'],
   '.en-logo': ['a sombra do "6", no bloco índigo', 'rgba(8, 10, 40, .45)'],
   '.capa::after': [NA_FOTO, 'rgba(8, 16, 48, .82)'],
+  '.po-logo': ['o quadrado da logo oficial, que é escuro nos dois temas', '#1b1d22', '#e8eaee'],
   '.dm-capa': ['atrás da foto do mapa enquanto ela carrega', '#172048'],
   '.dm-capa::after': [NA_FOTO, 'rgba(8, 16, 48, .2)', 'rgba(8, 16, 48, .78)'],
   '.janela::backdrop': ['reserva para navegador de antes de 2024, que não leva o token até atrás da janela', 'rgba(12, 20, 44, .45)'],

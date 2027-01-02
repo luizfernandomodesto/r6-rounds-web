@@ -19,6 +19,11 @@ export interface Ajustes {
   esperar?: (ms: number) => Promise<void>;
   anotar?: (linha: string) => void;
 }
+export interface Imagem {
+  /** null = não mudou (304). */
+  bytes: Uint8Array | null;
+  marca: MarcaDaPagina | null;
+}
 export interface Pagina {
   /** null = a fonte disse que não mudou (304). */
   html: string | null;
@@ -28,6 +33,8 @@ export interface Pagina {
 const ESPERA_MAXIMA = 120_000;
 /** A maior página de hoje tem uns 2,5 MB. */
 const MAXIMO = 40 * 1024 * 1024;
+/** A maior logo de hoje tem 1,3 MB. */
+const MAXIMO_DA_IMAGEM = 3 * 1024 * 1024;
 
 export class Fonte {
   /** Quantas respostas de cada código HTTP vieram, para o resumo. */
@@ -43,9 +50,22 @@ export class Fonte {
 
   /** `nome` é o que aparece no registro, no lugar do endereço. */
   async pedir(caminho: string, nome: string, marca: MarcaDaPagina | null = null): Promise<Pagina> {
+    const { corpo, marca: nova } = await this.buscar(caminho, nome, marca, 'text/html', MAXIMO);
+    return { html: corpo && new TextDecoder().decode(corpo), marca: nova };
+  }
+
+  /** Uma imagem da própria fonte: caminho de fora, desvio, outro tipo de arquivo ou arquivo grande demais não servem. */
+  async pedirImagem(caminho: string, nome: string, marca: MarcaDaPagina | null = null): Promise<Imagem> {
+    const { corpo, marca: nova } = await this.buscar(caminho, nome, marca, 'image/*', MAXIMO_DA_IMAGEM);
+    return { bytes: corpo, marca: nova };
+  }
+
+  private async buscar(caminho: string, nome: string, marca: MarcaDaPagina | null, tipo: 'text/html' | 'image/*', maximo: number): Promise<{ corpo: Uint8Array | null; marca: MarcaDaPagina | null }> {
+    const url = new URL(caminho, this.a.endereco);
+    if (url.origin !== new URL(this.a.endereco).origin) throw new Parada('http', `"${nome}" não mora na fonte: não pedi`);
     for (let vez = 1; ; vez++) {
       await this.respirar();
-      const resposta = await this.tentar(caminho, marca);
+      const resposta = await this.tentar(url, marca, tipo);
       this.ultimo = Date.now();
       const codigo = typeof resposta === 'string' ? resposta : String(resposta.status);
       this.codigos.set(codigo, (this.codigos.get(codigo) ?? 0) + 1);
@@ -53,10 +73,15 @@ export class Fonte {
 
       if (typeof resposta !== 'string') {
         const { status } = resposta;
-        if (status === 304 && marca) return { html: null, marca };
+        if (status === 304 && marca) return { corpo: null, marca };
         if (status === 200) {
-          const html = await this.ler(resposta);
-          if (html !== null) return { html, marca: marcaDe(resposta) };
+          if (tipo === 'image/*' && !/^image\//i.test(resposta.headers.get('Content-Type') ?? '')) {
+            await resposta.body?.cancel().catch(() => undefined);
+            throw new Parada('formato', `"${nome}" não é uma imagem`);
+          }
+          const corpo = await ler(resposta, maximo);
+          if (corpo === 'grande') throw new Parada('formato', `"${nome}" é grande demais`);
+          if (corpo !== null) return { corpo, marca: marcaDe(resposta) };
         } else {
           await resposta.body?.cancel().catch(() => undefined);
           if (status === 401 || status === 403) throw new Parada('negado', `a fonte recusou o acesso (${status}): parei na hora, sem insistir`, status);
@@ -64,7 +89,7 @@ export class Fonte {
         }
         if (vez >= this.a.tentativas) throw new Parada(status === 200 ? 'rede' : 'http', `"${nome}" não veio depois de ${vez} tentativas (última resposta: ${status})`, status === 200 ? null : status);
         const pedida = resposta.headers.get('Retry-After');
-        if (segundosDe(pedida) * 1000 > ESPERA_MAXIMA) throw new Parada('http', `a fonte pediu para voltar mais tarde (${status}) em "${nome}"`, status);
+        if (segundosDe(pedida) * 1000 > ESPERA_MAXIMA) throw new Parada('http', `a fonte pediu para voltar mais tarde (${status}) em "${nome}"`, status, true);
         await this.a.esperar(esperaDe(vez, pedida));
         continue;
       }
@@ -78,15 +103,15 @@ export class Fonte {
     if (this.ultimo > 0 && falta > 0) await this.a.esperar(falta);
   }
 
-  private async tentar(caminho: string, marca: MarcaDaPagina | null): Promise<Response | 'sem resposta'> {
+  private async tentar(url: URL, marca: MarcaDaPagina | null, tipo: string): Promise<Response | 'sem resposta'> {
     try {
-      return await this.a.buscar(this.a.endereco + caminho, {
+      return await this.a.buscar(url.href, {
         // um desvio levaria o pedido para outro lugar: quem roda acerta o endereço, e não o coletor
         redirect: 'manual',
         signal: AbortSignal.timeout(this.a.prazo),
         headers: {
           'User-Agent': this.a.agente,
-          Accept: 'text/html',
+          Accept: tipo,
           ...(marca?.etag && { 'If-None-Match': marca.etag }),
           ...(marca?.modificada && { 'If-Modified-Since': marca.modificada }),
         },
@@ -96,15 +121,23 @@ export class Fonte {
       return 'sem resposta';
     }
   }
+}
 
-  private async ler(resposta: Response): Promise<string | null> {
-    try {
-      const html = await resposta.text();
-      return html.length > MAXIMO ? null : html;
-    } catch {
-      return null;
+/** O corpo, pedaço a pedaço, sem passar do limite. null = cortado no meio. */
+async function ler(resposta: Response, maximo: number): Promise<Uint8Array | 'grande' | null> {
+  const pedacos: Uint8Array[] = [];
+  let tamanho = 0;
+  try {
+    for await (const pedaco of (resposta.body ?? []) as AsyncIterable<Uint8Array>) {
+      tamanho += pedaco.length;
+      // (sair do laço cancela o resto do download)
+      if (tamanho > maximo) return 'grande';
+      pedacos.push(pedaco);
     }
+  } catch {
+    return null;
   }
+  return Buffer.concat(pedacos);
 }
 
 function marcaDe({ headers }: Response): MarcaDaPagina | null {

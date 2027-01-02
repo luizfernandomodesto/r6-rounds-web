@@ -9,7 +9,7 @@ import { cadastrar, conferirLink, entrar, eu, instalar, sair, situacao, trocarSe
 import { conferirEnvio, decidirSegurada, gerarChaveDeEnvio, lerDados, painelDosDados, receberEnvio, situacaoDosDados, voltarPara } from './dados';
 import { apagarGoal, criarGoal, listarGoals, mudarGoal, mudarProgresso } from './goals';
 import { adicionarTime, apagarTime, guardarLogo, guardarNome, lerLogos, listarTimes, moverLogo, tirarLogo, tirarNome } from './logos';
-import { anotarFalha, desfazerPartidas, estadoParaOColetor, gravarPartidas, lerPartida, lerPartidas, mudarConfigDasPartidas, mudarPausaDasPartidas, painelDasPartidas, relerPartidas } from './partidas';
+import { anotarFalha, desfazerPartidas, estadoParaOColetor, gravarLogosDasPartidas, gravarPartidas, lerLogosDasPartidas, lerPartida, lerPartidas, mudarConfigDasPartidas, mudarPausaDasPartidas, painelDasPartidas, relerPartidas } from './partidas';
 import { CABECALHOS_DOS_DADOS, type Contexto, descartarCorpo, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { lerVisao, mudarVisao } from './visao';
@@ -52,6 +52,7 @@ export function criarRotas(b: Banco) {
   app.get('/api/agenda', (c) => lerAgenda(b, c));
   app.get('/api/logos', (c) => lerLogos(b, c));
   app.get('/api/partidas', (c) => lerPartidas(b, c));
+  app.get('/api/partidas/logos', (c) => lerLogosDasPartidas(b, c));
   app.get('/api/partidas/:id', (c) => lerPartida(b, c, c.req.param('id')));
 
   // os goals: quem vê a tela lê o que pode ver e cria; mudar e apagar, só Staff, administradores e quem criou (cada função confere)
@@ -86,6 +87,7 @@ export function criarRotas(b: Banco) {
   // o coletor das partidas oficiais (assinado, com a chave dele)
   app.post(ROTAS_DO_COLETOR.estado, (c) => estadoParaOColetor(b, c));
   app.post(ROTAS_DO_COLETOR.gravar, (c) => gravarPartidas(b, c));
+  app.post(ROTAS_DO_COLETOR.logos, (c) => gravarLogosDasPartidas(b, c));
   app.post(ROTAS_DO_COLETOR.falha, (c) => anotarFalha(b, c));
 
   // o administrador

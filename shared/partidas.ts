@@ -1,19 +1,18 @@
 /**
  * As partidas oficiais: o que o coletor (ferramentas/partidas) lê na fonte, manda assinado e o site mostra na tela Official Matches.
- * Não têm nada a ver com a planilha: nem o filtro, nem os números das outras telas passam por aqui.
- *
- * Nome de time, de mapa e de jogador fica sempre como a fonte escreve. Quem compara (chaveDoTime) ou mostra (getTeamDisplayName) faz a
- * conta na hora, e o original nunca se perde.
+ * São um mundo à parte da planilha: os times daqui não são os dos treinos, mesmo quando o nome é igual. Nome e logo são os da fonte, e
+ * nada daqui usa os nomes, os apelidos nem as logos de lá (shared/times.ts), nem o contrário (testes/nome-cru.test.ts confere).
  */
 import { ehDia } from './goals.ts';
-import { chaveDoTime, chavesDaLogo, NOMES_DOS_TIMES } from './times.ts';
 
-export const FORMATO_DAS_PARTIDAS = 1;
+/** 2 = com os números de cada time e placar que pode faltar. As guardadas no formato 1 aparecem na tela e são relidas sozinhas, uma vez. */
+export const FORMATO_DAS_PARTIDAS = 2;
 
+/** null = a fonte não tem o número: nunca vira zero. */
 export interface MapaDaPartida {
   nome: string;
-  placar1: number;
-  placar2: number;
+  placar1: number | null;
+  placar2: number | null;
 }
 export const ACOES_DO_VETO = ['removeu', 'escolheu', 'restou'] as const;
 export interface PassoDoVeto {
@@ -42,6 +41,15 @@ export interface JogadorDaPartida {
   /** Segundos vivo por round. */
   vivo: number | null;
 }
+/** Os números de um time na partida, em %. null = a fonte não tem. */
+export interface NumerosDoTime {
+  time: 1 | 2;
+  plants: number | null;
+  retake: number | null;
+  /** Rounds ganhos com um jogador a mais (5v4) e com um a menos (4v5). */
+  com5v4: number | null;
+  com4v5: number | null;
+}
 export interface Partida {
   id: string;
   campeonato: string;
@@ -55,24 +63,28 @@ export interface Partida {
   time1: string;
   time2: string;
   /** Mapas ganhos; numa partida de um mapa só, os rounds dele. */
-  placar1: number;
-  placar2: number;
+  placar1: number | null;
+  placar2: number | null;
   mapas: MapaDaPartida[];
   veto: PassoDoVeto[];
+  /** Um por time; vazio = a fonte não tem. */
+  numeros: NumerosDoTime[];
   jogadores: JogadorDaPartida[];
 }
 
 const NUMEROS_DO_JOGADOR = ['rating', 'kills', 'deaths', 'opk', 'opd', 'clutches', 'plants', 'hs', 'kost', 'trades', 'vivo'] as const satisfies readonly (keyof JogadorDaPartida)[];
+const NUMEROS_DO_TIME = ['plants', 'retake', 'com5v4', 'com4v5'] as const satisfies readonly (keyof NumerosDoTime)[];
 
 // ---------------------------------------------------------------- conferir
 
 export const FORMATO_DO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const FORMATO_DO_HASH = /^[0-9a-f]{64}$/;
 export const MAXIMO_DO_TEXTO_DA_PARTIDA = 120;
-const LIMITES = { mapas: 9, veto: 30, jogadores: 30 } as const;
+const LIMITES = { mapas: 9, veto: 30, numeros: 2, jogadores: 30 } as const;
 
 const ehTexto = (x: unknown): x is string => typeof x === 'string' && x.trim() !== '' && x.length <= MAXIMO_DO_TEXTO_DA_PARTIDA;
 const ehInteiro = (x: unknown, maximo = 999): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= maximo;
+const ehPlacar = (x: unknown): x is number | null => x === null || ehInteiro(x);
 const ehNumero = (x: unknown): x is number | null => x === null || (typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100_000);
 const ehTime = (x: unknown): x is 1 | 2 => x === 1 || x === 2;
 const ehLista = (x: unknown, maximo: number): x is Record<string, unknown>[] =>
@@ -86,16 +98,16 @@ const soCom = (x: Record<string, unknown>, campos: readonly string[]): boolean =
 export function conferirPartida(dado: unknown): Partida | null {
   if (!ehLista([dado], 1)) return null;
   const p = dado as Record<string, unknown>;
-  if (!soCom(p, ['id', 'campeonato', 'fase', 'dia', 'formato', 'ordem', 'time1', 'time2', 'placar1', 'placar2', 'mapas', 'veto', 'jogadores'])) return null;
-  const { id, campeonato, fase, dia, formato, ordem, time1, time2, placar1, placar2, mapas, veto, jogadores } = p;
+  if (!soCom(p, ['id', 'campeonato', 'fase', 'dia', 'formato', 'ordem', 'time1', 'time2', 'placar1', 'placar2', 'mapas', 'veto', 'numeros', 'jogadores'])) return null;
+  const { id, campeonato, fase, dia, formato, ordem, time1, time2, placar1, placar2, mapas, veto, numeros, jogadores } = p;
   if (typeof id !== 'string' || !FORMATO_DO_ID.test(id) || !ehTexto(campeonato) || !(fase === null || ehTexto(fase)) || typeof dia !== 'string' || !ehDia(dia)) return null;
-  if (!ehInteiro(formato, 9) || !ehInteiro(ordem, 100_000) || !ehTexto(time1) || !ehTexto(time2) || !ehInteiro(placar1) || !ehInteiro(placar2)) return null;
-  if (!ehLista(mapas, LIMITES.mapas) || !ehLista(veto, LIMITES.veto) || !ehLista(jogadores, LIMITES.jogadores)) return null;
+  if (!ehInteiro(formato, 9) || !ehInteiro(ordem, 100_000) || !ehTexto(time1) || !ehTexto(time2) || !ehPlacar(placar1) || !ehPlacar(placar2)) return null;
+  if (!ehLista(mapas, LIMITES.mapas) || !ehLista(veto, LIMITES.veto) || !ehLista(numeros, LIMITES.numeros) || !ehLista(jogadores, LIMITES.jogadores)) return null;
 
-  const saida: Partida = { id, campeonato, fase, dia, formato, ordem, time1, time2, placar1, placar2, mapas: [], veto: [], jogadores: [] };
+  const saida: Partida = { id, campeonato, fase, dia, formato, ordem, time1, time2, placar1, placar2, mapas: [], veto: [], numeros: [], jogadores: [] };
   for (const m of mapas) {
     const { nome, placar1: a, placar2: b } = m;
-    if (!soCom(m, ['nome', 'placar1', 'placar2']) || !ehTexto(nome) || !ehInteiro(a) || !ehInteiro(b)) return null;
+    if (!soCom(m, ['nome', 'placar1', 'placar2']) || !ehTexto(nome) || !ehPlacar(a) || !ehPlacar(b)) return null;
     saida.mapas.push({ nome, placar1: a, placar2: b });
   }
   for (const v of veto) {
@@ -103,6 +115,11 @@ export function conferirPartida(dado: unknown): Partida | null {
     const qual = ACOES_DO_VETO.find((a) => a === acao);
     if (!soCom(v, ['passo', 'time', 'acao', 'mapa']) || !ehInteiro(passo) || !qual || !ehTexto(mapa) || (qual === 'restou' ? time !== null : !ehTime(time))) return null;
     saida.veto.push({ passo, time: time as 1 | 2 | null, acao: qual, mapa });
+  }
+  for (const n of numeros) {
+    const { time } = n;
+    if (!soCom(n, ['time', ...NUMEROS_DO_TIME]) || !ehTime(time) || !NUMEROS_DO_TIME.every((c) => ehNumero(n[c])) || saida.numeros.some((x) => x.time === time)) return null;
+    saida.numeros.push({ time, ...(Object.fromEntries(NUMEROS_DO_TIME.map((c) => [c, n[c]])) as Record<(typeof NUMEROS_DO_TIME)[number], number | null>) });
   }
   for (const j of jogadores) {
     const { time, apelido } = j;
@@ -112,17 +129,44 @@ export function conferirPartida(dado: unknown): Partida | null {
   return saida;
 }
 
-/** A nova apagaria o que a guardada tem: a fonte veio pela metade. */
-export const perdeDados = (antes: Partida, agora: Partida): boolean =>
-  (['mapas', 'veto', 'jogadores'] as const).some((parte) => antes[parte].length > 0 && agora[parte].length === 0);
+/** As partes de uma partida que vêm da página dela. */
+export const PARTES_DA_PAGINA = ['mapas', 'veto', 'numeros', 'jogadores'] as const;
+export type ParteDaPagina = (typeof PARTES_DA_PAGINA)[number];
+/** Quantos dados de verdade há numa parte: os null não contam. */
+const quantosDados = (parte: readonly object[]): number => parte.flatMap((linha) => Object.values(linha) as unknown[]).filter((v) => v !== null).length;
+/** O que só diz de quem é a linha. */
+const DE_QUEM_E: ReadonlySet<string> = new Set(['time', 'apelido', 'nome']);
+/** A parte não traz nada: nem linha, ou só linhas com traços no lugar dos números. */
+const semNada = (parte: readonly object[]): boolean => parte.every((linha) => Object.entries(linha).every(([campo, v]) => v === null || DE_QUEM_E.has(campo)));
+
+/**
+ * A lida agora, sem perder o que a guardada já tinha: a parte que veio vazia, ou só com traços, fica como estava. `comErro` = a página trouxe "#N/A" em algum
+ * lugar; aí também fica a parte que voltaria com menos dados do que antes. Sem erro na página, menos dados é correção da fonte, e vale.
+ */
+export function semPerder(antes: Partida, agora: Partida, comErro: boolean): Partida {
+  const perde = (parte: ParteDaPagina): boolean => antes[parte].length > 0 && (agora[parte].length === 0 || (semNada(agora[parte]) && !semNada(antes[parte])) || (comErro && quantosDados(agora[parte]) < quantosDados(antes[parte])));
+  const ficam = Object.fromEntries(PARTES_DA_PAGINA.filter(perde).map((parte) => [parte, antes[parte]]));
+  // (um placar que virou traço num mapa só: o de antes, daquele mapa)
+  const mapas = agora.mapas.map((m) => {
+    const dele = antes.mapas.find((a) => a.nome === m.nome);
+    return { nome: m.nome, placar1: m.placar1 ?? dele?.placar1 ?? null, placar2: m.placar2 ?? dele?.placar2 ?? null };
+  });
+  return { ...agora, mapas, fase: agora.fase ?? antes.fase, placar1: agora.placar1 ?? antes.placar1, placar2: agora.placar2 ?? antes.placar2, ...ficam };
+}
+
+/** Uma guardada, no formato de agora. As do formato 1 não tinham os números dos times. */
+export const abrirPartida = (corpo: string): Partida => ({ numeros: [], ...(JSON.parse(corpo) as Omit<Partida, 'numeros'> & { numeros?: NumerosDoTime[] }) });
+export const doFormatoAntigo = (corpo: string): boolean => !('numeros' in (JSON.parse(corpo) as object));
 
 // ---------------------------------------------------------------- o filtro, que fica no banco do site
 
 export const COMO_COMBINAR = ['qualquer', 'as_duas'] as const;
 export interface ConfigDasPartidas {
+  /** Todas as partidas da fonte: as duas listas ficam guardadas, mas não valem. `dias` continua valendo. */
+  tudo: boolean;
   /** O começo do nome do campeonato: "Liga Tal 2031" leva "Liga Tal 2031 Stage 1" e "Stage 2". */
   campeonatos: string[];
-  /** Os times, em qualquer jeito de escrever que chaveDoTime reconheça. */
+  /** Os times, com o nome inteiro que a fonte usa. */
   times: string[];
   /** Com as duas listas preenchidas: basta a partida estar numa delas, ou tem que estar nas duas. */
   combinar: (typeof COMO_COMBINAR)[number];
@@ -135,7 +179,7 @@ export interface ConfigDasPartidas {
   /** De quantas em quantas horas o coletor roda: é o que diz quando a sincronização está atrasada. */
   intervalo: number;
 }
-export const CONFIG_INICIAL: ConfigDasPartidas = { campeonatos: [], times: [], combinar: 'qualquer', dias: null, pausa: 2000, teto: 60, intervalo: 6 };
+export const CONFIG_INICIAL: ConfigDasPartidas = { tudo: false, campeonatos: [], times: [], combinar: 'qualquer', dias: null, pausa: 2000, teto: 60, intervalo: 6 };
 export const LIMITES_DA_CONFIG = { dias: [1, 3650], pausa: [1000, 60_000], teto: [1, 200], intervalo: [1, 168] } as const;
 export const MAXIMO_DE_NOMES_NO_FILTRO = 60;
 
@@ -145,32 +189,64 @@ const comecaCom = (texto: string, comeco: string): boolean => {
   return procuradas.length > 0 && procuradas.every((p, i) => palavras[i] === p);
 };
 
+/** Maiúscula, acento e espaço a mais não contam; o resto do nome, sim: "Pandas" não acha "Pandas.BR". */
+const nomeComparavel = (nome: string): string => nome.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
 type Jogo = Pick<Partida, 'campeonato' | 'time1' | 'time2'>;
-export const temFiltro = (c: ConfigDasPartidas): boolean => c.campeonatos.length + c.times.length > 0;
+export const temFiltro = (c: ConfigDasPartidas): boolean => c.tudo || c.campeonatos.length + c.times.length > 0;
 const eDoCampeonato = (nome: string, p: Jogo): boolean => comecaCom(p.campeonato, nome);
-const eDoTime = (nome: string, p: Jogo): boolean => [p.time1, p.time2].some((t) => chaveDoTime(t) === chaveDoTime(nome) && chaveDoTime(nome) !== '');
+const eDoTime = (nome: string, p: Jogo): boolean => [p.time1, p.time2].some((t) => nomeComparavel(t) === nomeComparavel(nome));
 
 /** A partida é das que o administrador escolheu. Com as duas listas vazias, nenhuma é. */
 export function estaNoFiltro(c: ConfigDasPartidas, p: Jogo): boolean {
+  if (c.tudo) return true;
   const [porCampeonato, porTime] = [c.campeonatos.some((n) => eDoCampeonato(n, p)), c.times.some((n) => eDoTime(n, p))];
   return c.combinar === 'as_duas' && c.campeonatos.length > 0 && c.times.length > 0 ? porCampeonato && porTime : porCampeonato || porTime;
 }
 
 /** Os nomes do filtro que não acharam partida nenhuma: quase sempre é um erro de digitação. */
-export const semPartida = (c: ConfigDasPartidas, partidas: readonly Jogo[]): string[] => [
-  ...c.campeonatos.filter((n) => !partidas.some((p) => eDoCampeonato(n, p))),
-  ...c.times.filter((n) => !partidas.some((p) => eDoTime(n, p))),
-];
+export const semPartida = (c: ConfigDasPartidas, partidas: readonly Jogo[]): string[] =>
+  c.tudo ? [] : [...c.campeonatos.filter((n) => !partidas.some((p) => eDoCampeonato(n, p))), ...c.times.filter((n) => !partidas.some((p) => eDoTime(n, p)))];
 
-/** O time do site: não está na lista dos adversários, mas joga as partidas oficiais. */
-export const NOSSO_TIME = '100 Thieves';
-const CONHECIDOS: ReadonlySet<string> = new Set([...Object.keys(NOMES_DOS_TIMES), chaveDoTime(NOSSO_TIME)]);
-/** O site sabe que time é este (o de base conta pelo principal). `outros`: as chaves dos times do próprio site. */
-export const eMapeado = (nome: string, outros: ReadonlySet<string>): boolean => chavesDaLogo(nome).some((c) => CONHECIDOS.has(c) || outros.has(c));
+// ---------------------------------------------------------------- as logos, que também são as da fonte
+
+/** Toda logo vira um WebP que cabe neste quadro: 3 pontos da imagem para cada um da tela. */
+export const QUADRO_DA_LOGO_OFICIAL = { largura: 144, altura: 108 } as const;
+/** Prontas, elas têm uns 5 KB; a maior, 10. */
+export const MAXIMO_DA_LOGO_OFICIAL = 32 * 1024;
+export const MAXIMO_DE_LOGOS_POR_ENVIO = 40;
+export const MAXIMO_DE_TIMES_POR_ENVIO = 2 * 200;
+/** O caminho de uma imagem dentro da própria fonte: nunca um endereço de fora, nem um caminho que sobe de pasta. */
+export const ehCaminhoDeLogo = (x: unknown): x is string => typeof x === 'string' && x.length <= 200 && /^\/(?![/\\])[^\\?#\p{C}]+\.(?:png|webp|jpe?g|gif|avif|svg)$/iu.test(x) && !/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(x) && !/^\/(?:api|_next)\//i.test(x);
+
+/** O caminho da logo de um time, pelo nome que a fonte usa. */
+export interface LogoDoTimeOficial {
+  nome: string;
+  logo: string;
+}
+/** O que o site já tem de uma logo. */
+export interface LogoJaGuardada {
+  caminho: string;
+  marca: MarcaDaPagina | null;
+  /** Quando foi pedida à fonte pela última vez. */
+  vistaEm: number;
+  /** false = da última vez não deu: o time aparece com as iniciais. */
+  tem: boolean;
+}
+export interface EnvioDasLogos {
+  formato: typeof FORMATO_DAS_PARTIDAS;
+  hora: number;
+  /** `imagem` é o WebP em base64; null = não mudou, ou não deu: a que houver continua. */
+  logos: { caminho: string; marca: MarcaDaPagina | null; imagem: string | null }[];
+}
+export interface RespostaLogosOficiais {
+  /** Por nome de time, prontas para o `src`. Quem não está aqui aparece com as iniciais. */
+  logos: Record<string, string>;
+}
 
 // ---------------------------------------------------------------- o que o coletor e o servidor combinam
 
-export const ROTAS_DO_COLETOR = { estado: '/api/envio/partidas/estado', gravar: '/api/envio/partidas', falha: '/api/envio/partidas/falha' } as const;
+export const ROTAS_DO_COLETOR = { estado: '/api/envio/partidas/estado', gravar: '/api/envio/partidas', logos: '/api/envio/partidas/logos', falha: '/api/envio/partidas/falha' } as const;
 
 /** O que a fonte tem ao todo, com ou sem o filtro: se cair muito de uma rodada para a outra, ela veio pela metade. */
 export interface ContagemDaFonte {
@@ -194,8 +270,9 @@ export interface PartidaJaGuardada {
   /** O hash do que o índice da fonte dizia dela: se for outro, ela mudou. */
   indice: string;
   lidaEm: number;
-  /** As três partes que nunca podem passar a vir vazias. */
-  tem: { mapas: boolean; veto: boolean; jogadores: boolean };
+  tem: Record<ParteDaPagina, boolean>;
+  /** Guardada num formato de antes: falta ler os campos novos dela. */
+  antiga?: true;
   marca?: MarcaDaPagina;
 }
 export interface EstadoParaOColetor {
@@ -212,7 +289,18 @@ export interface EstadoParaOColetor {
   fonte: ContagemDaFonte | null;
   /** Quantas das guardadas a última rodada já não achou na fonte: só as que sumirem a mais contam como queda. */
   sumidas: number;
+  /** As páginas que já vieram com defeito em outra rodada: são tentadas por último, e não contam para parar. */
+  tortas: string[];
   partidas: PartidaJaGuardada[];
+  logos: LogoJaGuardada[];
+  times: LogoDoTimeOficial[];
+}
+
+/** A liga e a temporada de um campeonato, quando a fonte diz. */
+export interface LigaDoCampeonato {
+  campeonato: string;
+  liga: string;
+  temporada: number | null;
 }
 
 export interface EnvioDasPartidas {
@@ -220,7 +308,8 @@ export interface EnvioDasPartidas {
   base: number;
   hora: number;
   relerAntesDe: number;
-  lidas: { partida: Partida; indice: string; marca: MarcaDaPagina | null }[];
+  /** `comErro` = a página trouxe "#N/A" em algum lugar (semPerder). */
+  lidas: { partida: Partida; indice: string; marca: MarcaDaPagina | null; comErro: boolean }[];
   /** A fonte disse que a página não mudou (304): só a hora da leitura anda. */
   conferidas: { id: string; indice: string }[];
   fonte: ContagemDaFonte;
@@ -230,8 +319,15 @@ export interface EnvioDasPartidas {
   faltam: number;
   /** Os nomes do filtro que não acharam nada. */
   semPartida: string[];
-  /** Páginas que vieram tortas e ficaram de fora (só quando quem roda aceita alguma). */
+  /** Páginas e linhas do índice que vieram tortas e ficaram de fora. */
   invalidas: number;
+  /** Os ids dessas páginas. */
+  tortas: string[];
+  ligas: LigaDoCampeonato[];
+  /** Onde está a logo dos times que apareceram; as imagens vão depois (EnvioDasLogos). */
+  times: LogoDoTimeOficial[];
+  /** A fonte caiu no meio: isto é o que já tinha sido lido, e a rodada não conta como completa. */
+  parcial: { codigo: FalhaDoColetor; http: number | null } | null;
   /** O administrador disse que a fonte encolheu mesmo (virada de temporada). */
   aceitarQueda: boolean;
 }
@@ -241,8 +337,10 @@ export interface RespostaDoEnvioDasPartidas {
   inalteradas: number;
 }
 export const MAXIMO_DE_PARTIDAS_POR_ENVIO = 200;
+export const MAXIMO_DE_TORTAS = 500;
+export const MAXIMO_DE_LIGAS = 200;
 
-/** Por que uma rodada parou sem gravar nada. */
+/** Por que uma rodada parou. */
 export const FALHAS_DO_COLETOR = [
   'rede', // a fonte não respondeu
   'http', // respondeu com erro, mesmo depois das novas tentativas
@@ -257,24 +355,24 @@ export type FalhaDoColetor = (typeof FALHAS_DO_COLETOR)[number];
 
 // ---------------------------------------------------------------- o que as telas leem
 
-export type ResumoDaPartida = Omit<Partida, 'veto' | 'jogadores'>;
+export type ResumoDaPartida = Omit<Partida, 'veto' | 'numeros' | 'jogadores'>;
 export interface RespostaPartidas {
   partidas: ResumoDaPartida[];
-  /** Só para administrador: os times que o site não conhece, como a fonte escreve. */
-  naoMapeados?: string[];
+  /** Só dos campeonatos que estão na lista. */
+  ligas: LigaDoCampeonato[];
   /** Só para administrador. */
   situacao?: SituacaoDaSincronizacao;
 }
 export interface RespostaDaPartida {
-  partida: Omit<Partida, 'veto' | 'jogadores'> & { veto: PassoDoVeto[] | null; jogadores: JogadorDaPartida[] | null };
+  partida: Omit<Partida, 'veto' | 'numeros' | 'jogadores'> & { veto: PassoDoVeto[] | null; numeros: NumerosDoTime[] | null; jogadores: JogadorDaPartida[] | null };
 }
 
-export type FaseDaSincronizacao = 'sem_chave' | 'sem_filtro' | 'pausada' | 'falhou' | 'nunca' | 'atrasada' | 'filtro_novo' | 'carregando' | 'em_dia';
+export type FaseDaSincronizacao = 'sem_chave' | 'sem_filtro' | 'pausada' | 'falhou' | 'parcial' | 'nunca' | 'atrasada' | 'filtro_novo' | 'carregando' | 'em_dia';
 export interface SituacaoDaSincronizacao {
   fase: FaseDaSincronizacao;
-  /** A última rodada que terminou bem, com ou sem novidade. */
+  /** A última rodada que leu tudo o que devia, com ou sem novidade. A parcial não conta. */
   sucessoEm: number | null;
-  /** Só na fase "falhou". */
+  /** Só nas fases "falhou" (nada foi gravado) e "parcial" (o que já tinha sido lido entrou). */
   falha: { codigo: FalhaDoColetor; http: number | null; quando: number } | null;
   /** Só na fase "pausada": quem parou, quando, e se foi por ter desfeito uma gravação. */
   pausa: { quem: string; quando: number; desfez: boolean } | null;

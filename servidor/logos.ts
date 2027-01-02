@@ -1,10 +1,9 @@
 import type { Papel, Remessa, TabelaCrua } from '../shared/contrato';
-import { chaveDoTime, chavesDaLogo, colunaDoTime, type LogoEnviada, MAXIMO_DA_LOGO, MAXIMO_DO_NOME_DO_TIME, type ModoDaLogo, MODOS_DA_LOGO, NOMES_DOS_TIMES, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes, type TimeNaLista } from '../shared/times';
+import { chaveDoTime, chavesDaLogo, colunaDoTime, type LogoEnviada, MAXIMO_DA_LOGO, MAXIMO_DO_NOME_DO_TIME, type ModoDaLogo, MODOS_DA_LOGO, NOMES_DOS_TIMES, QUADRO_DA_LOGO, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes, type TimeNaLista } from '../shared/times';
 import type { Banco } from './banco';
 import { emBase64, sha256, sortear } from './cripto';
 import { remessaNoAr } from './dados';
 import { conferirImagem } from './imagem';
-import { timesDasPartidas } from './partidas';
 import { type Contexto, lerCampos, lerCorpo, pais, Recusa } from './pedido';
 import { exigirAdministrador, quemOlha } from './sessoes';
 import { corteDe } from './visao';
@@ -55,7 +54,7 @@ function nomesDaPlanilha(b: Banco): NomesDaPlanilha {
   return lidos;
 }
 
-/** Os nomes de time que esta conta encontra nos dados dela, como estão na planilha e nas partidas oficiais. null = todos, para o administrador. */
+/** Os nomes de time que esta conta encontra nos dados dela, como estão na planilha. null = todos, para o administrador. */
 function nomesAVista(b: Banco, papel: Papel): string[] | null {
   if (papel === 'admin') return null;
   const corte = corteDe(b, papel);
@@ -65,7 +64,7 @@ function nomesAVista(b: Banco, papel: Papel): string[] | null {
     ...(!corte || corte.partes.has('rounds') ? [rounds] : []),
     ...(!corte || corte.partes.has('eventos') ? [eventos] : []),
   ];
-  return [...vao.flatMap((nomes) => Object.keys(nomes)), ...timesDasPartidas(b, papel)];
+  return vao.flatMap((nomes) => Object.keys(nomes));
 }
 
 // ---------------------------------------------------------------- o que as pessoas leem
@@ -142,9 +141,6 @@ function todosOsTimes(b: Banco): Map<string, TimeNaLista> {
 
 export const listarTimes = (b: Banco): RespostaTimes => ({ times: [...todosOsTimes(b).values()].sort((x, y) => x.nome.localeCompare(y.nome)) });
 
-/** As chaves de todos os times que o site conhece. */
-export const chavesDosTimes = (b: Banco): ReadonlySet<string> => new Set(todosOsTimes(b).keys());
-
 function acharTime(b: Banco, chave: string): TimeNaLista {
   const time = todosOsTimes(b).get(chave);
   if (!time) throw new Recusa('nao_existe');
@@ -162,7 +158,7 @@ export async function guardarLogo(b: Banco, c: Contexto, chave: string, qual: st
   const corpo = await lerCorpo(c.req.raw, MAXIMO_DA_LOGO);
   const modo = modoDe(qual);
   if (!/^application\/octet-stream(;|$)/i.test(c.req.header('Content-Type') ?? '')) throw new Recusa('pedido_invalido');
-  const imagem = conferirImagem(corpo);
+  const imagem = conferirImagem(corpo, QUADRO_DA_LOGO);
   if (!imagem) throw new Recusa('imagem_invalida');
   b.transacao(() => {
     const quem = exigirAdministrador(b, c).pessoa;

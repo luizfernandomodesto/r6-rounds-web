@@ -33,28 +33,49 @@ test('a lista, uma partida aberta e os filtros', async ({ page }) => {
   await page.getByRole('button', { name: 'Show More' }).click();
   await expect(linhas).toHaveCount(40);
   await expect(page.locator('.po-sinc')).toContainText('Up to date. Last sync');
-  await expect(page.locator('.po-nota')).toContainText('Teams not in the site list, shown as the source writes them: Jacare Team, Tamandua BR, Lobo Guara');
+  // a logo é a da fonte, num fundo escuro nos dois temas; quem não tem fica com as iniciais
+  const logoDe = (nome) => page.locator('.po-time', { hasText: nome }).first().locator('.po-logo');
+  await expect(logoDe('Capivaras').locator('img')).toHaveAttribute('src', /^data:image\/webp;base64,/);
+  await expect(logoDe('Lobo Guara')).toHaveText('LG');
+  expect(await logoDe('Capivaras').evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(27, 29, 34)');
   await semSobraNaLargura(page);
 
   // aberta: mapas, veto e os dez jogadores; o que a fonte não tem aparece escrito
   await linhas.first().locator('.po-linha').click();
   const dentro = linhas.first().locator('.po-dentro');
-  await expect(dentro.getByRole('heading', { level: 3 })).toHaveText(['Maps', 'Map Veto', 'Player Stats']);
+  await expect(dentro.getByRole('heading', { level: 3 })).toHaveText(['Maps', 'Map Veto', 'Team Stats', 'Player Stats']);
+  await expect(dentro.locator('.po-times thead th')).toHaveText(['Team', 'Plants', 'Retake', '5v4', '4v5']);
+  await expect(dentro.locator('.po-times tbody tr')).toHaveCount(2);
+  await expect(dentro.locator('.po-times td').first()).toHaveText(/^\d+%$/);
   await expect(dentro).toContainText('Rounds by side and operator bans: no data');
-  await expect(dentro.locator('tbody tr')).toHaveCount(10);
+  await expect(dentro.locator('.po-jogadores tbody tr')).toHaveCount(10);
   await expect(dentro.locator('.po-veto li').first()).toBeVisible();
   await semSobraNaLargura(page);
   await linhas.first().locator('.po-linha').click();
   await expect(dentro).toBeHidden();
 
   const time = page.getByRole('combobox', { name: 'Team' });
-  await time.selectOption('capivaras');
-  // (o nome exibido pode ter sido trocado em People por outro teste: a tela mostra o de agora)
-  const nome = await time.locator('option:checked').textContent();
+  await time.selectOption('Capivaras');
   await expect(linhas.first()).toBeVisible();
-  for (const texto of await linhas.allTextContents()) expect(texto).toContain(nome);
+  for (const texto of await linhas.allTextContents()) expect(texto).toContain('Capivaras');
   await page.getByRole('combobox', { name: 'Tournament' }).selectOption({ label: 'Copa Abacate 2031' });
   await expect(page.locator('main')).toContainText('No matches with these filters');
+
+  // a busca olha time, campeonato e liga; o período conta a partir de hoje
+  await page.getByRole('combobox', { name: 'Tournament' }).selectOption('');
+  await time.selectOption('');
+  const busca = page.getByRole('searchbox', { name: 'Search Team Or Tournament' });
+  await busca.fill('frutas ararás');
+  await expect(linhas.first()).toContainText('Araras FC');
+  for (const texto of await linhas.allTextContents()) expect(texto).toMatch(/Liga Banana.*Araras FC/);
+  await page.getByRole('button', { name: 'Clear Search' }).click();
+  await expect(busca).toHaveValue('');
+  await page.getByRole('combobox', { name: 'Period' }).selectOption({ label: 'Last 7 Days' });
+  await expect(linhas).toHaveCount(await page.evaluate(async () => {
+    const d = new Date();
+    const desde = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - 6)).toISOString().slice(0, 10);
+    return (await (await fetch('/api/partidas')).json()).partidas.filter((p) => p.dia >= desde).length;
+  }));
   expect(erros).toEqual([]);
 });
 
@@ -67,7 +88,7 @@ test('cabe em toda largura, nos dois temas e nas duas línguas, com uma partida 
     for (const width of celular() ? [320, 360, 390, 430, 768] : [900, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       await semSobraNaLargura(page, `${lingua} ${width}`);
-      // os dois filtros inteiros na tela
+      // os filtros inteiros na tela
       for (const nome of celular() ? await page.locator('.po-filtros select').all() : []) {
         const { x, width: larga } = await nome.boundingBox();
         expect(x + larga, `${lingua} ${width}`).toBeLessThanOrEqual(width);
@@ -90,20 +111,35 @@ test('People: mudar o filtro, pausar e retomar, desfazer e trazer de volta, gera
 
     await expect(quadro(page).getByLabel('Tournaments')).toHaveValue('Liga Banana\nCopa Abacate');
     await quadro(page).getByLabel('Teams').fill('Capivaras\nTime Novo');
-    await quadro(page).getByRole('radio', { name: 'In Both Lists' }).check({ force: true });
+    await quadro(page).locator('.seg label', { hasText: 'In Both Lists' }).click();
     await quadro(page).getByLabel('Last Days').fill('60');
     await quadro(page).getByLabel('Seconds Between Pages').fill('3');
     await quadro(page).getByRole('button', { name: 'Save', exact: true }).click();
     await expect.poll(async () => (await chefe.pedir('/api/admin/partidas')).config).toEqual({
-      campeonatos: ['Liga Banana', 'Copa Abacate'], times: ['Capivaras', 'Time Novo'], combinar: 'as_duas', dias: 60, pausa: 3000, teto: 60, intervalo: 6,
+      tudo: false, campeonatos: ['Liga Banana', 'Copa Abacate'], times: ['Capivaras', 'Time Novo'], combinar: 'as_duas', dias: 60, pausa: 3000, teto: 60, intervalo: 6,
     });
     await expect(quadro(page)).toContainText('Saved. Valid from the next sync.');
     await semSobraNaLargura(page);
 
+    // todas: as listas ficam escritas, mas apagadas; Last Days continua valendo
+    await quadro(page).locator('.seg label', { hasText: 'All Matches' }).click();
+    for (const nome of ['Tournaments', 'Teams']) await expect(quadro(page).getByLabel(nome)).toBeDisabled();
+    await expect(quadro(page).getByRole('radio', { name: 'In Both Lists' })).toBeDisabled();
+    await expect(quadro(page).getByLabel('Last Days')).toBeEnabled();
+    await expect(quadro(page)).toContainText('Tournaments and Teams stay saved but are not used. Last Days still applies.');
+    await quadro(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(quadro(page)).toContainText('Matches on the site: 40');
+    expect((await chefe.pedir('/api/admin/partidas')).config).toMatchObject({ tudo: true, campeonatos: ['Liga Banana', 'Copa Abacate'], times: ['Capivaras', 'Time Novo'], dias: 60 });
+    await semSobraNaLargura(page);
+    await quadro(page).locator('.seg label', { hasText: 'Selected' }).click();
+    await expect(quadro(page).getByLabel('Teams')).toHaveValue('Capivaras\nTime Novo');
+    await quadro(page).getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(quadro(page)).toContainText('Matches on the site: 13');
+
     await quadro(page).getByRole('button', { name: 'Pause Sync' }).click();
     await expect(quadro(page).locator('.po-sinc')).toContainText('Sync paused by Dona Chefe');
     await quadro(page).getByRole('button', { name: 'Resume Sync' }).click();
-    await expect(quadro(page).locator('.po-sinc')).toContainText('The list changed. Waiting for the next sync.');
+    await expect(quadro(page).locator('.po-sinc')).toContainText('Waiting for the next sync to update the list.');
 
     const janela = page.locator('dialog[open]');
     await quadro(page).getByRole('button', { name: 'Undo Last Update' }).click();
@@ -132,7 +168,7 @@ test('People: mudar o filtro, pausar e retomar, desfazer e trazer de volta, gera
   expect(erros).toEqual([]);
 });
 
-test('falha e pausa são avisos diferentes', async ({ page }) => {
+test('falha, parcial e pausa são avisos diferentes', async ({ page }) => {
   await entrar(page, 'chefe', '/matches');
   const com = (situacao) => page.route('**/api/partidas', async (rota) => {
     const r = await rota.fetch();
@@ -144,6 +180,10 @@ test('falha e pausa são avisos diferentes', async ({ page }) => {
   await page.reload();
   await expect(page.locator('.aviso', { hasText: 'Sync failed' })).toContainText('the source refused access (HTTP 403). Saved matches were not changed.');
   await expect(page.locator('.po-sinc')).toHaveCount(0);
+  await page.unroute('**/api/partidas');
+  await com({ fase: 'parcial', faltam: 7, falha: { quando, codigo: 'http', http: 503 } });
+  await page.reload();
+  await expect(page.locator('.aviso', { hasText: 'Partial sync' })).toContainText('Only what had been read was saved. Matches left: 7. Last complete sync');
   await page.unroute('**/api/partidas');
   await com({ fase: 'pausada', pausa: { quando, quem: 'Dona Chefe', desfez: true } });
   await page.reload();
@@ -161,9 +201,10 @@ test('Player não vê até o administrador mostrar em Visibility, e então só v
     await visao('esconder', 'partidas.veto');
     await page.reload();
     await expect(page.locator('.po-lista > li')).toHaveCount(30);
-    await expect(page.locator('.po-sinc, .po-nota, .po-cru')).toHaveCount(0);
+    await expect(page.locator('.po-sinc, .po-nota')).toHaveCount(0);
+    await expect(page.locator('.po-logo img').first()).toBeVisible();
     await page.locator('.po-linha').first().click();
-    await expect(page.locator('.po-dentro').first().getByRole('heading', { level: 3 })).toHaveText(['Maps', 'Player Stats']);
+    await expect(page.locator('.po-dentro').first().getByRole('heading', { level: 3 })).toHaveText(['Maps', 'Team Stats', 'Player Stats']);
   } finally {
     await visao('mostrar', 'partidas.veto');
     await visao('esconder', 'partidas');

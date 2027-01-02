@@ -47,7 +47,8 @@ async function principal(): Promise<number> {
 
   const fonte = new Fonte({ endereco: enderecoDe('PARTIDAS_FONTE'), agente: process.env.PARTIDAS_AGENTE?.trim() || AGENTE, pausa: 2000, tentativas: Math.max(1, inteiroDe('PARTIDAS_TENTATIVAS', 5)), anotar: dizer });
   const site = abrirSite(enderecoDe('PARTIDAS_SITE'), variavel('PARTIDAS_CHAVE'));
-  const invalidasAceitas = inteiroDe('PARTIDAS_INVALIDAS_ACEITAS', 0);
+  const aceitas = inteiroDe('PARTIDAS_INVALIDAS_ACEITAS', -1);
+  const invalidasAceitas = aceitas < 0 ? null : aceitas;
 
   dizer(ensaio ? 'ensaio (--dry-run): nada vai ser gravado' : 'sincronização');
   const estado = await site.estado();
@@ -56,8 +57,8 @@ async function principal(): Promise<number> {
     const resumo = await rodar(fonte, site, estado, { ensaio, aceitarQueda: values['aceitar-queda'], invalidasAceitas, anotar: dizer });
     mostrar(resumo, fonte);
     if (values.detalhes) detalhar(resumo);
-    // no ensaio as páginas tortas não param nada, mas o resultado tem que dizer que a rodada de verdade pararia
-    return resumo.invalidas > invalidasAceitas ? 1 : 0;
+    // a parcial gravou o que deu, mas não terminou; e no ensaio as páginas com defeito não param nada, só que a rodada de verdade pararia
+    return resumo.queda || resumo.pararia ? 1 : 0;
   } catch (erro) {
     if (erro instanceof SiteRecusou && erro.codigo === 'estado_errado') {
       dizer('o administrador pausou a sincronização enquanto a rodada lia: nada foi gravado');
@@ -87,18 +88,22 @@ function mostrar(r: Resumo, fonte: Fonte): void {
   if (r.situacao === 'sem_filtro') return dizer('nenhum campeonato nem time escolhido no site: nada foi lido nem gravado');
   mostrarCodigos(fonte);
   dizer(`novos: ${r.novas.length} | atualizados: ${r.atualizadas.length} | inalterados: ${r.inalteradas + r.puladas} (${r.puladas} sem abrir a página) | inválidos: ${r.invalidas}`);
+  if (r.pararia) dizer('são páginas com defeito demais: a rodada de verdade pararia aqui, sem gravar nada');
+  if (r.protegidas) dizer(`releituras com falta ou com "#N/A", em que o que o site já tem não se perde: ${r.protegidas}`);
+  if (r.logos) dizer(`logos: ${r.logos.novas} novas | ${r.logos.iguais} iguais | ${r.logos.falharam} que não deram (o time aparece com as iniciais)`);
   if (r.faltam) dizer(`ficaram para a próxima rodada: ${r.faltam}`);
   if (r.sumidas) dizer(`partidas guardadas que a fonte não tem mais (continuam no site): ${r.sumidas}`);
   if (r.semPartida.length) dizer(`nomes do filtro que não acharam nada: ${r.semPartida.length} (quais são está no site)`);
   for (const [aviso, n] of Object.entries(r.avisos)) dizer(`aviso ${aviso}: ${n}`);
-  dizer(r.situacao === 'ensaio' ? 'ensaio terminado: nada foi gravado' : 'sincronização gravada');
+  if (r.queda) dizer(`a fonte parou no meio (${r.queda.message})`);
+  dizer(r.situacao === 'ensaio' ? 'ensaio terminado: nada foi gravado' : r.situacao === 'parcial' ? 'sincronização PARCIAL: só o que já tinha sido lido foi gravado' : 'sincronização gravada');
 }
 
 /** Só na própria máquina. */
 function detalhar({ novas, atualizadas }: Resumo): void {
   const linha = (p: Partida) => ({
-    dia: p.dia, campeonato: p.campeonato, fase: p.fase ?? '', jogo: `${p.time1} ${p.placar1}-${p.placar2} ${p.time2}`, mapas: p.mapas.map((m) => `${m.nome} ${m.placar1}-${m.placar2}`).join(', '),
-    veto: p.veto.length, jogadores: p.jogadores.length,
+    dia: p.dia, campeonato: p.campeonato, fase: p.fase ?? '', jogo: `${p.time1} ${p.placar1 ?? '?'}-${p.placar2 ?? '?'} ${p.time2}`, mapas: p.mapas.map((m) => `${m.nome} ${m.placar1 ?? '?'}-${m.placar2 ?? '?'}`).join(', '),
+    veto: p.veto.length, times: p.numeros.length, jogadores: p.jogadores.length,
   });
   for (const [nome, lista] of [['novos', novas], ['atualizados', atualizadas]] as const) {
     if (!lista.length) continue;

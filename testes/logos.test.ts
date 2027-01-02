@@ -3,11 +3,13 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { inventar } from '../ferramentas/inventar.ts';
 import type { Remessa, RespostaRegistro, RespostaSituacaoDosDados } from '../shared/contrato';
-import { chaveDoTime, chavesDaLogo, type ModoDaLogo, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes } from '../shared/times';
+import { chaveDoTime, chavesDaLogo, type ModoDaLogo, QUADRO_DA_LOGO, type RespostaLogos, type RespostaTimeNovo, type RespostaTimes } from '../shared/times';
 import { type Item, TELAS } from '../shared/visao';
-import { conferirImagem } from '../servidor/imagem';
+import { conferirImagem as conferirNoQuadro } from '../servidor/imagem';
 import { pedaco, png, pngPesado, vp8, vp8l, webp } from './apoio/imagens';
 import { type Aparelho, type Planilha, type Servidor, subir } from './servidor';
+
+const conferirImagem = (b: Uint8Array) => conferirNoQuadro(b, QUADRO_DA_LOGO);
 
 const ITENS: readonly Item[] = [...TELAS].flatMap(([tela, quadrados]) => [tela, ...quadrados]);
 

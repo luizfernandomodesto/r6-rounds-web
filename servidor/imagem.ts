@@ -5,7 +5,6 @@
  * que pode trazer programa e pedir coisas de fora.
  */
 import { inflateSync } from 'node:zlib';
-import { QUADRO_DA_LOGO } from '../shared/times';
 import { juntar } from './cripto';
 
 export interface ImagemConferida {
@@ -13,12 +12,16 @@ export interface ImagemConferida {
   bytes: Uint8Array;
 }
 
-const cabeNoQuadro = (largura: number, altura: number): boolean => largura >= 1 && altura >= 1 && largura <= QUADRO_DA_LOGO.largura && altura <= QUADRO_DA_LOGO.altura;
+export interface Quadro {
+  largura: number;
+  altura: number;
+}
+const cabeNoQuadro = (quadro: Quadro, largura: number, altura: number): boolean => largura >= 1 && altura >= 1 && largura <= quadro.largura && altura <= quadro.altura;
 const letras = (b: Uint8Array, de: number, ate: number): string => String.fromCharCode(...b.subarray(de, ate));
 const visao = (b: Uint8Array): DataView => new DataView(b.buffer, b.byteOffset, b.byteLength);
 
-/** null = não é uma imagem que o site aceita. */
-export const conferirImagem = (bytes: Uint8Array): ImagemConferida | null => conferirPng(bytes) ?? conferirWebp(bytes);
+/** null = não é uma imagem que o site aceita, ou não cabe no quadro. */
+export const conferirImagem = (bytes: Uint8Array, quadro: Quadro): ImagemConferida | null => conferirPng(bytes, quadro) ?? conferirWebp(bytes, quadro);
 
 // ---------------------------------------------------------------- PNG
 
@@ -28,7 +31,7 @@ const DA_IMAGEM = new Set(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND', 'sRGB', 'gAMA
 /** Quantos números por ponto em cada tipo de cor. */
 const CANAIS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
-function conferirPng(b: Uint8Array): ImagemConferida | null {
+function conferirPng(b: Uint8Array, quadro: Quadro): ImagemConferida | null {
   if (b.length < 8 || letras(b, 0, 8) !== ASSINATURA) return null;
   const v = visao(b);
   const ficam = [b.subarray(0, 8)];
@@ -47,7 +50,7 @@ function conferirPng(b: Uint8Array): ImagemConferida | null {
       const [largura, altura] = [v.getUint32(i + 8), v.getUint32(i + 12)];
       const canais = CANAIS[dentro[9]!];
       // (o último é o entrelaçado, que nenhum navegador escreve)
-      if (!cabeNoQuadro(largura, altura) || !canais || ![1, 2, 4, 8, 16].includes(dentro[8]!) || dentro[12] !== 0) return null;
+      if (!cabeNoQuadro(quadro, largura, altura) || !canais || ![1, 2, 4, 8, 16].includes(dentro[8]!) || dentro[12] !== 0) return null;
       porDentro = altura * (1 + Math.ceil((largura * canais * dentro[8]!) / 8));
     }
     if (nome === 'IDAT') pontos.push(dentro);
@@ -88,7 +91,7 @@ function tamanhoDoQuadro(nome: string, b: Uint8Array): [number, number] | null {
   return [(n & 0x3fff) + 1, ((n >>> 14) & 0x3fff) + 1];
 }
 
-function conferirWebp(b: Uint8Array): ImagemConferida | null {
+function conferirWebp(b: Uint8Array, cabe: Quadro): ImagemConferida | null {
   if (b.length < 20 || letras(b, 0, 4) !== 'RIFF' || letras(b, 8, 12) !== 'WEBP') return null;
   const v = visao(b);
   if (v.getUint32(4, true) + 8 !== b.length) return null;
@@ -115,7 +118,7 @@ function conferirWebp(b: Uint8Array): ImagemConferida | null {
     if (nome !== 'ICCP') ficam.push(inteiro);
     i += 8 + tamanho + (tamanho % 2);
   }
-  if (!quadro || !cabeNoQuadro(...quadro) || (tela && tela.join() !== quadro.join())) return null;
+  if (!quadro || !cabeNoQuadro(cabe, ...quadro) || (tela && tela.join() !== quadro.join())) return null;
   const bytes = juntar([b.subarray(0, 12), ...ficam]);
   visao(bytes).setUint32(4, bytes.length - 8, true);
   return { tipo: 'image/webp', bytes };

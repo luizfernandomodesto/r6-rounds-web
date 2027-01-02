@@ -1465,7 +1465,10 @@ html:has(.card-janela[open]) { overflow: hidden; }
 .po-time.ganhou { color: var(--tinta); font-weight: 700; }
 .po-time.ganhou b { color: var(--bom-t); }
 .po-nome { min-width: 0; overflow-wrap: anywhere; }
-.po-cru { display: block; color: var(--aviso-t); font-size: var(--t-p); font-weight: 600; }
+/* a logo oficial é a da fonte, feita para fundo escuro: muitas são brancas. O quadrado é escuro nos dois temas */
+.po-logo { flex: none; display: grid; place-items: center; width: 44px; height: 36px; padding: 4px; border-radius: 8px; background: #1b1d22; color: #e8eaee; font-size: var(--t-p); font-weight: 700; letter-spacing: .02em; }
+.po-logo img { max-width: 100%; max-height: 28px; object-fit: contain; }
+.po-filtros .vod-busca { flex: 1 1 240px; min-width: 0; }
 .po-dentro { padding: 4px 0 20px; }
 .po-dentro section + section { margin-top: 18px; }
 .po-dentro h3 { font-size: var(--t-m); font-weight: 700; margin-bottom: 8px; }
@@ -1480,10 +1483,13 @@ html:has(.card-janela[open]) { overflow: hidden; }
 .po-veto .escolheu { background: var(--bom-s); }
 .po-veto .restou { background: var(--acao-suave); }
 .po-jogadores caption { text-align: left; font-weight: 700; padding: 6px 0; }
-.po-jogadores :is(th, td):first-child { padding-left: 0; }
+:is(.po-jogadores, .po-times) :is(th, td):first-child { padding-left: 0; }
 .rolagem:has(.po-jogadores) + .rolagem { margin-top: 14px; }
 .po-mais { margin-top: 14px; }
 .pe-partidas .pe-botoes { margin-top: 12px; }
+.po-escolhas { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; transition: opacity .16s; }
+.po-escolhas:disabled { opacity: .45; }
+.po-escolhas:disabled :is(textarea, label, input) { cursor: not-allowed; }
 .po-filtro { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .po-filtro .botao { align-self: flex-start; }
 .po-filtro .seg { align-self: flex-start; }
@@ -1494,4 +1500,5 @@ html:has(.card-janela[open]) { overflow: hidden; }
   .po-jogo { grid-template-columns: minmax(0, 1fr); }
   .cabeca .po-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .po-filtros :is(.escolha, select) { width: 100%; }
+  .po-filtros :is(.vod-busca, .vod-busca + .escolha) { grid-column: 1 / -1; }
 }

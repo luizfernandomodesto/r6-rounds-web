@@ -135,6 +135,7 @@ const ouTraco = (texto: string): string => texto.trim() || '-';
 /** O que a pessoa escreveu fica como está, também depois de salvar: o resto do quadro se atualiza sem mexer aqui. */
 function Filtro({ config, ocupado, salvar }: { config: ConfigDasPartidas; ocupado: boolean; salvar: (campos: object) => Promise<unknown> }) {
   const t = useT();
+  const [tudo, setTudo] = useState(config.tudo);
   const [campeonatos, setCampeonatos] = useState(config.campeonatos.join('\n'));
   const [times, setTimes] = useState(config.times.join('\n'));
   const [combinar, setCombinar] = useState(config.combinar);
@@ -149,7 +150,7 @@ function Filtro({ config, ocupado, salvar }: { config: ConfigDasPartidas; ocupad
   };
   const enviar = async (evento: SubmitEvent) => {
     evento.preventDefault();
-    const veio = await salvar({ campeonatos: ouTraco(campeonatos), times: ouTraco(times), combinar, dias: ouTraco(dias), pausa: String(Math.round(Number(pausa) * 1000)), teto, intervalo });
+    const veio = await salvar({ tudo: tudo ? 'sim' : 'nao', campeonatos: ouTraco(campeonatos), times: ouTraco(times), combinar, dias: ouTraco(dias), pausa: String(Math.round(Number(pausa) * 1000)), teto, intervalo });
     setSalvo(veio !== null);
   };
   const numero = (rotulo: string, valor: string, guardar: (v: string) => void, [min, max]: readonly [number, number], ajuda?: string, obrigatorio = true): ReactNode => (
@@ -158,17 +159,30 @@ function Filtro({ config, ocupado, salvar }: { config: ConfigDasPartidas; ocupad
   return (
     <form className="po-parte po-filtro" onSubmit={(e) => void enviar(e)}>
       <h3>{t(T.filtro)}</h3>
-      <Lista rotulo={t(T.campeonatos)} ajuda={t(T.campeonatosAjuda)} valor={campeonatos} aoMudar={mudar(setCampeonatos)} />
-      <Lista rotulo={t(T.times)} ajuda={t(T.timesAjuda)} valor={times} aoMudar={mudar(setTimes)} />
       <div className="campo">
-        <span className="rot">{t(T.combinar)}</span>
+        <span className="rot">{t(T.oQue)}</span>
         <Seg
-          rotulo={t(T.combinar)}
-          valor={combinar}
-          opcoes={COMO_COMBINAR.map((valor) => ({ valor, nome: t(valor === 'qualquer' ? T.qualquer : T.asDuas) }))}
-          aoMudar={mudar(setCombinar)}
+          rotulo={t(T.oQue)}
+          valor={tudo ? 'todas' : 'escolhidas'}
+          opcoes={[{ valor: 'escolhidas', nome: t(T.soEscolhidas) }, { valor: 'todas', nome: t(T.todas) }]}
+          aoMudar={mudar((v: string) => setTudo(v === 'todas'))}
         />
+        {tudo && <span className="ajuda">{t(T.todasAjuda)}</span>}
       </div>
+      {/* com todas, as listas continuam escritas, apagadas: dá para voltar a elas */}
+      <fieldset className="po-escolhas" disabled={tudo}>
+        <Lista rotulo={t(T.campeonatos)} ajuda={t(T.campeonatosAjuda)} valor={campeonatos} aoMudar={mudar(setCampeonatos)} />
+        <Lista rotulo={t(T.times)} ajuda={t(T.timesAjuda)} valor={times} aoMudar={mudar(setTimes)} />
+        <div className="campo">
+          <span className="rot">{t(T.combinar)}</span>
+          <Seg
+            rotulo={t(T.combinar)}
+            valor={combinar}
+            opcoes={COMO_COMBINAR.map((valor) => ({ valor, nome: t(valor === 'qualquer' ? T.qualquer : T.asDuas) }))}
+            aoMudar={mudar(setCombinar)}
+          />
+        </div>
+      </fieldset>
       <div className="po-numeros">
         {numero(t(T.dias), dias, setDias, LIMITES_DA_CONFIG.dias, t(T.diasAjuda), false)}
         {numero(t(T.teto), teto, setTeto, LIMITES_DA_CONFIG.teto)}

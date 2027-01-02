@@ -304,4 +304,16 @@ export const PASSOS: readonly string[] = [
   -- a tela nasce só para administradores: eles a mostram em Visibility quando quiserem
   INSERT OR IGNORE INTO escondidos (papel, item) VALUES ('player', 'partidas'), ('staff', 'partidas');
   `,
+  `
+  -- As logos das partidas oficiais (partidas.ts): também são as da fonte, e não têm nada a ver com as dos treinos (tabela "logos").
+  -- nome = o time como a fonte escreve; logo = o caminho da imagem na fonte. Só tabelas novas
+  CREATE TABLE times_das_partidas (nome TEXT PRIMARY KEY, logo TEXT NOT NULL);
+  -- conteudo = o WebP pequeno que o coletor fez; NULL = ainda não deu para buscar. marca = o que a fonte deu para perguntar "mudou?" (JSON)
+  CREATE TABLE logos_das_partidas (
+    caminho  TEXT PRIMARY KEY,
+    marca    TEXT,
+    conteudo BLOB,
+    vista_em INTEGER NOT NULL
+  );
+  `,
 ];

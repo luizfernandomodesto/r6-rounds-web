@@ -24,6 +24,7 @@ const PASSO_SEM_DUELOS = 16;
 const PASSO_DAS_LOGOS = 18;
 const PASSO_DOS_NOMES = 19;
 const PASSO_DAS_PARTIDAS = 20;
+const PASSO_DAS_LOGOS_OFICIAIS = 21;
 
 function bancoAntesDoDono(): DatabaseSync {
   const b = new DatabaseSync(':memory:');
@@ -386,5 +387,20 @@ describe('o passo dos nomes de time', () => {
     ]);
     expect(b.prepare('SELECT COUNT(*) AS n FROM partidas').get()).toMatchObject({ n: 0 });
     expect(PASSOS[PASSO_DAS_PARTIDAS]!.match(/\b(ALTER|DROP|UPDATE|REPLACE)\b/g)).toBeNull();
+  });
+
+  it('o passo das logos oficiais só cria duas tabelas vazias: as partidas guardadas ficam como estão', () => {
+    const b = new DatabaseSync(':memory:');
+    for (const passo of PASSOS.slice(0, PASSO_DAS_LOGOS_OFICIAIS)) b.exec(passo);
+    b.exec("INSERT INTO partidas VALUES ('p', '2031-01-01', '{}', 'h', 'i', NULL, 1); INSERT INTO gravacoes_de_partidas VALUES (1, 2, 1, 0, NULL); INSERT INTO partidas_de_antes (gravacao, id) VALUES (1, 'p')");
+    const novas = ['times_das_partidas', 'logos_das_partidas'];
+    const esquema = () => b.prepare('SELECT name, tbl_name, sql FROM sqlite_master ORDER BY name').all().filter((x) => !novas.includes(String(x['tbl_name'])));
+    const conteudo = () => ['partidas', 'gravacoes_de_partidas', 'partidas_de_antes', 'escondidos'].map((t) => b.prepare(`SELECT * FROM ${t}`).all());
+    const [antes, dentro] = [esquema(), conteudo()];
+    b.exec(PASSOS[PASSO_DAS_LOGOS_OFICIAIS]!);
+    expect([esquema(), conteudo()]).toEqual([antes, dentro]);
+    for (const t of novas) expect(b.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toMatchObject({ n: 0 });
+    expect(PASSOS[PASSO_DAS_LOGOS_OFICIAIS]!.match(/\b(ALTER|DROP|DELETE|UPDATE|INSERT|REPLACE)\b/g)).toBeNull();
+    expect(PASSOS).toHaveLength(PASSO_DAS_LOGOS_OFICIAIS + 1);
   });
 });

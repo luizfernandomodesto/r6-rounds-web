@@ -32,18 +32,20 @@ export function useFraseDaSincronizacao(): (s: SituacaoDaSincronizacao) => strin
         return t(T.atrasada, ultima);
       case 'pausada':
         return pausa ? t(pausa.desfez ? T.pausadaPorDesfazer : T.pausada, { quem: pausa.quem, ...diaEHora(pausa.quando) }) : '';
+      case 'parcial':
       case 'falhou': {
         if (!falha) return '';
         const motivo = t(MOTIVOS[falha.codigo]);
         const comHttp = falha.http === null ? motivo : `${t(T.comCodigo, { motivo: motivo.replace(/\.$/, ''), n: falha.http })}.`;
-        return `${t(T.falhou, { ...diaEHora(falha.quando), motivo: comHttp })}${sucessoEm === null ? '' : ` ${t(T.ultimaBoa, ultima)}`}`;
+        const quando = { ...diaEHora(falha.quando), motivo: comHttp };
+        return `${fase === 'parcial' ? t(T.parcial, { ...quando, n: faltam }) : t(T.falhou, quando)}${sucessoEm === null ? '' : ` ${t(T.ultimaBoa, ultima)}`}`;
       }
     }
   };
 }
 
 /** Pausada de propósito não é um problema: só as outras ganham a cor do aviso. */
-export const pedeAtencao = ({ fase }: SituacaoDaSincronizacao): boolean => fase === 'falhou' || fase === 'atrasada';
+export const pedeAtencao = ({ fase }: SituacaoDaSincronizacao): boolean => fase === 'falhou' || fase === 'parcial' || fase === 'atrasada';
 
 /** `acao`: o botão ou o link que resolve. */
 export function AvisoDaSincronizacao({ situacao, acao }: { situacao: SituacaoDaSincronizacao; acao?: ReactNode }) {

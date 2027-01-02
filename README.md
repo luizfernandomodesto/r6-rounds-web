@@ -111,13 +111,14 @@ espera e vai sozinha depois.
 
 ## Partidas oficiais (sincronização automática)
 
-A tela **Official Matches** (Partidas Oficiais) traz de um site de estatísticas as partidas dos campeonatos e times que você escolher. Quem busca é o
+A tela **Official Matches** (Partidas Oficiais) traz de um site de estatísticas as partidas dos campeonatos e times que você escolher, ou todas. Quem busca é o
 GitHub, a cada 6 horas, sem o seu computador. Só entram as novas e as que mudaram. No começo só administradores veem a tela: para liberar, use
 **Visibility**.
 
 **Ligar (uma vez só)**
 
-1. No site: **People > Official Matches**. Escreva os campeonatos, os times ou os dois, e salve. Essa lista fica só no banco do site: não aparece no GitHub.
+1. No site: **People > Official Matches**. Em **Selected**, escreva os campeonatos, os times (com o nome inteiro que a fonte usa) ou os dois; em **All Matches**, vêm todas, e só
+   **Last Days** limita. Salve. Essa escolha fica só no banco do site: não aparece no GitHub.
 2. Ali mesmo, **Create Sync Key**. Copie: ela aparece uma vez só.
 3. No GitHub, neste repositório: **Settings > Secrets and variables > Actions > New repository secret**. Crie três:
 
@@ -138,9 +139,12 @@ GitHub, a cada 6 horas, sem o seu computador. Só entram as novas e as que mudar
 | Ler tudo de novo | **People > Official Matches > Read All Again**. As próximas rodadas releem tudo, dentro do teto de páginas |
 | Desfazer a última atualização | **Undo Last Update**, no mesmo quadro. O que mudou volta e a sincronização **fica pausada**, para o erro não entrar de novo. Para voltar: **Resume Sync** |
 | Mudar de quanto em quanto tempo | O `cron` em `.github/workflows/partidas.yml` **e** o campo **Hours Between Syncs** no site, que só serve para avisar de atraso |
+| Trazer todas | **People > Official Matches > All Matches**, com **Pages Per Sync** em 200. São uns 9 minutos a cada 200 partidas, e o resto fica para as próximas: para ir mais rápido, rode à mão mais vezes |
+| O site diz que a sincronização foi parcial | A fonte parou de responder no meio. O que já tinha sido lido entrou, e a próxima rodada continua. Se não quiser o que entrou: **Undo Last Update** |
 | O site diz que a sincronização falhou | O motivo está no aviso, e o que já estava no site não mudou. **Recusou o acesso** (401 ou 403): o coletor para e não insiste; fale com o dono da fonte. **Mudou de formato**: o coletor precisa de ajuste. **Bem menos dados**: se for virada de temporada, rode uma vez com **aceitar_queda** |
 | O site diz que está atrasada | O GitHub desliga tarefas agendadas depois de 60 dias sem mudança no repositório. Ligue de novo em **Actions > partidas > Enable workflow** |
-| Uma página da fonte veio com defeito e para tudo | De propósito: nada entra pela metade. Para aceitar algumas de fora, crie em **Variables** a `PARTIDAS_INVALIDAS_ACEITAS` com o número |
+| Páginas da fonte vieram com defeito | Ficam de fora, são contadas no quadro e tentadas de novo na próxima. Passando de **10% das páginas da rodada (no mínimo 2)**, ela para sem gravar nada: a fonte deve ter mudado de jeito. Para trocar o limite por um número fixo, crie em **Variables** a `PARTIDAS_INVALIDAS_ACEITAS` |
+| Um time aparece com as iniciais | A fonte não tem a logo dele, ou ela não deu para buscar: nesse caso o coletor tenta de novo no outro dia |
 | Removeu o administrador que gerou a chave | Ela para de funcionar: gere outra e troque o Secret |
 
 O registro do GitHub é público: ali só saem contagens e códigos HTTP, nunca nomes, endereços ou a chave.

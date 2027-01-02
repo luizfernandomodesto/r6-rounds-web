@@ -101,7 +101,7 @@ diante é computador (menu no topo, grade, tudo aberto).
 | `LogoDoOperador`, `Operador` | A logo do operador, com a sigla ao lado ou no mouse em cima; **todo operador citado leva a imagem dele, no site inteiro** (pedido do analista): nos bans, nas tabelas, no que está ligado nos filtros e nos resumos (`Ditos`); sigla sem logo fica com as letras; no lugar de um ban, "-" vira o símbolo de proibido (No ban) e "?" a interrogação (Unknown ban), em vermelho |
 | `Grade` | Os quadrados de uma tela, cada um com uma letra no molde do computador e no da tela média; tira os que a conta não vê e estica os vizinhos no lugar deles (`nucleo/grade.ts`) |
 | `TimesDaLiga` | As logos dos outros 9 times da NAL no alto da busca de VODs; tocar numa é marcar a caixinha do time na coluna Opponent (várias ao mesmo tempo; apagada = nenhum scrim com os filtros ligados). As logos ficam em `telas/public/times`, com a versão `-escuro` para fundo escuro quando a do fundo claro não serve |
-| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo. O nome ao lado é sempre o de `useTeamDisplayName`, nunca o da planilha direto |
+| `LogoDoTime` | A logo do adversário, sempre ao lado do nome. Ela, `TimesDaLiga` e a prévia de People escolhem a imagem por `logoCompleta` (`times.ts`), a única regra do site: a enviada, a que vem com o site, o escudo do jogo. Lugar novo com logo de time usa isto, nunca o caminho do arquivo. O nome ao lado é sempre o de `useTeamDisplayName`, nunca o da planilha direto. As partidas oficiais são a exceção: usam `LogoOficial` |
 | `Par`, `Placar` | Ganhos e perdidos lado a lado, verde e vermelho; na busca de VODs, o placar de uma cor só |
 | `Anel`, `Tira` | A resposta principal: anel de vitórias, empates e derrotas e os últimos 5, com letra além da cor |
 | `CartaoNumero`, `Faisca` | Número grande com "x de y" e linha de tendência no tempo |
@@ -253,10 +253,12 @@ diante é computador (menu no topo, grade, tudo aberto).
   Durante o envio, Cancel desiste do Create e continua na janela. Fechada, o foco volta para o botão que a abriu ou, se ele saiu da tela, para o
   vizinho; o aviso de erro fica embaixo da faixa presa no alto. Dois mexendo juntos: o goal que outra conta apagou avisa, e a lista se atualiza.
 - **Official Matches** (`/matches`; no menu, "Official"): as partidas oficiais, que também não vêm da planilha. Uma lista, da mais nova à mais velha,
-  30 por vez, com dois filtros (campeonato e time). A linha abre ali mesmo: os mapas com o placar, o veto em ordem (pick em verde, decider em índigo) e uma
-  tabela de jogadores por time. O que a fonte não tem aparece como "No data" ou um traço. Nasce só para administradores; em Visibility se
-  libera a tela e, dentro dela, a lista, o veto e os jogadores. Só o administrador vê a situação da sincronização, a etiqueta "Not Mapped" nos times que
-  o site não conhece e o link para o quadro de People. Pausada é um recado comum; atrasada e com falha são avisos.
+  30 por vez, com a busca (time, campeonato, fase ou liga) e três filtros (período, campeonato e time). A linha abre ali mesmo: a liga, os mapas com o placar, o veto
+  em ordem (pick em verde, decider em índigo), os números de cada time (Plants, Retake, 5v4, 4v5) e uma tabela de jogadores por time. **Os times são os da fonte**, e não
+  os dos treinos: aqui não se usa `useTeamDisplayName` nem `LogoDoTime`, e sim o nome como veio e `LogoOficial`, a logo da fonte num quadrado escuro nos dois temas (muitas
+  são brancas) ou, sem ela, as iniciais. O que a fonte não tem aparece como "No data" ou um traço. Nasce só para administradores; em Visibility se
+  libera a tela e, dentro dela, a lista, o veto e os jogadores. Só o administrador vê a situação da sincronização e o link para o quadro de People.
+  Pausada é um recado comum; atrasada, parcial e com falha são avisos. No quadro, "All Matches" apaga e trava as listas, que continuam escritas, e diz que Last Days vale.
 - **People** (`/people`, só administrador): quem está esperando (com a função pedida, que dá para mudar; aceitar ou recusar), quem tem acesso (tocar no nome
   abre: jogador da conta, último acesso, tornar ou tirar de administrador, desconectar, link de senha nova, bloquear e
   remover), bloqueados e recusados, os dados da planilha (último contato, linhas, avisos, remessa em espera, os

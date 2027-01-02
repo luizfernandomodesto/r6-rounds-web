@@ -1,7 +1,7 @@
 /** A conversa com o site: três pedidos, assinados com a chave que o administrador gera na tela. */
 import { gzipSync } from 'node:zlib';
 import type { RespostaDeErro } from '../../shared/contrato.ts';
-import { type EnvioDasPartidas, type EstadoParaOColetor, type FalhaDoColetor, type RespostaDoEnvioDasPartidas, ROTAS_DO_COLETOR } from '../../shared/partidas.ts';
+import { type EnvioDasLogos, type EnvioDasPartidas, type EstadoParaOColetor, type FalhaDoColetor, type RespostaDoEnvioDasPartidas, ROTAS_DO_COLETOR } from '../../shared/partidas.ts';
 import { assinar } from '../assinar.ts';
 
 /** O site não quis, ou não respondeu. */
@@ -17,6 +17,7 @@ export class SiteRecusou extends Error {
 export interface Site {
   estado: () => Promise<EstadoParaOColetor>;
   gravar: (envio: EnvioDasPartidas) => Promise<RespostaDoEnvioDasPartidas>;
+  logos: (envio: EnvioDasLogos) => Promise<void>;
   falha: (codigo: FalhaDoColetor, http: number | null) => Promise<void>;
 }
 
@@ -47,6 +48,7 @@ export function abrirSite(endereco: string, chave: string, { buscar = fetch, esp
   return {
     estado: () => mandar(ROTAS_DO_COLETOR.estado, json({})),
     gravar: (envio) => mandar(ROTAS_DO_COLETOR.gravar, new Uint8Array(gzipSync(JSON.stringify(envio)))),
+    logos: async (envio) => void (await mandar(ROTAS_DO_COLETOR.logos, new Uint8Array(gzipSync(JSON.stringify(envio))))),
     falha: async (codigo, http) => void (await mandar(ROTAS_DO_COLETOR.falha, json({ codigo, http }))),
   };
 }

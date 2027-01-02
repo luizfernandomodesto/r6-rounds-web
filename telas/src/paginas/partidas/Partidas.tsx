@@ -1,35 +1,42 @@
-/** As partidas oficiais, da mais nova para a mais velha. Uma aberta mostra os mapas, o veto e os números de cada jogador. Não vêm da planilha. */
+/**
+ * As partidas oficiais, da mais nova para a mais velha. Uma aberta mostra os mapas, o veto e os números de cada time e de cada jogador. Não
+ * vêm da planilha, e os times também não são os dela: nome e logo são os da fonte, sem passar pelos nomes nem pelas logos dos treinos.
+ */
 import { Fragment, useId, useState } from 'react';
-import type { RespostaDaPartida, RespostaPartidas, ResumoDaPartida } from '../../../../shared/partidas.ts';
-import { chaveDoTime } from '../../../../shared/times.ts';
+import type { LigaDoCampeonato, RespostaDaPartida, RespostaLogosOficiais, RespostaPartidas, ResumoDaPartida } from '../../../../shared/partidas.ts';
 import { Botao } from '../../componentes/Botao';
 import { Cabeca } from '../../componentes/Cabeca';
 import { classes } from '../../componentes/classes';
 import { Escolha } from '../../componentes/Campo';
 import { Carregando, Erro, Vazio } from '../../componentes/Estados';
-import { IconeChevron, IconeTrofeu } from '../../componentes/Icones';
-import { LogoDoTime } from '../../componentes/LogoDoTime';
+import { IconeBusca, IconeChevron, IconeFechar, IconeTrofeu } from '../../componentes/Icones';
 import { Miniatura } from '../../componentes/Miniatura';
 import { diaNaLingua } from '../../nucleo/atualizado';
 import { mostrarData } from '../../nucleo/datas';
 import { PARTIDAS_EM_PESSOAS } from '../../nucleo/destinos';
 import { useLingua, useT } from '../../nucleo/lingua';
-import { useTeamDisplayName } from '../../nucleo/logos';
 import { Link } from '../../nucleo/rota';
 import { usePedido } from '../../nucleo/usePedido';
 import { partidas as T } from '../../textos/partidas';
-import { Jogadores, Veto } from './Detalhes';
+import { type Escolhas, escolher, TODOS } from './contas';
+import { Jogadores, NumerosDosTimes, SEM, Veto } from './Detalhes';
+import { LogoOficial } from './LogoOficial';
 import { AvisoDaSincronizacao } from './Sincronizacao';
 
 const POR_VEZ = 30;
-const TODOS = '';
+const PERIODOS = [7, 30, 90] as const;
 
 export function Partidas() {
   const t = useT();
-  const nomeDe = useTeamDisplayName();
   const { resposta, erro, recarregar } = usePedido<RespostaPartidas>('/api/partidas');
-  const [campeonato, setCampeonato] = useState(TODOS);
-  const [time, setTime] = useState(TODOS);
+  // (sem elas, ou enquanto não chegam, os times aparecem com as iniciais)
+  const dasLogos = usePedido<RespostaLogosOficiais>('/api/partidas/logos');
+  const logos = dasLogos.resposta?.logos;
+  const deNovo = () => {
+    recarregar();
+    dasLogos.recarregar();
+  };
+  const [escolhas, setEscolhas] = useState<Escolhas>({ texto: '', periodo: TODOS, campeonato: TODOS, time: TODOS });
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const [aberta, setAberta] = useState<string | null>(null);
 
@@ -38,17 +45,17 @@ export function Partidas() {
     return (
       <>
         {cabeca()}
-        {erro ? <Erro erro={erro} aoTentar={recarregar} /> : <Carregando />}
+        {erro ? <Erro erro={erro} aoTentar={deNovo} /> : <Carregando />}
       </>
     );
   }
-  const { partidas, situacao, naoMapeados = [] } = resposta;
+  const { partidas, ligas, situacao } = resposta;
+  const { texto, periodo, campeonato, time } = escolhas;
   const campeonatos = [...new Set(partidas.map((p) => p.campeonato))];
-  // o mesmo time escrito de dois jeitos na fonte é uma opção só
-  const times = new Map(partidas.flatMap((p) => [p.time1, p.time2]).map((nome) => [chaveDoTime(nome), nomeDe(nome)]));
-  const naTela = partidas.filter((p) => (campeonato === TODOS || p.campeonato === campeonato) && (time === TODOS || [p.time1, p.time2].some((n) => chaveDoTime(n) === time)));
-  const filtrar = (mudar: () => void) => {
-    mudar();
+  const times = [...new Set(partidas.flatMap((p) => [p.time1, p.time2]))].sort((x, y) => x.localeCompare(y));
+  const naTela = escolher(partidas, ligas, escolhas);
+  const filtrar = (mudou: Partial<Escolhas>) => {
+    setEscolhas({ ...escolhas, ...mudou });
     setMostrar(POR_VEZ);
   };
 
@@ -57,24 +64,40 @@ export function Partidas() {
       <Cabeca titulo={t(T.titulo)} sub={partidas.length > 0 && t(T.contagem, { n: naTela.length })}>
         {partidas.length > 0 && (
           <div className="cabeca-f po-filtros">
+            <span className="vod-busca entrada">
+              <IconeBusca />
+              <input type="search" value={texto} placeholder={t(T.buscar)} aria-label={t(T.buscar)} maxLength={80} autoComplete="off" onChange={(e) => filtrar({ texto: e.target.value })} />
+              {texto !== '' && (
+                <button type="button" aria-label={t(T.limparBusca)} onClick={() => filtrar({ texto: '' })}>
+                  <IconeFechar />
+                </button>
+              )}
+            </span>
+            <Escolha
+              rotulo={t(T.periodo)}
+              valor={periodo}
+              ligada={periodo !== TODOS}
+              opcoes={[{ valor: TODOS, nome: t(T.todoOPeriodo) }, ...PERIODOS.map((n) => ({ valor: String(n), nome: t(T.ultimosDias, { n }) }))]}
+              aoMudar={(v) => filtrar({ periodo: v })}
+            />
             <Escolha
               rotulo={t(T.campeonato)}
               valor={campeonato}
               ligada={campeonato !== TODOS}
               opcoes={[{ valor: TODOS, nome: t(T.todosOsCampeonatos) }, ...campeonatos.map((c) => ({ valor: c, nome: c }))]}
-              aoMudar={(v) => filtrar(() => setCampeonato(v))}
+              aoMudar={(v) => filtrar({ campeonato: v })}
             />
             <Escolha
               rotulo={t(T.time)}
               valor={time}
               ligada={time !== TODOS}
-              opcoes={[{ valor: TODOS, nome: t(T.todosOsTimes) }, ...[...times].map(([valor, nome]) => ({ valor, nome })).sort((x, y) => x.nome.localeCompare(y.nome))]}
-              aoMudar={(v) => filtrar(() => setTime(v))}
+              opcoes={[{ valor: TODOS, nome: t(T.todosOsTimes) }, ...times.map((nome) => ({ valor: nome, nome }))]}
+              aoMudar={(v) => filtrar({ time: v })}
             />
           </div>
         )}
       </Cabeca>
-      {erro && <Erro erro={erro} aoTentar={recarregar} />}
+      {erro && <Erro erro={erro} aoTentar={deNovo} />}
       {situacao && (
         <AvisoDaSincronizacao
           situacao={situacao}
@@ -85,7 +108,6 @@ export function Partidas() {
           }
         />
       )}
-      {naoMapeados.length > 0 && <p className="nota po-nota">{t(T.naoMapeados, { times: naoMapeados.map(nomeDe).join(', ') })}</p>}
       {partidas.length === 0 ? (
         <Vazio titulo={t(T.nenhuma)} icone={<IconeTrofeu />} />
       ) : naTela.length === 0 ? (
@@ -93,7 +115,7 @@ export function Partidas() {
       ) : (
         <ul className="cartao po-lista">
           {naTela.slice(0, mostrar).map((p) => (
-            <Linha key={p.id} partida={p} aberta={p.id === aberta} aoTocar={() => setAberta(p.id === aberta ? null : p.id)} semMapa={naoMapeados} />
+            <Linha key={p.id} partida={p} aberta={p.id === aberta} aoTocar={() => setAberta(p.id === aberta ? null : p.id)} logos={logos} liga={ligas.find((l) => l.campeonato === p.campeonato)} />
           ))}
         </ul>
       )}
@@ -106,19 +128,23 @@ export function Partidas() {
   );
 }
 
-function Linha({ partida: p, aberta, aoTocar, semMapa }: { partida: ResumoDaPartida; aberta: boolean; aoTocar: () => void; semMapa: readonly string[] }) {
+interface DaLinha {
+  partida: ResumoDaPartida;
+  aberta: boolean;
+  aoTocar: () => void;
+  logos: RespostaLogosOficiais['logos'] | undefined;
+  liga: LigaDoCampeonato | undefined;
+}
+
+function Linha({ partida: p, aberta, aoTocar, logos, liga }: DaLinha) {
   const t = useT();
   const { lingua } = useLingua();
-  const nomeDe = useTeamDisplayName();
   const id = useId();
-  const lado = (nome: string, placar: number, outro: number) => (
-    <span className={classes('po-time', placar > outro && 'ganhou')}>
-      <LogoDoTime time={nome} />
-      <span className="po-nome">
-        {nomeDe(nome)}
-        {semMapa.includes(nome) && <small className="po-cru">{t(T.naoMapeado)}</small>}
-      </span>
-      <b>{placar}</b>
+  const lado = (nome: string, placar: number | null, outro: number | null) => (
+    <span className={classes('po-time', placar !== null && outro !== null && placar > outro && 'ganhou')}>
+      <LogoOficial time={nome} logos={logos} />
+      <span className="po-nome">{nome}</span>
+      <b>{placar ?? SEM}</b>
     </span>
   );
   return (
@@ -139,21 +165,22 @@ function Linha({ partida: p, aberta, aoTocar, semMapa }: { partida: ResumoDaPart
         <IconeChevron />
       </button>
       <div id={id} hidden={!aberta} className="po-dentro">
-        {aberta && <Aberta resumo={p} />}
+        {aberta && <Aberta resumo={p} liga={liga} />}
       </div>
     </li>
   );
 }
 
-function Aberta({ resumo: p }: { resumo: ResumoDaPartida }) {
+function Aberta({ resumo: p, liga }: { resumo: ResumoDaPartida; liga: LigaDoCampeonato | undefined }) {
   const t = useT();
-  const nomeDe = useTeamDisplayName();
   const { resposta, erro, recarregar } = usePedido<RespostaDaPartida>(`/api/partidas/${p.id}`);
   const veto = resposta?.partida.veto;
+  const numeros = resposta?.partida.numeros;
   const jogadores = resposta?.partida.jogadores;
   const times = [p.time1, p.time2] as const;
   return (
     <>
+      {liga && <p className="nota po-liga">{[liga.liga, liga.temporada !== null && !liga.liga.includes(String(liga.temporada)) && liga.temporada].filter(Boolean).join(' ')}</p>}
       <section>
         <h3>{t(T.mapas)}</h3>
         {p.mapas.length === 0 ? (
@@ -164,8 +191,8 @@ function Aberta({ resumo: p }: { resumo: ResumoDaPartida }) {
               <li key={i}>
                 <Miniatura mapa={m.nome} />
                 <span>{m.nome}</span>
-                <b aria-label={t(T.placar, { time1: nomeDe(p.time1), a: m.placar1, b: m.placar2, time2: nomeDe(p.time2) })}>
-                  {m.placar1}-{m.placar2}
+                <b aria-label={t(T.placar, { time1: p.time1, a: m.placar1 ?? SEM, b: m.placar2 ?? SEM, time2: p.time2 })}>
+                  {m.placar1 === null && m.placar2 === null ? t(T.semDado) : `${m.placar1 ?? SEM}-${m.placar2 ?? SEM}`}
                 </b>
               </li>
             ))}
@@ -176,6 +203,7 @@ function Aberta({ resumo: p }: { resumo: ResumoDaPartida }) {
       {erro && <Erro erro={erro} aoTentar={recarregar} />}
       {!resposta && !erro && <Carregando />}
       {veto && <Veto veto={veto} times={times} />}
+      {numeros && <NumerosDosTimes numeros={numeros} times={times} />}
       {jogadores && (
         <section>
           <h3>{t(T.jogadores)}</h3>
